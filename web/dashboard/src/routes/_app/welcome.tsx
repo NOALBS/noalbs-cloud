@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_app/welcome")({
   validateSearch: (search: Record<string, unknown>): WelcomeSearch => ({
     mode: search.mode === "create" || search.mode === "join" ? search.mode : undefined,
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(workspacesQuery),
+  loader: ({ context }) => context.queryClient.query({ ...workspacesQuery, staleTime: "static" }),
   component: WelcomePage,
 });
 

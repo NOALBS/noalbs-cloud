@@ -8,7 +8,10 @@ import { useOrganization } from "@/hooks/use-organization";
 export const Route = createFileRoute("/_app/orgs/$organization")({
   loader: async ({ context: { queryClient }, params }) => {
     try {
-      await queryClient.ensureQueryData(organizationBySlugQuery(params.organization));
+      await queryClient.query({
+        ...organizationBySlugQuery(params.organization),
+        staleTime: "static",
+      });
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 404) throw notFound();
       throw error;

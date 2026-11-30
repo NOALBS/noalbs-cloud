@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_app/connect")({
   validateSearch: (search: Record<string, unknown>): ConnectSearch => ({
     code: typeof search.code === "string" && search.code ? search.code : undefined,
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(workspacesQuery),
+  loader: ({ context }) => context.queryClient.query({ ...workspacesQuery, staleTime: "static" }),
   component: ConnectPairingPage,
 });
 

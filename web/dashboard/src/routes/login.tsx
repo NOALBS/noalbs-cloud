@@ -34,7 +34,7 @@ export const Route = createFileRoute("/login")({
     error: typeof search.error === "string" ? search.error : undefined,
   }),
   beforeLoad: async ({ context, search }) => {
-    const me = await context.queryClient.fetchQuery(meQuery).catch(() => null);
+    const me = await context.queryClient.query(meQuery).catch(() => null);
     if (me) throw redirect({ href: safeRedirect(search.redirect) });
   },
   component: LoginPage,

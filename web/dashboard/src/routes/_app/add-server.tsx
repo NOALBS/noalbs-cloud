@@ -34,7 +34,7 @@ import { actorOf, can } from "@/lib/permissions";
 import { kindInfo } from "@/lib/stream-server-kinds";
 
 export const Route = createFileRoute("/_app/add-server")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(workspacesQuery),
+  loader: ({ context }) => context.queryClient.query({ ...workspacesQuery, staleTime: "static" }),
   component: AddServerPage,
 });
 

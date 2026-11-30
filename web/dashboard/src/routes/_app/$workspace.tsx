@@ -15,9 +15,9 @@ export const Route = createFileRoute("/_app/$workspace")({
   loader: async ({ context: { queryClient }, params }) => {
     try {
       await Promise.all([
-        queryClient.ensureQueryData(workspaceBySlugQuery(params.workspace)),
+        queryClient.query({ ...workspaceBySlugQuery(params.workspace), staleTime: "static" }),
         // The workspace menu lists your own.
-        queryClient.ensureQueryData(workspacesQuery),
+        queryClient.query({ ...workspacesQuery, staleTime: "static" }),
       ]);
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 404) throw notFound();

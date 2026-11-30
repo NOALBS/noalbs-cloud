@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_app/orgs/$organization/activity")({
   // Admins only: the team's members see each client's own activity.
   beforeLoad: async ({ context: { queryClient }, params }) => {
     const organization = await queryClient
-      .ensureQueryData(organizationBySlugQuery(params.organization))
+      .query({ ...organizationBySlugQuery(params.organization), staleTime: "static" })
       .catch((error) => {
         if (error instanceof ApiRequestError && error.status === 404) throw notFound();
         throw error;
