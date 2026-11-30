@@ -10,14 +10,17 @@ import { supportGated } from "@/lib/support";
 export const Route = createFileRoute("/_app/$workspace/s/$switcher")({
   loader: async ({ context: { queryClient }, params }) => {
     const workspace = await queryClient
-      .ensureQueryData(workspaceBySlugQuery(params.workspace))
+      .query({ ...workspaceBySlugQuery(params.workspace), staleTime: "static" })
       .catch(() => null);
     if (!workspace) throw notFound();
     // The layout shows the support gate instead.
     if (supportGated(workspace)) return;
 
     try {
-      await queryClient.ensureQueryData(switcherQuery(workspace.id, params.switcher));
+      await queryClient.query({
+        ...switcherQuery(workspace.id, params.switcher),
+        staleTime: "static",
+      });
     } catch (error) {
       if (error instanceof ApiRequestError && [400, 403, 404].includes(error.status)) {
         throw notFound();

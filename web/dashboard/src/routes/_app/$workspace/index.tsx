@@ -8,13 +8,16 @@ import { supportGated } from "@/lib/support";
 export const Route = createFileRoute("/_app/$workspace/")({
   beforeLoad: async ({ context: { queryClient }, params }) => {
     const workspace = await queryClient
-      .ensureQueryData(workspaceBySlugQuery(params.workspace))
+      .query({ ...workspaceBySlugQuery(params.workspace), staleTime: "static" })
       .catch(() => null);
     // The layout's loader shows "not found" for an unknown slug, and the
     // support gate for staff without access.
     if (!workspace || supportGated(workspace)) return;
 
-    const switchers = await queryClient.ensureQueryData(switchersQuery(workspace.id));
+    const switchers = await queryClient.query({
+      ...switchersQuery(workspace.id),
+      staleTime: "static",
+    });
     const remembered = lastSwitcherId(workspace.id);
     const switcher = switchers.find((item) => item.id === remembered) ?? switchers[0];
     if (switcher) {

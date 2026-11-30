@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_app")({
     // Before anything can redirect: sign-in passes the address through the API.
     if (location.pathname === ADD_SERVER_PATH) captureAddServerFragment();
     try {
-      const me = await context.queryClient.ensureQueryData(meQuery);
+      const me = await context.queryClient.query({ ...meQuery, staleTime: "static" });
       return { me };
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 401) {
