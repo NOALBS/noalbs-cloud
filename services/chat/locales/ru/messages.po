@@ -182,6 +182,9 @@ msgstr "Использование: {prefix}switch <название сцены>
 msgid "Usage: {prefix}source <source name>"
 msgstr "Использование: {prefix}source <название источника>"
 
+msgid "Usage: {prefix}{command} <destination name>"
+msgstr ""
+
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Использование: {prefix}bbb <{min}-{max} kbps>"
 
@@ -277,6 +280,21 @@ msgstr "Запускаю стрим"
 
 msgid "Stopping the stream"
 msgstr "Останавливаю стрим"
+
+msgid "Start requested for {name}"
+msgstr ""
+
+msgid "Stop requested for {name}"
+msgstr ""
+
+msgid "No unique Aitum destination matches \"{name}\"."
+msgstr ""
+
+msgid "Enable that Aitum destination on the dashboard first."
+msgstr ""
+
+msgid "Aitum said no: {reason}"
+msgstr ""
 
 msgid "Already streaming"
 msgstr "Уже в эфире"

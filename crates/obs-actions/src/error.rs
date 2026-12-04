@@ -17,6 +17,9 @@ pub enum Error {
     #[error("OBS request error: {0}")]
     ObsRequestError(String),
 
+    #[error("Aitum refused the request: {0}")]
+    AitumRefused(String),
+
     #[error("From UTF-8 error: {0}")]
     FromUtf8(#[from] std::string::FromUtf8Error),
 

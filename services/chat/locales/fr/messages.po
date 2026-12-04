@@ -182,6 +182,9 @@ msgstr "Utilisation : {prefix}switch <nom de la scène>"
 msgid "Usage: {prefix}source <source name>"
 msgstr "Utilisation : {prefix}source <nom de la source>"
 
+msgid "Usage: {prefix}{command} <destination name>"
+msgstr ""
+
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Utilisation : {prefix}bbb <{min}-{max} kbps>"
 
@@ -277,6 +280,21 @@ msgstr "Démarrage du stream"
 
 msgid "Stopping the stream"
 msgstr "Arrêt du stream"
+
+msgid "Start requested for {name}"
+msgstr ""
+
+msgid "Stop requested for {name}"
+msgstr ""
+
+msgid "No unique Aitum destination matches \"{name}\"."
+msgstr ""
+
+msgid "Enable that Aitum destination on the dashboard first."
+msgstr ""
+
+msgid "Aitum said no: {reason}"
+msgstr ""
 
 msgid "Already streaming"
 msgstr "Déjà en stream"

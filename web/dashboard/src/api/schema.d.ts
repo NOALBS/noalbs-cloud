@@ -1824,6 +1824,54 @@ export interface paths {
         patch: operations["rename_switcher"];
         trace?: never;
     };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/aitum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_enabled"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/aitum/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["destinations"];
+        put: operations["set_destination"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/aitum/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["set_stream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace_id}/switchers/{switcher_id}/auto-switch": {
         parameters: {
             query?: never;
@@ -5115,6 +5163,17 @@ export interface components {
             /** @description What's in the file, what's left out and why. */
             notes: string[];
         };
+        Destination: {
+            active?: boolean | null;
+            enabled: boolean;
+            name: string;
+            stats?: components["schemas"]["OutputStats"] | null;
+            vertical: boolean;
+        };
+        Destinations: {
+            outputs: components["schemas"]["Destination"][];
+            version?: string | null;
+        };
         /**
          * @description A stream server's settings as the dashboard sees them. Only the fields its
          *     kind uses are set.
@@ -6629,6 +6688,14 @@ export interface components {
             /** Format: int64 */
             team: number;
         };
+        OutputStats: {
+            outputActive: boolean;
+            /** Format: int64 */
+            outputBytes: number;
+            /** Format: int64 */
+            outputDuration: number;
+            outputReconnecting: boolean;
+        };
         /** @description Scenes to use instead of the switcher's while this server is the one in use. */
         OverridesDto: {
             /** Format: uuid */
@@ -7087,6 +7154,13 @@ export interface components {
             enabled: boolean;
             role?: components["schemas"]["ChatRole"] | null;
         };
+        SetDestination: {
+            enabled: boolean;
+            name: string;
+        };
+        SetEnabled: {
+            enabled: boolean;
+        };
         SetInputMuted: {
             /** @description The input's `name` from the mixer. */
             input: string;
@@ -7178,6 +7252,10 @@ export interface components {
         };
         SetStaff: {
             staff: boolean;
+        };
+        SetStream: {
+            active: boolean;
+            name: string;
         };
         SetWatchdog: {
             mode: components["schemas"]["Watchdog"];
@@ -7569,6 +7647,7 @@ export interface components {
         };
         /** @description A switcher and all its settings. Secrets are never included. */
         SwitcherDto: {
+            aitum_enabled: boolean;
             behaviour: components["schemas"]["BehaviourDto"];
             belabox: components["schemas"]["BelaboxDto"];
             chat: components["schemas"]["ChatSettingsDto"];
@@ -7609,6 +7688,9 @@ export interface components {
              * @description The stream server the switcher is using, if any.
              */
             active_server_id?: string | null;
+            aitum_outputs?: {
+                [key: string]: boolean;
+            };
             /** @description Automatic switching is on (`bitrate_switcher_enabled`). */
             auto_switch: boolean;
             /** @description The browser source's websocket to obs-link is up (always true while the key exists). */
@@ -12169,6 +12251,126 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SwitcherDto"];
                 };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_enabled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetEnabled"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwitcherDto"];
+                };
+            };
+        };
+    };
+    destinations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Destinations"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_destination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDestination"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStream"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             409: {
                 headers: {

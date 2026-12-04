@@ -30,7 +30,9 @@ use serde::de::DeserializeOwned;
 use tokio::{sync::oneshot, task::JoinHandle};
 use uuid::Uuid;
 
+mod aitum;
 mod obs_stats;
+pub use aitum::AitumError;
 pub use obs_stats::{BITRATE_WINDOW, Dropped, ObsStats, bitrate_kbps};
 
 /// How long the refresh scene stays on air before switching back.

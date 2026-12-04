@@ -513,6 +513,8 @@ struct Session {
     paused_by_scene_control: Arc<AtomicBool>,
     /// See `switcher::Deps::handover`.
     handover: Arc<std::sync::Mutex<Option<(Uuid, live::FeedState)>>>,
+    aitum_follow: Arc<tokio::sync::Mutex<switcher::AitumFollow>>,
+    aitum_enabled: bool,
     obs_connected: bool,
     /// Over the plan's switcher limit: stays connected, but no switcher runs.
     paused: bool,
@@ -679,8 +681,12 @@ impl Connection {
 
     /// Changes the OBS session's event subscriptions (the browser source relays it).
     async fn reidentify(&mut self, levels: bool) -> Result<()> {
+        let aitum = self
+            .session
+            .as_ref()
+            .is_some_and(|session| session.aitum_enabled);
         let request = serde_json::to_string(&ObsRequest::Reidentify(Reidentify {
-            event_subscriptions: audio::subscriptions(levels),
+            event_subscriptions: audio::subscriptions(levels, aitum),
         }))?;
         self.send_request(RequestKind::ObsRawRequest(request), None)
             .await
@@ -896,6 +902,15 @@ impl Connection {
                     return Ok(Flow::Continue);
                 };
                 self.on_audio_event(&event).await?;
+                if let Event::VendorEvent(event) = &event
+                    && let Some(session) = self.session.as_ref()
+                    && session.aitum_enabled
+                    && let Some((name, active)) = obs_actions::aitum::output_event(event)
+                {
+                    session.status.update(|status| {
+                        status.aitum_outputs.insert(name.to_owned(), active);
+                    });
+                }
                 if matches!(event, Event::InputVolumeMeters(_)) {
                     return Ok(Flow::Continue);
                 }
@@ -1081,6 +1096,8 @@ impl Connection {
             attribution,
             paused_by_scene_control: Arc::default(),
             handover: Arc::default(),
+            aitum_follow: Arc::default(),
+            aitum_enabled: switcher.aitum_enabled,
             obs_connected: false,
             paused,
             tasks,
@@ -1189,6 +1206,7 @@ impl Connection {
             attribution: session.attribution.clone(),
             paused_by_scene_control: session.paused_by_scene_control.clone(),
             handover: session.handover.clone(),
+            aitum_follow: session.aitum_follow.clone(),
             data_key: self.shared.data_key.clone(),
             belabox: session.belabox.as_ref().map(belabox::Link::handle),
             actions: self.shared.stores.actions.clone(),
@@ -1422,6 +1440,7 @@ impl Connection {
 
         // A plan change may pause or resume this switcher.
         let paused = db::switchers::is_paused(&self.shared.db, switcher_id).await?;
+        let mut reidentify = None;
         if let Some(session) = self.session.as_mut() {
             if paused != session.paused {
                 tracing::info!(%switcher_id, paused, "Switcher paused state changed");
@@ -1444,9 +1463,18 @@ impl Connection {
             session.obs_settings = obs_settings;
             session.paused = paused;
             let obs_connected = session.obs_connected;
+            if session.aitum_enabled != switcher.aitum_enabled {
+                session.aitum_enabled = switcher.aitum_enabled;
+                if obs_connected {
+                    reidentify = Some(session.audio.levels_subscribed());
+                }
+            }
             session.status.update(|status| {
                 status.auto_switch = switcher.bitrate_switcher_enabled;
                 status.paused = paused;
+                if !switcher.aitum_enabled {
+                    status.aitum_outputs.clear();
+                }
             });
             if paused {
                 self.stop_switcher();
@@ -1462,6 +1490,9 @@ impl Connection {
             }
         }
 
+        if let Some(levels) = reidentify {
+            self.reidentify(levels).await?;
+        }
         Ok(Flow::Continue)
     }
 

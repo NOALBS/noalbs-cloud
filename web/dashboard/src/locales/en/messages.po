@@ -1497,6 +1497,10 @@ msgstr "Admins"
 msgid "Admins and operators see it off air too."
 msgstr "Admins and operators see it off air too."
 
+#: src/components/live/aitum-card.tsx
+msgid "Aitum Multistream 1.0.9 or newer is required on this OBS."
+msgstr "Aitum Multistream 1.0.9 or newer is required on this OBS."
+
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
 msgstr "Alerts off"
@@ -2690,6 +2694,10 @@ msgstr "Connect OBS to choose scenes for this server."
 msgid "Connect OBS to choose scenes."
 msgstr "Connect OBS to choose scenes."
 
+#: src/components/live/aitum-card.tsx
+msgid "Connect OBS to see destinations."
+msgstr "Connect OBS to see destinations."
+
 #: src/lib/live-format.ts
 msgid "Connect permissions changed"
 msgstr "Connect permissions changed"
@@ -3591,6 +3599,8 @@ msgid "Enable"
 msgstr "Enable"
 
 #. placeholder {0}: command.command
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "Enable {0}"
@@ -3598,6 +3608,10 @@ msgstr "Enable {0}"
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable account"
 msgstr "Enable account"
+
+#: src/routes/_app/$workspace/s/$switcher/obs.tsx
+msgid "Enable Aitum Multistream controls"
+msgstr "Enable Aitum Multistream controls"
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable the account?"
@@ -4005,6 +4019,10 @@ msgstr "Give it a name of up to 60 characters."
 #: src/lib/api-messages.ts
 msgid "Give the source a name of up to 256 characters."
 msgstr "Give the source a name of up to 256 characters."
+
+#: src/components/live/aitum-card.tsx
+msgid "Give this destination a unique name in Aitum."
+msgstr "Give this destination a unique name in Aitum."
 
 #: src/components/live/audio-mixer.tsx
 msgid "Global"
@@ -4858,6 +4876,7 @@ msgstr "Listed, but nobody can buy it yet."
 
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
+#: src/components/live/aitum-card.tsx
 #: src/components/orgs/org-shell.tsx
 #: src/components/switcher-page.tsx
 #: src/lib/admin.ts
@@ -4871,6 +4890,11 @@ msgstr "Live"
 #: src/components/live/scene-grid.tsx
 msgid "LIVE"
 msgstr "LIVE"
+
+#. placeholder {0}: formatKbps(kbps)
+#: src/components/live/aitum-card.tsx
+msgid "Live · {0} kbps"
+msgstr "Live · {0} kbps"
 
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Live feed"
@@ -5000,6 +5024,10 @@ msgstr "Looked at who watches the OBS preview"
 #: src/components/support-access.tsx
 msgid "Looking around is listed once an hour per page, every change each time. Kept for a year."
 msgstr "Looking around is listed once an hour per page, every change each time. Kept for a year."
+
+#: src/components/live/aitum-card.tsx
+msgid "Looking for Aitum Multistream…"
+msgstr "Looking for Aitum Multistream…"
 
 #: src/lib/api-messages.ts
 msgid "Looking YouTube channels up needs an API key"
@@ -5846,6 +5874,10 @@ msgstr "No clients yet. Create one to set up their switcher and invite them."
 msgid "No computers are paired yet."
 msgstr "No computers are paired yet."
 
+#: src/components/live/aitum-card.tsx
+msgid "No destinations configured in Aitum Multistream."
+msgstr "No destinations configured in Aitum Multistream."
+
 #: src/lib/triggers.ts
 msgid "no feed"
 msgstr "no feed"
@@ -6686,6 +6718,7 @@ msgid "off"
 msgstr "off"
 
 #: src/components/chat/chat-links.tsx
+#: src/components/live/aitum-card.tsx
 #: src/components/trigger-field.tsx
 #: src/lib/connect.ts
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
@@ -7036,6 +7069,10 @@ msgstr "Operator shortcuts"
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Optional"
 msgstr "Optional"
+
+#: src/routes/_app/$workspace/s/$switcher/obs.tsx
+msgid "Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream."
+msgstr "Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream."
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect Moblin's remote control to see its bitrate, bonding and battery on the Live page and control it from here and chat (!mstart, !mstop, !mbitrate, !mscene, !mstats)."
@@ -7664,6 +7701,7 @@ msgstr "Reconnected a switcher in {target}"
 msgid "Reconnected the browser source"
 msgstr "Reconnected the browser source"
 
+#: src/components/live/aitum-card.tsx
 #: src/components/live/obs-stats-popover.tsx
 msgid "Reconnecting"
 msgstr "Reconnecting"
@@ -9066,9 +9104,15 @@ msgid "Staff: <0>this workspace in Admin</0> (set its plan, see its billing)."
 msgstr "Staff: <0>this workspace in Admin</0> (set its plan, see its billing)."
 
 #: src/components/connect-controls.tsx
+#: src/components/live/aitum-card.tsx
 #: src/components/live/belabox-card.tsx
 msgid "Start"
 msgstr "Start"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Start {0}"
+msgstr "Start {0}"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Start and stop recording together with the stream."
@@ -9174,6 +9218,10 @@ msgstr "Stats URL"
 msgid "Status"
 msgstr "Status"
 
+#: src/components/live/aitum-card.tsx
+msgid "Status unavailable"
+msgstr "Status unavailable"
+
 #: src/routes/_app/$workspace/settings/general.tsx
 msgid "Stay"
 msgstr "Stay"
@@ -9192,11 +9240,17 @@ msgstr "Stealth on"
 
 #: src/components/admin/products.tsx
 #: src/components/connect-controls.tsx
+#: src/components/live/aitum-card.tsx
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
 #: src/components/live/quick-actions.tsx
 msgid "Stop"
 msgstr "Stop"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Stop {0}"
+msgstr "Stop {0}"
 
 #: src/components/live/belabox-card.tsx
 msgid "Stop BELABOX"
@@ -10929,6 +10983,10 @@ msgstr "Using a BELABOX? See its modems on the Live page, control it from the da
 #: src/components/chat/chat-links.tsx
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Using your own bot? Sign in as the bot account when asked, not as yourself."
+
+#: src/components/live/aitum-card.tsx
+msgid "Vertical · status unavailable"
+msgstr "Vertical · status unavailable"
 
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx

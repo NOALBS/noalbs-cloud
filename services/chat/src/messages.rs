@@ -32,6 +32,13 @@ pub enum Msg {
     SwitchedToKind(SceneKind),
     StreamStarting,
     StreamStopping,
+    AitumStream {
+        name: String,
+        active: bool,
+    },
+    AitumDestinationNotFound(String),
+    AitumDestinationDisabled,
+    AitumRefused(String),
     AlreadyStreaming,
     NotStreaming,
     RecordingStarting,
@@ -200,6 +207,7 @@ pub enum Usage {
     BelaboxBitrate,
     BelaboxInterface,
     MoblinBitrate,
+    AitumStream(bool),
     OnOff(&'static str),
     BitrateTrigger(String),
     RttTrigger(String),
@@ -454,6 +462,15 @@ fn usage(lang: &str, prefix: &str, usage: &Usage) -> String {
     match usage {
         Usage::Switch => tr!(lang, "Usage: {prefix}switch <scene name>", prefix = prefix),
         Usage::Source => tr!(lang, "Usage: {prefix}source <source name>", prefix = prefix),
+        Usage::AitumStream(active) => {
+            let command = if *active { "aitumstart" } else { "aitumstop" };
+            tr!(
+                lang,
+                "Usage: {prefix}{command} <destination name>",
+                prefix = prefix,
+                command = command
+            )
+        }
         Usage::BelaboxBitrate => tr!(
             lang,
             "Usage: {prefix}bbb <{min}-{max} kbps>",
@@ -643,6 +660,23 @@ fn render(lang: &str, msg: &Msg) -> String {
         Msg::SwitchedToKind(kind) => switched_to_kind(lang, *kind),
         Msg::StreamStarting => tr!(lang, "Starting the stream"),
         Msg::StreamStopping => tr!(lang, "Stopping the stream"),
+        Msg::AitumStream { name, active: true } => {
+            tr!(lang, "Start requested for {name}", name = name)
+        }
+        Msg::AitumStream {
+            name,
+            active: false,
+        } => tr!(lang, "Stop requested for {name}", name = name),
+        Msg::AitumDestinationNotFound(name) => tr!(
+            lang,
+            "No unique Aitum destination matches \"{name}\".",
+            name = name
+        ),
+        Msg::AitumDestinationDisabled => tr!(
+            lang,
+            "Enable that Aitum destination on the dashboard first."
+        ),
+        Msg::AitumRefused(reason) => tr!(lang, "Aitum said no: {reason}", reason = reason),
         Msg::AlreadyStreaming => tr!(lang, "Already streaming"),
         Msg::NotStreaming => tr!(lang, "Not streaming"),
         Msg::RecordingStarting => tr!(lang, "Recording started"),

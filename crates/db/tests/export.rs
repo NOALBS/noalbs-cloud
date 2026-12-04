@@ -467,6 +467,20 @@ fn workspace<'a>(export: &'a Value, name: &str) -> &'a Value {
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
     let fixture = fixture(&pool).await;
+    assert!(
+        !switchers::get(&pool, fixture.backpack)
+            .await
+            .unwrap()
+            .unwrap()
+            .aitum_enabled
+    );
+    switchers::set_aitum_enabled(&pool, fixture.backpack, true)
+        .await
+        .unwrap();
+    switchers::set_aitum_destination(&pool, fixture.backpack, "Main Channel", true)
+        .await
+        .unwrap()
+        .unwrap();
     let export = export::account(&pool, fixture.kate).await.unwrap().unwrap();
     let export = serde_json::to_value(&export).unwrap();
 
@@ -499,6 +513,11 @@ async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
     let backpack = &own["switchers"][0];
     assert_eq!(backpack["id"], json!(fixture.backpack));
     assert_eq!(backpack["settings"]["trigger_low"], 1234);
+    assert_eq!(backpack["settings"]["aitum_enabled"], true);
+    assert_eq!(
+        backpack["settings"]["aitum_destinations"],
+        json!(["Main Channel"])
+    );
     assert_eq!(backpack["has_obs_password"], true);
     assert_eq!(
         backpack["stream_servers"][0]["stats_url"],

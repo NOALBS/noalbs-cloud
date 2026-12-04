@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use live::{AudioUpdate, ChannelLevel, InputLevels};
 use obs_actions::types::{
     EVENT_SUBSCRIPTION_INPUT_VOLUME_METERS, EVENT_SUBSCRIPTION_INPUTS, EVENT_SUBSCRIPTION_OUTPUTS,
-    EVENT_SUBSCRIPTION_SCENES, InputVolumeMeters,
+    EVENT_SUBSCRIPTION_SCENES, EVENT_SUBSCRIPTION_VENDORS, InputVolumeMeters,
 };
 
 /// An update is due this long after the last: a little early, so frames the browser
@@ -18,19 +18,19 @@ use obs_actions::types::{
 /// skipped for arriving a few ms early. Half an OBS frame (50 ms).
 const DUE_AFTER: Duration = live::AUDIO_LEVELS_INTERVAL.saturating_sub(Duration::from_millis(25));
 
-/// The events we use: scene changes, stream/record state, mute and fader. The
-/// rest of OBS's default (media playback, filters, transitions, plugins' vendor
-/// events, …) would only cost the streamer's upload.
+/// The events we always use: scene changes, stream/record state, mute and fader.
 const USED_EVENTS: u32 =
     EVENT_SUBSCRIPTION_SCENES | EVENT_SUBSCRIPTION_INPUTS | EVENT_SUBSCRIPTION_OUTPUTS;
 
 /// The event subscriptions to ask OBS for.
-pub fn subscriptions(levels: bool) -> u32 {
-    if levels {
-        USED_EVENTS | EVENT_SUBSCRIPTION_INPUT_VOLUME_METERS
-    } else {
-        USED_EVENTS
-    }
+pub fn subscriptions(levels: bool, aitum: bool) -> u32 {
+    USED_EVENTS
+        | if levels {
+            EVENT_SUBSCRIPTION_INPUT_VOLUME_METERS
+        } else {
+            0
+        }
+        | if aitum { EVENT_SUBSCRIPTION_VENDORS } else { 0 }
 }
 
 #[derive(Debug, Default)]
@@ -46,6 +46,10 @@ pub struct Meters {
 }
 
 impl Meters {
+    pub fn levels_subscribed(&self) -> bool {
+        self.subscribed
+    }
+
     fn wanted(&self, now: Instant) -> bool {
         self.wanted_until.is_some_and(|until| now < until)
     }

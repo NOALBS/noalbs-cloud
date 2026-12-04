@@ -182,6 +182,9 @@ msgstr "Użycie: {prefix}switch <nazwa sceny>"
 msgid "Usage: {prefix}source <source name>"
 msgstr "Użycie: {prefix}source <nazwa źródła>"
 
+msgid "Usage: {prefix}{command} <destination name>"
+msgstr ""
+
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Użycie: {prefix}bbb <{min}-{max} kbps>"
 
@@ -277,6 +280,21 @@ msgstr "Uruchamianie transmisji"
 
 msgid "Stopping the stream"
 msgstr "Zatrzymywanie transmisji"
+
+msgid "Start requested for {name}"
+msgstr ""
+
+msgid "Stop requested for {name}"
+msgstr ""
+
+msgid "No unique Aitum destination matches \"{name}\"."
+msgstr ""
+
+msgid "Enable that Aitum destination on the dashboard first."
+msgstr ""
+
+msgid "Aitum said no: {reason}"
+msgstr ""
 
 msgid "Already streaming"
 msgstr "Transmisja już trwa"

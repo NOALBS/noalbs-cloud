@@ -6142,6 +6142,201 @@
         }
       }
     },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/aitum": {
+      "put": {
+        "tags": [
+          "live"
+        ],
+        "operationId": "set_enabled",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetEnabled"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitcherDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/aitum/destinations": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "operationId": "destinations",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Destinations"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "live"
+        ],
+        "operationId": "set_destination",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDestination"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/aitum/stream": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "operationId": "set_stream",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStream"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces/{workspace_id}/switchers/{switcher_id}/auto-switch": {
       "put": {
         "tags": [
@@ -18169,6 +18364,61 @@
         ],
         "description": "\"Download my data\" (GDPR access and portability): everything NOALBS Cloud\nkeeps about you but your stream history, which is `/me/export/history`."
       },
+      "Destination": {
+        "type": "object",
+        "required": [
+          "name",
+          "vertical",
+          "enabled"
+        ],
+        "properties": {
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stats": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OutputStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vertical": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Destinations": {
+        "type": "object",
+        "required": [
+          "outputs"
+        ],
+        "properties": {
+          "outputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Destination"
+            }
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "DetailsDto": {
         "type": "object",
         "description": "A stream server's settings as the dashboard sees them. Only the fields its\nkind uses are set.",
@@ -22562,6 +22812,33 @@
           }
         }
       },
+      "OutputStats": {
+        "type": "object",
+        "required": [
+          "outputActive",
+          "outputReconnecting",
+          "outputBytes",
+          "outputDuration"
+        ],
+        "properties": {
+          "outputActive": {
+            "type": "boolean"
+          },
+          "outputBytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "outputDuration": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "outputReconnecting": {
+            "type": "boolean"
+          }
+        }
+      },
       "OverridesDto": {
         "type": "object",
         "description": "Scenes to use instead of the switcher's while this server is the one in use.",
@@ -23860,6 +24137,32 @@
           }
         }
       },
+      "SetDestination": {
+        "type": "object",
+        "required": [
+          "name",
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "SetEnabled": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "SetInputMuted": {
         "type": "object",
         "required": [
@@ -24100,6 +24403,21 @@
         "properties": {
           "staff": {
             "type": "boolean"
+          }
+        }
+      },
+      "SetStream": {
+        "type": "object",
+        "required": [
+          "name",
+          "active"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -25266,6 +25584,7 @@
           "chat",
           "belabox",
           "moblin",
+          "aitum_enabled",
           "preview_off_air",
           "connect_obs_control",
           "connect_logs",
@@ -25273,6 +25592,9 @@
           "connect_watchdog"
         ],
         "properties": {
+          "aitum_enabled": {
+            "type": "boolean"
+          },
           "behaviour": {
             "$ref": "#/components/schemas/BehaviourDto"
           },
@@ -25383,6 +25705,15 @@
             ],
             "format": "uuid",
             "description": "The stream server the switcher is using, if any."
+          },
+          "aitum_outputs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           },
           "auto_switch": {
             "type": "boolean",

@@ -182,6 +182,9 @@ msgstr "用法：{prefix}switch <場景名稱>"
 msgid "Usage: {prefix}source <source name>"
 msgstr "用法：{prefix}source <來源名稱>"
 
+msgid "Usage: {prefix}{command} <destination name>"
+msgstr ""
+
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "用法：{prefix}bbb <{min}-{max} kbps>"
 
@@ -277,6 +280,21 @@ msgstr "正在開始實況"
 
 msgid "Stopping the stream"
 msgstr "正在停止實況"
+
+msgid "Start requested for {name}"
+msgstr ""
+
+msgid "Stop requested for {name}"
+msgstr ""
+
+msgid "No unique Aitum destination matches \"{name}\"."
+msgstr ""
+
+msgid "Enable that Aitum destination on the dashboard first."
+msgstr ""
+
+msgid "Aitum said no: {reason}"
+msgstr ""
 
 msgid "Already streaming"
 msgstr "已在實況中"

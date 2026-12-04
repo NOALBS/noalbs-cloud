@@ -1497,6 +1497,10 @@ msgstr "管理員"
 msgid "Admins and operators see it off air too."
 msgstr "管理員和操作員在未開台時也看得到。"
 
+#: src/components/live/aitum-card.tsx
+msgid "Aitum Multistream 1.0.9 or newer is required on this OBS."
+msgstr ""
+
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
 msgstr "通知已關閉"
@@ -2690,6 +2694,10 @@ msgstr "連接 OBS 以選擇這台伺服器的場景。"
 msgid "Connect OBS to choose scenes."
 msgstr "連接 OBS 以選擇場景。"
 
+#: src/components/live/aitum-card.tsx
+msgid "Connect OBS to see destinations."
+msgstr ""
+
 #: src/lib/live-format.ts
 msgid "Connect permissions changed"
 msgstr "Connect 權限已變更"
@@ -3591,6 +3599,8 @@ msgid "Enable"
 msgstr "啟用"
 
 #. placeholder {0}: command.command
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "啟用 {0}"
@@ -3598,6 +3608,10 @@ msgstr "啟用 {0}"
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable account"
 msgstr "啟用帳號"
+
+#: src/routes/_app/$workspace/s/$switcher/obs.tsx
+msgid "Enable Aitum Multistream controls"
+msgstr ""
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable the account?"
@@ -4005,6 +4019,10 @@ msgstr "請取一個最多 60 個字元的名稱。"
 #: src/lib/api-messages.ts
 msgid "Give the source a name of up to 256 characters."
 msgstr "來源名稱最多 256 個字元。"
+
+#: src/components/live/aitum-card.tsx
+msgid "Give this destination a unique name in Aitum."
+msgstr ""
 
 #: src/components/live/audio-mixer.tsx
 msgid "Global"
@@ -4858,6 +4876,7 @@ msgstr "已列出，但目前還無法購買。"
 
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
+#: src/components/live/aitum-card.tsx
 #: src/components/orgs/org-shell.tsx
 #: src/components/switcher-page.tsx
 #: src/lib/admin.ts
@@ -4871,6 +4890,11 @@ msgstr "實況"
 #: src/components/live/scene-grid.tsx
 msgid "LIVE"
 msgstr "LIVE"
+
+#. placeholder {0}: formatKbps(kbps)
+#: src/components/live/aitum-card.tsx
+msgid "Live · {0} kbps"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Live feed"
@@ -5000,6 +5024,10 @@ msgstr "查看了 OBS 預覽的觀看者"
 #: src/components/support-access.tsx
 msgid "Looking around is listed once an hour per page, every change each time. Kept for a year."
 msgstr "瀏覽行為每頁每小時記錄一次，變更則每次都會記錄。保留一年。"
+
+#: src/components/live/aitum-card.tsx
+msgid "Looking for Aitum Multistream…"
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Looking YouTube channels up needs an API key"
@@ -5846,6 +5874,10 @@ msgstr "尚無客戶。建立一個來設定對方的切換器並邀請對方。
 msgid "No computers are paired yet."
 msgstr "尚未配對任何電腦。"
 
+#: src/components/live/aitum-card.tsx
+msgid "No destinations configured in Aitum Multistream."
+msgstr ""
+
 #: src/lib/triggers.ts
 msgid "no feed"
 msgstr "無訊號"
@@ -6686,6 +6718,7 @@ msgid "off"
 msgstr "關閉"
 
 #: src/components/chat/chat-links.tsx
+#: src/components/live/aitum-card.tsx
 #: src/components/trigger-field.tsx
 #: src/lib/connect.ts
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
@@ -7036,6 +7069,10 @@ msgstr "操作員快速鍵"
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Optional"
 msgstr "選填"
+
+#: src/routes/_app/$workspace/s/$switcher/obs.tsx
+msgid "Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream."
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect Moblin's remote control to see its bitrate, bonding and battery on the Live page and control it from here and chat (!mstart, !mstop, !mbitrate, !mscene, !mstats)."
@@ -7664,6 +7701,7 @@ msgstr "重新連線了 {target} 的切換器"
 msgid "Reconnected the browser source"
 msgstr "重新連線了瀏覽器來源"
 
+#: src/components/live/aitum-card.tsx
 #: src/components/live/obs-stats-popover.tsx
 msgid "Reconnecting"
 msgstr "重新連線中"
@@ -9066,9 +9104,15 @@ msgid "Staff: <0>this workspace in Admin</0> (set its plan, see its billing)."
 msgstr "工作人員：<0>管理員專區中的這個工作區</0>（設定方案、查看帳務）。"
 
 #: src/components/connect-controls.tsx
+#: src/components/live/aitum-card.tsx
 #: src/components/live/belabox-card.tsx
 msgid "Start"
 msgstr "開始"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Start {0}"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Start and stop recording together with the stream."
@@ -9174,6 +9218,10 @@ msgstr "統計資料 URL"
 msgid "Status"
 msgstr "狀態"
 
+#: src/components/live/aitum-card.tsx
+msgid "Status unavailable"
+msgstr ""
+
 #: src/routes/_app/$workspace/settings/general.tsx
 msgid "Stay"
 msgstr "留下"
@@ -9192,11 +9240,17 @@ msgstr "隱身已開啟"
 
 #: src/components/admin/products.tsx
 #: src/components/connect-controls.tsx
+#: src/components/live/aitum-card.tsx
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
 #: src/components/live/quick-actions.tsx
 msgid "Stop"
 msgstr "停止"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Stop {0}"
+msgstr ""
 
 #: src/components/live/belabox-card.tsx
 msgid "Stop BELABOX"
@@ -10929,6 +10983,10 @@ msgstr "使用 BELABOX 嗎？可在實況頁面查看它的數據機，從儀表
 #: src/components/chat/chat-links.tsx
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "使用自己的機器人嗎？要求登入時，請以機器人帳號登入，不要用你自己的帳號。"
+
+#: src/components/live/aitum-card.tsx
+msgid "Vertical · status unavailable"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
