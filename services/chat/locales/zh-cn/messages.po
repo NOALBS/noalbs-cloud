@@ -292,6 +292,9 @@ msgstr "找不到与“{name}”唯一匹配的 Aitum 推流目标。"
 msgid "Enable that Aitum destination on the dashboard first."
 msgstr "请先在控制面板中启用该 Aitum 推流目标。"
 
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "正在等待 Aitum 启动。请检查 OBS 是否显示确认对话框。要跳过此步骤，请在 OBS 设置中关闭“开始推流时显示确认对话框”。"
+
 msgid "Aitum said no: {reason}"
 msgstr "Aitum 拒绝了请求：{reason}"
 

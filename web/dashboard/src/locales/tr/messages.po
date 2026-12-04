@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "Etkinleştir"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "{0} etkinleştir"
@@ -3920,6 +3918,11 @@ msgstr "Kaydetmek için işaretli alanları düzelt."
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "Yayın akışını düzeltti"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream: {0}"
+msgstr "Ana yayını takip et: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10702,6 +10705,10 @@ msgstr "Kodlayıcını kapat"
 msgid "Turn on"
 msgstr "Aç"
 
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "Hedefteki yayını ana yayınla birlikte başlatmak için açın. Ana yayın durduğunda tüm etkin hedeflerdeki yayın durur."
+
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"
 msgstr "Otomatik geçişi açtı veya kapattı"
@@ -10984,10 +10991,6 @@ msgstr "BELABOX mu kullanıyorsun? Modemlerini Canlı sayfasında gör, panelden
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Kendi botunu mu kullanıyorsun? Sorulduğunda kendin olarak değil, bot hesabıyla giriş yap."
 
-#: src/components/live/aitum-card.tsx
-msgid "Vertical · status unavailable"
-msgstr "Dikey · durum bilgisi yok"
-
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11018,6 +11021,10 @@ msgstr "VLC video kaynakları için OBS’in VLC eklentisi ve kurulu VLC gerekir
 #: src/components/live/audio-mixer.tsx
 msgid "Volume of {0}"
 msgstr "{0} ses seviyesi"
+
+#: src/components/live/aitum-card.tsx
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Aitum’un başlaması bekleniyor. OBS’de bir onay penceresi olup olmadığını kontrol edin. Atlamak için OBS ayarlarında “Yayın başlatırken onay iletişim kutusunu göster” seçeneğini kapatın."
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Waiting for Moblin… Enter the password and URL above, then turn the streamer on."

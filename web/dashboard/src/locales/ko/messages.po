@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "활성화"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "{0} 활성화"
@@ -3920,6 +3918,11 @@ msgstr "저장하려면 강조 표시된 필드를 수정하세요."
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "피드 복구"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream: {0}"
+msgstr "메인 방송 따르기: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10702,6 +10705,10 @@ msgstr "인코더 끄기"
 msgid "Turn on"
 msgstr "켜기"
 
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "켜면 메인 방송과 함께 이 대상으로 송출을 시작합니다. 메인 방송이 끝나면 송출 중인 모든 대상의 방송이 종료됩니다."
+
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"
 msgstr "자동 전환 켜기 또는 끄기"
@@ -10984,10 +10991,6 @@ msgstr "BELABOX를 사용하나요? 라이브 페이지에서 모뎀을 보고, 
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "자체 봇을 사용하나요? 요청이 표시되면 내 계정이 아닌 봇 계정으로 로그인하세요."
 
-#: src/components/live/aitum-card.tsx
-msgid "Vertical · status unavailable"
-msgstr "세로 · 상태를 확인할 수 없음"
-
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11018,6 +11021,10 @@ msgstr "VLC 비디오 소스를 쓰려면 OBS의 VLC 플러그인과 VLC 설치�
 #: src/components/live/audio-mixer.tsx
 msgid "Volume of {0}"
 msgstr "{0} 볼륨"
+
+#: src/components/live/aitum-card.tsx
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Aitum이 시작되기를 기다리는 중입니다. OBS에 확인 창이 표시되는지 확인하세요. 건너뛰려면 OBS 설정에서 ‘방송 시작 시 확인 대화 상자 표시’를 끄세요."
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Waiting for Moblin… Enter the password and URL above, then turn the streamer on."

@@ -325,16 +325,6 @@ function LivePage() {
           </div>
         )}
 
-        {switcher.aitum_enabled && (
-          <AitumCard
-            key={switcher.id}
-            path={path}
-            connected={obsConnected}
-            streaming={Boolean(status?.streaming)}
-            canControl={!disabled}
-            canManage={can(actor, "switcher.manage") && !paused}
-          />
-        )}
         <PaneLayout
           switcherId={switcher.id}
           mode={operator.enabled ? "operator" : "streamer"}
@@ -388,6 +378,16 @@ function LivePage() {
                 canControlPrograms={canManageConnectPrograms(switcher.connect_programs, actor)}
               />
             ),
+            aitum: switcher.aitum_enabled ? (
+              <AitumCard
+                key={switcher.id}
+                path={path}
+                connected={obsConnected}
+                streaming={Boolean(status?.streaming)}
+                canControl={!disabled}
+                canManage={can(actor, "switcher.manage") && !paused}
+              />
+            ) : null,
             servers: (
               <Pane
                 title={<Trans>Stream servers</Trans>}

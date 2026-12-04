@@ -554,7 +554,8 @@ async fn aitum_stream(ctx: &Ctx<'_>, name: &str, active: bool) -> Msg {
         .aitum_stream(ctx.switcher.id, name, active)
         .await
     {
-        Ok(name) => Msg::AitumStream { name, active },
+        Ok(control::AitumStream::Requested(name)) => Msg::AitumStream { name, active },
+        Ok(control::AitumStream::StartUnconfirmed) => Msg::AitumStartUnconfirmed,
         Err(control::AitumError::NotFound) => Msg::AitumDestinationNotFound(name.to_owned()),
         Err(control::AitumError::DestinationDisabled) => Msg::AitumDestinationDisabled,
         Err(control::AitumError::NotEnabled) => Msg::Failed,

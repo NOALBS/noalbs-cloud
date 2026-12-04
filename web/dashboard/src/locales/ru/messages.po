@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "Включить"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "Включить {0}"
@@ -3920,6 +3918,11 @@ msgstr "Исправь выделенные поля, чтобы сохрани�
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "Сигнал починен"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream: {0}"
+msgstr "Следовать за основным стримом: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10702,6 +10705,10 @@ msgstr "Выключи энкодер"
 msgid "Turn on"
 msgstr "Включить"
 
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "Включите, чтобы запускать трансляцию на эту площадку вместе с основным стримом. Когда основной стрим заканчивается, трансляция на все активные площадки останавливается."
+
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"
 msgstr "Автопереключение включено или выключено"
@@ -10984,10 +10991,6 @@ msgstr "Используешь BELABOX? Смотри его модемы на с
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Используешь своего бота? Когда попросят, войди как бот-аккаунт, а не как ты сам."
 
-#: src/components/live/aitum-card.tsx
-msgid "Vertical · status unavailable"
-msgstr "Вертикально · статус недоступен"
-
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11018,6 +11021,10 @@ msgstr "Для источников видео VLC нужен плагин VLC �
 #: src/components/live/audio-mixer.tsx
 msgid "Volume of {0}"
 msgstr "Громкость {0}"
+
+#: src/components/live/aitum-card.tsx
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Ожидание запуска Aitum. Проверьте, не запрашивает ли OBS подтверждение. Чтобы пропустить его, отключите в настройках OBS параметр «Показывать диалог подтверждения при запуске трансляций»."
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Waiting for Moblin… Enter the password and URL above, then turn the streamer on."

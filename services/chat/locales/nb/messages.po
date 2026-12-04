@@ -293,6 +293,9 @@ msgstr "Fant ingen entydig Aitum-destinasjon med navnet «{name}»."
 msgid "Enable that Aitum destination on the dashboard first."
 msgstr "Aktiver den Aitum-destinasjonen i kontrollpanelet først."
 
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Venter på at Aitum skal starte. Se etter en bekreftelse i OBS. Slå av «Vis bekreftelsesdialog ved oppstart av strømming» i OBS-innstillingene for å hoppe over den."
+
 msgid "Aitum said no: {reason}"
 msgstr "Aitum avviste forespørselen: {reason}"
 

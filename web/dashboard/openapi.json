@@ -6324,6 +6324,9 @@
           "required": true
         },
         "responses": {
+          "202": {
+            "description": "Aitum accepted the start but the output is not confirmed active"
+          },
           "204": {},
           "409": {
             "content": {

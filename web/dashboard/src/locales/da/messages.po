@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "Aktiver"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "Aktiver {0}"
@@ -3920,6 +3918,11 @@ msgstr "Ret de markerede felter for at gemme."
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "Fiksede signalet"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream: {0}"
+msgstr "Følg hovedstreamen: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10702,6 +10705,10 @@ msgstr "Sluk din encoder"
 msgid "Turn on"
 msgstr "Slå til"
 
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "Slå til for at starte destinationen sammen med hovedstreamen. Når hovedstreamen stopper, stopper alle aktive destinationer."
+
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"
 msgstr "Slog auto-skift til eller fra"
@@ -10984,10 +10991,6 @@ msgstr "Bruger du en BELABOX? Se dens modemer på siden Live, styr den fra dashb
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Bruger du din egen bot? Log ind som bot-kontoen, når du bliver spurgt, ikke som dig selv."
 
-#: src/components/live/aitum-card.tsx
-msgid "Vertical · status unavailable"
-msgstr "Lodret · status ikke tilgængelig"
-
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11018,6 +11021,10 @@ msgstr "VLC-videokilder kræver OBS’ VLC-plugin og en installeret VLC."
 #: src/components/live/audio-mixer.tsx
 msgid "Volume of {0}"
 msgstr "Lydstyrke for {0}"
+
+#: src/components/live/aitum-card.tsx
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Venter på, at Aitum starter. Se efter en bekræftelse i OBS. Slå “Vis bekræftelsesdialog ved start af streams” fra i OBS-indstillingerne for at springe den over."
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Waiting for Moblin… Enter the password and URL above, then turn the streamer on."

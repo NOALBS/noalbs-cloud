@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use obs_actions::aitum::find_destination;
 use uuid::Uuid;
 
@@ -26,13 +28,18 @@ impl From<obs_actions::Error> for AitumError {
     }
 }
 
+pub enum AitumStream {
+    Requested(String),
+    StartUnconfirmed,
+}
+
 impl Control {
     pub async fn aitum_stream(
         &self,
         switcher_id: Uuid,
         name: &str,
         active: bool,
-    ) -> Result<String, AitumError> {
+    ) -> Result<AitumStream, AitumError> {
         let obs = self.controllable_obs(switcher_id).await?;
         let claim = self.action_claim(switcher_id, "stream").await?;
         let result = async {
@@ -51,8 +58,26 @@ impl Control {
                     return Err(Error::NotStreaming.into());
                 }
             }
-            obs.aitum_stream(&destination.name, active).await?;
-            Ok(destination.name.clone())
+            obs.aitum_stream(destination, active).await?;
+            if active
+                && tokio::time::timeout(Duration::from_secs(4), async {
+                    loop {
+                        if obs
+                            .aitum_output_stats(destination)
+                            .await
+                            .is_ok_and(|stats| stats.is_some_and(|stats| stats.output_active))
+                        {
+                            break;
+                        }
+                        tokio::time::sleep(Duration::from_millis(250)).await;
+                    }
+                })
+                .await
+                .is_err()
+            {
+                return Ok(AitumStream::StartUnconfirmed);
+            }
+            Ok(AitumStream::Requested(destination.name.clone()))
         }
         .await;
         claim.release().await;

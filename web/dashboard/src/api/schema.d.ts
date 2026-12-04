@@ -12366,6 +12366,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Aitum accepted the start but the output is not confirmed active */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             204: {
                 headers: {
                     [name: string]: unknown;

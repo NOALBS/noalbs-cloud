@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "有効にする"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "{0}を有効にする"
@@ -3920,6 +3918,11 @@ msgstr "保存するには、強調表示された項目を修正してくださ
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "フィードを修復しました"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream: {0}"
+msgstr "メイン配信に連動：{0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10702,6 +10705,10 @@ msgstr "エンコーダーをオフにする"
 msgid "Turn on"
 msgstr "オンにする"
 
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "オンにすると、メイン配信と同時にこの配信先への配信を開始します。メイン配信が終了すると、配信中のすべての配信先が停止します。"
+
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"
 msgstr "自動切り替えのオン・オフを切り替えました"
@@ -10984,10 +10991,6 @@ msgstr "BELABOXを使っていますか？「ライブ」ページでモデム�
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "独自のボットを使いますか？求められたら、自分ではなくボットのアカウントでサインインしてください。"
 
-#: src/components/live/aitum-card.tsx
-msgid "Vertical · status unavailable"
-msgstr "縦型 · ステータスを取得できません"
-
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11018,6 +11021,10 @@ msgstr "VLC ビデオソースには OBS の VLC プラグインと VLC のイ�
 #: src/components/live/audio-mixer.tsx
 msgid "Volume of {0}"
 msgstr "{0}の音量"
+
+#: src/components/live/aitum-card.tsx
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Aitum の開始を待っています。OBS に確認ダイアログが表示されていないか確認してください。省略するには OBS の設定で「配信開始時に確認ダイアログを表示する」をオフにしてください。"
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Waiting for Moblin… Enter the password and URL above, then turn the streamer on."

@@ -292,6 +292,9 @@ msgstr "「{name}」に一致する Aitum の配信先を一意に特定でき�
 msgid "Enable that Aitum destination on the dashboard first."
 msgstr "先にダッシュボードでその Aitum の配信先を有効にしてください。"
 
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Aitum の開始を待っています。OBS に確認ダイアログが表示されていないか確認してください。省略するには OBS の設定で「配信開始時に確認ダイアログを表示する」をオフにしてください。"
+
 msgid "Aitum said no: {reason}"
 msgstr "Aitum がリクエストを拒否しました：{reason}"
 

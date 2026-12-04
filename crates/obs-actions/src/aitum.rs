@@ -5,6 +5,7 @@ use crate::{ClientTransport, Error, ObsClient, RequestKind, Result, types::Vendo
 
 pub const VENDOR: &str = "aitum-multistream";
 pub const OUTPUT_PREFIX: &str = "aitum_multi_output_";
+const VERTICAL_OUTPUT: &str = "vertical_canvas_stream";
 
 pub fn output_event(event: &VendorEvent) -> Option<(&str, bool)> {
     if event.vendor_name != VENDOR {
@@ -30,6 +31,18 @@ pub struct Destination {
     pub vertical: bool,
 }
 
+impl Destination {
+    pub fn output_name(&self) -> String {
+        if !self.vertical {
+            format!("{OUTPUT_PREFIX}{}", self.name)
+        } else if self.name.is_empty() {
+            VERTICAL_OUTPUT.into()
+        } else {
+            format!("{VERTICAL_OUTPUT}_{}", self.name)
+        }
+    }
+}
+
 pub fn find_destination<'a>(
     destinations: &'a [Destination],
     name: &str,
@@ -52,9 +65,30 @@ pub struct OutputStats {
     pub output_duration: u64,
 }
 
+#[derive(Deserialize)]
+struct OutputList {
+    outputs: Vec<Output>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Output {
+    output_name: String,
+    output_active: bool,
+}
+
+fn is_aitum_output(name: &str) -> bool {
+    name.starts_with(OUTPUT_PREFIX)
+        || name == VERTICAL_OUTPUT
+        || name
+            .strip_prefix(VERTICAL_OUTPUT)
+            .is_some_and(|suffix| suffix.starts_with('_'))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fake::{client, failure};
 
     #[test]
     fn matches_the_full_destination_name_and_rejects_ambiguous_names() {
@@ -72,6 +106,90 @@ mod tests {
             vertical: true,
         });
         assert!(find_destination(&destinations, "My Channel").is_none());
+    }
+
+    #[tokio::test]
+    async fn stops_named_outputs_without_clicking_the_dock() {
+        let obs = client(|_, _| failure(501));
+        for vertical in [false, true] {
+            obs.aitum_stream(
+                &Destination {
+                    name: "My Channel".into(),
+                    vertical,
+                },
+                false,
+            )
+            .await
+            .unwrap();
+        }
+        assert_eq!(
+            obs.asked(&["StopOutput", "CallVendorRequest"]),
+            [
+                (
+                    "StopOutput".into(),
+                    json!({"outputName": "aitum_multi_output_My Channel"})
+                ),
+                (
+                    "StopOutput".into(),
+                    json!({"outputName": "vertical_canvas_stream_My Channel"})
+                ),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn lists_active_aitum_outputs_regardless_of_selection() {
+        let obs = client(|kind, _| {
+            assert_eq!(kind, "GetOutputList");
+            json!({"outputs": [
+                {"outputName": "aitum_multi_output_Selected", "outputActive": true},
+                {"outputName": "aitum_multi_output_Started in OBS", "outputActive": true},
+                {"outputName": "aitum_multi_output_Inactive", "outputActive": false},
+                {"outputName": "vertical_canvas_stream", "outputActive": true},
+                {"outputName": "vertical_canvas_stream_Aitum", "outputActive": true},
+                {"outputName": "vertical_canvas_streaming", "outputActive": true},
+                {"outputName": "simple_stream", "outputActive": true},
+                {"outputName": "vertical_canvas_record", "outputActive": true}
+            ]})
+        });
+        assert_eq!(
+            obs.active_aitum_outputs().await.unwrap(),
+            [
+                "aitum_multi_output_Selected",
+                "aitum_multi_output_Started in OBS",
+                "vertical_canvas_stream",
+                "vertical_canvas_stream_Aitum",
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn starts_through_aitum_and_falls_back_for_older_vertical_canvas() {
+        let obs = client(|kind, _| match kind {
+            "StopOutput" => failure(600),
+            _ => json!({"responseData": {"success": true}}),
+        });
+        let mut destination = Destination {
+            name: "My Channel".into(),
+            vertical: false,
+        };
+        obs.aitum_stream(&destination, true).await.unwrap();
+        obs.aitum_stream(&destination, false).await.unwrap();
+        destination.vertical = true;
+        obs.aitum_stream(&destination, false).await.unwrap();
+        assert_eq!(
+            obs.asked(&["CallVendorRequest"]),
+            [
+                (
+                    "CallVendorRequest".into(),
+                    json!({"vendorName": VENDOR, "requestType": "start_output", "requestData": {"name": "My Channel"}})
+                ),
+                (
+                    "CallVendorRequest".into(),
+                    json!({"vendorName": VENDOR, "requestType": "stop_output", "requestData": {"name": "My Channel"}})
+                ),
+            ]
+        );
     }
 }
 
@@ -127,7 +245,17 @@ impl<CT: ClientTransport> ObsClient<CT> {
             .ok_or_else(|| Error::ObsRequestError("Aitum did not return destinations".into()))
     }
 
-    pub async fn aitum_stream(&self, name: &str, active: bool) -> Result<()> {
+    pub async fn aitum_stream(&self, destination: &Destination, active: bool) -> Result<()> {
+        let name = &destination.name;
+        if !active {
+            match self.stop_output(&destination.output_name()).await {
+                // Older Vertical Canvas versions don't include the destination
+                // name in the OBS output name. Keep their per-destination fallback.
+                Err(Error::ObsResponseError { code: 600, .. }) if destination.vertical => {}
+                Err(Error::ObsResponseError { code: 600, .. }) => return Ok(()),
+                result => return result,
+            }
+        }
         let request = if active {
             "start_output"
         } else {
@@ -137,8 +265,30 @@ impl<CT: ClientTransport> ObsClient<CT> {
         Ok(())
     }
 
-    pub async fn aitum_output_stats(&self, name: &str) -> Result<Option<OutputStats>> {
-        let output_name = format!("{OUTPUT_PREFIX}{name}");
+    pub async fn active_aitum_outputs(&self) -> Result<Vec<String>> {
+        let outputs: OutputList = self.send_request(RequestKind::GetOutputList).await?;
+        Ok(outputs
+            .outputs
+            .into_iter()
+            .filter(|output| output.output_active && is_aitum_output(&output.output_name))
+            .map(|output| output.output_name)
+            .collect())
+    }
+
+    pub async fn stop_output(&self, output_name: &str) -> Result<()> {
+        // Aitum's vendor stop clicks its dock button, which can open OBS's
+        // confirmation dialog instead of stopping the output.
+        match self.command(RequestKind::StopOutput { output_name }).await {
+            Err(Error::ObsResponseError { code: 501, .. }) => Ok(()),
+            result => result,
+        }
+    }
+
+    pub async fn aitum_output_stats(
+        &self,
+        destination: &Destination,
+    ) -> Result<Option<OutputStats>> {
+        let output_name = destination.output_name();
         match self
             .send_request(RequestKind::GetOutputStatus {
                 output_name: &output_name,

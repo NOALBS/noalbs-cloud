@@ -293,6 +293,9 @@ msgstr "Aucune destination Aitum ne correspond de manière unique à « {name} �
 msgid "Enable that Aitum destination on the dashboard first."
 msgstr "Active d’abord cette destination Aitum dans le tableau de bord."
 
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "En attente du démarrage d’Aitum. Vérifiez si OBS demande une confirmation. Pour l’ignorer, désactivez « Afficher une boîte de dialogue de confirmation au démarrage des diffusions » dans les paramètres d’OBS."
+
 msgid "Aitum said no: {reason}"
 msgstr "Aitum a refusé la demande : {reason}"
 

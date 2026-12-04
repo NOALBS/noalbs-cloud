@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "Attiva"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "Attiva {0}"
@@ -3920,6 +3918,11 @@ msgstr "Correggi i campi evidenziati per salvare."
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "Ha riparato il feed"
+
+#. placeholder {0}: output.name
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream: {0}"
+msgstr "Segui la diretta principale: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10702,6 +10705,10 @@ msgstr "Spegni l’encoder"
 msgid "Turn on"
 msgstr "Attiva"
 
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "Attiva questa opzione per avviare la destinazione insieme alla diretta principale. Quando la diretta principale termina, tutte le destinazioni attive si fermano."
+
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"
 msgstr "Ha attivato o disattivato il cambio automatico"
@@ -10984,10 +10991,6 @@ msgstr "Usi un BELABOX? Vedi i suoi modem nella pagina Live, controllalo dalla d
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Usi un tuo bot? Accedi con l’account del bot quando richiesto, non con il tuo."
 
-#: src/components/live/aitum-card.tsx
-msgid "Vertical · status unavailable"
-msgstr "Verticale · stato non disponibile"
-
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11018,6 +11021,10 @@ msgstr "Le sorgenti video VLC richiedono il plugin VLC di OBS e VLC installato."
 #: src/components/live/audio-mixer.tsx
 msgid "Volume of {0}"
 msgstr "Volume di {0}"
+
+#: src/components/live/aitum-card.tsx
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "In attesa dell’avvio di Aitum. Verifica se OBS chiede conferma. Per saltarla, disattiva «Mostra la finestra di conferma all’avvio delle dirette» nelle impostazioni di OBS."
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Waiting for Moblin… Enter the password and URL above, then turn the streamer on."

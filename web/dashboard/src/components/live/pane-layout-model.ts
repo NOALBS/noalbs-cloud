@@ -13,6 +13,7 @@ export const paneDefinitions = [
   { id: "belabox", title: "BELABOX", min: 340 },
   { id: "moblin", title: "Moblin", min: 340 },
   { id: "obs", title: "OBS", min: 260 },
+  { id: "aitum", title: "Aitum Multistream", min: 340 },
   { id: "activity", title: "Activity", min: 300 },
 ] as const;
 export type PaneId = (typeof paneDefinitions)[number]["id"];
@@ -35,7 +36,7 @@ export type Action =
   | { type: "drop"; source: Address; target: Target };
 export const GAP = 16;
 export const storageKey = (switcher: string, mode: Mode) =>
-  `noalbs-live-rows:v1:${switcher}:${mode}`;
+  `noalbs-live-rows:v2:${switcher}:${mode}`;
 /** A pane's name in the reader's language; the definitions keep the English one. */
 export const title = (pane: PaneId): string => {
   switch (pane) {
@@ -82,13 +83,13 @@ export function defaults(mode: Mode): Saved {
             row(["preview", 3], ["on-air", 2], ["bitrate", 4]),
             row(["scenes", 5], ["audio", 3], ["servers", 3]),
             row("sources", "obs", "belabox", "moblin"),
-            row("activity"),
+            row(["aitum", 1], ["activity", 2]),
           ]
         : [
             row(["monitors", 7], ["bitrate", 3]),
             row(["scenes", 7], ["servers", 3]),
             row("sources", "audio", "devices", "obs"),
-            row("activity"),
+            row(["aitum", 1], ["activity", 2]),
           ],
     phone: [
       "preview",
@@ -96,6 +97,7 @@ export function defaults(mode: Mode): Saved {
       "controls",
       "scenes",
       "servers",
+      "aitum",
       "belabox",
       "moblin",
       "sources",
@@ -105,6 +107,13 @@ export function defaults(mode: Mode): Saved {
   };
 }
 const positive = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+export function movePhonePane(order: PaneId[], pane: PaneId, neighbor: PaneId): PaneId[] {
+  const from = order.indexOf(pane);
+  const to = order.indexOf(neighbor);
+  if (from < 0 || to < 0 || from === to) return order;
+  return order.map((id) => (id === pane ? neighbor : id === neighbor ? pane : id));
+}
+
 const known = (id: unknown): id is PaneId => paneDefinitions.some((p) => p.id === id);
 export function valid(value: unknown): value is Saved {
   if (!value || typeof value !== "object") return false;
@@ -138,6 +147,17 @@ export function read(key: string, mode: Mode): Saved {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
     if (valid(value)) return value;
+    if (key.startsWith("noalbs-live-rows:v2:")) {
+      const previous: unknown = JSON.parse(
+        localStorage.getItem(key.replace(":v2:", ":v1:")) ?? "null",
+      );
+      if (valid(previous)) {
+        return {
+          desktop: [...previous.desktop, row("aitum")],
+          phone: [...previous.phone, "aitum"],
+        };
+      }
+    }
   } catch {
     /* Missing or invalid storage uses the defaults. */
   }

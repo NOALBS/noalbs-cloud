@@ -292,6 +292,9 @@ msgstr "“{name}”에 해당하는 Aitum 송출 대상을 하나로 특정할 
 msgid "Enable that Aitum destination on the dashboard first."
 msgstr "먼저 대시보드에서 해당 Aitum 송출 대상을 활성화하세요."
 
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Aitum이 시작되기를 기다리는 중입니다. OBS에 확인 창이 표시되는지 확인하세요. 건너뛰려면 OBS 설정에서 ‘방송 시작 시 확인 대화 상자 표시’를 끄세요."
+
 msgid "Aitum said no: {reason}"
 msgstr "Aitum이 요청을 거부했습니다: {reason}"
 
