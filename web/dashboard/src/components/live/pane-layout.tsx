@@ -34,6 +34,7 @@ import {
   type Address,
   defaults,
   type Mode,
+  movePhonePane,
   type PaneId,
   paneDefinitions,
   type Row,
@@ -386,6 +387,7 @@ export function PaneLayout({
     .map((p) => p.id)
     .filter((id) => offered(id) && !placed.includes(id));
   const visual = wrapRows(current.desktop, width, editing, offered);
+  const visiblePhone = phone ? current.phone.filter(offered) : [];
   const tools = phone ? (
     <>
       {phoneEditing && (
@@ -468,7 +470,7 @@ export function PaneLayout({
       )}
       {phone ? (
         <div className="flex flex-col gap-3">
-          {current.phone.filter(offered).map((id) => (
+          {visiblePhone.map((id, index) => (
             <div key={id} className="live-pane" data-pane={id}>
               <div className="live-pane-fit" inert={phoneEditing || undefined}>
                 {panes[id]}
@@ -478,21 +480,20 @@ export function PaneLayout({
                   <div className="live-phone-edit">
                     <span>{title(id)}</span>
                     {[-1, 1].map((by) => {
-                      const index = current.phone.indexOf(id);
+                      const neighbor = visiblePhone[index + by];
                       return (
                         <Button
                           key={by}
                           size="icon-sm"
                           variant="ghost"
                           aria-label={by < 0 ? t`Move ${title(id)} up` : t`Move ${title(id)} down`}
-                          disabled={index + by < 0 || index + by >= current.phone.length}
+                          disabled={!neighbor}
                           onClick={() => {
-                            const order = [...current.phone];
-                            const other = order[index + by];
-                            if (!other) return;
-                            order[index] = other;
-                            order[index + by] = id;
-                            persist({ ...state.saved, phone: order });
+                            if (!neighbor) return;
+                            persist({
+                              ...state.saved,
+                              phone: movePhonePane(current.phone, id, neighbor),
+                            });
                           }}
                         >
                           {by < 0 ? <ArrowUp /> : <ArrowDown />}

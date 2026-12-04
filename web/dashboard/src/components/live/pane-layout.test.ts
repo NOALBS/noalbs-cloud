@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   defaults,
+  movePhonePane,
+  type PaneId,
   type Row,
   read,
   reduceRows,
@@ -129,6 +131,14 @@ describe("rows layout storage", () => {
       throw new Error("blocked");
     });
     expect(read("key", "streamer")).toEqual(defaults("streamer"));
+  });
+});
+describe("phone layout", () => {
+  it("swaps visible neighbors across a hidden pane without dropping it", () => {
+    const order: PaneId[] = ["servers", "aitum", "belabox"];
+    const moved = movePhonePane(order, "belabox", "servers");
+    expect(moved).toEqual(["belabox", "aitum", "servers"]);
+    expect(movePhonePane(moved, "belabox", "servers")).toEqual(order);
   });
 });
 describe("visual wrapping", () => {

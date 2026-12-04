@@ -107,6 +107,13 @@ export function defaults(mode: Mode): Saved {
   };
 }
 const positive = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+export function movePhonePane(order: PaneId[], pane: PaneId, neighbor: PaneId): PaneId[] {
+  const from = order.indexOf(pane);
+  const to = order.indexOf(neighbor);
+  if (from < 0 || to < 0 || from === to) return order;
+  return order.map((id) => (id === pane ? neighbor : id === neighbor ? pane : id));
+}
+
 const known = (id: unknown): id is PaneId => paneDefinitions.some((p) => p.id === id);
 export function valid(value: unknown): value is Saved {
   if (!value || typeof value !== "object") return false;
