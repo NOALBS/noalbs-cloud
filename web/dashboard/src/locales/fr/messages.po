@@ -1499,7 +1499,7 @@ msgstr "Les admins et les opérateurs le voient aussi hors antenne."
 
 #: src/components/live/aitum-card.tsx
 msgid "Aitum Multistream 1.0.9 or newer is required on this OBS."
-msgstr ""
+msgstr "Cette installation d’OBS nécessite Aitum Multistream 1.0.9 ou une version plus récente."
 
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
@@ -2696,7 +2696,7 @@ msgstr "Connectez OBS pour choisir les scènes."
 
 #: src/components/live/aitum-card.tsx
 msgid "Connect OBS to see destinations."
-msgstr ""
+msgstr "Connecte OBS pour voir les destinations."
 
 #: src/lib/live-format.ts
 msgid "Connect permissions changed"
@@ -3611,7 +3611,7 @@ msgstr "Activer le compte"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Enable Aitum Multistream controls"
-msgstr ""
+msgstr "Activer les commandes d’Aitum Multistream"
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable the account?"
@@ -4022,7 +4022,7 @@ msgstr "Donnez à la source un nom de 256 caractères au plus."
 
 #: src/components/live/aitum-card.tsx
 msgid "Give this destination a unique name in Aitum."
-msgstr ""
+msgstr "Donne un nom unique à cette destination dans Aitum."
 
 #: src/components/live/audio-mixer.tsx
 msgid "Global"
@@ -4894,7 +4894,7 @@ msgstr "LIVE"
 #. placeholder {0}: formatKbps(kbps)
 #: src/components/live/aitum-card.tsx
 msgid "Live · {0} kbps"
-msgstr ""
+msgstr "Direct · {0} kbps"
 
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Live feed"
@@ -5027,7 +5027,7 @@ msgstr "Les consultations sont listées une fois par heure et par page, chaque m
 
 #: src/components/live/aitum-card.tsx
 msgid "Looking for Aitum Multistream…"
-msgstr ""
+msgstr "Recherche d’Aitum Multistream…"
 
 #: src/lib/api-messages.ts
 msgid "Looking YouTube channels up needs an API key"
@@ -5876,7 +5876,7 @@ msgstr "Aucun ordinateur n’est encore appairé."
 
 #: src/components/live/aitum-card.tsx
 msgid "No destinations configured in Aitum Multistream."
-msgstr ""
+msgstr "Aucune destination n’est configurée dans Aitum Multistream."
 
 #: src/lib/triggers.ts
 msgid "no feed"
@@ -7072,7 +7072,7 @@ msgstr "Facultatif"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream."
-msgstr ""
+msgstr "Facultatif, pour OBS avec Aitum Multistream 1.0.9 ou une version plus récente. Seules les destinations que tu actives sur la page Direct suivent le stream principal."
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect Moblin's remote control to see its bitrate, bonding and battery on the Live page and control it from here and chat (!mstart, !mstop, !mbitrate, !mscene, !mstats)."
@@ -9112,7 +9112,7 @@ msgstr "Démarrer"
 #. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
 msgid "Start {0}"
-msgstr ""
+msgstr "Démarrer {0}"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Start and stop recording together with the stream."
@@ -9220,7 +9220,7 @@ msgstr "Statut"
 
 #: src/components/live/aitum-card.tsx
 msgid "Status unavailable"
-msgstr ""
+msgstr "État indisponible"
 
 #: src/routes/_app/$workspace/settings/general.tsx
 msgid "Stay"
@@ -9250,7 +9250,7 @@ msgstr "Arrêter"
 #. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
 msgid "Stop {0}"
-msgstr ""
+msgstr "Arrêter {0}"
 
 #: src/components/live/belabox-card.tsx
 msgid "Stop BELABOX"
@@ -10986,7 +10986,7 @@ msgstr "Vous utilisez votre propre bot ? Connectez-vous avec le compte du bot q
 
 #: src/components/live/aitum-card.tsx
 msgid "Vertical · status unavailable"
-msgstr ""
+msgstr "Vertical · état indisponible"
 
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx

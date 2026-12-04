@@ -183,7 +183,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "Использование: {prefix}source <название источника>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "Использование: {prefix}{command} <название направления>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Использование: {prefix}bbb <{min}-{max} kbps>"
@@ -282,19 +282,19 @@ msgid "Stopping the stream"
 msgstr "Останавливаю стрим"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "Отправлен запрос на запуск {name}"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "Отправлен запрос на остановку {name}"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "Не удалось однозначно найти направление Aitum с именем «{name}»."
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "Сначала включите это направление Aitum на панели управления."
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum отклонил запрос: {reason}"
 
 msgid "Already streaming"
 msgstr "Уже в эфире"
