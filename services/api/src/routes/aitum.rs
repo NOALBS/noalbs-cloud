@@ -1,5 +1,5 @@
 use axum::{Json, extract::State, http::StatusCode};
-use control::AitumError;
+use control::{AitumError, AitumStream};
 use futures_util::{StreamExt, stream};
 use obs_actions::aitum::{OutputStats, find_destination};
 use serde::{Deserialize, Serialize};
@@ -91,18 +91,16 @@ async fn destinations(
             async move {
                 let observed = status.as_ref()
                     .and_then(|status| status.aitum_outputs.get(&output.name).copied());
-                let (stats, active) = if output.vertical {
-                    (None, None)
-                } else {
-                    match obs.aitum_output_stats(&output.name).await {
-                        Ok(stats) => {
-                            let active = Some(stats.as_ref().is_some_and(|stats| stats.output_active));
-                            (stats, active)
-                        }
-                        Err(error) => {
-                            tracing::debug!(%error, output = %output.name, "Couldn't read Aitum output stats");
-                            (None, observed)
-                        }
+                let (stats, active) = match obs.aitum_output_stats(&output).await {
+                    Ok(Some(stats)) => {
+                        let active = Some(stats.output_active);
+                        (Some(stats), active)
+                    }
+                    // Older Vertical Canvas releases may not expose a named output.
+                    Ok(None) => (None, (!output.vertical).then_some(false)),
+                    Err(error) => {
+                        tracing::debug!(%error, output = %output.name, "Couldn't read Aitum output stats");
+                        (None, observed)
                     }
                 };
                 Destination {
@@ -173,7 +171,7 @@ struct SetStream {
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/aitum/stream", tag = "live",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = SetStream,
-    responses((status = NO_CONTENT), (status = CONFLICT, body = ErrorBody)))]
+    responses((status = NO_CONTENT), (status = ACCEPTED, description = "Aitum accepted the start but the output is not confirmed active"), (status = CONFLICT, body = ErrorBody)))]
 async fn set_stream(
     State(state): State<ApiState>,
     authorized: SwitcherAuthorized<SwitcherControl>,
@@ -181,12 +179,15 @@ async fn set_stream(
 ) -> ApiResult<StatusCode> {
     let switcher = authorized.into_access().switcher;
     require_enabled(switcher.aitum_enabled)?;
-    state
+    let outcome = state
         .control()
         .aitum_stream(switcher.id, &request.name, request.active)
         .await
         .map_err(aitum_error)?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(match outcome {
+        AitumStream::Requested(_) => StatusCode::NO_CONTENT,
+        AitumStream::StartUnconfirmed => StatusCode::ACCEPTED,
+    })
 }
 
 fn require_enabled(enabled: bool) -> ApiResult<()> {

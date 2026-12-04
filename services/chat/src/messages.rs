@@ -38,6 +38,7 @@ pub enum Msg {
     },
     AitumDestinationNotFound(String),
     AitumDestinationDisabled,
+    AitumStartUnconfirmed,
     AitumRefused(String),
     AlreadyStreaming,
     NotStreaming,
@@ -675,6 +676,10 @@ fn render(lang: &str, msg: &Msg) -> String {
         Msg::AitumDestinationDisabled => tr!(
             lang,
             "Enable that Aitum destination on the dashboard first."
+        ),
+        Msg::AitumStartUnconfirmed => tr!(
+            lang,
+            "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
         ),
         Msg::AitumRefused(reason) => tr!(lang, "Aitum said no: {reason}", reason = reason),
         Msg::AlreadyStreaming => tr!(lang, "Already streaming"),

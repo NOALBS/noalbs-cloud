@@ -10984,10 +10984,6 @@ msgstr "BELABOX를 사용하나요? 라이브 페이지에서 모뎀을 보고, 
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "자체 봇을 사용하나요? 요청이 표시되면 내 계정이 아닌 봇 계정으로 로그인하세요."
 
-#: src/components/live/aitum-card.tsx
-msgid "Vertical · status unavailable"
-msgstr ""
-
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11018,6 +11014,10 @@ msgstr "VLC 비디오 소스를 쓰려면 OBS의 VLC 플러그인과 VLC 설치�
 #: src/components/live/audio-mixer.tsx
 msgid "Volume of {0}"
 msgstr "{0} 볼륨"
+
+#: src/components/live/aitum-card.tsx
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Aitum이 시작되기를 기다리는 중입니다. OBS에 확인 창이 표시되는지 확인하세요. 건너뛰려면 OBS 설정에서 ‘방송 시작 시 확인 대화 상자 표시’를 끄세요."
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Waiting for Moblin… Enter the password and URL above, then turn the streamer on."

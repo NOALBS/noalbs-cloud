@@ -10984,10 +10984,6 @@ msgstr "Usa um BELABOX? Veja os modems na página Ao vivo, controle pelo painel 
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Usa seu próprio bot? Entre como a conta do bot quando for solicitado, não com a sua."
 
-#: src/components/live/aitum-card.tsx
-msgid "Vertical · status unavailable"
-msgstr ""
-
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11018,6 +11014,10 @@ msgstr "Fontes de vídeo VLC precisam do plugin do VLC no OBS e do VLC instalado
 #: src/components/live/audio-mixer.tsx
 msgid "Volume of {0}"
 msgstr "Volume de {0}"
+
+#: src/components/live/aitum-card.tsx
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Aguardando o início do Aitum. Veja se o OBS está pedindo confirmação. Para ignorá-la, desative “Mostrar diálogo de confirmação ao iniciar transmissões” nas configurações do OBS."
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Waiting for Moblin… Enter the password and URL above, then turn the streamer on."

@@ -688,8 +688,13 @@ pub enum RequestKind<'a> {
     GetCurrentProgramScene,
     GetStats,
     GetStreamStatus,
+    GetOutputList,
     #[serde(rename_all = "camelCase")]
     GetOutputStatus {
+        output_name: &'a str,
+    },
+    #[serde(rename_all = "camelCase")]
+    StopOutput {
         output_name: &'a str,
     },
     #[serde(rename_all = "camelCase")]

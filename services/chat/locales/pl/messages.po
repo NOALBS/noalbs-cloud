@@ -293,6 +293,9 @@ msgstr ""
 msgid "Enable that Aitum destination on the dashboard first."
 msgstr ""
 
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "Oczekiwanie na uruchomienie Aitum. Sprawdź, czy OBS prosi o potwierdzenie. Aby je pominąć, wyłącz w ustawieniach OBS opcję „Pokaż okno potwierdzenia przy rozpoczynaniu transmisji”."
+
 msgid "Aitum said no: {reason}"
 msgstr ""
 

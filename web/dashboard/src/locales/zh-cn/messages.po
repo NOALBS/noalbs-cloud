@@ -10984,10 +10984,6 @@ msgstr "使用 BELABOX？可以在“直播”页面查看其调制解调器，�
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "使用你自己的机器人？出现提示时请以机器人账号登录，而不是你自己的账号。"
 
-#: src/components/live/aitum-card.tsx
-msgid "Vertical · status unavailable"
-msgstr ""
-
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11018,6 +11014,10 @@ msgstr "VLC 视频源需要 OBS 的 VLC 插件并已安装 VLC。"
 #: src/components/live/audio-mixer.tsx
 msgid "Volume of {0}"
 msgstr "{0} 的音量"
+
+#: src/components/live/aitum-card.tsx
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "正在等待 Aitum 启动。请检查 OBS 是否显示确认对话框。要跳过此步骤，请在 OBS 设置中关闭“开始推流时显示确认对话框”。"
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Waiting for Moblin… Enter the password and URL above, then turn the streamer on."

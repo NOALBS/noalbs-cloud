@@ -56,13 +56,17 @@ export function AitumCard({
     onError,
   });
   const stream = useMutation({
-    mutationFn: (body: { name: string; active: boolean }) =>
-      unwrap(
-        api.POST("/workspaces/{workspace_id}/switchers/{switcher_id}/aitum/stream", {
+    mutationFn: async (body: { name: string; active: boolean }) => {
+      const result = await api.POST(
+        "/workspaces/{workspace_id}/switchers/{switcher_id}/aitum/stream",
+        {
           params: { path },
           body,
-        }),
-      ),
+        },
+      );
+      await unwrap(Promise.resolve(result));
+      return result.response.status === 202;
+    },
     onSuccess: refresh,
     onError,
   });
@@ -106,6 +110,18 @@ export function AitumCard({
                     ) : (
                       <OutputState output={output} />
                     )}
+                    {stream.data &&
+                      stream.variables?.name === output.name &&
+                      streaming &&
+                      output.active !== true && (
+                        <div role="status">
+                          <Trans>
+                            Waiting for Aitum to start. Check for a confirmation in OBS. To skip it,
+                            turn off “Show confirmation dialog when starting streams” in OBS
+                            settings.
+                          </Trans>
+                        </div>
+                      )}
                   </div>
                 </div>
                 <Switch
@@ -166,7 +182,6 @@ function OutputState({ output }: { output: Output }) {
     setKbps(bitrate(previous.current, stats));
     previous.current = stats;
   }, [stats]);
-  if (output.vertical) return <Trans>Vertical · status unavailable</Trans>;
   if (stats?.outputReconnecting) return <Trans>Reconnecting</Trans>;
   if (output.active === true) {
     return kbps === undefined ? <Trans>Live</Trans> : <Trans>Live · {formatKbps(kbps)} kbps</Trans>;

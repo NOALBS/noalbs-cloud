@@ -120,13 +120,6 @@ pub struct AitumFollow {
 }
 
 impl AitumFollow {
-    fn main_stopped(&mut self, settings: &db::switchers::Switcher) {
-        if settings.aitum_enabled {
-            self.active
-                .extend(settings.aitum_destinations.iter().cloned());
-        }
-    }
-
     fn changes(&self, desired: &BTreeSet<String>) -> Vec<(String, bool)> {
         self.active
             .difference(desired)
@@ -222,9 +215,6 @@ pub async fn run(deps: Deps, obs_events: &mut mpsc::UnboundedReceiver<Event>) ->
     };
 
     runtime.sync_from_obs().await?;
-    if !runtime.streaming {
-        runtime.note_aitum_main_stopped().await;
-    }
     runtime.sync_aitum(runtime.streaming).await;
 
     let (stats_tx, mut stats_rx) = mpsc::unbounded_channel();
@@ -253,7 +243,22 @@ pub async fn run(deps: Deps, obs_events: &mut mpsc::UnboundedReceiver<Event>) ->
                         Ok(()) => runtime.reconcile_scene_recording().await,
                         Err(error) => tracing::debug!(%error, "Couldn't refresh the scene list"),
                     }
-                    runtime.sync_aitum(runtime.streaming).await;
+                    if runtime.settings.aitum_enabled {
+                        // Recover a missed stop before reconciling Aitum outputs.
+                        // Starts still wait for OBS's confirmed STARTED event.
+                        match runtime.obs.stream_status().await {
+                            Ok(status) if !status.output_active && runtime.streaming => {
+                                runtime.on_stream(false).await;
+                            }
+                            Ok(status) if status.output_active == runtime.streaming => {
+                                runtime.sync_aitum(runtime.streaming).await;
+                            }
+                            Ok(_) => {}
+                            Err(error) => tracing::debug!(%error, "Couldn't read main stream status for Aitum"),
+                        }
+                    } else {
+                        runtime.sync_aitum(runtime.streaming).await;
+                    }
                 }
                 runtime.on_tick().await;
             }
@@ -868,7 +873,7 @@ impl Runtime {
         match event {
             Event::StreamStateChanged(change) => match change.output_state.as_str() {
                 "OBS_WEBSOCKET_OUTPUT_STARTED" => self.on_stream(true).await,
-                "OBS_WEBSOCKET_OUTPUT_STOPPED" => self.on_stream(false).await,
+                "OBS_WEBSOCKET_OUTPUT_STOPPED" if self.streaming => self.on_stream(false).await,
                 _ => {}
             },
             Event::RecordStateChanged(change) => match change.output_state.as_str() {
@@ -880,6 +885,22 @@ impl Runtime {
             },
             Event::CurrentProgramSceneChanged(change) => {
                 self.on_scene(change.scene_uuid, change.scene_name).await;
+            }
+            Event::VendorEvent(event)
+                if self.settings.aitum_enabled
+                    && !self.streaming
+                    && obs_actions::aitum::output_event(&event)
+                        .is_some_and(|(_, active)| active) =>
+            {
+                // An Aitum start can finish after the main stream has stopped.
+                if self
+                    .obs
+                    .stream_status()
+                    .await
+                    .is_ok_and(|status| !status.output_active)
+                {
+                    self.sync_aitum(false).await;
+                }
             }
             // Audio is relayed by the connection (`audio.rs`).
             Event::InputMuteStateChanged(_)
@@ -898,9 +919,6 @@ impl Runtime {
             status.stream_started_at = active.then(Utc::now);
             status.stream_frames = frames;
         });
-        if !active {
-            self.note_aitum_main_stopped().await;
-        }
         self.sync_aitum(active).await;
         if active {
             self.begin_history(Utc::now(), false).await;
@@ -948,16 +966,26 @@ impl Runtime {
         }
     }
 
-    async fn note_aitum_main_stopped(&self) {
-        self.deps
-            .aitum_follow
-            .lock()
-            .await
-            .main_stopped(&self.settings);
-    }
-
     async fn sync_aitum(&self, active: bool) {
         let mut follow = self.deps.aitum_follow.lock().await;
+        if !active && self.settings.aitum_enabled {
+            let outputs = match self.obs.active_aitum_outputs().await {
+                Ok(outputs) => outputs,
+                Err(error) => {
+                    tracing::warn!(%error, "Couldn't list active Aitum outputs");
+                    return;
+                }
+            };
+            stream::iter(outputs)
+                .for_each_concurrent(8, |name| async move {
+                    if let Err(error) = self.obs.stop_output(&name).await {
+                        tracing::warn!(%error, %name, "Couldn't stop Aitum output");
+                    }
+                })
+                .await;
+            follow.active.clear();
+            return;
+        }
         let desired: BTreeSet<_> = if active && self.settings.aitum_enabled {
             self.settings.aitum_destinations.iter().cloned().collect()
         } else {
@@ -979,14 +1007,14 @@ impl Runtime {
             .map(|(name, active)| {
                 let outputs = &outputs;
                 async move {
-                    if !obs_actions::aitum::find_destination(outputs, &name)
-                        .is_some_and(|output| output.name == name)
-                    {
+                    let Some(destination) = obs_actions::aitum::find_destination(outputs, &name)
+                        .filter(|output| output.name == name)
+                    else {
                         tracing::warn!(%name, "Aitum destination missing or ambiguous");
                         let missing = !outputs.iter().any(|output| output.name == name);
                         return (!active && missing).then_some((name, active));
-                    }
-                    if let Err(error) = obs.aitum_stream(&name, active).await {
+                    };
+                    if let Err(error) = obs.aitum_stream(destination, active).await {
                         tracing::warn!(%error, %name, active, "Couldn't change Aitum destination");
                         return None;
                     }
