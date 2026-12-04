@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "有効にする"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "{0}を有効にする"
@@ -3920,6 +3918,10 @@ msgstr "保存するには、強調表示された項目を修正してくださ
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "フィードを修復しました"
+
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream"
+msgstr "メイン配信に連動"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10701,6 +10703,10 @@ msgstr "エンコーダーをオフにする"
 #: src/components/live/moblin-card.tsx
 msgid "Turn on"
 msgstr "オンにする"
+
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "オンにすると、メイン配信と同時にこの配信先への配信を開始します。メイン配信が終了すると、配信中のすべての配信先が停止します。"
 
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"

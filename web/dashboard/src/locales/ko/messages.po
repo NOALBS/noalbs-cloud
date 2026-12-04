@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "활성화"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "{0} 활성화"
@@ -3920,6 +3918,10 @@ msgstr "저장하려면 강조 표시된 필드를 수정하세요."
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "피드 복구"
+
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream"
+msgstr "메인 방송 따르기"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10701,6 +10703,10 @@ msgstr "인코더 끄기"
 #: src/components/live/moblin-card.tsx
 msgid "Turn on"
 msgstr "켜기"
+
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "켜면 메인 방송과 함께 이 대상으로 송출을 시작합니다. 메인 방송이 끝나면 송출 중인 모든 대상의 방송이 종료됩니다."
 
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"

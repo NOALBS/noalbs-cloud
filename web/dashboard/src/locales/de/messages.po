@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "Aktivieren"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "{0} aktivieren"
@@ -3920,6 +3918,10 @@ msgstr "Korrigiere die markierten Felder, um zu speichern."
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "Feed repariert"
+
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream"
+msgstr "Hauptstream folgen"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10701,6 +10703,10 @@ msgstr "Schalte deinen Encoder aus"
 #: src/components/live/moblin-card.tsx
 msgid "Turn on"
 msgstr "Einschalten"
+
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "Aktiviere diese Option, damit das Ziel zusammen mit dem Hauptstream startet. Wenn der Hauptstream endet, werden alle aktiven Ziele gestoppt."
 
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"

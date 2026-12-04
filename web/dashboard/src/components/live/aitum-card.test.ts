@@ -1,5 +1,46 @@
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { bitrate } from "./aitum-card";
+import { AitumCard, bitrate } from "./aitum-card";
+
+it("labels the follow switch with its destination and explains when it starts and stops", () => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(["aitum-destinations", "workspace", "switcher"], {
+    version: "1.0.10",
+    outputs: [{ name: "YouTube", enabled: true, active: true, vertical: false }],
+  });
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(
+    createElement(
+      I18nProvider,
+      { i18n },
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(AitumCard, {
+          path: { workspace_id: "workspace", switcher_id: "switcher" },
+          connected: true,
+          streaming: true,
+          canControl: true,
+          canManage: true,
+        }),
+      ),
+    ),
+  );
+  const toggle = host.querySelector('[role="switch"]');
+  const labels = toggle?.getAttribute("aria-labelledby")?.split(" ");
+  expect(labels?.map((id) => host.querySelector(`[id="${id}"]`)?.textContent)).toEqual([
+    "Follow main stream",
+    "YouTube",
+  ]);
+  const hint = toggle?.getAttribute("aria-describedby");
+  expect(host.querySelector(`[id="${hint}"]`)?.textContent).toBe(
+    "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop.",
+  );
+});
 
 describe("Aitum output bitrate", () => {
   const start = {

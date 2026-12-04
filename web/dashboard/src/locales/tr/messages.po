@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "Etkinleştir"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "{0} etkinleştir"
@@ -3920,6 +3918,10 @@ msgstr "Kaydetmek için işaretli alanları düzelt."
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "Yayın akışını düzeltti"
+
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream"
+msgstr "Ana yayını takip et"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10701,6 +10703,10 @@ msgstr "Kodlayıcını kapat"
 #: src/components/live/moblin-card.tsx
 msgid "Turn on"
 msgstr "Aç"
+
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "Hedefteki yayını ana yayınla birlikte başlatmak için açın. Ana yayın durduğunda tüm etkin hedeflerdeki yayın durur."
 
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"

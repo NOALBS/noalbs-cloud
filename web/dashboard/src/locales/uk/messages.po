@@ -3599,8 +3599,6 @@ msgid "Enable"
 msgstr "Увімкнути"
 
 #. placeholder {0}: command.command
-#. placeholder {0}: output.name
-#: src/components/live/aitum-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
 msgstr "Увімкнути {0}"
@@ -3920,6 +3918,10 @@ msgstr "Виправ виділені поля, щоб зберегти."
 #: src/lib/support.ts
 msgid "Fixed the feed"
 msgstr "Сигнал виправлено"
+
+#: src/components/live/aitum-card.tsx
+msgid "Follow main stream"
+msgstr "Слідувати за основною трансляцією"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -10701,6 +10703,10 @@ msgstr "Вимкни енкодер"
 #: src/components/live/moblin-card.tsx
 msgid "Turn on"
 msgstr "Увімкнути"
+
+#: src/components/live/aitum-card.tsx
+msgid "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop."
+msgstr "Увімкніть, щоб починати трансляцію на цей майданчик разом з основною. Коли основна трансляція закінчується, трансляція на всі активні майданчики припиняється."
 
 #: src/lib/support.ts
 msgid "Turned auto switch on or off"
