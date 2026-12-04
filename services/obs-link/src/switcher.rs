@@ -3,7 +3,7 @@
 //! publishes live status, stats and activity.
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -14,6 +14,7 @@ use std::{
 use async_nats::jetstream::kv::{self, CreateErrorKind};
 use chrono::Utc;
 use db::stream_servers::{self, StreamServer, StreamServerKind};
+use futures_util::{StreamExt, stream};
 use live::{
     BelaboxAction, BelaboxCommand, BelaboxRefusal, EventDetail, FeedState, Intent, IntentAction,
     MoblinAction, MoblinCommand, MoblinRefusal, MoblinReply, ObsFrames, SceneRef, ServerSample,
@@ -102,6 +103,7 @@ pub struct Deps {
     /// Kept by the connection: a config change (e.g. turning a server combination
     /// off) restarts the switcher, which must still be able to leave that scene.
     pub handover: Arc<std::sync::Mutex<Option<(Uuid, FeedState)>>>,
+    pub aitum_follow: Arc<tokio::sync::Mutex<AitumFollow>>,
     /// Decrypts stream server secrets (e.g. a MediaMTX password).
     pub data_key: common::crypto::DataKey,
     /// The BELABOX Cloud link, when the switcher has a remote key.
@@ -110,6 +112,32 @@ pub struct Deps {
     /// the API or chat dispatched holds `stream.<switcher ID>` until OBS
     /// reports the change, and our own stream stops must not interleave.
     pub actions: kv::Store,
+}
+
+#[derive(Default)]
+pub struct AitumFollow {
+    active: BTreeSet<String>,
+}
+
+impl AitumFollow {
+    fn main_stopped(&mut self, settings: &db::switchers::Switcher) {
+        if settings.aitum_enabled {
+            self.active
+                .extend(settings.aitum_destinations.iter().cloned());
+        }
+    }
+
+    fn changes(&self, desired: &BTreeSet<String>) -> Vec<(String, bool)> {
+        self.active
+            .difference(desired)
+            .map(|name| (name.clone(), false))
+            .chain(
+                desired
+                    .difference(&self.active)
+                    .map(|name| (name.clone(), true)),
+            )
+            .collect()
+    }
 }
 
 struct Runtime {
@@ -194,6 +222,10 @@ pub async fn run(deps: Deps, obs_events: &mut mpsc::UnboundedReceiver<Event>) ->
     };
 
     runtime.sync_from_obs().await?;
+    if !runtime.streaming {
+        runtime.note_aitum_main_stopped().await;
+    }
+    runtime.sync_aitum(runtime.streaming).await;
 
     let (stats_tx, mut stats_rx) = mpsc::unbounded_channel();
     runtime.spawn_server_tasks(&stats_tx);
@@ -221,6 +253,7 @@ pub async fn run(deps: Deps, obs_events: &mut mpsc::UnboundedReceiver<Event>) ->
                         Ok(()) => runtime.reconcile_scene_recording().await,
                         Err(error) => tracing::debug!(%error, "Couldn't refresh the scene list"),
                     }
+                    runtime.sync_aitum(runtime.streaming).await;
                 }
                 runtime.on_tick().await;
             }
@@ -852,6 +885,7 @@ impl Runtime {
             Event::InputMuteStateChanged(_)
             | Event::InputVolumeChanged(_)
             | Event::InputVolumeMeters(_)
+            | Event::VendorEvent(_)
             | Event::Unknown => {}
         }
     }
@@ -864,6 +898,10 @@ impl Runtime {
             status.stream_started_at = active.then(Utc::now);
             status.stream_frames = frames;
         });
+        if !active {
+            self.note_aitum_main_stopped().await;
+        }
+        self.sync_aitum(active).await;
         if active {
             self.begin_history(Utc::now(), false).await;
         } else {
@@ -907,6 +945,63 @@ impl Runtime {
             && let Some(starting) = self.settings.scene_starting
         {
             self.switch_to(starting, None).await;
+        }
+    }
+
+    async fn note_aitum_main_stopped(&self) {
+        self.deps
+            .aitum_follow
+            .lock()
+            .await
+            .main_stopped(&self.settings);
+    }
+
+    async fn sync_aitum(&self, active: bool) {
+        let mut follow = self.deps.aitum_follow.lock().await;
+        let desired: BTreeSet<_> = if active && self.settings.aitum_enabled {
+            self.settings.aitum_destinations.iter().cloned().collect()
+        } else {
+            BTreeSet::new()
+        };
+        let changes = follow.changes(&desired);
+        if changes.is_empty() {
+            return;
+        }
+        let outputs = match self.obs.aitum_destinations().await {
+            Ok(outputs) => outputs,
+            Err(error) => {
+                tracing::warn!(%error, "Couldn't list Aitum destinations");
+                return;
+            }
+        };
+        let obs = &self.obs;
+        let mut changes = stream::iter(changes)
+            .map(|(name, active)| {
+                let outputs = &outputs;
+                async move {
+                    if !obs_actions::aitum::find_destination(outputs, &name)
+                        .is_some_and(|output| output.name == name)
+                    {
+                        tracing::warn!(%name, "Aitum destination missing or ambiguous");
+                        let missing = !outputs.iter().any(|output| output.name == name);
+                        return (!active && missing).then_some((name, active));
+                    }
+                    if let Err(error) = obs.aitum_stream(&name, active).await {
+                        tracing::warn!(%error, %name, active, "Couldn't change Aitum destination");
+                        return None;
+                    }
+                    Some((name, active))
+                }
+            })
+            .buffer_unordered(8);
+        while let Some(change) = changes.next().await {
+            if let Some((name, active)) = change {
+                if active {
+                    follow.active.insert(name);
+                } else {
+                    follow.active.remove(&name);
+                }
+            }
         }
     }
 
@@ -1066,6 +1161,28 @@ impl Runtime {
         })
         .await;
     }
+}
+
+#[cfg(test)]
+#[test]
+fn aitum_reconciles_only_the_configured_destinations() {
+    let enabled = BTreeSet::from(["Channel A".into(), "Channel B".into()]);
+    let mut follow = AitumFollow::default();
+    assert!(follow.changes(&BTreeSet::new()).is_empty());
+    assert_eq!(
+        follow.changes(&enabled),
+        vec![("Channel A".into(), true), ("Channel B".into(), true)]
+    );
+    follow.active = enabled.clone();
+    assert!(follow.changes(&enabled).is_empty());
+    assert_eq!(
+        follow.changes(&BTreeSet::from(["Channel B".into(), "Channel C".into()])),
+        vec![("Channel A".into(), false), ("Channel C".into(), true)]
+    );
+    assert_eq!(
+        follow.changes(&BTreeSet::new()),
+        vec![("Channel A".into(), false), ("Channel B".into(), false)]
+    );
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

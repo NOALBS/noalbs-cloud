@@ -36,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useSwitcher } from "@/hooks/use-switcher";
 import { errorMessage } from "@/lib/errors";
 import { previewOffAirOptions } from "@/lib/obs-preview";
@@ -57,6 +58,7 @@ function ObsPage() {
     >
       {!canManage && <ReadOnlyNotice />}
       <ObsConnection />
+      {(canManage || switcher.aitum_enabled) && <AitumSettings />}
       {canManage && <BrowserSourceLink />}
       <Section
         title="BELABOX Cloud"
@@ -152,6 +154,41 @@ function PreviewPrivacy() {
         </div>
       </Section>
     </div>
+  );
+}
+
+function AitumSettings() {
+  const { workspace, switcher, path, canManage } = useSwitcher();
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (enabled: boolean) =>
+      unwrap(
+        api.PUT("/workspaces/{workspace_id}/switchers/{switcher_id}/aitum", {
+          params: { path },
+          body: { enabled },
+        }),
+      ),
+    onSuccess: (updated) =>
+      queryClient.setQueryData(queryKeys.switcher(workspace.id, switcher.id), updated),
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+  return (
+    <Section
+      title="Aitum Multistream"
+      description={t`Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream.`}
+    >
+      <div className="flex items-center gap-3 px-5 pb-5">
+        <Switch
+          id="aitum-enabled"
+          checked={switcher.aitum_enabled}
+          disabled={!canManage || save.isPending}
+          onCheckedChange={(enabled) => save.mutate(enabled)}
+        />
+        <Label htmlFor="aitum-enabled">
+          <Trans>Enable Aitum Multistream controls</Trans>
+        </Label>
+      </div>
+    </Section>
   );
 }
 

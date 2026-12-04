@@ -38,14 +38,19 @@ const BELABOX_COMMANDS: &[&str] = &["bbstart", "bbstop", "bbb", "bbt", "bbs", "b
 const MOBLIN_COMMANDS: &[&str] = &["mstart", "mstop", "mbitrate", "mscene", "mstats"];
 
 /// Runs `command` (its real name) with `args`; the reply, if any.
-pub async fn run(ctx: &Ctx<'_>, command: &str, args: &[String]) -> Option<Msg> {
+pub async fn run(ctx: &Ctx<'_>, command: &str, args: &[String], remainder: &str) -> Option<Msg> {
     if BELABOX_COMMANDS.contains(&command) && ctx.switcher.belabox_remote_key.is_none() {
         return None;
     }
     if MOBLIN_COMMANDS.contains(&command) && ctx.switcher.moblin_password.is_none() {
         return None;
     }
+    if matches!(command, "aitumstart" | "aitumstop") && !ctx.switcher.aitum_enabled {
+        return None;
+    }
     let reply = match command {
+        "aitumstart" => return Some(aitum_stream(ctx, remainder, true).await),
+        "aitumstop" => return Some(aitum_stream(ctx, remainder, false).await),
         "mstart" => moblin_stream(ctx, true).await,
         "mstop" => moblin_stream(ctx, false).await,
         "mbitrate" => moblin_bitrate(ctx, args).await,
@@ -537,6 +542,25 @@ async fn stream(ctx: &Ctx<'_>, start: bool) -> Reply {
     } else {
         Msg::StreamStopping
     })
+}
+
+async fn aitum_stream(ctx: &Ctx<'_>, name: &str, active: bool) -> Msg {
+    if name.is_empty() {
+        return usage(ctx, Usage::AitumStream(active));
+    }
+    match ctx
+        .state
+        .control
+        .aitum_stream(ctx.switcher.id, name, active)
+        .await
+    {
+        Ok(name) => Msg::AitumStream { name, active },
+        Err(control::AitumError::NotFound) => Msg::AitumDestinationNotFound(name.to_owned()),
+        Err(control::AitumError::DestinationDisabled) => Msg::AitumDestinationDisabled,
+        Err(control::AitumError::NotEnabled) => Msg::Failed,
+        Err(control::AitumError::Refused(reason)) => Msg::AitumRefused(reason),
+        Err(control::AitumError::Control(error)) => failure(error),
+    }
 }
 
 async fn record(ctx: &Ctx<'_>) -> Reply {

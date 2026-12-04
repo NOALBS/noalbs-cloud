@@ -44,6 +44,23 @@ pub struct Invocation {
     pub args: Vec<String>,
 }
 
+pub fn remainder<'a>(text: &'a str, prefix: &str) -> &'a str {
+    text.trim()
+        .strip_prefix(prefix)
+        .and_then(|rest| rest.trim_start().split_once(char::is_whitespace))
+        .map_or("", |(_, remaining)| remaining.trim())
+}
+
+#[cfg(test)]
+#[test]
+fn aitum_destination_remainder_preserves_spaces_and_case() {
+    assert_eq!(
+        remainder("  !AitumStart  My  Channel  ", "!"),
+        "My  Channel"
+    );
+    assert_eq!(remainder("!aitumstop", "!"), "");
+}
+
 pub fn parse(text: &str, prefix: &str) -> Option<Invocation> {
     let rest = text.trim().strip_prefix(prefix)?;
     let mut words = rest.split_whitespace();

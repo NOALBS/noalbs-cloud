@@ -181,6 +181,9 @@ msgstr "사용법: {prefix}switch <장면 이름>"
 msgid "Usage: {prefix}source <source name>"
 msgstr "사용법: {prefix}source <소스 이름>"
 
+msgid "Usage: {prefix}{command} <destination name>"
+msgstr ""
+
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "사용법: {prefix}bbb <{min}-{max} kbps>"
 
@@ -276,6 +279,21 @@ msgstr "방송을 시작하는 중"
 
 msgid "Stopping the stream"
 msgstr "방송을 중지하는 중"
+
+msgid "Start requested for {name}"
+msgstr ""
+
+msgid "Stop requested for {name}"
+msgstr ""
+
+msgid "No unique Aitum destination matches \"{name}\"."
+msgstr ""
+
+msgid "Enable that Aitum destination on the dashboard first."
+msgstr ""
+
+msgid "Aitum said no: {reason}"
+msgstr ""
 
 msgid "Already streaming"
 msgstr "이미 방송 중이에요"

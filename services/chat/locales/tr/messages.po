@@ -182,6 +182,9 @@ msgstr "Kullanım: {prefix}switch <sahne adı>"
 msgid "Usage: {prefix}source <source name>"
 msgstr "Kullanım: {prefix}source <kaynak adı>"
 
+msgid "Usage: {prefix}{command} <destination name>"
+msgstr ""
+
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Kullanım: {prefix}bbb <{min}-{max} kbps>"
 
@@ -277,6 +280,21 @@ msgstr "Yayın başlatılıyor"
 
 msgid "Stopping the stream"
 msgstr "Yayın durduruluyor"
+
+msgid "Start requested for {name}"
+msgstr ""
+
+msgid "Stop requested for {name}"
+msgstr ""
+
+msgid "No unique Aitum destination matches \"{name}\"."
+msgstr ""
+
+msgid "Enable that Aitum destination on the dashboard first."
+msgstr ""
+
+msgid "Aitum said no: {reason}"
+msgstr ""
 
 msgid "Already streaming"
 msgstr "Zaten yayında"

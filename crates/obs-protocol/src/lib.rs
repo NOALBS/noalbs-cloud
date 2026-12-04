@@ -34,6 +34,7 @@ pub struct Authentication {
 #[serde(tag = "eventType", content = "eventData")]
 pub enum Event {
     StreamStateChanged(StreamStateChanged),
+    VendorEvent(VendorEvent),
     CurrentProgramSceneChanged(CurrentProgramSceneChanged),
     RecordStateChanged(RecordStateChanged),
     InputMuteStateChanged(InputMuteStateChanged),
@@ -43,6 +44,14 @@ pub enum Event {
 
     #[serde(other, deserialize_with = "deserialize_unknown_event")]
     Unknown,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VendorEvent {
+    pub vendor_name: String,
+    pub event_type: String,
+    pub event_data: serde_json::Value,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -116,6 +125,7 @@ pub const EVENT_SUBSCRIPTION_SCENES: u32 = 1 << 2;
 pub const EVENT_SUBSCRIPTION_INPUTS: u32 = 1 << 3;
 /// Output events (`StreamStateChanged`, `RecordStateChanged`, …).
 pub const EVENT_SUBSCRIPTION_OUTPUTS: u32 = 1 << 6;
+pub const EVENT_SUBSCRIPTION_VENDORS: u32 = 1 << 9;
 /// The high-volume `InputVolumeMeters` event.
 pub const EVENT_SUBSCRIPTION_INPUT_VOLUME_METERS: u32 = 1 << 16;
 
@@ -678,6 +688,17 @@ pub enum RequestKind<'a> {
     GetCurrentProgramScene,
     GetStats,
     GetStreamStatus,
+    #[serde(rename_all = "camelCase")]
+    GetOutputStatus {
+        output_name: &'a str,
+    },
+    #[serde(rename_all = "camelCase")]
+    CallVendorRequest {
+        vendor_name: &'a str,
+        request_type: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        request_data: Option<serde_json::Value>,
+    },
     GetRecordStatus,
     StartStream,
     StopStream,
@@ -742,7 +763,40 @@ impl Serialize for ObsRequest<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ObsRequest, Request, RequestKind};
+    use super::{Event, ObsMessage, ObsRequest, Request, RequestKind};
+
+    #[test]
+    fn vendor_requests_and_events_have_nested_vendor_data() {
+        let request = ObsRequest::Request(Request {
+            id: "1",
+            kind: RequestKind::CallVendorRequest {
+                vendor_name: "aitum-multistream",
+                request_type: "start_output",
+                request_data: Some(serde_json::json!({"name": "My Channel"})),
+            },
+        });
+        assert_eq!(
+            serde_json::to_value(request).unwrap(),
+            serde_json::json!({"op": 6, "d": {
+                "requestId": "1",
+                "requestType": "CallVendorRequest",
+                "requestData": {"vendorName": "aitum-multistream", "requestType": "start_output",
+                                "requestData": {"name": "My Channel"}}
+            }})
+        );
+        let event: ObsMessage = serde_json::from_value(serde_json::json!({"op": 5, "d": {
+            "eventType": "VendorEvent",
+            "eventData": {"vendorName": "aitum-multistream", "eventType": "output_started",
+                          "eventData": {"name": "aitum_multi_output_My Channel"}}
+        }}))
+        .unwrap();
+        let ObsMessage::Event(Event::VendorEvent(event)) = event else {
+            panic!("expected a vendor event")
+        };
+        assert_eq!(event.vendor_name, "aitum-multistream");
+        assert_eq!(event.event_type, "output_started");
+        assert_eq!(event.event_data["name"], "aitum_multi_output_My Channel");
+    }
 
     #[test]
     fn switching_by_uuid_uses_the_scene_uuid_field() {

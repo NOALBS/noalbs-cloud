@@ -182,6 +182,9 @@ msgstr "Användning: {prefix}switch <scennamn>"
 msgid "Usage: {prefix}source <source name>"
 msgstr "Användning: {prefix}source <källnamn>"
 
+msgid "Usage: {prefix}{command} <destination name>"
+msgstr ""
+
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Användning: {prefix}bbb <{min}-{max} kbps>"
 
@@ -277,6 +280,21 @@ msgstr "Startar strömmen"
 
 msgid "Stopping the stream"
 msgstr "Stoppar strömmen"
+
+msgid "Start requested for {name}"
+msgstr ""
+
+msgid "Stop requested for {name}"
+msgstr ""
+
+msgid "No unique Aitum destination matches \"{name}\"."
+msgstr ""
+
+msgid "Enable that Aitum destination on the dashboard first."
+msgstr ""
+
+msgid "Aitum said no: {reason}"
+msgstr ""
 
 msgid "Already streaming"
 msgstr "Strömmar redan"

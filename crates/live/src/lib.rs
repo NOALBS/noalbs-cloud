@@ -507,6 +507,8 @@ pub struct SwitcherStatus {
     /// NOALBS. `null` while not streaming, and while paused (no switcher runs).
     #[serde(default)]
     pub stream_frames: Option<ObsFrames>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub aitum_outputs: std::collections::BTreeMap<String, bool>,
     /// Status reported by a NOALBS Cloud Connect desktop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pc: Option<PcStatus>,
@@ -588,6 +590,7 @@ impl SwitcherStatus {
             active_scene_rule_id: None,
             paused: false,
             stream_frames: None,
+            aitum_outputs: Default::default(),
             pc: None,
         }
     }

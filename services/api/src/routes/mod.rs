@@ -2,6 +2,7 @@ pub mod admin;
 pub mod admin_actions;
 pub mod admin_organizations;
 pub mod admin_status;
+pub mod aitum;
 pub mod auth;
 pub mod belabox;
 pub mod billing;

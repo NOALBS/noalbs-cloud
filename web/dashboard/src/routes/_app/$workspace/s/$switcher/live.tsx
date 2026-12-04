@@ -13,6 +13,7 @@ import {
 import type { SwitcherStatus } from "@/api/types";
 import { ConnectDialog } from "@/components/connect-controls";
 import { ActivityFeed } from "@/components/live/activity-feed";
+import { AitumCard } from "@/components/live/aitum-card";
 import { AudioMixer } from "@/components/live/audio-mixer";
 import { BelaboxCard } from "@/components/live/belabox-card";
 import { BitratePane } from "@/components/live/bitrate-pane";
@@ -324,6 +325,16 @@ function LivePage() {
           </div>
         )}
 
+        {switcher.aitum_enabled && (
+          <AitumCard
+            key={switcher.id}
+            path={path}
+            connected={obsConnected}
+            streaming={Boolean(status?.streaming)}
+            canControl={!disabled}
+            canManage={can(actor, "switcher.manage") && !paused}
+          />
+        )}
         <PaneLayout
           switcherId={switcher.id}
           mode={operator.enabled ? "operator" : "streamer"}

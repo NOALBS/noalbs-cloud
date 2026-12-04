@@ -553,24 +553,31 @@ fn extract_request_id(value: &Value) -> Option<&str> {
 /// requests (preview, stats, status) and re-identifies for audio levels; those
 /// only read, so they must not keep an unattended OBS awake.
 fn changes_obs(request: &Value) -> bool {
-    let changes = |request_type: Option<&Value>| {
-        request_type
-            .and_then(Value::as_str)
-            .is_none_or(|request_type| !request_type.starts_with("Get"))
+    let changes = |request: &Value| match request.get("requestType").and_then(Value::as_str) {
+        Some("CallVendorRequest") => {
+            request
+                .pointer("/requestData/vendorName")
+                .and_then(Value::as_str)
+                != Some("aitum-multistream")
+                || !matches!(
+                    request
+                        .pointer("/requestData/requestType")
+                        .and_then(Value::as_str),
+                    Some("version" | "get_outputs")
+                )
+        }
+        Some(request_type) => !request_type.starts_with("Get"),
+        None => true,
     };
     match request.get("op").and_then(Value::as_u64) {
         // Reidentify
         Some(3) => false,
-        Some(6) => changes(request.pointer("/d/requestType")),
+        Some(6) => changes(&request["d"]),
         // RequestBatch
         Some(8) => request
             .pointer("/d/requests")
             .and_then(Value::as_array)
-            .is_none_or(|requests| {
-                requests
-                    .iter()
-                    .any(|request| changes(request.get("requestType")))
-            }),
+            .is_none_or(|requests| requests.iter().any(changes)),
         _ => true,
     }
 }
@@ -736,6 +743,26 @@ mod tests {
         assert!(changes_obs(&request("StartStream")));
         assert!(changes_obs(&batch(&["GetSceneList", "SetInputMute"])));
         assert!(changes_obs(&json!({"op": 6, "d": {}})));
+        let vendor = |name: &str, method: &str| {
+            json!({
+                "requestType": "CallVendorRequest",
+                "requestData": {"vendorName": name, "requestType": method}
+            })
+        };
+        for method in ["version", "get_outputs"] {
+            assert!(!changes_obs(
+                &json!({"op": 6, "d": vendor("aitum-multistream", method)})
+            ));
+        }
+        assert!(!changes_obs(
+            &json!({"op": 8, "d": {"requests": [vendor("aitum-multistream", "get_outputs")]}})
+        ));
+        assert!(changes_obs(
+            &json!({"op": 6, "d": vendor("another-plugin", "version")})
+        ));
+        assert!(changes_obs(
+            &json!({"op": 6, "d": vendor("aitum-multistream", "start_output")})
+        ));
     }
 
     #[test]

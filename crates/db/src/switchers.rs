@@ -80,6 +80,9 @@ pub struct Switcher {
     /// Stop Moblin's stream when the OBS stream stops.
     pub moblin_stop_with_stream: bool,
 
+    pub aitum_enabled: bool,
+    pub aitum_destinations: Vec<String>,
+
     /// Who may watch the OBS preview while the switcher isn't streaming.
     pub preview_off_air: PreviewOffAir,
     pub connect_obs_control: ConnectAccess,
@@ -547,6 +550,35 @@ pub async fn set_belabox(
     .await?;
 
     Ok(switcher)
+}
+
+pub async fn set_aitum_enabled(pool: &PgPool, id: Uuid, enabled: bool) -> Result<Switcher> {
+    Ok(sqlx::query_as::<_, Switcher>(
+        "UPDATE switchers SET aitum_enabled = $2 WHERE id = $1 RETURNING *",
+    )
+    .bind(id)
+    .bind(enabled)
+    .fetch_one(pool)
+    .await?)
+}
+
+pub async fn set_aitum_destination(
+    pool: &PgPool,
+    id: Uuid,
+    name: &str,
+    enabled: bool,
+) -> Result<Option<Switcher>> {
+    Ok(sqlx::query_as::<_, Switcher>(
+        "UPDATE switchers SET aitum_destinations = CASE
+             WHEN $3 THEN array_append(array_remove(aitum_destinations, $2), $2)
+             ELSE array_remove(aitum_destinations, $2)
+         END WHERE id = $1 AND aitum_enabled RETURNING *",
+    )
+    .bind(id)
+    .bind(name)
+    .bind(enabled)
+    .fetch_optional(pool)
+    .await?)
 }
 
 impl Switcher {

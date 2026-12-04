@@ -300,7 +300,8 @@ async fn run_command(
         platform: message.platform,
         by: format!("{} ({platform} chat)", message.chatter.display_name),
     };
-    let Some(msg) = commands::run::run(&ctx, command, args).await else {
+    let remainder = commands::remainder(&message.text, &ctx.switcher.command_prefix);
+    let Some(msg) = commands::run::run(&ctx, command, args, remainder).await else {
         return Ok(());
     };
     let mut text = messages::text(&language, &msg);

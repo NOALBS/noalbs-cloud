@@ -214,6 +214,7 @@ pub struct SwitcherDto {
     pub chat: ChatSettingsDto,
     pub belabox: BelaboxDto,
     pub moblin: MoblinDto,
+    pub aitum_enabled: bool,
     /// Who may watch the OBS preview while it isn't streaming.
     pub preview_off_air: PreviewOffAir,
     pub connect_obs_control: ConnectAccess,
@@ -318,6 +319,7 @@ impl From<Switcher> for SwitcherDto {
                 start_with_stream: s.moblin_start_with_stream,
                 stop_with_stream: s.moblin_stop_with_stream,
             },
+            aitum_enabled: s.aitum_enabled,
             preview_off_air: s.preview_off_air,
             connect_obs_control: s.connect_obs_control,
             connect_logs: s.connect_logs,

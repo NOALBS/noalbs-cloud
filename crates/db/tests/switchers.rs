@@ -455,7 +455,9 @@ async fn commands_merge_overrides_and_aliases(pool: PgPool) {
         .unwrap();
     let find = |name: &str| commands.iter().find(|c| c.command == name).unwrap();
 
-    assert_eq!(commands.len(), 38);
+    assert_eq!(commands.len(), 40);
+    assert_eq!(find("aitumstart").default_role, ChatCommandRole::Admin);
+    assert_eq!(find("aitumstop").default_role, ChatCommandRole::Admin);
     assert_eq!(find("start").enabled, Some(false));
     assert_eq!(find("privacy").min_role, Some(ChatCommandRole::Moderator));
     assert_eq!(find("privacy").default_role, ChatCommandRole::Admin);
