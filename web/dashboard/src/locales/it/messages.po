@@ -3919,9 +3919,10 @@ msgstr "Correggi i campi evidenziati per salvare."
 msgid "Fixed the feed"
 msgstr "Ha riparato il feed"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Segui la diretta principale"
+msgid "Follow main stream: {0}"
+msgstr "Segui la diretta principale: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

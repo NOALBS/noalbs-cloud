@@ -3919,9 +3919,10 @@ msgstr "Ret de markerede felter for at gemme."
 msgid "Fixed the feed"
 msgstr "Fiksede signalet"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Følg hovedstreamen"
+msgid "Follow main stream: {0}"
+msgstr "Følg hovedstreamen: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

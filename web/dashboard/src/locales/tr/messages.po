@@ -3919,9 +3919,10 @@ msgstr "Kaydetmek için işaretli alanları düzelt."
 msgid "Fixed the feed"
 msgstr "Yayın akışını düzeltti"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Ana yayını takip et"
+msgid "Follow main stream: {0}"
+msgstr "Ana yayını takip et: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

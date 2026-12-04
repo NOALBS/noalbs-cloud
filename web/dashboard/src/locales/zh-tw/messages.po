@@ -3919,9 +3919,10 @@ msgstr "請修正標示的欄位後再儲存。"
 msgid "Fixed the feed"
 msgstr "修復了訊號"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "跟隨主直播"
+msgid "Follow main stream: {0}"
+msgstr "跟隨主直播：{0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

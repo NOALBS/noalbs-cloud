@@ -3919,9 +3919,10 @@ msgstr "저장하려면 강조 표시된 필드를 수정하세요."
 msgid "Fixed the feed"
 msgstr "피드 복구"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "메인 방송 따르기"
+msgid "Follow main stream: {0}"
+msgstr "메인 방송 따르기: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

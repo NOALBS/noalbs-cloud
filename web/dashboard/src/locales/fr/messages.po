@@ -3919,9 +3919,10 @@ msgstr "Corrigez les champs en surbrillance pour enregistrer."
 msgid "Fixed the feed"
 msgstr "Flux réparé"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Suivre la diffusion principale"
+msgid "Follow main stream: {0}"
+msgstr "Suivre la diffusion principale : {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

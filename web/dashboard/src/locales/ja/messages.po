@@ -3919,9 +3919,10 @@ msgstr "保存するには、強調表示された項目を修正してくださ
 msgid "Fixed the feed"
 msgstr "フィードを修復しました"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "メイン配信に連動"
+msgid "Follow main stream: {0}"
+msgstr "メイン配信に連動：{0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

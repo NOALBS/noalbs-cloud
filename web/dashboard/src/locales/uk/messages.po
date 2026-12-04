@@ -3919,9 +3919,10 @@ msgstr "Виправ виділені поля, щоб зберегти."
 msgid "Fixed the feed"
 msgstr "Сигнал виправлено"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Слідувати за основною трансляцією"
+msgid "Follow main stream: {0}"
+msgstr "Слідувати за основною трансляцією: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

@@ -3919,9 +3919,10 @@ msgstr "Исправь выделенные поля, чтобы сохрани�
 msgid "Fixed the feed"
 msgstr "Сигнал починен"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Следовать за основным стримом"
+msgid "Follow main stream: {0}"
+msgstr "Следовать за основным стримом: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

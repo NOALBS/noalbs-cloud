@@ -31,11 +31,8 @@ it("labels the follow switch with its destination and explains when it starts an
     ),
   );
   const toggle = host.querySelector('[role="switch"]');
-  const labels = toggle?.getAttribute("aria-labelledby")?.split(" ");
-  expect(labels?.map((id) => host.querySelector(`[id="${id}"]`)?.textContent)).toEqual([
-    "Follow main stream",
-    "YouTube",
-  ]);
+  expect(toggle?.getAttribute("aria-label")).toBe("Follow main stream: YouTube");
+  expect(host.textContent).not.toContain("Follow main stream");
   const hint = toggle?.getAttribute("aria-describedby");
   expect(host.querySelector(`[id="${hint}"]`)?.textContent).toBe(
     "Turn on to start a destination with the main stream. When the main stream stops, all active destinations stop.",

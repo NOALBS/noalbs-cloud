@@ -3919,9 +3919,10 @@ msgstr "请修正高亮字段后再保存。"
 msgid "Fixed the feed"
 msgstr "修复了信号"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "跟随主直播"
+msgid "Follow main stream: {0}"
+msgstr "跟随主直播：{0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

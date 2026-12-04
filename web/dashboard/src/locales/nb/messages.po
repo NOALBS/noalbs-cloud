@@ -3919,9 +3919,10 @@ msgstr "Rett opp de uthevede feltene for å lagre."
 msgid "Fixed the feed"
 msgstr "Reparerte signalet"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Følg hovedstrømmen"
+msgid "Follow main stream: {0}"
+msgstr "Følg hovedstrømmen: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

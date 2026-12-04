@@ -3919,9 +3919,10 @@ msgstr "Rätta de markerade fälten för att spara."
 msgid "Fixed the feed"
 msgstr "Fixade flödet"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Följ huvudströmmen"
+msgid "Follow main stream: {0}"
+msgstr "Följ huvudströmmen: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

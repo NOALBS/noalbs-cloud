@@ -3919,9 +3919,10 @@ msgstr "Popraw zaznaczone pola, aby zapisać."
 msgid "Fixed the feed"
 msgstr "Naprawiono obraz"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Podążaj za główną transmisją"
+msgid "Follow main stream: {0}"
+msgstr "Podążaj za główną transmisją: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"

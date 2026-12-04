@@ -106,18 +106,13 @@ export function AitumCard({
                 data.outputs.filter(
                   (other) => other.name.toLowerCase() === output.name.toLowerCase(),
                 ).length !== 1;
-              const nameId = `${id}-name-${index}`;
-              const followId = `${id}-follow-${index}`;
-              const switchId = `${id}-switch-${index}`;
               return (
                 <li
                   className="flex flex-wrap items-center gap-3 py-2"
                   key={JSON.stringify([output.name, output.vertical, index])}
                 >
                   <div className="min-w-0 grow">
-                    <div id={nameId} className="break-words text-sm font-medium">
-                      {output.name}
-                    </div>
+                    <div className="break-words text-sm font-medium">{output.name}</div>
                     <div className="text-xs text-muted-foreground">
                       {ambiguous ? (
                         <Trans>Give this destination a unique name in Aitum.</Trans>
@@ -138,19 +133,13 @@ export function AitumCard({
                         )}
                     </div>
                   </div>
-                  <label className="inline-flex items-center gap-2 text-xs" htmlFor={switchId}>
-                    <span id={followId}>
-                      <Trans>Follow main stream</Trans>
-                    </span>
-                    <Switch
-                      id={switchId}
-                      aria-labelledby={`${followId} ${nameId}`}
-                      aria-describedby={id}
-                      checked={output.enabled}
-                      disabled={!canManage || ambiguous || toggle.isPending}
-                      onCheckedChange={(enabled) => toggle.mutate({ name: output.name, enabled })}
-                    />
-                  </label>
+                  <Switch
+                    aria-label={t`Follow main stream: ${output.name}`}
+                    aria-describedby={id}
+                    checked={output.enabled}
+                    disabled={!canManage || ambiguous || toggle.isPending}
+                    onCheckedChange={(enabled) => toggle.mutate({ name: output.name, enabled })}
+                  />
                   {output.active !== true && (
                     <Button
                       size="sm"

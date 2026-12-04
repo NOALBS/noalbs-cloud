@@ -3919,9 +3919,10 @@ msgstr "Corrigeer de gemarkeerde velden om op te slaan."
 msgid "Fixed the feed"
 msgstr "Feed hersteld"
 
+#. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
-msgid "Follow main stream"
-msgstr "Hoofdstream volgen"
+msgid "Follow main stream: {0}"
+msgstr "Hoofdstream volgen: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
