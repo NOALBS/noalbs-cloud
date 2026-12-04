@@ -33,13 +33,41 @@ describe("rows layout storage", () => {
   it("uses per-switcher and per-mode keys, never per-width or old grid keys", () => {
     expect(storageKey("one", "streamer")).not.toBe(storageKey("one", "operator"));
     expect(storageKey("one", "streamer")).not.toBe(storageKey("two", "streamer"));
-    expect(storageKey("one", "streamer")).toBe("noalbs-live-rows:v1:one:streamer");
+    expect(storageKey("one", "streamer")).toBe("noalbs-live-rows:v2:one:streamer");
     localStorage.setItem(
       "noalbs-live-layout:v22:one:streamer",
       JSON.stringify({ grids: { 12: [] } }),
     );
     expect(read(storageKey("one", "streamer"), "streamer")).toEqual(defaults("streamer"));
   });
+  it("adds Aitum to existing layouts once without overriding a later choice to hide it", () => {
+    const previous = { desktop: simple(), phone: ["audio"] };
+    localStorage.setItem("noalbs-live-rows:v1:one:streamer", JSON.stringify(previous));
+    const key = storageKey("one", "streamer");
+    expect(read(key, "streamer")).toEqual({
+      desktop: [...previous.desktop, { slots: [{ pane: "aitum", size: 1 }] }],
+      phone: ["audio", "aitum"],
+    });
+    localStorage.setItem(key, JSON.stringify(previous));
+    expect(read(key, "streamer")).toEqual(previous);
+  });
+  it.each(["streamer", "operator"] as const)(
+    "shows Aitum alongside Activity only when offered in %s mode",
+    (mode) => {
+      const layout = defaults(mode);
+      expect(layout.phone).toContain("aitum");
+      expect(
+        wrapRows(layout.desktop, 1600, false)
+          .at(-1)
+          ?.slots.map((s) => s.slot.pane),
+      ).toEqual(["aitum", "activity"]);
+      expect(
+        wrapRows(layout.desktop, 1600, false, (id) => id !== "aitum")
+          .at(-1)
+          ?.slots.map((s) => s.slot.pane),
+      ).toEqual(["activity"]);
+    },
+  );
   it("reads one desktop layout independently of render width, with separate phone order", () => {
     const value = { desktop: simple(), phone: ["audio", "scenes"] };
     const key = storageKey("one", "operator");
@@ -112,7 +140,7 @@ describe("visual wrapping", () => {
       ["scenes", "audio", "servers"],
       ["sources", "obs", "belabox"],
       ["moblin"],
-      ["activity"],
+      ["aitum", "activity"],
     ]);
     expect(wrapRows(rows, 1592, false).length).toBe(4);
     expect(rows).toEqual(original);
