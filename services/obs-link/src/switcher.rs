@@ -103,6 +103,7 @@ pub struct Deps {
     /// Kept by the connection: a config change (e.g. turning a server combination
     /// off) restarts the switcher, which must still be able to leave that scene.
     pub handover: Arc<std::sync::Mutex<Option<(Uuid, FeedState)>>>,
+    /// Survives a switcher restart or an OBS reconnect within this relay session.
     pub aitum_follow: Arc<tokio::sync::Mutex<AitumFollow>>,
     /// Decrypts stream server secrets (e.g. a MediaMTX password).
     pub data_key: common::crypto::DataKey,
@@ -119,9 +120,10 @@ pub struct AitumFollow {
     active: BTreeSet<String>,
     pending: BTreeSet<String>,
     late: BTreeSet<String>,
+    main_active: Option<bool>,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MainStream {
     Idle,
     Live,
@@ -238,9 +240,6 @@ pub async fn run(deps: Deps, obs_events: &mut mpsc::UnboundedReceiver<Event>) ->
     };
 
     runtime.sync_from_obs().await?;
-    runtime
-        .sync_aitum(MainStream::observed(runtime.streaming))
-        .await;
 
     let (stats_tx, mut stats_rx) = mpsc::unbounded_channel();
     runtime.spawn_server_tasks(&stats_tx);
@@ -378,6 +377,33 @@ impl Runtime {
         self.streaming = stream.output_active;
         self.recording = record.output_active;
         self.recording_paused = record.output_paused;
+
+        {
+            let mut follow = self.deps.aitum_follow.lock().await;
+            let before = if self.settings.aitum_enabled
+                && !self.streaming
+                && follow.main_active.is_none()
+            {
+                match db::streams::open(&self.deps.db, self.id()).await {
+                    Ok(stream) => stream.is_some(),
+                    Err(error) => {
+                        tracing::warn!(%error, "Couldn't check the last main stream state for Aitum");
+                        false
+                    }
+                }
+            } else {
+                false
+            };
+            let main = follow.reconnect(self.streaming, before);
+            follow
+                .sync(
+                    main,
+                    self.settings.aitum_enabled,
+                    &self.settings.aitum_destinations,
+                    &self.obs,
+                )
+                .await;
+        }
 
         // Pick up the stream OBS is running (after a restart or reconnect), or
         // end one that stopped while we weren't watching.
@@ -911,8 +937,8 @@ impl Runtime {
             Event::CurrentProgramSceneChanged(change) => {
                 self.on_scene(change.scene_uuid, change.scene_name).await;
             }
-            Event::VendorEvent(event)
-                if let Some((name, true)) = obs_actions::aitum::output_event(&event) =>
+            Event::VendorEvent(ref event)
+                if let Some((name, true)) = obs_actions::aitum::output_event(event) =>
             {
                 let output = format!("{}{name}", obs_actions::aitum::OUTPUT_PREFIX);
                 let mut follow = self.deps.aitum_follow.lock().await;
@@ -1001,6 +1027,10 @@ impl Runtime {
 }
 
 impl AitumFollow {
+    fn reconnect(&self, active: bool, open_history: bool) -> MainStream {
+        MainStream::transition(self.main_active.unwrap_or(open_history), active)
+    }
+
     async fn stop_late(&mut self, output: &str, obs: &ObsClient<InnerCommSender>) {
         if !self.late.contains(output) {
             return;
@@ -1020,6 +1050,7 @@ impl AitumFollow {
         destinations: &[String],
         obs: &ObsClient<InnerCommSender>,
     ) {
+        self.main_active = Some(matches!(main, MainStream::Live));
         if !enabled {
             self.pending.clear();
             self.late.clear();
@@ -1397,6 +1428,19 @@ async fn aitum_stops_manual_and_followed_outputs_when_main_stops() {
     .await
     .unwrap();
     assert!(follow.active.is_empty());
+}
+
+#[cfg(test)]
+#[test]
+fn aitum_reconnect_only_interprets_a_previously_live_main_stream_as_stopped() {
+    let mut follow = AitumFollow::default();
+    assert_eq!(follow.reconnect(false, false), MainStream::Idle);
+    assert_eq!(follow.reconnect(false, true), MainStream::Stopped);
+    follow.main_active = Some(true);
+    assert_eq!(follow.reconnect(true, false), MainStream::Live);
+    assert_eq!(follow.reconnect(false, false), MainStream::Stopped);
+    follow.main_active = Some(false);
+    assert_eq!(follow.reconnect(false, true), MainStream::Idle);
 }
 
 #[cfg(test)]
