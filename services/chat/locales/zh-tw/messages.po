@@ -183,7 +183,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "用法：{prefix}source <來源名稱>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "用法：{prefix}{command} <推流目的地名稱>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "用法：{prefix}bbb <{min}-{max} kbps>"
@@ -282,19 +282,19 @@ msgid "Stopping the stream"
 msgstr "正在停止實況"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "已送出啟動 {name} 的請求"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "已送出停止 {name} 的請求"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "找不到與「{name}」唯一相符的 Aitum 推流目的地。"
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "請先在控制台啟用該 Aitum 推流目的地。"
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum 拒絕了請求：{reason}"
 
 msgid "Already streaming"
 msgstr "已在實況中"

@@ -183,7 +183,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "Użycie: {prefix}source <nazwa źródła>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "Użycie: {prefix}{command} <nazwa miejsca docelowego>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Użycie: {prefix}bbb <{min}-{max} kbps>"
@@ -282,19 +282,19 @@ msgid "Stopping the stream"
 msgstr "Zatrzymywanie transmisji"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "Wysłano żądanie uruchomienia {name}"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "Wysłano żądanie zatrzymania {name}"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "Nie znaleziono jednoznacznego miejsca docelowego Aitum o nazwie „{name}”."
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "Najpierw włącz to miejsce docelowe Aitum w panelu."
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum odrzuciło żądanie: {reason}"
 
 msgid "Already streaming"
 msgstr "Transmisja już trwa"

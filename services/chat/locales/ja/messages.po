@@ -182,7 +182,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "使い方：{prefix}source <ソース名>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "使い方：{prefix}{command} <配信先名>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "使い方：{prefix}bbb <{min}-{max} kbps>"
@@ -281,19 +281,19 @@ msgid "Stopping the stream"
 msgstr "配信を停止します"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "{name} の開始をリクエストしました"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "{name} の停止をリクエストしました"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "「{name}」に一致する Aitum の配信先を一意に特定できません。"
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "先にダッシュボードでその Aitum の配信先を有効にしてください。"
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum がリクエストを拒否しました：{reason}"
 
 msgid "Already streaming"
 msgstr "すでに配信中です"

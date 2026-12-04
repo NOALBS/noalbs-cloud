@@ -183,7 +183,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "Användning: {prefix}source <källnamn>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "Användning: {prefix}{command} <destinationsnamn>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Användning: {prefix}bbb <{min}-{max} kbps>"
@@ -282,19 +282,19 @@ msgid "Stopping the stream"
 msgstr "Stoppar strömmen"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "Begärde att starta {name}"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "Begärde att stoppa {name}"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "Ingen entydig Aitum-destination matchar ”{name}”."
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "Aktivera den Aitum-destinationen på kontrollpanelen först."
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum nekade begäran: {reason}"
 
 msgid "Already streaming"
 msgstr "Strömmar redan"
