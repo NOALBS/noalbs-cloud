@@ -32,7 +32,7 @@ pub struct Destination {
 }
 
 impl Destination {
-    fn output_name(&self) -> String {
+    pub fn output_name(&self) -> String {
         if !self.vertical {
             format!("{OUTPUT_PREFIX}{}", self.name)
         } else if self.name.is_empty() {
