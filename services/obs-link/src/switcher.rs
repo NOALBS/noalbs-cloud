@@ -119,6 +119,27 @@ pub struct AitumFollow {
     active: BTreeSet<String>,
 }
 
+#[derive(Clone, Copy)]
+enum MainStream {
+    Idle,
+    Live,
+    Stopped,
+}
+
+impl MainStream {
+    fn observed(active: bool) -> Self {
+        if active { Self::Live } else { Self::Idle }
+    }
+
+    fn transition(was_active: bool, active: bool) -> Self {
+        if was_active && !active {
+            Self::Stopped
+        } else {
+            Self::observed(active)
+        }
+    }
+}
+
 impl AitumFollow {
     fn changes(&self, desired: &BTreeSet<String>) -> Vec<(String, bool)> {
         self.active
@@ -215,7 +236,9 @@ pub async fn run(deps: Deps, obs_events: &mut mpsc::UnboundedReceiver<Event>) ->
     };
 
     runtime.sync_from_obs().await?;
-    runtime.sync_aitum(runtime.streaming).await;
+    runtime
+        .sync_aitum(MainStream::observed(runtime.streaming))
+        .await;
 
     let (stats_tx, mut stats_rx) = mpsc::unbounded_channel();
     runtime.spawn_server_tasks(&stats_tx);
@@ -251,13 +274,13 @@ pub async fn run(deps: Deps, obs_events: &mut mpsc::UnboundedReceiver<Event>) ->
                                 runtime.on_stream(false).await;
                             }
                             Ok(status) if status.output_active == runtime.streaming => {
-                                runtime.sync_aitum(runtime.streaming).await;
+                                runtime.sync_aitum(MainStream::observed(runtime.streaming)).await;
                             }
                             Ok(_) => {}
                             Err(error) => tracing::debug!(%error, "Couldn't read main stream status for Aitum"),
                         }
                     } else {
-                        runtime.sync_aitum(runtime.streaming).await;
+                        runtime.sync_aitum(MainStream::observed(runtime.streaming)).await;
                     }
                 }
                 runtime.on_tick().await;
@@ -886,22 +909,6 @@ impl Runtime {
             Event::CurrentProgramSceneChanged(change) => {
                 self.on_scene(change.scene_uuid, change.scene_name).await;
             }
-            Event::VendorEvent(event)
-                if self.settings.aitum_enabled
-                    && !self.streaming
-                    && obs_actions::aitum::output_event(&event)
-                        .is_some_and(|(_, active)| active) =>
-            {
-                // An Aitum start can finish after the main stream has stopped.
-                if self
-                    .obs
-                    .stream_status()
-                    .await
-                    .is_ok_and(|status| !status.output_active)
-                {
-                    self.sync_aitum(false).await;
-                }
-            }
             // Audio is relayed by the connection (`audio.rs`).
             Event::InputMuteStateChanged(_)
             | Event::InputVolumeChanged(_)
@@ -912,6 +919,7 @@ impl Runtime {
     }
 
     async fn on_stream(&mut self, active: bool) {
+        let main = MainStream::transition(self.streaming, active);
         self.streaming = active;
         let frames = if active { self.frames().await } else { None };
         self.deps.status.update(|status| {
@@ -919,7 +927,7 @@ impl Runtime {
             status.stream_started_at = active.then(Utc::now);
             status.stream_frames = frames;
         });
-        self.sync_aitum(active).await;
+        self.sync_aitum(main).await;
         if active {
             self.begin_history(Utc::now(), false).await;
         } else {
@@ -966,10 +974,33 @@ impl Runtime {
         }
     }
 
-    async fn sync_aitum(&self, active: bool) {
+    async fn sync_aitum(&self, main: MainStream) {
         let mut follow = self.deps.aitum_follow.lock().await;
-        if !active && self.settings.aitum_enabled {
-            let outputs = match self.obs.active_aitum_outputs().await {
+        follow
+            .sync(
+                main,
+                self.settings.aitum_enabled,
+                &self.settings.aitum_destinations,
+                &self.obs,
+            )
+            .await;
+    }
+}
+
+impl AitumFollow {
+    async fn sync(
+        &mut self,
+        main: MainStream,
+        enabled: bool,
+        destinations: &[String],
+        obs: &ObsClient<InnerCommSender>,
+    ) {
+        if !matches!(main, MainStream::Live) {
+            self.active.clear();
+            if !enabled || !matches!(main, MainStream::Stopped) {
+                return;
+            }
+            let outputs = match obs.active_aitum_outputs().await {
                 Ok(outputs) => outputs,
                 Err(error) => {
                     tracing::warn!(%error, "Couldn't list active Aitum outputs");
@@ -978,31 +1009,29 @@ impl Runtime {
             };
             stream::iter(outputs)
                 .for_each_concurrent(8, |name| async move {
-                    if let Err(error) = self.obs.stop_output(&name).await {
+                    if let Err(error) = obs.stop_output(&name).await {
                         tracing::warn!(%error, %name, "Couldn't stop Aitum output");
                     }
                 })
                 .await;
-            follow.active.clear();
             return;
         }
-        let desired: BTreeSet<_> = if active && self.settings.aitum_enabled {
-            self.settings.aitum_destinations.iter().cloned().collect()
+        let desired: BTreeSet<_> = if enabled {
+            destinations.iter().cloned().collect()
         } else {
             BTreeSet::new()
         };
-        let changes = follow.changes(&desired);
+        let changes = self.changes(&desired);
         if changes.is_empty() {
             return;
         }
-        let outputs = match self.obs.aitum_destinations().await {
+        let outputs = match obs.aitum_destinations().await {
             Ok(outputs) => outputs,
             Err(error) => {
                 tracing::warn!(%error, "Couldn't list Aitum destinations");
                 return;
             }
         };
-        let obs = &self.obs;
         let mut changes = stream::iter(changes)
             .map(|(name, active)| {
                 let outputs = &outputs;
@@ -1025,14 +1054,16 @@ impl Runtime {
         while let Some(change) = changes.next().await {
             if let Some((name, active)) = change {
                 if active {
-                    follow.active.insert(name);
+                    self.active.insert(name);
                 } else {
-                    follow.active.remove(&name);
+                    self.active.remove(&name);
                 }
             }
         }
     }
+}
 
+impl Runtime {
     /// Starts or stops BELABOX with the OBS stream (in the background: BELABOX
     /// Cloud may be slow). Failures show in the activity feed.
     fn sync_belabox(&mut self, active: bool) {
@@ -1211,6 +1242,88 @@ fn aitum_reconciles_only_the_configured_destinations() {
         follow.changes(&BTreeSet::new()),
         vec![("Channel A".into(), false), ("Channel B".into(), false)]
     );
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn aitum_leaves_outputs_alone_while_main_stays_idle() {
+    let (tx, mut requests) = mpsc::unbounded_channel();
+    let obs = ObsClient::new(InnerCommSender(tx), Uuid::nil());
+    let mut follow = AitumFollow {
+        active: BTreeSet::from(["Previously followed".into()]),
+    };
+    for (main, enabled) in [
+        (MainStream::observed(false), false),
+        (MainStream::observed(false), true),
+        (MainStream::transition(false, false), true),
+    ] {
+        follow.sync(main, enabled, &[], &obs).await;
+        assert!(matches!(
+            requests.try_recv(),
+            Err(mpsc::error::TryRecvError::Empty)
+        ));
+    }
+    assert!(follow.active.is_empty());
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn aitum_stops_manual_and_followed_outputs_when_main_stops() {
+    use serde_json::{Value, json};
+
+    let (tx, mut requests) = mpsc::unbounded_channel::<app::InnerCommMessage>();
+    let obs = ObsClient::new(InnerCommSender(tx), Uuid::nil());
+    let receiver = async {
+        let mut stopped = BTreeSet::new();
+        for expected in ["GetOutputList", "StopOutput", "StopOutput"] {
+            let request = requests.recv().await.unwrap();
+            let payload: Value = serde_json::from_str(&request.message).unwrap();
+            assert_eq!(payload["d"]["requestType"], expected);
+            let data = if expected == "GetOutputList" {
+                json!({"outputs": [
+                    {"outputName": "aitum_multi_output_Followed", "outputActive": true},
+                    {"outputName": "vertical_canvas_stream_Manual", "outputActive": true},
+                    {"outputName": "aitum_multi_output_Idle", "outputActive": false}
+                ]})
+            } else {
+                stopped.insert(
+                    payload["d"]["requestData"]["outputName"]
+                        .as_str()
+                        .unwrap()
+                        .to_owned(),
+                );
+                Value::Null
+            };
+            let app::InnerReply::Chan(reply) = request.reply else {
+                panic!("expected an OBS reply channel")
+            };
+            reply
+                .send(json!({"op": 7, "d": {
+                    "requestType": expected, "requestId": payload["d"]["requestId"],
+                    "requestStatus": {"code": 100, "result": true}, "responseData": data
+                }}))
+                .unwrap();
+        }
+        assert_eq!(
+            stopped,
+            BTreeSet::from([
+                "aitum_multi_output_Followed".into(),
+                "vertical_canvas_stream_Manual".into()
+            ])
+        );
+    };
+    let mut follow = AitumFollow {
+        active: BTreeSet::from(["Followed".into()]),
+    };
+    tokio::time::timeout(Duration::from_secs(1), async {
+        tokio::join!(
+            follow.sync(MainStream::transition(true, false), true, &[], &obs),
+            receiver
+        );
+    })
+    .await
+    .unwrap();
+    assert!(follow.active.is_empty());
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
