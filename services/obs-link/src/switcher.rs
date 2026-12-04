@@ -42,6 +42,7 @@ const STATS_FRESH_FOR: chrono::TimeDelta = chrono::TimeDelta::seconds(5);
 const WARM_UP: Duration = Duration::from_secs(3);
 /// Re-read the scene list every this many ticks, in case names changed.
 const SCENE_REFRESH_TICKS: u32 = 30;
+const AITUM_START_CONFIRMATION_WINDOW: Duration = Duration::from_secs(60);
 /// How long starting or stopping Moblin with the stream may take.
 const MOBLIN_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -118,8 +119,8 @@ pub struct Deps {
 #[derive(Default)]
 pub struct AitumFollow {
     active: BTreeSet<String>,
-    pending: BTreeSet<String>,
-    late: BTreeSet<String>,
+    pending: HashMap<String, Instant>,
+    late: HashMap<String, Instant>,
     main_active: Option<bool>,
 }
 
@@ -1032,7 +1033,8 @@ impl AitumFollow {
     }
 
     async fn stop_late(&mut self, output: &str, obs: &ObsClient<InnerCommSender>) {
-        if !self.late.contains(output) {
+        self.expire_starts(Instant::now());
+        if !self.late.contains_key(output) {
             return;
         }
         match obs.stop_output(output).await {
@@ -1043,6 +1045,11 @@ impl AitumFollow {
         }
     }
 
+    fn expire_starts(&mut self, now: Instant) {
+        self.pending.retain(|_, deadline| *deadline > now);
+        self.late.retain(|_, deadline| *deadline > now);
+    }
+
     async fn sync(
         &mut self,
         main: MainStream,
@@ -1050,16 +1057,18 @@ impl AitumFollow {
         destinations: &[String],
         obs: &ObsClient<InnerCommSender>,
     ) {
-        self.main_active = Some(matches!(main, MainStream::Live));
-        if !enabled {
+        let live = matches!(main, MainStream::Live);
+        if !enabled || (live && self.main_active != Some(true)) {
             self.pending.clear();
             self.late.clear();
         }
-        if !matches!(main, MainStream::Live) {
+        self.main_active = Some(live);
+        self.expire_starts(Instant::now());
+        if !live {
             self.active.clear();
             let stopped = matches!(main, MainStream::Stopped);
             if stopped {
-                self.late.append(&mut self.pending);
+                self.late.extend(self.pending.drain());
             }
             if !enabled || (!stopped && self.late.is_empty()) {
                 return;
@@ -1071,9 +1080,17 @@ impl AitumFollow {
                     return;
                 }
             };
+            self.expire_starts(Instant::now());
             let late = &self.late;
             let cleared: Vec<_> = stream::iter(outputs)
-                .filter(|name| std::future::ready(stopped || late.contains(name)))
+                .filter(|name| {
+                    std::future::ready(
+                        stopped
+                            || late
+                                .get(name)
+                                .is_some_and(|deadline| *deadline > Instant::now()),
+                    )
+                })
                 .map(|name| async move {
                     if let Err(error) = obs.stop_output(&name).await {
                         tracing::warn!(%error, %name, "Couldn't stop Aitum output");
@@ -1141,11 +1158,12 @@ impl AitumFollow {
                     if active && active_outputs.contains(&output) {
                         return Some((name, active, None));
                     }
+                    let deadline = Instant::now() + AITUM_START_CONFIRMATION_WINDOW;
                     if let Err(error) = obs.aitum_stream(destination, active).await {
                         tracing::warn!(%error, %name, active, "Couldn't change Aitum destination");
                         return None;
                     }
-                    Some((name, active, active.then_some(output)))
+                    Some((name, active, active.then_some((output, deadline))))
                 }
             })
             .buffer_unordered(8);
@@ -1153,9 +1171,9 @@ impl AitumFollow {
             if let Some((name, active, pending)) = change {
                 if active {
                     self.active.insert(name);
-                    if let Some(output) = pending {
+                    if let Some((output, deadline)) = pending {
                         self.late.remove(&output);
-                        self.pending.insert(output);
+                        self.pending.insert(output, deadline);
                     }
                 } else {
                     self.active.remove(&name);
@@ -1482,9 +1500,15 @@ async fn aitum_stops_only_outstanding_follow_starts_after_the_main_stop_sweep() 
         }
     };
     let mut follow = AitumFollow {
-        pending: BTreeSet::from([
-            "aitum_multi_output_Late".into(),
-            "aitum_multi_output_Event".into(),
+        pending: HashMap::from([
+            (
+                "aitum_multi_output_Late".into(),
+                Instant::now() + AITUM_START_CONFIRMATION_WINDOW,
+            ),
+            (
+                "aitum_multi_output_Event".into(),
+                Instant::now() + AITUM_START_CONFIRMATION_WINDOW,
+            ),
         ]),
         ..AitumFollow::default()
     };
@@ -1505,6 +1529,47 @@ async fn aitum_stops_only_outstanding_follow_starts_after_the_main_stop_sweep() 
     })
     .await
     .unwrap();
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn aitum_cancelled_start_does_not_stop_a_later_standalone_start() {
+    let (tx, mut requests) = mpsc::unbounded_channel();
+    let obs = ObsClient::new(InnerCommSender(tx), Uuid::nil());
+    let output = "aitum_multi_output_Cancelled";
+    let mut follow = AitumFollow {
+        late: HashMap::from([(output.into(), Instant::now())]),
+        main_active: Some(false),
+        ..AitumFollow::default()
+    };
+    follow.stop_late(output, &obs).await;
+    follow.sync(MainStream::Idle, true, &[], &obs).await;
+    assert!(follow.late.is_empty());
+    assert!(matches!(
+        requests.try_recv(),
+        Err(mpsc::error::TryRecvError::Empty)
+    ));
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn aitum_new_main_stream_discards_starts_from_the_previous_stream() {
+    let (tx, mut requests) = mpsc::unbounded_channel();
+    let obs = ObsClient::new(InnerCommSender(tx), Uuid::nil());
+    let deadline = Instant::now() + AITUM_START_CONFIRMATION_WINDOW;
+    let mut follow = AitumFollow {
+        late: HashMap::from([("aitum_multi_output_Previous".into(), deadline)]),
+        pending: HashMap::from([("aitum_multi_output_Old".into(), deadline)]),
+        main_active: Some(false),
+        ..AitumFollow::default()
+    };
+    follow.sync(MainStream::Live, true, &[], &obs).await;
+    assert!(follow.pending.is_empty());
+    assert!(follow.late.is_empty());
+    assert!(matches!(
+        requests.try_recv(),
+        Err(mpsc::error::TryRecvError::Empty)
+    ));
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
