@@ -182,7 +182,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "사용법: {prefix}source <소스 이름>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "사용법: {prefix}{command} <송출 대상 이름>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "사용법: {prefix}bbb <{min}-{max} kbps>"
@@ -281,22 +281,22 @@ msgid "Stopping the stream"
 msgstr "방송을 중지하는 중"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "{name} 시작을 요청했습니다"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "{name} 중지를 요청했습니다"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "“{name}”에 해당하는 Aitum 송출 대상을 하나로 특정할 수 없습니다."
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "먼저 대시보드에서 해당 Aitum 송출 대상을 활성화하세요."
 
 msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
 msgstr "Aitum이 시작되기를 기다리는 중입니다. OBS에 확인 창이 표시되는지 확인하세요. 건너뛰려면 OBS 설정에서 ‘방송 시작 시 확인 대화 상자 표시’를 끄세요."
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum이 요청을 거부했습니다: {reason}"
 
 msgid "Already streaming"
 msgstr "이미 방송 중이에요"

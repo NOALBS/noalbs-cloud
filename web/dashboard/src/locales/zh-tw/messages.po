@@ -1499,7 +1499,7 @@ msgstr "管理員和操作員在未開台時也看得到。"
 
 #: src/components/live/aitum-card.tsx
 msgid "Aitum Multistream 1.0.9 or newer is required on this OBS."
-msgstr ""
+msgstr "此 OBS 需要 Aitum Multistream 1.0.9 或更新版本。"
 
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
@@ -2696,7 +2696,7 @@ msgstr "連接 OBS 以選擇場景。"
 
 #: src/components/live/aitum-card.tsx
 msgid "Connect OBS to see destinations."
-msgstr ""
+msgstr "連線 OBS 後即可查看推流目的地。"
 
 #: src/lib/live-format.ts
 msgid "Connect permissions changed"
@@ -3609,7 +3609,7 @@ msgstr "啟用帳號"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Enable Aitum Multistream controls"
-msgstr ""
+msgstr "啟用 Aitum Multistream 控制"
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable the account?"
@@ -4025,7 +4025,7 @@ msgstr "來源名稱最多 256 個字元。"
 
 #: src/components/live/aitum-card.tsx
 msgid "Give this destination a unique name in Aitum."
-msgstr ""
+msgstr "請在 Aitum 中為此推流目的地設定不重複的名稱。"
 
 #: src/components/live/audio-mixer.tsx
 msgid "Global"
@@ -4897,7 +4897,7 @@ msgstr "LIVE"
 #. placeholder {0}: formatKbps(kbps)
 #: src/components/live/aitum-card.tsx
 msgid "Live · {0} kbps"
-msgstr ""
+msgstr "實況 · {0} kbps"
 
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Live feed"
@@ -5030,7 +5030,7 @@ msgstr "瀏覽行為每頁每小時記錄一次，變更則每次都會記錄。
 
 #: src/components/live/aitum-card.tsx
 msgid "Looking for Aitum Multistream…"
-msgstr ""
+msgstr "正在尋找 Aitum Multistream…"
 
 #: src/lib/api-messages.ts
 msgid "Looking YouTube channels up needs an API key"
@@ -5879,7 +5879,7 @@ msgstr "尚未配對任何電腦。"
 
 #: src/components/live/aitum-card.tsx
 msgid "No destinations configured in Aitum Multistream."
-msgstr ""
+msgstr "Aitum Multistream 尚未設定任何推流目的地。"
 
 #: src/lib/triggers.ts
 msgid "no feed"
@@ -7075,7 +7075,7 @@ msgstr "選填"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream."
-msgstr ""
+msgstr "此功能為選用，適用於安裝 Aitum Multistream 1.0.9 或更新版本的 OBS。只有在實況頁面啟用的推流目的地才會隨主要實況開始和停止。"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect Moblin's remote control to see its bitrate, bonding and battery on the Live page and control it from here and chat (!mstart, !mstop, !mbitrate, !mscene, !mstats)."
@@ -9115,7 +9115,7 @@ msgstr "開始"
 #. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
 msgid "Start {0}"
-msgstr ""
+msgstr "開始 {0}"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Start and stop recording together with the stream."
@@ -9223,7 +9223,7 @@ msgstr "狀態"
 
 #: src/components/live/aitum-card.tsx
 msgid "Status unavailable"
-msgstr ""
+msgstr "無法取得狀態"
 
 #: src/routes/_app/$workspace/settings/general.tsx
 msgid "Stay"
@@ -9253,7 +9253,7 @@ msgstr "停止"
 #. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
 msgid "Stop {0}"
-msgstr ""
+msgstr "停止 {0}"
 
 #: src/components/live/belabox-card.tsx
 msgid "Stop BELABOX"

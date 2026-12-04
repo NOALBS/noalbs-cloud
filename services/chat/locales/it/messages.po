@@ -183,7 +183,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "Uso: {prefix}source <nome della sorgente>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "Uso: {prefix}{command} <nome della destinazione>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Uso: {prefix}bbb <{min}-{max} kbps>"
@@ -282,22 +282,22 @@ msgid "Stopping the stream"
 msgstr "Arresto della diretta"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "Avvio richiesto per {name}"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "Arresto richiesto per {name}"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "Nessuna destinazione Aitum corrisponde univocamente a «{name}»."
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "Abilita prima questa destinazione Aitum nella dashboard."
 
 msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
 msgstr "In attesa dell’avvio di Aitum. Verifica se OBS chiede conferma. Per saltarla, disattiva «Mostra la finestra di conferma all’avvio delle dirette» nelle impostazioni di OBS."
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum ha rifiutato la richiesta: {reason}"
 
 msgid "Already streaming"
 msgstr "Già in diretta"

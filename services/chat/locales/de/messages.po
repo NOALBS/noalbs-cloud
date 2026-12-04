@@ -183,7 +183,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "Verwendung: {prefix}source <Quellenname>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "Verwendung: {prefix}{command} <Zielname>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Verwendung: {prefix}bbb <{min}-{max} kbps>"
@@ -282,22 +282,22 @@ msgid "Stopping the stream"
 msgstr "Stream wird gestoppt"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "Start für {name} angefordert"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "Stopp für {name} angefordert"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "Kein eindeutiges Aitum-Ziel mit dem Namen „{name}“ gefunden."
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "Aktiviere dieses Aitum-Ziel zuerst im Dashboard."
 
 msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
 msgstr "Warten auf den Start von Aitum. Prüfe, ob OBS eine Bestätigung anzeigt. Um sie zu überspringen, deaktiviere in den OBS-Einstellungen „Bestätigungsdialog beim Starten von Streams anzeigen“."
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum hat die Anfrage abgelehnt: {reason}"
 
 msgid "Already streaming"
 msgstr "Stream läuft bereits"

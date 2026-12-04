@@ -183,7 +183,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "Kullanım: {prefix}source <kaynak adı>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "Kullanım: {prefix}{command} <hedef adı>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Kullanım: {prefix}bbb <{min}-{max} kbps>"
@@ -282,22 +282,22 @@ msgid "Stopping the stream"
 msgstr "Yayın durduruluyor"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "{name} için başlatma isteği gönderildi"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "{name} için durdurma isteği gönderildi"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "“{name}” ile eşleşen tek bir Aitum hedefi bulunamadı."
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "Önce kontrol panelinde bu Aitum hedefini etkinleştir."
 
 msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
 msgstr "Aitum’un başlaması bekleniyor. OBS’de bir onay penceresi olup olmadığını kontrol edin. Atlamak için OBS ayarlarında “Yayın başlatırken onay iletişim kutusunu göster” seçeneğini kapatın."
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum isteği reddetti: {reason}"
 
 msgid "Already streaming"
 msgstr "Zaten yayında"

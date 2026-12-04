@@ -183,7 +183,7 @@ msgid "Usage: {prefix}source <source name>"
 msgstr "Використання: {prefix}source <назва джерела>"
 
 msgid "Usage: {prefix}{command} <destination name>"
-msgstr ""
+msgstr "Використання: {prefix}{command} <назва напрямку>"
 
 msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
 msgstr "Використання: {prefix}bbb <{min}-{max} kbps>"
@@ -282,22 +282,22 @@ msgid "Stopping the stream"
 msgstr "Зупиняю стрім"
 
 msgid "Start requested for {name}"
-msgstr ""
+msgstr "Надіслано запит на запуск {name}"
 
 msgid "Stop requested for {name}"
-msgstr ""
+msgstr "Надіслано запит на зупинку {name}"
 
 msgid "No unique Aitum destination matches \"{name}\"."
-msgstr ""
+msgstr "Не вдалося однозначно знайти напрямок Aitum з назвою «{name}»."
 
 msgid "Enable that Aitum destination on the dashboard first."
-msgstr ""
+msgstr "Спочатку ввімкніть цей напрямок Aitum на панелі керування."
 
 msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
 msgstr "Очікуємо запуску Aitum. Перевірте, чи OBS просить підтвердження. Щоб пропустити його, вимкніть у налаштуваннях OBS параметр «Показувати діалог підтвердження під час запуску трансляцій»."
 
 msgid "Aitum said no: {reason}"
-msgstr ""
+msgstr "Aitum відхилив запит: {reason}"
 
 msgid "Already streaming"
 msgstr "Уже в ефірі"
