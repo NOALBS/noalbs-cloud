@@ -67,7 +67,9 @@ fn updates_supported(
     bundle_type: Option<&tauri::utils::config::BundleType>,
     debug_assertions: bool,
 ) -> bool {
-    bundle_type.is_some() && !debug_assertions
+    use tauri::utils::config::BundleType;
+
+    !debug_assertions && bundle_type.is_some_and(|kind| *kind != BundleType::Pacman)
 }
 
 fn bundle_name(bundle_type: &tauri::utils::config::BundleType) -> &'static str {
@@ -77,6 +79,7 @@ fn bundle_name(bundle_type: &tauri::utils::config::BundleType) -> &'static str {
         BundleType::Deb => "deb",
         BundleType::Rpm => "rpm",
         BundleType::AppImage => "appimage",
+        BundleType::Pacman => "pacman",
         BundleType::Msi => "msi",
         BundleType::Nsis => "nsis",
         BundleType::App => "app",
@@ -257,6 +260,7 @@ mod tests {
         assert!(updates_supported(Some(&BundleType::App), false));
         assert!(!updates_supported(None, false));
         assert!(!updates_supported(Some(&BundleType::App), true));
+        assert!(!updates_supported(Some(&BundleType::Pacman), false));
     }
 
     #[test]
@@ -264,6 +268,7 @@ mod tests {
         assert_eq!(bundle_name(&BundleType::AppImage), "appimage");
         assert_eq!(bundle_name(&BundleType::Deb), "deb");
         assert_eq!(bundle_name(&BundleType::Rpm), "rpm");
+        assert_eq!(bundle_name(&BundleType::Pacman), "pacman");
         assert_eq!(bundle_name(&BundleType::Nsis), "nsis");
         assert_eq!(bundle_name(&BundleType::Msi), "msi");
         assert_eq!(bundle_name(&BundleType::App), "app");
