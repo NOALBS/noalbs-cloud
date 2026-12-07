@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { whatsNew } from "./src/whats-new/plugin";
+import { whatsNew } from "./src/whats-new/plugin.ts";
 
 // The API runs on :12000. In development it is proxied under /api so the
 // session cookie and OAuth callbacks stay on the dashboard's origin, the same
@@ -61,7 +61,7 @@ export default defineConfig({
   // without a session, the privacy policy (`/privacy`), the terms (`/terms`), the licenses (`/licenses`)
   // and What's new (`/whats-new`, built from `whats-new/*.md`).
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         landing: fileURLToPath(new URL("./landing.html", import.meta.url)),

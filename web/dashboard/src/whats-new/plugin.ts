@@ -15,7 +15,7 @@ import {
   parsePost,
   renderPage,
   VIDEO_TYPES,
-} from "./posts";
+} from "./posts.ts";
 
 const MODULE = "virtual:whats-new";
 const RESOLVED = `\0${MODULE}`;
