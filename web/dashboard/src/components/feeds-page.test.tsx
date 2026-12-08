@@ -215,6 +215,15 @@ async function openEditor() {
   await act(() => add.click());
 }
 
+it("groups the accept and add actions separately from the playback feeds title", async () => {
+  const host = await renderFeeds();
+  const accept = host.querySelector('a[href="/feeds/accept"]');
+  expect(accept?.textContent).toBe("Accept a shared feed");
+  const actions = accept?.parentElement;
+  expect(actions?.querySelector("button")?.textContent).toBe("Add feed");
+  expect(actions?.querySelector("h2")).toBeNull();
+});
+
 it("shows received feeds with attachment and leave actions but no editing or sharing", async () => {
   const host = await renderFeeds();
   const row = await vi.waitFor(() => {

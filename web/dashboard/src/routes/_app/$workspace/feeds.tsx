@@ -65,7 +65,7 @@ function FeedsPage() {
         title={t`Playback feeds`}
         actions={
           manages && (
-            <>
+            <div className="ml-auto flex max-w-full flex-wrap justify-end gap-2">
               <Button asChild size="sm" variant="outline">
                 <Link to="/feeds/accept">
                   <Trans>Accept a shared feed</Trans>
@@ -75,7 +75,7 @@ function FeedsPage() {
                 <Plus />
                 <Trans>Add feed</Trans>
               </Button>
-            </>
+            </div>
           )
         }
       >
