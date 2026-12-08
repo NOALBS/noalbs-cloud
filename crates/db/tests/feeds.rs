@@ -68,6 +68,21 @@ async fn feeds_are_workspace_scoped_and_links_clear_on_server_removal(pool: PgPo
     assert!(updated.encrypted_passphrase.is_none());
     assert_eq!(updated.latency_ms, Some(15));
 
+    let mut max_latency = settings();
+    max_latency.latency_ms = Some(65_535);
+    let updated = feeds::update(&pool, owner, feed.id, max_latency)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(updated.latency_ms, Some(65_535));
+
+    let mut excessive_latency = settings();
+    excessive_latency.latency_ms = Some(65_536);
+    let Err(error) = feeds::update(&pool, owner, feed.id, excessive_latency).await else {
+        panic!("accepted latency above the SRT handshake limit");
+    };
+    assert_eq!(error.constraint(), Some("feeds_latency_ms_check"));
+
     assert!(
         stream_servers::delete(&pool, switcher.id, server.id)
             .await

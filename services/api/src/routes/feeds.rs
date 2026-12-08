@@ -25,6 +25,8 @@ use crate::{
     validate,
 };
 
+const MAX_SRT_LATENCY_MS: i32 = u16::MAX as i32;
+
 pub fn router() -> OpenApiRouter<ApiState> {
     OpenApiRouter::new()
         .routes(routes!(list, create))
@@ -171,10 +173,13 @@ async fn save(
             "Use an SRT passphrase of 10 to 79 bytes.",
         ));
     }
-    if input.latency_ms.is_some_and(|value| value < 0) {
+    if input
+        .latency_ms
+        .is_some_and(|value| !(0..=MAX_SRT_LATENCY_MS).contains(&value))
+    {
         return Err(ApiError::bad_request(
             "invalid_latency",
-            "Use a non-negative SRT latency in milliseconds.",
+            "Use an SRT latency from 0 to 65535 ms.",
         ));
     }
     if url.scheme() != "srt" && (input.passphrase.is_some() || input.latency_ms.is_some()) {
@@ -332,10 +337,9 @@ fn obs_feed_draft(
                     } else {
                         value
                     };
-                    if let Ok(ms) = i32::try_from(ms) {
-                        latency_ms.get_or_insert(ms);
-                        continue;
-                    }
+                    let ms = u16::try_from(ms).ok()?;
+                    latency_ms.get_or_insert(i32::from(ms));
+                    continue;
                 }
             }
             kept.push(option);
@@ -725,7 +729,8 @@ mod tests {
             (EditableKind::Vlc, 15, 15),
             (EditableKind::Media, 15_999, 15),
             (EditableKind::Vlc, 0, 0),
-            (EditableKind::Media, 3_000_000_000_i64, 3_000_000),
+            (EditableKind::Media, 65_535_999, 65_535),
+            (EditableKind::Vlc, 65_535, 65_535),
         ] {
             let draft = obs_feed_draft(
                 PlaybackInput {
@@ -750,6 +755,28 @@ mod tests {
                 input_url(&feed, None, true).unwrap(),
                 format!("{endpoint}&latency={ms}")
             );
+        }
+    }
+
+    #[test]
+    fn obs_import_rejects_srt_latency_that_cannot_fit_the_handshake() {
+        for (kind, latency) in [
+            (EditableKind::Media, 65_536_000),
+            (EditableKind::Vlc, 65_536),
+        ] {
+            let draft = obs_feed_draft(
+                PlaybackInput {
+                    name: "Signal".into(),
+                    kind,
+                    playlist_position: None,
+                    url: format!(
+                        "srt://example.com:8890?streamid=read:live/feed&latency={latency}"
+                    ),
+                },
+                &HashSet::new(),
+                &HashSet::new(),
+            );
+            assert!(draft.is_none());
         }
     }
 
