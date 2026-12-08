@@ -58,6 +58,7 @@ struct FeedDto {
     stream_server_name: Option<String>,
     switcher_name: Option<String>,
     shared_by: Option<String>,
+    switching_available: bool,
     looks_like_publish_url: bool,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
@@ -77,6 +78,7 @@ impl FeedDto {
             stream_server_name: feed.stream_server_name,
             switcher_name: feed.switcher_name,
             shared_by: None,
+            switching_available: false,
             looks_like_publish_url: warn,
             created_at: feed.created_at,
             updated_at: feed.updated_at,
@@ -86,6 +88,7 @@ impl FeedDto {
     fn received(received: feed_shares::ReceivedFeed, show_url: bool) -> Self {
         let mut dto = Self::new(received.feed, show_url);
         dto.shared_by = Some(received.shared_by);
+        dto.switching_available = received.switching_available;
         dto
     }
 }
@@ -291,9 +294,12 @@ async fn update(
 ) -> ApiResult<Json<FeedDto>> {
     let access = access.into_access();
     access.members_only()?;
-    Ok(Json(
-        save(&state, access.workspace_id, Some(path.1), input).await?,
-    ))
+    let previous = feeds::get(&state.db, access.workspace_id, path.1).await?;
+    let saved = save(&state, access.workspace_id, Some(path.1), input).await?;
+    if previous.and_then(|feed| feed.stream_server_id) != saved.stream_server_id {
+        state.notify_linked_switchers(Some(saved.id), None).await;
+    }
+    Ok(Json(saved))
 }
 
 #[utoipa::path(delete, path = "/workspaces/{workspace_id}/feeds/{feed_id}",

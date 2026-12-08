@@ -13416,6 +13416,82 @@
         }
       }
     },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/link-feed": {
+      "post": {
+        "tags": [
+          "stream servers"
+        ],
+        "operationId": "link_received_feed",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkReceivedFeed"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamServerDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/order": {
       "put": {
         "tags": [
@@ -21158,6 +21234,7 @@
           "name",
           "protocol",
           "has_passphrase",
+          "switching_available",
           "looks_like_publish_url",
           "created_at",
           "updated_at"
@@ -21220,6 +21297,9 @@
               "string",
               "null"
             ]
+          },
+          "switching_available": {
+            "type": "boolean"
           },
           "updated_at": {
             "type": "string",
@@ -21702,6 +21782,22 @@
           "stripe_price_id": {
             "type": "string",
             "description": "A recurring price made in the Stripe Dashboard (`price_…`)."
+          }
+        }
+      },
+      "LinkReceivedFeed": {
+        "type": "object",
+        "required": [
+          "feed_id",
+          "name"
+        ],
+        "properties": {
+          "feed_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -25729,6 +25825,13 @@
             "type": "integer",
             "format": "int32",
             "description": "0 is tried first."
+          },
+          "shared_from_feed_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           },
           "stats_url": {
             "type": [

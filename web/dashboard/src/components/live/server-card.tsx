@@ -24,6 +24,7 @@ export function ServerCard({
   const last = points[points.length - 1];
   const fresh = last && now - last.at < 5000;
   const look = lookForState(fresh ? last.state : "offline");
+  const kindLabel = server.shared_from_feed_id ? t`Shared feed` : kindInfo(server.kind).label;
 
   return (
     <div
@@ -43,7 +44,7 @@ export function ServerCard({
         </span>
         <span
           className="line-clamp-2 min-w-0 text-sm leading-5 font-semibold [overflow-wrap:anywhere]"
-          title={`${server.name} · ${kindInfo(server.kind).label}`}
+          title={`${server.name} · ${kindLabel}`}
         >
           {server.name}
         </span>
@@ -54,7 +55,7 @@ export function ServerCard({
           </span>
         )}
         <span className="hidden shrink-0 text-[11px] leading-5 text-subtle-foreground @[18rem]:inline">
-          {kindInfo(server.kind).label}
+          {kindLabel}
         </span>
       </div>
       <div className="mt-2 flex min-w-0 items-end gap-3">

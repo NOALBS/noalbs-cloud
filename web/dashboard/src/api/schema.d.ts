@@ -3669,6 +3669,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/link-feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["link_received_feed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/order": {
         parameters: {
             query?: never;
@@ -5933,6 +5949,7 @@ export interface components {
             stream_server_id?: string | null;
             stream_server_name?: string | null;
             switcher_name?: string | null;
+            switching_available: boolean;
             /** Format: date-time */
             updated_at: string;
         };
@@ -6118,6 +6135,11 @@ export interface components {
         LinkPriceRequest: {
             /** @description A recurring price made in the Stripe Dashboard (`price_…`). */
             stripe_price_id: string;
+        };
+        LinkReceivedFeed: {
+            /** Format: uuid */
+            feed_id: string;
+            name: string;
         };
         LinkedChannel: {
             auto_switch_notification: boolean;
@@ -7650,6 +7672,8 @@ export interface components {
              * @description 0 is tried first.
              */
             priority: number;
+            /** Format: uuid */
+            shared_from_feed_id?: string | null;
             /**
              * @description Only shown to people who can manage the switcher and to NOALBS support; it
              *     can contain a key.
@@ -17194,6 +17218,56 @@ export interface operations {
             };
             /** @description `plan_limit` when the switcher has its plan's number of stream servers */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    link_received_feed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkReceivedFeed"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreamServerDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -12,6 +12,206 @@ async fn workspace(pool: &PgPool, name: &str) -> Uuid {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn received_switching_resolves_current_source_and_removes_combinations(pool: PgPool) {
+    use db::{scene_rules, stream_servers as servers};
+    use servers::{LinkOutcome, StreamServerKind};
+
+    let owner = workspace(&pool, "owner").await;
+    let recipient = workspace(&pool, "recipient").await;
+    let ours = switchers::create(&pool, owner, "Owner", b"owner")
+        .await
+        .unwrap();
+    let theirs = switchers::create(&pool, recipient, "Recipient", b"recipient")
+        .await
+        .unwrap();
+    let kind = StreamServerKind::Sls;
+    let secret = servers::Details {
+        encrypted_api_key: Some("encrypted".into()),
+        ..Default::default()
+    };
+    let original = servers::create_last(
+        &pool,
+        ours.id,
+        "Original",
+        kind,
+        "https://stats.example/original",
+        &secret,
+    )
+    .await
+    .unwrap();
+    let replacement = servers::create_last(
+        &pool,
+        ours.id,
+        "Replacement",
+        kind,
+        "https://stats.example/replacement",
+        &secret,
+    )
+    .await
+    .unwrap();
+    let settings = |server| feeds::Settings {
+        name: "Shared",
+        protocol: "srt",
+        playback_url: "srt://play.example:4001",
+        encrypted_passphrase: None,
+        clear_passphrase: false,
+        latency_ms: None,
+        stream_server_id: server,
+    };
+    let feed = feeds::create(&pool, owner, settings(Some(original.id)))
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    let CreateShare::Created(share) =
+        feed_shares::create(&pool, owner, feed, b"switching", None, None, Some(1))
+            .await
+            .unwrap()
+    else {
+        panic!("expected a share");
+    };
+    assert!(matches!(
+        servers::link_received(&pool, theirs.id, recipient, feed, "Guest")
+            .await
+            .unwrap(),
+        LinkOutcome::Unavailable
+    ));
+    assert_eq!(
+        feed_shares::redeem(&pool, recipient, b"switching")
+            .await
+            .unwrap(),
+        Some(feed)
+    );
+    let LinkOutcome::Created(link) =
+        servers::link_received(&pool, theirs.id, recipient, feed, "Guest")
+            .await
+            .unwrap()
+    else {
+        panic!("expected a linked server");
+    };
+    assert!(link.stats_url.is_empty());
+    assert_eq!(link.details(), servers::Details::default());
+    assert!(
+        feeds::stream_server(&pool, recipient, link.id)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(matches!(
+        servers::link_received(&pool, theirs.id, recipient, feed, "Duplicate")
+            .await
+            .unwrap(),
+        LinkOutcome::AlreadyLinked
+    ));
+    let resolved = &servers::for_switching(&pool, theirs.id).await.unwrap()[0];
+    assert_eq!(resolved.id, link.id);
+    assert_eq!(resolved.stats_url, original.stats_url);
+    assert_eq!(resolved.details(), secret);
+    feeds::update(&pool, owner, feed, settings(Some(replacement.id)))
+        .await
+        .unwrap()
+        .unwrap();
+    let resolved = &servers::for_switching(&pool, theirs.id).await.unwrap()[0];
+    assert_eq!(resolved.id, link.id);
+    assert_eq!(resolved.stats_url, replacement.stats_url);
+
+    let local = servers::create(&pool, theirs.id, "Local", kind)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE plans SET max_stream_servers = 2 WHERE id =
+        (SELECT id FROM workspace_plans WHERE workspace_id = $1)",
+    )
+    .bind(recipient)
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert!(
+        servers::create_within_plan(
+            &pool,
+            theirs.id,
+            "Over the limit",
+            kind,
+            "https://stats.example/local",
+            &servers::Details::default(),
+        )
+        .await
+        .unwrap()
+        .is_none()
+    );
+    assert!(matches!(
+        scene_rules::create(
+            &pool,
+            theirs.id,
+            &scene_rules::SceneRuleInput {
+                server_ids: vec![link.id, local.id],
+                enabled: true,
+                scene_live: Some(Uuid::new_v4()),
+                scene_low: None,
+                scene_offline: None,
+            }
+        )
+        .await
+        .unwrap(),
+        scene_rules::SaveOutcome::Saved(_)
+    ));
+    assert!(
+        servers::delete(&pool, ours.id, replacement.id)
+            .await
+            .unwrap()
+    );
+    assert!(
+        servers::get_in_switcher(&pool, theirs.id, link.id)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        scene_rules::by_switcher_id(&pool, theirs.id)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        servers::get_in_switcher(&pool, theirs.id, local.id)
+            .await
+            .unwrap()
+            .is_some()
+    );
+
+    feeds::update(&pool, owner, feed, settings(Some(original.id)))
+        .await
+        .unwrap()
+        .unwrap();
+    let LinkOutcome::Created(link) =
+        servers::link_received(&pool, theirs.id, recipient, feed, "Guest")
+            .await
+            .unwrap()
+    else {
+        panic!("expected a new linked server");
+    };
+    sqlx::query("UPDATE feed_shares SET expires_at = now() WHERE id = $1")
+        .bind(share.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(
+        !servers::for_switching(&pool, theirs.id)
+            .await
+            .unwrap()
+            .iter()
+            .any(|server| server.id == link.id)
+    );
+    feed_shares::queue_expired(&pool).await.unwrap();
+    assert!(
+        servers::get_in_switcher(&pool, theirs.id, link.id)
+            .await
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
     let owner = workspace(&pool, "owner").await;
     let recipient = workspace(&pool, "recipient").await;

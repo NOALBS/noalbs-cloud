@@ -68,6 +68,22 @@ impl ApiState {
         }
     }
 
+    pub async fn notify_linked_switchers(
+        &self,
+        feed: Option<uuid::Uuid>,
+        source: Option<uuid::Uuid>,
+    ) {
+        match db::stream_servers::linked_switchers(&self.db, feed, source).await {
+            Ok(switchers) => {
+                use futures_util::{StreamExt, stream};
+                stream::iter(switchers)
+                    .for_each_concurrent(8, |switcher| self.notify_config(switcher))
+                    .await;
+            }
+            Err(error) => tracing::warn!(%error, "Failed to find switchers using a shared feed"),
+        }
+    }
+
     /// Tells the chat service that chat links or bots changed, so it subscribes
     /// or unsubscribes channels.
     pub async fn notify_chat(&self) {

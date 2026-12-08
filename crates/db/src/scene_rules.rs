@@ -105,14 +105,15 @@ async fn check_servers(
     servers: &[Uuid],
     except_rule: Option<Uuid>,
 ) -> Result<Option<SaveOutcome>> {
-    let known: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM stream_servers WHERE switcher_id = $1 AND id = ANY($2)",
+    let known: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM stream_servers WHERE switcher_id = $1 AND id = ANY($2)
+         ORDER BY id FOR KEY SHARE",
     )
     .bind(switcher_id)
     .bind(servers)
-    .fetch_one(&mut *conn)
+    .fetch_all(&mut *conn)
     .await?;
-    if usize::try_from(known).ok() != Some(servers.len()) {
+    if known.len() != servers.len() {
         return Ok(Some(SaveOutcome::UnknownServer));
     }
 

@@ -65,6 +65,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useCreateStreamServer } from "@/hooks/use-create-stream-server";
@@ -72,6 +79,7 @@ import { DESKTOP, useMediaQuery } from "@/hooks/use-media-query";
 import { useSwitcher } from "@/hooks/use-switcher";
 import { errorMessage } from "@/lib/errors";
 import { formatKbps } from "@/lib/live-format";
+import { isSupport } from "@/lib/permissions";
 import { SCENE_ROLES } from "@/lib/scene-roles";
 import { ruleLabel, rulesWithServer } from "@/lib/scene-rules";
 import { maskUrl } from "@/lib/secret-url";
@@ -93,7 +101,7 @@ interface Reading {
 }
 
 function ServersPage() {
-  const { workspace, switcher, canManage, path } = useSwitcher();
+  const { workspace, actor, switcher, canManage, path } = useSwitcher();
   const queryClient = useQueryClient();
   const key = queryKeys.streamServers(workspace.id, switcher.id);
   const servers = useQuery(streamServersQuery(workspace.id, switcher.id));
@@ -103,6 +111,7 @@ function ServersPage() {
   const live = useSwitcherLive(workspace.id, switcher.id);
   const desktop = useMediaQuery(DESKTOP);
   const [adding, setAdding] = useState(false);
+  const [linking, setLinking] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // On phones the editor opens as a dialog instead of the side pane.
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -186,10 +195,17 @@ function ServersPage() {
       backToSettings
       actions={
         canManage && (
-          <Button onClick={() => setAdding(true)} disabled={full}>
-            <Plus />
-            <Trans>Add server</Trans>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {!isSupport(actor) && (
+              <Button variant="outline" onClick={() => setLinking(true)} disabled={full}>
+                <Trans>Add from a shared feed</Trans>
+              </Button>
+            )}
+            <Button onClick={() => setAdding(true)} disabled={full}>
+              <Plus />
+              <Trans>Add server</Trans>
+            </Button>
+          </div>
         )
       }
     >
@@ -304,7 +320,158 @@ function ServersPage() {
           onAdded={(id) => setSelectedId(id)}
         />
       )}
+      {linking && (
+        <LinkFeedDialog
+          path={path}
+          servers={servers.data ?? []}
+          close={() => setLinking(false)}
+          onAdded={(id) => setSelectedId(id)}
+        />
+      )}
     </SwitcherPage>
+  );
+}
+
+function LinkFeedDialog({
+  path,
+  servers,
+  close,
+  onAdded,
+}: {
+  path: Path;
+  servers: StreamServer[];
+  close: () => void;
+  onAdded: (id: string) => void;
+}) {
+  const queryClient = useQueryClient();
+  const [feedId, setFeedId] = useState("");
+  const [name, setName] = useState("");
+  const feeds = useQuery({
+    queryKey: ["workspaces", path.workspace_id, "feeds"],
+    queryFn: () =>
+      unwrap(
+        api.GET("/workspaces/{workspace_id}/feeds", {
+          params: { path: { workspace_id: path.workspace_id } },
+        }),
+      ),
+  });
+  const eligible =
+    feeds.data?.filter(
+      (feed) =>
+        feed.switching_available &&
+        !servers.some((server) => server.shared_from_feed_id === feed.id),
+    ) ?? [];
+  const add = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/link-feed", {
+          params: { path },
+          body: { feed_id: feedId, name: name.trim() },
+        }),
+      ),
+    onSuccess: async (server) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.streamServers(path.workspace_id, path.switcher_id),
+        }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.switchers(path.workspace_id) }),
+      ]);
+      onAdded(server.id);
+      close();
+    },
+  });
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            <Trans>Add from a shared feed</Trans>
+          </DialogTitle>
+          <DialogDescription>
+            <Trans>Use a shared feed for switching. The feed owner manages its connection.</Trans>
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            add.mutate();
+          }}
+        >
+          {eligible.length > 0 ? (
+            <>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="switching-feed">
+                  <Trans>Shared feed</Trans>
+                </Label>
+                <Select
+                  value={feedId}
+                  onValueChange={(id) => {
+                    setFeedId(id);
+                    setName(eligible.find((feed) => feed.id === id)?.name ?? "");
+                    add.reset();
+                  }}
+                >
+                  <SelectTrigger id="switching-feed">
+                    <SelectValue placeholder={t`Choose a shared feed`} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {eligible.map((feed) => (
+                      <SelectItem key={feed.id} value={feed.id}>
+                        {feed.name} · {feed.shared_by}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="switching-feed-name">
+                  <Trans>Name</Trans>
+                </Label>
+                <Input
+                  id="switching-feed-name"
+                  value={name}
+                  maxLength={60}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </div>
+            </>
+          ) : feeds.isPending ? (
+            <Skeleton className="h-10" />
+          ) : (
+            !feeds.error && (
+              <p className="text-sm text-muted-foreground">
+                <Trans>No shared feeds with a stream server are available to add.</Trans>
+              </p>
+            )
+          )}
+          {(feeds.error || add.error) && (
+            <p role="alert" className="text-sm text-destructive">
+              {errorMessage(feeds.error ?? add.error)}
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={close}>
+              <Trans>Cancel</Trans>
+            </Button>
+            <Button
+              type="submit"
+              disabled={
+                !eligible.some((feed) => feed.id === feedId) || !name.trim() || add.isPending
+              }
+            >
+              <Trans>Add server</Trans>
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -378,7 +545,7 @@ function ServerRow({
             </span>
             <span className="truncate text-[15px] font-semibold">{server.name}</span>
           </span>
-          <KindBadge label={info.label} />
+          <KindBadge label={server.shared_from_feed_id ? t`Shared feed` : info.label} />
         </span>
         <span
           className={cn(
@@ -498,7 +665,7 @@ function ServerEditor({
             params: { path: serverPath },
             body: {
               name,
-              stats_url: statsUrl,
+              ...(server.shared_from_feed_id ? {} : { stats_url: statsUrl }),
               // Only when changed, so stored secrets stay as they are.
               ...(detailsChanged ? { details: detailsInput(details) } : {}),
             },
@@ -554,7 +721,7 @@ function ServerEditor({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider py-4 pr-12 pl-5 lg:px-5.5">
         <span className="flex min-w-0 items-center gap-2.5">
           <span className="truncate text-lg font-semibold">{server.name}</span>
-          <KindBadge label={info.label} />
+          <KindBadge label={server.shared_from_feed_id ? t`Shared feed` : info.label} />
         </span>
         {canManage && (
           <span className="flex items-center gap-2.5 text-sm font-medium">
@@ -611,7 +778,7 @@ function ServerEditor({
           />
         )}
 
-        {canManage && (
+        {canManage && !server.shared_from_feed_id && (
           <ConnectionTest
             server={server}
             kind={server.kind}
