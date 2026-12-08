@@ -12,7 +12,10 @@
 //! streamer's computer on stream (or in the preview). A source that already
 //! plays one keeps it unless it's replaced with a URL; its path isn't shown.
 
-use std::collections::{HashMap, HashSet};
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+};
 
 use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::{Deserialize, Serialize};
@@ -43,12 +46,37 @@ impl PlaybackChanges {
         replacements: &'a HashMap<String, String>,
     ) -> Option<&'a str> {
         replacements.get(url).map(String::as_str).filter(|new| {
-            *new != url
+            let destination = playback_match_key(new);
+            destination != url
                 && !self.blocked.contains(url)
-                && !self.blocked.contains(*new)
-                && !self.remove.contains(*new)
+                && !self.blocked.contains(destination.as_ref())
+                && !self.remove.contains(destination.as_ref())
         })
     }
+}
+
+/// Moves SRT transport options to the end without decoding stream IDs or reordering other options.
+pub fn playback_match_key(url: &str) -> Cow<'_, str> {
+    let Some((endpoint, query)) = url.split_once('?') else {
+        return Cow::Borrowed(url);
+    };
+    if !endpoint
+        .get(..6)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("srt://"))
+    {
+        return Cow::Borrowed(url);
+    }
+    let mut options: Vec<_> = query.split('&').collect();
+    let order = |option: &&str| match option.split_once('=') {
+        Some((key, _)) if key.eq_ignore_ascii_case("latency") => 1,
+        Some((key, _)) if key.eq_ignore_ascii_case("passphrase") => 2,
+        _ => 0,
+    };
+    if options.is_sorted_by_key(order) {
+        return Cow::Borrowed(url);
+    }
+    options.sort_by_key(order);
+    Cow::Owned(format!("{endpoint}?{}", options.join("&")))
 }
 
 /// The longest source name, in characters.
@@ -805,6 +833,8 @@ impl<CT: ClientTransport> ObsClient<CT> {
                     let Some(url) = settings["input"].as_str() else {
                         continue;
                     };
+                    let url = playback_match_key(url);
+                    let url = url.as_ref();
                     if changes.remove.contains(url) {
                         RequestKind::RemoveInput { input_name }
                     } else if let Some(replacement) = changes.replacement(url, &changes.media) {
@@ -826,6 +856,8 @@ impl<CT: ClientTransport> ObsClient<CT> {
                         let Some(url) = entry["value"].as_str() else {
                             return true;
                         };
+                        let url = playback_match_key(url);
+                        let url = url.as_ref();
                         if changes.remove.contains(url) {
                             changed = true;
                             return false;
@@ -1371,6 +1403,43 @@ mod tests {
         assert_eq!(inputs[1].kind, EditableKind::Vlc);
         assert_eq!(inputs[1].playlist_position, Some(2));
         assert_eq!(inputs[1].url, "rtmp://example.com/live");
+    }
+
+    #[tokio::test]
+    async fn feed_update_matches_transport_options_in_a_different_order() {
+        let obs = client(|kind, _| match kind {
+            "GetInputList" => json!({"inputs": [
+                {"inputName": "Camera", "inputKind": "ffmpeg_source"}
+            ]}),
+            "GetInputSettings" => json!({
+                "inputKind": "ffmpeg_source",
+                "inputSettings": {
+                    "is_local_file": false,
+                    "input": "srt://example.com:9000?passphrase=watch%2Bsecret&latency=120000&streamid=read:camera"
+                }
+            }),
+            "SetInputSettings" => Value::Null,
+            _ => panic!("unexpected OBS request: {kind}"),
+        });
+        let replacement = "srt://new.example.com:9000";
+        obs.change_playback_inputs(&PlaybackChanges {
+            media: [(
+                "srt://example.com:9000?streamid=read:camera&latency=120000&passphrase=watch%2Bsecret".into(),
+                replacement.into(),
+            )].into(),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            obs.asked(&["SetInputSettings"]),
+            [(
+                "SetInputSettings".into(),
+                json!({"inputName": "Camera", "inputSettings": {
+                    "input": replacement
+                }})
+            )],
+        );
     }
 
     #[tokio::test]

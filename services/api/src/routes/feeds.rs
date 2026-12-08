@@ -15,7 +15,7 @@ use db::{feed_shares, feeds, stream_servers::StreamServerKind};
 use futures_util::{StreamExt, stream};
 use obs_actions::inputs::{
     EditableKind, MediaSettings, PlaybackChanges, PlaybackInput, SourceSettings, VlcPlayback,
-    VlcSettings,
+    VlcSettings, playback_match_key,
 };
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
@@ -843,12 +843,16 @@ async fn clean_switcher(
         }
         match feed_shares::cleanup_needed(&state.db, job.id).await {
             Ok(true) => {
-                changes.remove.extend(playback_matches(
-                    state,
-                    &job.playback_url,
-                    job.latency_ms,
-                    job.encrypted_passphrase.as_deref(),
-                ));
+                changes.remove.extend(
+                    playback_matches(
+                        state,
+                        &job.playback_url,
+                        job.latency_ms,
+                        job.encrypted_passphrase.as_deref(),
+                    )
+                    .into_iter()
+                    .map(|url| playback_match_key(&url).into_owned()),
+                );
                 pending.push((job.id, false));
             }
             Ok(false) => finish_cleanup(state, job.id).await,
@@ -859,12 +863,16 @@ async fn clean_switcher(
         match feed_shares::pending_playback_removals(&state.db, switcher_id).await {
             Ok(removals) => {
                 for removal in removals {
-                    changes.blocked.extend(playback_matches(
-                        state,
-                        &removal.playback_url,
-                        removal.latency_ms,
-                        removal.encrypted_passphrase.as_deref(),
-                    ));
+                    changes.blocked.extend(
+                        playback_matches(
+                            state,
+                            &removal.playback_url,
+                            removal.latency_ms,
+                            removal.encrypted_passphrase.as_deref(),
+                        )
+                        .into_iter()
+                        .map(|url| playback_match_key(&url).into_owned()),
+                    );
                 }
                 for job in updates {
                     match feed_shares::playback_update_target(&state.db, job.id).await {
@@ -941,9 +949,12 @@ fn add_playback_replacements(
         return false;
     };
     let mut complete = true;
+    let raw = playback_match_key(&job.playback_url);
     for (vlc, replacements) in [(false, &mut changes.media), (true, &mut changes.vlc)] {
         if let Ok(url) = input_url(target, secret.as_deref(), vlc) {
-            let blocked = changes.blocked.contains(&url) || changes.remove.contains(&url);
+            let destination = playback_match_key(&url);
+            let blocked = changes.blocked.contains(destination.as_ref())
+                || changes.remove.contains(destination.as_ref());
             if let Ok(old_url) = input_url_with_options(
                 &job.playback_url,
                 srt,
@@ -951,11 +962,12 @@ fn add_playback_replacements(
                 old_secret.as_deref(),
                 vlc,
             ) {
-                complete &= !blocked || old_url == url;
-                replacements.insert(old_url, url.clone());
+                let old_url = playback_match_key(&old_url);
+                complete &= !blocked || old_url == destination;
+                replacements.insert(old_url.into_owned(), url.clone());
             }
-            complete &= !blocked || job.playback_url == url;
-            replacements.insert(job.playback_url.clone(), url);
+            complete &= !blocked || raw == destination;
+            replacements.insert(raw.to_string(), url);
         } else {
             complete = false;
         }
