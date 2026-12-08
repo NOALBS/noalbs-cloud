@@ -8187,7 +8187,7 @@ msgid "Reordered the stream servers"
 msgstr "Reordenou os servidores de stream"
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. use)."
+msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
 msgstr ""
 
 #: src/components/belabox-settings.tsx

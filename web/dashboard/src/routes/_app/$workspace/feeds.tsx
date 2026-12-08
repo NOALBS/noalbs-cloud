@@ -375,7 +375,7 @@ function FeedEditor({
               <p className="text-sm text-muted-foreground">
                 <Trans>
                   Replace &lt;region&gt; with the location from your BELABOX Cloud ingest address
-                  (e.g. use).
+                  (e.g. usw).
                 </Trans>
               </p>
             )}

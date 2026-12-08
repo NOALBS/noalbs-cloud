@@ -455,7 +455,7 @@ fn suggested_url(kind: StreamServerKind, stats: &str, publisher: Option<&str>) -
     }
     if kind == StreamServerKind::Belabox {
         return Some(format!(
-            "srt://<region>.belabox.net:{port}?streamid={stream_id}"
+            "srt://<region>.srt.belabox.net:{port}?streamid={stream_id}"
         ));
     }
     let mut url = Url::parse("srt://localhost").ok()?;
@@ -853,13 +853,13 @@ mod tests {
         .unwrap();
         assert_eq!(
             suggested,
-            "srt://<region>.belabox.net:4001?streamid=asdfadsf"
+            "srt://<region>.srt.belabox.net:4001?streamid=asdfadsf"
         );
         assert_eq!(
             save_url(&suggested).unwrap_err().code,
             "missing_belabox_region"
         );
-        assert!(save_url(&suggested.replace("<region>", "use")).is_ok());
+        assert!(save_url(&suggested.replace("<region>", "usw")).is_ok());
 
         for stats in [
             "https://stats.srt.belabox.net.evil.example/asdfadsf",

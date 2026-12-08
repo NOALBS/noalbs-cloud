@@ -83,7 +83,7 @@ vi.mock("@/api/client", async (importOriginal) => ({
           data: {
             name: "belabox",
             stream_server_id: id,
-            playback_url: "srt://<region>.belabox.net:4001?streamid=watchkey",
+            playback_url: "srt://<region>.srt.belabox.net:4001?streamid=watchkey",
           },
         };
       }
@@ -212,15 +212,16 @@ it("requires a BELABOX Cloud region before saving the suggested address", async 
   await revealSuggestion();
   const input = playbackInput();
   if (!input) throw new Error("Missing playback URL");
-  expect(input.value).toBe("srt://<region>.belabox.net:4001?streamid=watchkey");
-  const hint = "Replace <region> with the location from your BELABOX Cloud ingest address";
+  expect(input.value).toBe("srt://<region>.srt.belabox.net:4001?streamid=watchkey");
+  const hint =
+    "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw).";
   expect(document.body.textContent).toContain(hint);
   const save = document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
   expect(save?.disabled).toBe(true);
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
       input,
-      input.value.replace("<region>", "use"),
+      input.value.replace("<region>", "usw"),
     );
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
