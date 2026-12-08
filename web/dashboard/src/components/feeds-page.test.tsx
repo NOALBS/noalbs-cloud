@@ -149,6 +149,7 @@ async function openEditor() {
   };
   const Page = Route.options.component;
   if (!Page) throw new Error("Missing Feeds component");
+  await Page.preload?.();
   await act(() =>
     root.render(
       <I18nProvider i18n={i18n}>
