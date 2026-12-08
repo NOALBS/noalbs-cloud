@@ -8,6 +8,7 @@ pub mod connect;
 pub mod connect_logs;
 pub mod error;
 pub mod export;
+pub mod feeds;
 pub mod invites;
 pub mod notices;
 pub mod oauth2_connections;

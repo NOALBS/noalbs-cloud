@@ -358,6 +358,12 @@ msgstr "{0, plural, other {スイッチャー # 台のチャンネルで再接�
 msgid "{0} – {1}"
 msgstr "{0} – {1}"
 
+#. placeholder {0}: linked.name
+#. placeholder {1}: linked.switcherName
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{0} · {1}"
+msgstr ""
+
 #. placeholder {0}: providerLabel(session.provider)
 #. placeholder {1}: session.current ? t`Active now` : t`Active ${formatRelative(session.last_used_at)}`
 #. placeholder {2}: formatDate(session.created_at)
@@ -819,6 +825,10 @@ msgstr "{inUse} 件が使用中です：先に削除するか、少なくとも�
 msgid "{label} · {0}"
 msgstr "{label} · {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{label} (already saved)"
+msgstr ""
+
 #: src/components/orgs/chat-bot-section.tsx
 msgid "{label} bot disconnected"
 msgstr "{label}ボットを切断しました"
@@ -880,6 +890,14 @@ msgstr "この配信で {markerCount} 件"
 #: src/components/live/pane-layout.tsx
 msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, other {#列}}"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — Media Source"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — VLC playlist item {position}"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "{name} is no longer sold: {label}"
@@ -1360,6 +1378,10 @@ msgstr "{0} の横に追加"
 msgid "Add combination"
 msgstr "組み合わせを追加"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Add feed"
+msgstr ""
+
 #: src/components/live/quick-actions.tsx
 msgid "Add marker"
 msgstr "マーカーを追加"
@@ -1395,6 +1417,7 @@ msgstr "サーバーの組み合わせを追加"
 
 #: src/components/live/source-editor.tsx
 #: src/components/live/source-list.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Add source"
 msgstr "ソースを追加"
 
@@ -1411,6 +1434,10 @@ msgstr "エンコーダーの配信先サーバー（BELABOX Cloudや独自のMe
 #: src/routes/integrate-stream-server.tsx
 msgid "Add to NOALBS Cloud"
 msgstr "NOALBS Cloudに追加"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Add to scene"
+msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "Add URL"
@@ -2194,6 +2221,10 @@ msgstr "ブラウザソースリンク"
 msgid "Browsers signed in to your account. Sign out any you don’t recognise."
 msgstr "アカウントにサインインしているブラウザです。心当たりのないものはサインアウトしてください。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Buffering (MB)"
+msgstr ""
+
 #. placeholder {0}: countUnits(quantity, addon.unit)
 #: src/components/billing/addon-card.tsx
 msgid "Buy {0}"
@@ -2243,6 +2274,7 @@ msgstr "削除できません：{blockedBy}"
 #: src/components/support/break-glass-dialog.tsx
 #: src/components/type-to-confirm.tsx
 #: src/routes/_app/$workspace/account.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
@@ -2469,6 +2501,10 @@ msgstr "上限を確認"
 msgid "Check the link, or ask for a new invite."
 msgstr "リンクを確認するか、新しい招待を依頼してください。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Check the suggested address and port against your provider's settings."
+msgstr ""
+
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
 msgstr "ペアリングコードを確認しています…"
@@ -2495,6 +2531,15 @@ msgstr "NOALBS Cloudから統計URLを確認します。"
 msgid "Choose a plan or an add-on."
 msgstr "プランまたはアドオンを選択してください。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose a scene"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose a stream server"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/connect.tsx
 msgid "Choose a switcher"
 msgstr "スイッチャーを選択"
@@ -2502,6 +2547,10 @@ msgstr "スイッチャーを選択"
 #: src/routes/_app/connect.tsx
 msgid "Choose a workspace"
 msgstr "ワークスペースを選択"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose an OBS playback source"
+msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Choose network…"
@@ -2994,6 +3043,11 @@ msgstr "新しいブラウザソースリンクを作成しますか？"
 msgid "Create a new link"
 msgstr "新しいリンクを作成"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Create a new OBS source that plays {0}."
+msgstr ""
+
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/welcome.tsx
 msgid "Create a workspace"
@@ -3212,6 +3266,7 @@ msgid "Decline"
 msgstr "辞退"
 
 #: src/components/connect-settings.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/admin/notices.tsx
@@ -3234,8 +3289,9 @@ msgid "Delete {0}"
 msgstr "{0}を削除"
 
 #. placeholder {0}: client.name
+#. placeholder {0}: feed.name
 #. placeholder {0}: organization.name
-#. placeholder {0}: workspace.name
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
 #: src/routes/_app/orgs/$organization/clients.tsx
@@ -3253,6 +3309,10 @@ msgstr "クライアントを削除"
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete clients"
 msgstr "クライアントを削除"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Delete feed"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Delete log"
@@ -3512,6 +3572,7 @@ msgstr "サーバーごとにLIVE、LOW、BRBシーンを上書きできます�
 
 #: src/components/connect-settings.tsx
 #: src/components/live/source-list.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/admin/notices.tsx
 msgid "Edit"
 msgstr "編集"
@@ -3532,6 +3593,10 @@ msgstr "{label} を編集"
 #: src/components/live/source-editor.tsx
 msgid "Edit {name}"
 msgstr "{name} を編集"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Edit feed"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
@@ -3873,9 +3938,18 @@ msgstr "機能の判定にこのコードを使用します。後から変更で
 msgid "Feed"
 msgstr "フィード"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Feed added to OBS"
+msgstr ""
+
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
 msgstr "フィードオフライン"
+
+#: src/components/app-shell.tsx
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Feeds"
+msgstr ""
 
 #: src/components/billing/addon-card.tsx
 msgid "Fewer"
@@ -4239,6 +4313,10 @@ msgstr "インポート"
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Import clients"
 msgstr "クライアントをインポート"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Import from OBS"
+msgstr ""
 
 #. placeholder {0}: section.parent
 #: src/components/live/source-list.tsx
@@ -4624,6 +4702,10 @@ msgstr "再生を続ける"
 msgid "Keep recording"
 msgstr "録画を続ける"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Keep saved passphrase"
+msgstr ""
+
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
 #: src/components/live/quick-actions.tsx
@@ -4837,6 +4919,10 @@ msgstr "{0}が設定した上限"
 msgid "Link"
 msgstr "リンク"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Link a stream server (optional)"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Link a Stripe price"
 msgstr "Stripeの価格をリンク"
@@ -4856,6 +4942,16 @@ msgstr "リンクの形式"
 #: src/components/admin/products.tsx
 msgid "Link price"
 msgstr "価格をリンク"
+
+#. placeholder {0}: feed.stream_server_name
+#. placeholder {1}: feed.switcher_name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Linked to {0} · {1}"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Linked to a stream server"
+msgstr ""
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Links copied"
@@ -4936,6 +5032,10 @@ msgstr "過去の配信をさらに読み込む"
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
 msgstr "デバイスを読み込み中…"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Loading feeds…"
+msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "Loading its settings from OBS…"
@@ -5232,6 +5332,10 @@ msgstr "計測中…"
 #: src/components/live/source-editor.tsx
 msgid "Media source"
 msgstr "メディアソース"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Media Source"
+msgstr ""
 
 #: src/lib/obs-preview.ts
 msgid "Medium"
@@ -5600,6 +5704,7 @@ msgstr "音声のミュートを切り替えました"
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-editor.tsx
 #: src/components/orgs/client-dialog.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
@@ -5678,6 +5783,7 @@ msgid "Network buffering is 0 to 16 MB."
 msgstr "ネットワークバッファリングは 0〜16 MB です。"
 
 #: src/components/live/source-editor.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Network caching (ms)"
 msgstr "ネットワークキャッシュ（ms）"
 
@@ -5903,6 +6009,10 @@ msgstr "BRBでフィードが {0} 分途切れたため、配信を停止しま�
 msgid "No feed recorded"
 msgstr "フィードの記録なし"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "No feeds yet. Add a playback URL or start from a stream server in this workspace."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "No free URL was found for this name"
 msgstr "この名前で使えるURLが見つかりませんでした"
@@ -5938,6 +6048,10 @@ msgstr "この配信にマーカーはありません。"
 #: src/components/live/belabox-card.tsx
 msgid "No network interfaces reported."
 msgstr "ネットワークインターフェースが報告されていません。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "No network playback sources found in OBS."
+msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "No networks found. Scan again, or add one below."
@@ -6605,6 +6719,10 @@ msgstr "その名前の音声ソースはOBSにもうありません。リスト
 msgid "OBS hasn't reported its scene yet."
 msgstr "OBSからシーンがまだ報告されていません。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS import switcher"
+msgstr ""
+
 #: src/lib/connect.ts
 msgid "OBS is in safe mode"
 msgstr "OBSはセーフモードです"
@@ -6644,6 +6762,10 @@ msgstr "OBSが応答しません"
 #: src/lib/connect.ts
 msgid "OBS not running"
 msgstr "OBSは起動していません"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS playback source"
+msgstr ""
 
 #. placeholder {0}: switcher.obs.port
 #: src/components/settings-hub.tsx
@@ -6965,6 +7087,10 @@ msgstr "あなたやモデレーターが要求したときにのみ使用しま
 msgid "Only while streaming"
 msgstr "配信中のみ"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Only workspace members can access feeds."
+msgstr ""
+
 #. placeholder {0}: organization.name
 #. placeholder {0}: preview.data.organization_name
 #. placeholder {0}: preview.data.workspace_name
@@ -7069,6 +7195,7 @@ msgstr "キャリア {saved}"
 msgid "Operator shortcuts"
 msgstr "オペレーターのショートカット"
 
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Optional"
 msgstr "任意"
@@ -7409,6 +7536,18 @@ msgstr "現在プランをご利用いただけません"
 msgid "Platform"
 msgstr "プラットフォーム"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Playback feeds"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "playback URL"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Playback URL"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Playlist"
 msgstr "プレイリスト"
@@ -7634,6 +7773,10 @@ msgstr "接続可能"
 msgid "Read more"
 msgstr "続きを読む"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Reading playback sources from OBS…"
+msgstr ""
+
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
 msgid "Reason"
@@ -7681,6 +7824,7 @@ msgid "Reconnect"
 msgstr "再接続"
 
 #: src/components/live/source-editor.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Reconnect delay (s)"
 msgstr "再接続までの待ち時間（秒）"
 
@@ -7890,6 +8034,10 @@ msgstr "プログラムを削除しますか？"
 msgid "Remove row {0}"
 msgstr "行 {0} を削除"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Remove saved passphrase"
+msgstr ""
+
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
 msgstr "サーバーを削除"
@@ -8037,6 +8185,10 @@ msgstr "{0}に更新"
 #: src/lib/support.ts
 msgid "Reordered the stream servers"
 msgstr "配信サーバーを並べ替えました"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
+msgstr ""
 
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
@@ -8304,6 +8456,10 @@ msgstr "{saving}% お得"
 msgid "Save combination"
 msgstr "組み合わせを保存"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Save feed"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Save hotspot"
 msgstr "ホットスポットを保存"
@@ -8315,6 +8471,10 @@ msgstr "上限を保存"
 #: src/components/belabox/modem-panel.tsx
 msgid "Save modem"
 msgstr "モデムを保存"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Save playback addresses and add them to scenes in OBS."
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Save server"
@@ -8413,6 +8573,7 @@ msgstr "スキャン中…"
 
 #: src/components/live/moblin-card.tsx
 #: src/components/live/source-editor.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "シーン"
 
@@ -8569,6 +8730,10 @@ msgstr "このページを選択"
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"
 msgstr "選択したクライアント"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Sell {name} monthly at a price you made in the Stripe Dashboard. It must be a flat-rate recurring price billed every month."
@@ -9023,6 +9188,14 @@ msgstr "並べ替え"
 msgid "Source"
 msgstr "ソース"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Source name"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Source type"
+msgstr ""
+
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/source-list.tsx
 msgid "Sources"
@@ -9049,6 +9222,7 @@ msgid "SRT latency"
 msgstr "SRTレイテンシー"
 
 #: src/components/belabox/stream-panel.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "SRT latency (ms)"
 msgstr "SRTレイテンシー（ms）"
 
@@ -9059,6 +9233,10 @@ msgstr "SRTリスナーID"
 #: src/lib/stream-server-kinds.ts
 msgid "SRT or RTMP"
 msgstr "SRTまたはRTMP"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "SRT passphrase"
+msgstr ""
 
 #: src/components/belabox/stream-panel.tsx
 msgid "SRTLA address"
@@ -9395,6 +9573,7 @@ msgid "Stream not found"
 msgstr "配信が見つかりません"
 
 #: src/components/history/raw-explorer.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Stream server"
 msgstr "配信サーバー"
 
@@ -9674,6 +9853,7 @@ msgid "Switched to yearly billing"
 msgstr "年払いに切り替えました"
 
 #: src/components/app-shell.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
@@ -10524,6 +10704,14 @@ msgstr "このパイプラインに音声設定はありません。"
 msgid "This program will be removed from the paired Connect computer."
 msgstr "このプログラムはペアリングしたConnectのコンピューターから削除されます。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This provider doesn't identify a playback address. Enter it below."
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This removes the saved feed. Sources already added to OBS stay in their scenes."
+msgstr ""
+
 #: src/components/live/source-list.tsx
 msgid "This scene has no sources."
 msgstr "このシーンにソースはありません。"
@@ -10560,6 +10748,10 @@ msgstr "このURLはすでに使用されています"
 #: src/lib/api-messages.ts
 msgid "This URL is not available"
 msgstr "このURLは使用できません"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This URL looks like it contains a publish key."
+msgstr ""
 
 #: src/routes/_app/connect.tsx
 msgid "This verification link is incomplete"
@@ -10674,6 +10866,10 @@ msgstr "Moblinパスワードの閲覧を試みました"
 #: src/components/connect-settings.tsx
 msgid "Truncated"
 msgstr "切り詰め済み"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Try again"
+msgstr ""
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Try it"
@@ -10795,6 +10991,10 @@ msgstr "{0}をすべての場所でリンク解除しますか？"
 msgid "Unlink everywhere"
 msgstr "すべての場所でリンク解除"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Unlink stream server"
+msgstr ""
+
 #: src/lib/support.ts
 msgid "Unlinked a chat channel"
 msgstr "チャットチャンネルのリンクを解除しました"
@@ -10912,6 +11112,10 @@ msgstr "デフォルトを使用"
 msgid "Use different scenes while this server is the one in use."
 msgstr "このサーバーの使用中は別のシーンを使います。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Use hardware decoding"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Use hardware decoding when available"
 msgstr "可能ならハードウェアデコードを使う"
@@ -10923,6 +11127,10 @@ msgstr "自分のパスワードを使用"
 #: src/components/scene-rules-section.tsx
 msgid "Use other scenes while certain servers are live together, like a two-camera layout while both cameras stream. If more than one matches, the highest one wins."
 msgstr "特定のサーバーが同時にライブの間、別のシーンを使います。たとえば両方のカメラが配信中は 2 カメラのレイアウトにできます。複数が一致した場合は、いちばん上のものが優先されます。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."
@@ -10991,6 +11199,10 @@ msgstr "BELABOXを使っていますか？「ライブ」ページでモデム�
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "独自のボットを使いますか？求められたら、自分ではなくボットのアカウントでサインインしてください。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Video only"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11012,6 +11224,10 @@ msgstr "VIP"
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
 msgstr "VLC ビデオソース"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "VLC Video Source"
+msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "VLC video sources need OBS’s VLC plugin and VLC installed."

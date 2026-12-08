@@ -1,0 +1,931 @@
+use std::collections::HashSet;
+
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::{StatusCode, header},
+};
+use chrono::{DateTime, Utc};
+use db::{feeds, stream_servers::StreamServerKind};
+use obs_actions::inputs::{
+    EditableKind, MediaSettings, PlaybackInput, SourceSettings, VlcPlayback, VlcSettings,
+};
+use reqwest::Url;
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+use uuid::Uuid;
+
+use crate::{
+    app::ApiState,
+    permissions::{
+        SwitcherAuthorized, SwitcherControl, SwitcherManage, SwitcherView, WorkspaceAuthorized,
+    },
+    routes::{ApiError, ApiResult, feed::control_error},
+    validate,
+};
+
+const MAX_SRT_LATENCY_MS: i32 = u16::MAX as i32;
+
+pub fn router() -> OpenApiRouter<ApiState> {
+    OpenApiRouter::new()
+        .routes(routes!(list, create))
+        .routes(routes!(update, delete))
+        .routes(routes!(adopt))
+        .routes(routes!(import_from_obs))
+        .routes(routes!(add_to_scene))
+}
+
+#[derive(Serialize, ToSchema)]
+struct FeedDto {
+    id: Uuid,
+    name: String,
+    protocol: String,
+    playback_url: Option<String>,
+    has_passphrase: bool,
+    latency_ms: Option<i32>,
+    stream_server_id: Option<Uuid>,
+    stream_server_name: Option<String>,
+    switcher_name: Option<String>,
+    looks_like_publish_url: bool,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl FeedDto {
+    fn new(feed: feeds::Feed, show_url: bool) -> Self {
+        let warn = show_url && save_url(&feed.playback_url).is_ok_and(|url| publish_url(&url));
+        Self {
+            id: feed.id,
+            name: feed.name,
+            protocol: feed.protocol,
+            playback_url: show_url.then_some(feed.playback_url),
+            has_passphrase: feed.encrypted_passphrase.is_some(),
+            latency_ms: feed.latency_ms,
+            stream_server_id: feed.stream_server_id,
+            stream_server_name: feed.stream_server_name,
+            switcher_name: feed.switcher_name,
+            looks_like_publish_url: warn,
+            created_at: feed.created_at,
+            updated_at: feed.updated_at,
+        }
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
+struct SaveFeed {
+    name: String,
+    playback_url: String,
+    passphrase: Option<String>,
+    #[serde(default)]
+    clear_passphrase: bool,
+    latency_ms: Option<i32>,
+    stream_server_id: Option<Uuid>,
+}
+
+fn publish_url(url: &Url) -> bool {
+    let looks_like_key = |value: &str| value.starts_with("ik_") || value.starts_with("publish/");
+    url.query_pairs().any(|(key, value)| {
+        (key.eq_ignore_ascii_case("streamid") || key.eq_ignore_ascii_case("stream_id"))
+            && (looks_like_key(&value) || value.split(',').any(|part| part == "m=publish"))
+    }) || url
+        .path_segments()
+        .is_some_and(|mut parts| parts.any(|part| part == "publish" || part.starts_with("ik_")))
+}
+
+fn media(url: String, reconnect: u32, buffering: u32, hw_decode: bool) -> SourceSettings {
+    SourceSettings::Media(MediaSettings {
+        url: Some(url),
+        input_format: String::new(),
+        buffering_mb: buffering,
+        reconnect_delay_sec: reconnect,
+        hw_decode,
+        restart_on_activate: true,
+        close_when_inactive: true,
+        clear_on_media_end: true,
+    })
+}
+
+fn invalid_url() -> ApiError {
+    ApiError::bad_request(
+        "invalid_playback_url",
+        "Enter a supported network playback URL.",
+    )
+}
+
+fn parse_playback_url(raw: &str) -> ApiResult<Url> {
+    // SRT's access-control marker is part of the stream ID, not a URI fragment.
+    // Escape it only for URL validation; store and send the original string.
+    let mut parsed = std::borrow::Cow::Borrowed(raw);
+    if let Some((prefix, remainder)) = raw.split_once('#')
+        && let Some((endpoint, query)) = prefix.split_once('?')
+        && endpoint
+            .get(..6)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("srt://"))
+        && query.rsplit('&').next() == Some("streamid=")
+        && remainder.starts_with("!::")
+    {
+        parsed = std::borrow::Cow::Owned(format!("{prefix}%23{remainder}"));
+    }
+    let url = Url::parse(&parsed).map_err(|_| invalid_url())?;
+    if url.host().is_none() || url.fragment().is_some() {
+        return Err(invalid_url());
+    }
+    media(raw.to_owned(), 2, 2, false)
+        .check(true)
+        .map_err(|_| invalid_url())?;
+    Ok(url)
+}
+
+fn save_url(raw: &str) -> ApiResult<Url> {
+    if raw.contains("<region>") {
+        return Err(ApiError::bad_request(
+            "missing_belabox_region",
+            "Replace <region> with the location from your BELABOX Cloud ingest address.",
+        ));
+    }
+    let url = parse_playback_url(raw)?;
+    if url.scheme() == "srt"
+        && url
+            .query_pairs()
+            .any(|(k, _)| k.eq_ignore_ascii_case("passphrase"))
+    {
+        return Err(ApiError::bad_request(
+            "embedded_passphrase",
+            "Enter the SRT passphrase separately.",
+        ));
+    }
+    Ok(url)
+}
+
+fn conflict(error: db::Error) -> ApiError {
+    if error.is_unique_violation() {
+        ApiError::conflict("name_taken", "A feed with this name already exists.")
+    } else {
+        error.into()
+    }
+}
+
+async fn save(
+    state: &ApiState,
+    workspace_id: Uuid,
+    id: Option<Uuid>,
+    input: SaveFeed,
+) -> ApiResult<FeedDto> {
+    let name = validate::name(&input.name)?;
+    let raw = input.playback_url.trim();
+    let url = save_url(raw)?;
+    if input.passphrase.as_ref().is_some_and(|value| {
+        !(10..=79).contains(&value.len()) || value.chars().any(char::is_control)
+    }) {
+        return Err(ApiError::bad_request(
+            "invalid_passphrase",
+            "Use an SRT passphrase of 10 to 79 bytes.",
+        ));
+    }
+    if input
+        .latency_ms
+        .is_some_and(|value| !(0..=MAX_SRT_LATENCY_MS).contains(&value))
+    {
+        return Err(ApiError::bad_request(
+            "invalid_latency",
+            "Use an SRT latency from 0 to 65535 ms.",
+        ));
+    }
+    if url.scheme() != "srt" && (input.passphrase.is_some() || input.latency_ms.is_some()) {
+        return Err(ApiError::bad_request(
+            "invalid_transport_options",
+            "Passphrase and latency are only supported for SRT.",
+        ));
+    }
+    let encrypted = input
+        .passphrase
+        .as_deref()
+        .map(|secret| state.data_key.encrypt_to_string(secret));
+    let settings = feeds::Settings {
+        name,
+        protocol: url.scheme(),
+        playback_url: raw,
+        encrypted_passphrase: encrypted.as_deref(),
+        clear_passphrase: encrypted.is_none() && (input.clear_passphrase || url.scheme() != "srt"),
+        latency_ms: input.latency_ms,
+        stream_server_id: input.stream_server_id,
+    };
+    let saved = match id {
+        Some(id) => feeds::update(&state.db, workspace_id, id, settings).await,
+        None => feeds::create(&state.db, workspace_id, settings).await,
+    }
+    .map_err(conflict)?;
+    saved
+        .map(|feed| FeedDto::new(feed, true))
+        .ok_or_else(|| ApiError::not_found("Feed or linked stream server not found"))
+}
+
+#[utoipa::path(get, path = "/workspaces/{workspace_id}/feeds",
+    params(("workspace_id" = Uuid, Path)), responses((status = OK, body = Vec<FeedDto>)))]
+async fn list(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherView>,
+) -> ApiResult<Json<Vec<FeedDto>>> {
+    let access = access.into_access();
+    access.members_only()?;
+    let show_url = access
+        .can(&state, db::workspaces::WorkspacePermission::SWITCHER_MANAGE)
+        .await?;
+    Ok(Json(
+        feeds::list(&state.db, access.workspace_id)
+            .await?
+            .into_iter()
+            .map(|feed| FeedDto::new(feed, show_url))
+            .collect(),
+    ))
+}
+
+#[utoipa::path(post, path = "/workspaces/{workspace_id}/feeds", request_body = SaveFeed,
+    params(("workspace_id" = Uuid, Path)), responses((status = CREATED, body = FeedDto)))]
+async fn create(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Json(input): Json<SaveFeed>,
+) -> ApiResult<(StatusCode, Json<FeedDto>)> {
+    let access = access.into_access();
+    access.members_only()?;
+    Ok((
+        StatusCode::CREATED,
+        Json(save(&state, access.workspace_id, None, input).await?),
+    ))
+}
+
+#[utoipa::path(put, path = "/workspaces/{workspace_id}/feeds/{feed_id}", request_body = SaveFeed,
+    params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
+    responses((status = OK, body = FeedDto)))]
+async fn update(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid)>,
+    Json(input): Json<SaveFeed>,
+) -> ApiResult<Json<FeedDto>> {
+    let access = access.into_access();
+    access.members_only()?;
+    Ok(Json(
+        save(&state, access.workspace_id, Some(path.1), input).await?,
+    ))
+}
+
+#[utoipa::path(delete, path = "/workspaces/{workspace_id}/feeds/{feed_id}",
+    params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
+    responses((status = NO_CONTENT)))]
+async fn delete(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid)>,
+) -> ApiResult<StatusCode> {
+    let access = access.into_access();
+    access.members_only()?;
+    if !feeds::delete(&state.db, access.workspace_id, path.1).await? {
+        return Err(ApiError::not_found("Feed not found"));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize, ToSchema)]
+struct Adoption {
+    name: String,
+    playback_url: Option<String>,
+    stream_server_id: Uuid,
+}
+
+#[derive(Serialize, ToSchema)]
+struct ObsFeedDraft {
+    name: String,
+    kind: EditableKind,
+    playlist_position: Option<usize>,
+    playback_url: String,
+    passphrase: Option<String>,
+    latency_ms: Option<i32>,
+    already_saved: bool,
+    looks_like_publish_url: bool,
+}
+
+/// Pass received-share playback URLs as `excluded` once sharing is available.
+fn obs_feed_draft(
+    input: PlaybackInput,
+    saved: &HashSet<Url>,
+    excluded: &HashSet<Url>,
+) -> Option<ObsFeedDraft> {
+    let mut playback_url = input.url;
+    let mut passphrase = None;
+    let mut latency_ms = None;
+    let original = parse_playback_url(&playback_url).ok()?;
+    if original.scheme() == "srt"
+        && let Some((endpoint, query)) = playback_url.split_once('?')
+    {
+        let mut media_passphrase = original
+            .query_pairs()
+            .find(|(key, _)| key.eq_ignore_ascii_case("passphrase"))
+            .map(|(_, value)| value.into_owned());
+        let mut kept = Vec::new();
+        for option in query.split('&') {
+            if let Some((key, value)) = option.split_once('=') {
+                if key.eq_ignore_ascii_case("passphrase") {
+                    if passphrase.is_none() {
+                        passphrase = if input.kind == EditableKind::Vlc {
+                            Some(value.to_owned())
+                        } else {
+                            media_passphrase.take()
+                        };
+                    }
+                    continue;
+                }
+                if key.eq_ignore_ascii_case("latency")
+                    && let Ok(value) = value.parse::<i64>()
+                    && value >= 0
+                {
+                    let ms = if input.kind == EditableKind::Media {
+                        // FFmpeg divides by 1000 before setting the SRT socket option.
+                        value / 1000
+                    } else {
+                        value
+                    };
+                    let ms = u16::try_from(ms).ok()?;
+                    latency_ms.get_or_insert(i32::from(ms));
+                    continue;
+                }
+            }
+            kept.push(option);
+        }
+        playback_url = if kept.is_empty() {
+            endpoint.to_owned()
+        } else {
+            format!("{endpoint}?{}", kept.join("&"))
+        };
+    }
+    let parsed = save_url(&playback_url).ok()?;
+    let matches = |urls: &HashSet<Url>| urls.contains(&original) || urls.contains(&parsed);
+    if matches(excluded) {
+        return None;
+    }
+    Some(ObsFeedDraft {
+        name: input.name,
+        kind: input.kind,
+        playlist_position: input.playlist_position,
+        playback_url,
+        passphrase,
+        latency_ms,
+        already_saved: matches(saved),
+        looks_like_publish_url: publish_url(&parsed),
+    })
+}
+
+#[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/import",
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
+    responses((status = OK, body = Vec<ObsFeedDraft>)))]
+async fn import_from_obs(
+    State(state): State<ApiState>,
+    authorized: SwitcherAuthorized<SwitcherManage>,
+) -> ApiResult<(
+    [(header::HeaderName, &'static str); 1],
+    Json<Vec<ObsFeedDraft>>,
+)> {
+    let access = authorized.into_access();
+    access.workspace.members_only()?;
+    let inputs = state
+        .control()
+        .playback_inputs(access.switcher.id)
+        .await
+        .map_err(|error| match error {
+            control::Error::ObsRefused { code, .. } => control_error(control::Error::ObsRefused {
+                code,
+                comment: None,
+            }),
+            other => control_error(other),
+        })?;
+    let saved = feeds::list(&state.db, access.workspace.workspace_id)
+        .await?
+        .into_iter()
+        .filter_map(|feed| save_url(&feed.playback_url).ok())
+        .collect();
+    let excluded = HashSet::new();
+    Ok((
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(
+            inputs
+                .into_iter()
+                .filter_map(|input| obs_feed_draft(input, &saved, &excluded))
+                .collect(),
+        ),
+    ))
+}
+
+fn suggested_url(kind: StreamServerKind, stats: &str, publisher: Option<&str>) -> Option<String> {
+    let stats = Url::parse(stats).ok()?;
+    let (port, stream_id) = match kind {
+        StreamServerKind::Belabox
+            if stats.scheme() == "https" && stats.host_str() == Some("stats.srt.belabox.net") =>
+        {
+            let key = stats.path().strip_prefix('/')?;
+            if key.is_empty() || key.contains('/') {
+                return None;
+            }
+            (4001, key.to_owned())
+        }
+        StreamServerKind::Sls => {
+            let publisher = publisher?;
+            let path = publisher.strip_prefix("publish/")?;
+            if path.is_empty() {
+                return None;
+            }
+            (8080, format!("play/{path}"))
+        }
+        StreamServerKind::Mediamtx => {
+            let path = stats.path().strip_prefix("/v3/paths/get/")?;
+            if path.is_empty() || path.contains('%') {
+                return None;
+            }
+            (8890, format!("read:{path}"))
+        }
+        _ => return None,
+    };
+    // VLC and older FFmpeg builds pass percent escapes to SRT unchanged.
+    if stream_id
+        .chars()
+        .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '&' | '#' | '%' | '+'))
+    {
+        return None;
+    }
+    if kind == StreamServerKind::Belabox {
+        return Some(format!(
+            "srt://<region>.srt.belabox.net:{port}?streamid={stream_id}"
+        ));
+    }
+    let mut url = Url::parse("srt://localhost").ok()?;
+    url.set_host(Some(stats.host_str()?)).ok()?;
+    url.set_port(Some(port)).ok()?;
+    Some(format!("{url}?streamid={stream_id}"))
+}
+
+#[utoipa::path(get, path = "/workspaces/{workspace_id}/feeds/adopt/{stream_server_id}",
+    params(("workspace_id" = Uuid, Path), ("stream_server_id" = Uuid, Path)),
+    responses((status = OK, body = Adoption)))]
+async fn adopt(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<Adoption>> {
+    let access = access.into_access();
+    access.members_only()?;
+    let server = feeds::stream_server(&state.db, access.workspace_id, path.1)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Stream server not found"))?;
+    let playback_url = suggested_url(
+        server.kind,
+        &server.stats_url,
+        server.details().publisher.as_deref(),
+    );
+    Ok(Json(Adoption {
+        name: server.name,
+        playback_url,
+        stream_server_id: server.id,
+    }))
+}
+
+#[derive(Deserialize, ToSchema)]
+struct AttachFeed {
+    scene: String,
+    name: String,
+    #[serde(default)]
+    vlc: bool,
+    reconnect_delay_sec: u32,
+    buffering_mb: u32,
+    hw_decode: bool,
+    network_caching_ms: u32,
+}
+
+fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResult<String> {
+    // VLC strips the literal hash before opening the SRT access module, which
+    // does not decode a percent-escaped hash either.
+    if vlc
+        && feed.protocol == "srt"
+        && save_url(&feed.playback_url)?
+            .query_pairs()
+            .any(|(key, value)| key == "streamid" && value.starts_with("#!::"))
+    {
+        return Err(ApiError::bad_request(
+            "vlc_stream_id",
+            "Use Media Source for SRT stream IDs beginning with #!::.",
+        ));
+    }
+    if passphrase.is_none() && feed.latency_ms.is_none() {
+        return Ok(feed.playback_url.clone());
+    }
+    let (endpoint, query) = feed
+        .playback_url
+        .split_once('?')
+        .unwrap_or((&feed.playback_url, ""));
+    let mut options: Vec<_> = query
+        .split('&')
+        .filter(|option| {
+            !option.is_empty()
+                && (feed.latency_ms.is_none()
+                    || !option
+                        .split('=')
+                        .next()
+                        .unwrap_or_default()
+                        .eq_ignore_ascii_case("latency"))
+        })
+        .map(str::to_owned)
+        .collect();
+    if let Some(latency) = feed.latency_ms {
+        let latency = i64::from(latency) * if vlc { 1 } else { 1000 };
+        options.push(format!("latency={latency}"));
+    }
+    if let Some(passphrase) = passphrase {
+        if vlc {
+            if passphrase.contains(['&', '#']) || passphrase.chars().any(char::is_whitespace) {
+                return Err(ApiError::bad_request(
+                    "vlc_passphrase",
+                    "Use Media Source for an SRT passphrase containing whitespace, & or #.",
+                ));
+            }
+            options.push(format!("passphrase={passphrase}"));
+        } else {
+            let mut option = Url::parse("srt://localhost").expect("constant URL");
+            option
+                .query_pairs_mut()
+                .append_pair("passphrase", passphrase);
+            options.push(option.query().expect("passphrase query").to_owned());
+        }
+    }
+    Ok(format!("{endpoint}?{}", options.join("&")))
+}
+
+#[utoipa::path(post, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene", request_body = AttachFeed,
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
+    responses((status = NO_CONTENT)))]
+async fn add_to_scene(
+    State(state): State<ApiState>,
+    access: SwitcherAuthorized<SwitcherControl>,
+    Path(path): Path<(Uuid, Uuid, Uuid)>,
+    Json(input): Json<AttachFeed>,
+) -> ApiResult<StatusCode> {
+    let access = access.into_access();
+    access.workspace.members_only()?;
+    let feed = feeds::get(&state.db, access.workspace.workspace_id, path.2)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Feed not found"))?;
+    let passphrase = feed
+        .encrypted_passphrase
+        .as_deref()
+        .map(|secret| {
+            state
+                .data_key
+                .decrypt_string(secret)
+                .map_err(|_| ApiError::internal())
+        })
+        .transpose()?;
+    let url = input_url(&feed, passphrase.as_deref(), input.vlc)?;
+    let settings = if input.vlc {
+        SourceSettings::Vlc(VlcSettings {
+            playlist: Some(vec![url]),
+            loop_playlist: true,
+            shuffle: false,
+            playback: VlcPlayback::StopRestart,
+            network_caching_ms: input.network_caching_ms,
+        })
+    } else {
+        media(
+            url,
+            input.reconnect_delay_sec,
+            input.buffering_mb,
+            input.hw_decode,
+        )
+    };
+    let by = access.workspace.display_name(&state).await?;
+    state
+        .control()
+        .create_feed_source(
+            access.switcher.id,
+            &input.scene,
+            &input.name,
+            &settings,
+            &by,
+        )
+        .await
+        .map_err(|error| match error {
+            control::Error::ObsRefused { code, .. } => control_error(control::Error::ObsRefused {
+                code,
+                comment: None,
+            }),
+            other => control_error(other),
+        })?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn attached_media_source_closes_when_inactive() {
+        let settings = media("srt://example.com:4000".into(), 2, 2, false);
+        let obs = settings.to_obs(
+            "ffmpeg_source",
+            &serde_json::json!({ "close_when_inactive": false }),
+        );
+        assert_eq!(obs["close_when_inactive"], true);
+    }
+
+    #[test]
+    fn obs_import_preserves_stream_id_and_extracts_player_transport_options() {
+        let expected = "srt://example.com:8890?streamid=#!::r=live/feed,m=request&mode=caller";
+        let saved = HashSet::from([save_url(expected).unwrap()]);
+        for (kind, latency, password) in [
+            (EditableKind::Media, 120_000, "watch%2Bsecret"),
+            (EditableKind::Vlc, 120, "watch+secret"),
+        ] {
+            let draft = obs_feed_draft(
+                PlaybackInput {
+                    name: "Camera".into(),
+                    kind,
+                    playlist_position: None,
+                    url: format!("{expected}&latency={latency}&passphrase={password}"),
+                },
+                &saved,
+                &HashSet::new(),
+            )
+            .unwrap();
+            assert_eq!(draft.name, "Camera");
+            assert_eq!(draft.playback_url, expected);
+            assert_eq!(draft.passphrase.as_deref(), Some("watch+secret"));
+            assert_eq!(draft.latency_ms, Some(120));
+            assert!(draft.already_saved);
+            assert!(!draft.looks_like_publish_url);
+        }
+        let raw = format!("{expected}&latency=120000");
+        let saved = HashSet::from([save_url(&raw).unwrap()]);
+        assert!(
+            obs_feed_draft(
+                PlaybackInput {
+                    name: "Camera".into(),
+                    kind: EditableKind::Media,
+                    playlist_position: None,
+                    url: raw,
+                },
+                &saved,
+                &HashSet::new(),
+            )
+            .unwrap()
+            .already_saved
+        );
+    }
+
+    #[test]
+    fn obs_import_excludes_received_share_urls_before_marking_saved_feeds() {
+        let url = "srt://example.com:8890?streamid=read:camera";
+        let attached = format!("{url}&latency=120000&passphrase=watch%2Bsecret");
+        let input = || PlaybackInput {
+            name: "Camera".into(),
+            kind: EditableKind::Media,
+            playlist_position: None,
+            url: attached.clone(),
+        };
+        let saved = HashSet::from([save_url(url).unwrap()]);
+        for exclusion in [url, &attached] {
+            let excluded = HashSet::from([parse_playback_url(exclusion).unwrap()]);
+            assert!(obs_feed_draft(input(), &saved, &excluded).is_none());
+        }
+        let unrelated =
+            HashSet::from([
+                save_url("srt://example.com:8890?streamid=read:another-camera").unwrap(),
+            ]);
+        assert!(
+            obs_feed_draft(input(), &saved, &unrelated)
+                .unwrap()
+                .already_saved
+        );
+    }
+
+    #[test]
+    fn a_feed_for_an_operator_does_not_expose_playback_credentials() {
+        let feed = feeds::Feed {
+            id: Uuid::nil(),
+            name: "Signal".into(),
+            protocol: "srt".into(),
+            playback_url: "srt://example.com:9002?streamid=ek_demo&latency=999".into(),
+            encrypted_passphrase: Some("ciphertext".into()),
+            latency_ms: Some(120),
+            stream_server_id: Some(Uuid::nil()),
+            stream_server_name: Some("Provider".into()),
+            switcher_name: Some("Studio".into()),
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        };
+        let url = Url::parse(&input_url(&feed, Some("key with &"), false).unwrap()).unwrap();
+        assert_eq!(
+            url.query_pairs().collect::<Vec<_>>(),
+            [
+                ("streamid".into(), "ek_demo".into()),
+                ("latency".into(), "120000".into()),
+                ("passphrase".into(), "key with &".into()),
+            ]
+        );
+        let payload = serde_json::to_value(FeedDto::new(feed, false)).unwrap();
+        assert!(payload["playback_url"].is_null());
+        assert!(payload["has_passphrase"].as_bool().unwrap());
+        assert_eq!(payload["stream_server_name"], "Provider");
+        assert_eq!(payload["switcher_name"], "Studio");
+        assert!(!payload.to_string().contains("ciphertext"));
+    }
+
+    #[test]
+    fn attaching_preserves_existing_srt_options_and_uses_player_specific_units() {
+        let mut feed = feeds::Feed {
+            id: Uuid::nil(),
+            name: "Signal".into(),
+            protocol: "srt".into(),
+            playback_url: "srt://example.com:8890?streamid=read:live/feed&other=%2f&latency=9"
+                .into(),
+            encrypted_passphrase: None,
+            latency_ms: Some(120),
+            stream_server_id: None,
+            stream_server_name: None,
+            switcher_name: None,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        };
+        assert_eq!(
+            input_url(&feed, Some("watch+secret"), false).unwrap(),
+            "srt://example.com:8890?streamid=read:live/feed&other=%2f&latency=120000&passphrase=watch%2Bsecret"
+        );
+        assert_eq!(
+            input_url(&feed, Some("watch+secret"), true).unwrap(),
+            "srt://example.com:8890?streamid=read:live/feed&other=%2f&latency=120&passphrase=watch+secret"
+        );
+        assert!(input_url(&feed, Some("watch&secret"), true).is_err());
+        assert!(input_url(&feed, Some("watch#secret"), true).is_err());
+
+        let endpoint = "srt://example.com:8890?streamid=read:live/feed";
+        for (kind, source_latency, ms) in [
+            (EditableKind::Vlc, 15, 15),
+            (EditableKind::Media, 15_999, 15),
+            (EditableKind::Vlc, 0, 0),
+            (EditableKind::Media, 65_535_999, 65_535),
+            (EditableKind::Vlc, 65_535, 65_535),
+        ] {
+            let draft = obs_feed_draft(
+                PlaybackInput {
+                    name: "Signal".into(),
+                    kind,
+                    playlist_position: None,
+                    url: format!("{endpoint}&latency={source_latency}"),
+                },
+                &HashSet::new(),
+                &HashSet::new(),
+            )
+            .unwrap();
+            assert_eq!(draft.playback_url, endpoint);
+            assert_eq!(draft.latency_ms, Some(ms));
+            feed.playback_url = draft.playback_url;
+            feed.latency_ms = draft.latency_ms;
+            assert_eq!(
+                input_url(&feed, None, false).unwrap(),
+                format!("{endpoint}&latency={}", i64::from(ms) * 1000)
+            );
+            assert_eq!(
+                input_url(&feed, None, true).unwrap(),
+                format!("{endpoint}&latency={ms}")
+            );
+        }
+    }
+
+    #[test]
+    fn obs_import_rejects_srt_latency_that_cannot_fit_the_handshake() {
+        for (kind, latency) in [
+            (EditableKind::Media, 65_536_000),
+            (EditableKind::Vlc, 65_536),
+        ] {
+            let draft = obs_feed_draft(
+                PlaybackInput {
+                    name: "Signal".into(),
+                    kind,
+                    playlist_position: None,
+                    url: format!(
+                        "srt://example.com:8890?streamid=read:live/feed&latency={latency}"
+                    ),
+                },
+                &HashSet::new(),
+                &HashSet::new(),
+            );
+            assert!(draft.is_none());
+        }
+    }
+
+    #[test]
+    fn playback_presets_do_not_copy_stats_credentials() {
+        assert_eq!(
+            suggested_url(
+                StreamServerKind::Sls,
+                "https://example.com/stats?token=secret",
+                Some("publish/live/feed")
+            )
+            .as_deref(),
+            Some("srt://example.com:8080?streamid=play/live/feed")
+        );
+        assert_eq!(
+            suggested_url(
+                StreamServerKind::Mediamtx,
+                "https://example.com/v3/paths/get/live/feed",
+                None
+            )
+            .as_deref(),
+            Some("srt://example.com:8890?streamid=read:live/feed")
+        );
+        assert!(
+            suggested_url(StreamServerKind::Belabox, "https://example.com/stats", None).is_none()
+        );
+        assert!(
+            suggested_url(
+                StreamServerKind::Sls,
+                "https://example.com/stats",
+                Some("ik_demo")
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn belabox_cloud_presets_use_the_watch_key_and_require_a_region() {
+        let suggested = suggested_url(
+            StreamServerKind::Belabox,
+            "https://stats.srt.belabox.net/asdfadsf?token=stats-only",
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            suggested,
+            "srt://<region>.srt.belabox.net:4001?streamid=asdfadsf"
+        );
+        assert_eq!(
+            save_url(&suggested).unwrap_err().code,
+            "missing_belabox_region"
+        );
+        assert!(save_url(&suggested.replace("<region>", "usw")).is_ok());
+
+        for stats in [
+            "https://stats.srt.belabox.net.evil.example/asdfadsf",
+            "http://stats.srt.belabox.net/asdfadsf",
+            "https://stats.srt.belabox.net/",
+            "https://stats.srt.belabox.net/path/asdfadsf",
+            "https://stats.srt.belabox.net/watch%26key",
+        ] {
+            assert!(suggested_url(StreamServerKind::Belabox, stats, None).is_none());
+        }
+    }
+
+    #[test]
+    fn publish_urls_are_flagged_not_rejected() {
+        for raw in [
+            "srt://example.com:9000?streamid=ik_demo",
+            "srt://example.com:8080?streamid=publish%2Flive%2Ffeed",
+            "srt://example.com:8890?streamid=#!::r=live/feed,m=publish",
+            "rtmp://example.com/live/ik_demo",
+        ] {
+            assert!(publish_url(&save_url(raw).unwrap()));
+        }
+        assert!(!publish_url(
+            &save_url("srt://example.com:9002?streamid=ek_demo").unwrap()
+        ));
+        assert!(save_url("srt://example.com?passphrase=hidden").is_err());
+        assert!(save_url("file:///private/media").is_err());
+    }
+
+    #[test]
+    fn srt_access_control_ids_are_not_fragments() {
+        let raw = "srt://example.com:8890?streamid=#!::r=live/feed,m=request";
+        let mut feed = feeds::Feed {
+            id: Uuid::nil(),
+            name: "Signal".into(),
+            protocol: save_url(raw).unwrap().scheme().into(),
+            playback_url: raw.into(),
+            encrypted_passphrase: None,
+            latency_ms: Some(120),
+            stream_server_id: None,
+            stream_server_name: None,
+            switcher_name: None,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        };
+        assert_eq!(
+            input_url(&feed, None, false).unwrap(),
+            format!("{raw}&latency=120000")
+        );
+        feed.latency_ms = None;
+        assert!(input_url(&feed, None, true).is_err());
+        feed.playback_url = raw.replace('#', "%23");
+        assert!(input_url(&feed, None, true).is_err());
+        assert!(save_url(&format!("{raw}&passphrase=hidden")).is_err());
+        assert!(save_url(&format!("{raw}#fragment")).is_err());
+        assert!(save_url("srt://example.com?other=#!::r=feed").is_err());
+        assert!(save_url("rtmp://example.com?streamid=#!::r=feed").is_err());
+    }
+}

@@ -358,6 +358,12 @@ msgstr "{0, plural, other {# 個切換器上的頻道需要重新連接：機器
 msgid "{0} – {1}"
 msgstr "{0} – {1}"
 
+#. placeholder {0}: linked.name
+#. placeholder {1}: linked.switcherName
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{0} · {1}"
+msgstr ""
+
 #. placeholder {0}: providerLabel(session.provider)
 #. placeholder {1}: session.current ? t`Active now` : t`Active ${formatRelative(session.last_used_at)}`
 #. placeholder {2}: formatDate(session.created_at)
@@ -819,6 +825,10 @@ msgstr "使用中 {inUse} 個：請先刪除部分項目，或至少保留這個
 msgid "{label} · {0}"
 msgstr "{label} · {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{label} (already saved)"
+msgstr ""
+
 #: src/components/orgs/chat-bot-section.tsx
 msgid "{label} bot disconnected"
 msgstr "{label} 機器人已中斷連線"
@@ -880,6 +890,14 @@ msgstr "本次直播 {markerCount} 個"
 #: src/components/live/pane-layout.tsx
 msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, other {# 欄}}"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — Media Source"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — VLC playlist item {position}"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "{name} is no longer sold: {label}"
@@ -1360,6 +1378,10 @@ msgstr "在 {0} 旁新增"
 msgid "Add combination"
 msgstr "新增組合"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Add feed"
+msgstr ""
+
 #: src/components/live/quick-actions.tsx
 msgid "Add marker"
 msgstr "新增標記"
@@ -1395,6 +1417,7 @@ msgstr "新增伺服器組合"
 
 #: src/components/live/source-editor.tsx
 #: src/components/live/source-list.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Add source"
 msgstr "新增來源"
 
@@ -1411,6 +1434,10 @@ msgstr "新增你的編碼器推流的目標伺服器，例如 BELABOX Cloud 或
 #: src/routes/integrate-stream-server.tsx
 msgid "Add to NOALBS Cloud"
 msgstr "新增至 NOALBS Cloud"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Add to scene"
+msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "Add URL"
@@ -2194,6 +2221,10 @@ msgstr "瀏覽器來源連結"
 msgid "Browsers signed in to your account. Sign out any you don’t recognise."
 msgstr "已登入你帳號的瀏覽器。如有不認得的，請將其登出。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Buffering (MB)"
+msgstr ""
+
 #. placeholder {0}: countUnits(quantity, addon.unit)
 #: src/components/billing/addon-card.tsx
 msgid "Buy {0}"
@@ -2243,6 +2274,7 @@ msgstr "無法移除：{blockedBy}"
 #: src/components/support/break-glass-dialog.tsx
 #: src/components/type-to-confirm.tsx
 #: src/routes/_app/$workspace/account.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
@@ -2469,6 +2501,10 @@ msgstr "檢查限制"
 msgid "Check the link, or ask for a new invite."
 msgstr "請檢查連結，或索取新的邀請。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Check the suggested address and port against your provider's settings."
+msgstr ""
+
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
 msgstr "正在檢查這組配對碼…"
@@ -2495,6 +2531,15 @@ msgstr "從 NOALBS Cloud 檢查統計資料 URL。"
 msgid "Choose a plan or an add-on."
 msgstr "請選擇方案或加購項目。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose a scene"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose a stream server"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/connect.tsx
 msgid "Choose a switcher"
 msgstr "選擇切換器"
@@ -2502,6 +2547,10 @@ msgstr "選擇切換器"
 #: src/routes/_app/connect.tsx
 msgid "Choose a workspace"
 msgstr "選擇工作區"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose an OBS playback source"
+msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Choose network…"
@@ -2994,6 +3043,11 @@ msgstr "要建立新的瀏覽器來源連結嗎？"
 msgid "Create a new link"
 msgstr "建立新連結"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Create a new OBS source that plays {0}."
+msgstr ""
+
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/welcome.tsx
 msgid "Create a workspace"
@@ -3212,6 +3266,7 @@ msgid "Decline"
 msgstr "拒絕"
 
 #: src/components/connect-settings.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/admin/notices.tsx
@@ -3234,8 +3289,9 @@ msgid "Delete {0}"
 msgstr "刪除 {0}"
 
 #. placeholder {0}: client.name
+#. placeholder {0}: feed.name
 #. placeholder {0}: organization.name
-#. placeholder {0}: workspace.name
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
 #: src/routes/_app/orgs/$organization/clients.tsx
@@ -3253,6 +3309,10 @@ msgstr "刪除客戶"
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete clients"
 msgstr "刪除客戶"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Delete feed"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Delete log"
@@ -3512,6 +3572,7 @@ msgstr "每台伺服器都可覆寫 LIVE、LOW 和 BRB 場景，例如為備援�
 
 #: src/components/connect-settings.tsx
 #: src/components/live/source-list.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/admin/notices.tsx
 msgid "Edit"
 msgstr "編輯"
@@ -3532,6 +3593,10 @@ msgstr "編輯 {label}"
 #: src/components/live/source-editor.tsx
 msgid "Edit {name}"
 msgstr "編輯 {name}"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Edit feed"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
@@ -3873,9 +3938,18 @@ msgstr "功能會依這個代碼判斷；之後無法變更。"
 msgid "Feed"
 msgstr "訊號"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Feed added to OBS"
+msgstr ""
+
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
 msgstr "訊號離線"
+
+#: src/components/app-shell.tsx
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Feeds"
+msgstr ""
 
 #: src/components/billing/addon-card.tsx
 msgid "Fewer"
@@ -4239,6 +4313,10 @@ msgstr "匯入"
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Import clients"
 msgstr "匯入客戶"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Import from OBS"
+msgstr ""
 
 #. placeholder {0}: section.parent
 #: src/components/live/source-list.tsx
@@ -4624,6 +4702,10 @@ msgstr "繼續播放"
 msgid "Keep recording"
 msgstr "繼續錄影"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Keep saved passphrase"
+msgstr ""
+
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
 #: src/components/live/quick-actions.tsx
@@ -4837,6 +4919,10 @@ msgstr "限制由 {0} 設定"
 msgid "Link"
 msgstr "連結"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Link a stream server (optional)"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Link a Stripe price"
 msgstr "連結 Stripe 價格"
@@ -4856,6 +4942,16 @@ msgstr "連結格式"
 #: src/components/admin/products.tsx
 msgid "Link price"
 msgstr "連結價格"
+
+#. placeholder {0}: feed.stream_server_name
+#. placeholder {1}: feed.switcher_name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Linked to {0} · {1}"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Linked to a stream server"
+msgstr ""
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Links copied"
@@ -4936,6 +5032,10 @@ msgstr "載入更早的實況"
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
 msgstr "正在載入裝置…"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Loading feeds…"
+msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "Loading its settings from OBS…"
@@ -5232,6 +5332,10 @@ msgstr "測量中…"
 #: src/components/live/source-editor.tsx
 msgid "Media source"
 msgstr "媒體來源"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Media Source"
+msgstr ""
 
 #: src/lib/obs-preview.ts
 msgid "Medium"
@@ -5600,6 +5704,7 @@ msgstr "靜音或取消靜音音訊"
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-editor.tsx
 #: src/components/orgs/client-dialog.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
@@ -5678,6 +5783,7 @@ msgid "Network buffering is 0 to 16 MB."
 msgstr "網路緩衝為 0 到 16 MB。"
 
 #: src/components/live/source-editor.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Network caching (ms)"
 msgstr "網路快取（毫秒）"
 
@@ -5903,6 +6009,10 @@ msgstr "BRB 場景已 {0} 分鐘沒有訊號，因此已停止實況"
 msgid "No feed recorded"
 msgstr "未記錄到訊號"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "No feeds yet. Add a playback URL or start from a stream server in this workspace."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "No free URL was found for this name"
 msgstr "找不到這個名稱可用的 URL"
@@ -5938,6 +6048,10 @@ msgstr "這場實況沒有標記。"
 #: src/components/live/belabox-card.tsx
 msgid "No network interfaces reported."
 msgstr "未回報任何網路介面。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "No network playback sources found in OBS."
+msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "No networks found. Scan again, or add one below."
@@ -6605,6 +6719,10 @@ msgstr "OBS 已沒有這個名稱的音訊來源。請重新載入清單。"
 msgid "OBS hasn't reported its scene yet."
 msgstr "OBS 尚未回報場景。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS import switcher"
+msgstr ""
+
 #: src/lib/connect.ts
 msgid "OBS is in safe mode"
 msgstr "OBS 處於安全模式"
@@ -6644,6 +6762,10 @@ msgstr "OBS 沒有回應"
 #: src/lib/connect.ts
 msgid "OBS not running"
 msgstr "OBS 未執行"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS playback source"
+msgstr ""
 
 #. placeholder {0}: switcher.obs.port
 #: src/components/settings-hub.tsx
@@ -6965,6 +7087,10 @@ msgstr "只有在你或版主要求時才會使用。"
 msgid "Only while streaming"
 msgstr "僅實況中"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Only workspace members can access feeds."
+msgstr ""
+
 #. placeholder {0}: organization.name
 #. placeholder {0}: preview.data.organization_name
 #. placeholder {0}: preview.data.workspace_name
@@ -7069,6 +7195,7 @@ msgstr "電信業者 {saved}"
 msgid "Operator shortcuts"
 msgstr "操作員快速鍵"
 
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Optional"
 msgstr "選填"
@@ -7409,6 +7536,18 @@ msgstr "目前無法購買方案"
 msgid "Platform"
 msgstr "平台"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Playback feeds"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "playback URL"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Playback URL"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Playlist"
 msgstr "播放清單"
@@ -7634,6 +7773,10 @@ msgstr "可連線"
 msgid "Read more"
 msgstr "閱讀全文"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Reading playback sources from OBS…"
+msgstr ""
+
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
 msgid "Reason"
@@ -7681,6 +7824,7 @@ msgid "Reconnect"
 msgstr "重新連線"
 
 #: src/components/live/source-editor.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Reconnect delay (s)"
 msgstr "重新連線等待時間（秒）"
 
@@ -7890,6 +8034,10 @@ msgstr "要移除程式嗎？"
 msgid "Remove row {0}"
 msgstr "移除第 {0} 列"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Remove saved passphrase"
+msgstr ""
+
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
 msgstr "移除伺服器"
@@ -8037,6 +8185,10 @@ msgstr "{0} 續訂"
 #: src/lib/support.ts
 msgid "Reordered the stream servers"
 msgstr "重新排序了串流伺服器"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
+msgstr ""
 
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
@@ -8304,6 +8456,10 @@ msgstr "省 {saving}%"
 msgid "Save combination"
 msgstr "儲存組合"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Save feed"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Save hotspot"
 msgstr "儲存熱點"
@@ -8315,6 +8471,10 @@ msgstr "儲存限制"
 #: src/components/belabox/modem-panel.tsx
 msgid "Save modem"
 msgstr "儲存數據機"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Save playback addresses and add them to scenes in OBS."
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Save server"
@@ -8413,6 +8573,7 @@ msgstr "掃描中…"
 
 #: src/components/live/moblin-card.tsx
 #: src/components/live/source-editor.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "場景"
 
@@ -8569,6 +8730,10 @@ msgstr "選取此頁"
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"
 msgstr "已選取的客戶"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Sell {name} monthly at a price you made in the Stripe Dashboard. It must be a flat-rate recurring price billed every month."
@@ -9023,6 +9188,14 @@ msgstr "排序"
 msgid "Source"
 msgstr "來源"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Source name"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Source type"
+msgstr ""
+
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/source-list.tsx
 msgid "Sources"
@@ -9049,6 +9222,7 @@ msgid "SRT latency"
 msgstr "SRT 延遲"
 
 #: src/components/belabox/stream-panel.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "SRT latency (ms)"
 msgstr "SRT 延遲（ms）"
 
@@ -9059,6 +9233,10 @@ msgstr "SRT 監聽器 ID"
 #: src/lib/stream-server-kinds.ts
 msgid "SRT or RTMP"
 msgstr "SRT 或 RTMP"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "SRT passphrase"
+msgstr ""
 
 #: src/components/belabox/stream-panel.tsx
 msgid "SRTLA address"
@@ -9395,6 +9573,7 @@ msgid "Stream not found"
 msgstr "找不到這場實況"
 
 #: src/components/history/raw-explorer.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Stream server"
 msgstr "串流伺服器"
 
@@ -9674,6 +9853,7 @@ msgid "Switched to yearly billing"
 msgstr "已改為年繳"
 
 #: src/components/app-shell.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
@@ -10524,6 +10704,14 @@ msgstr "這個管線沒有音訊設定。"
 msgid "This program will be removed from the paired Connect computer."
 msgstr "這個程式將從已配對的 Connect 電腦中移除。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This provider doesn't identify a playback address. Enter it below."
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This removes the saved feed. Sources already added to OBS stay in their scenes."
+msgstr ""
+
 #: src/components/live/source-list.tsx
 msgid "This scene has no sources."
 msgstr "這個場景沒有來源。"
@@ -10560,6 +10748,10 @@ msgstr "這個 URL 已被使用"
 #: src/lib/api-messages.ts
 msgid "This URL is not available"
 msgstr "這個 URL 無法使用"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This URL looks like it contains a publish key."
+msgstr ""
 
 #: src/routes/_app/connect.tsx
 msgid "This verification link is incomplete"
@@ -10674,6 +10866,10 @@ msgstr "嘗試查看 Moblin 密碼"
 #: src/components/connect-settings.tsx
 msgid "Truncated"
 msgstr "已截斷"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Try again"
+msgstr ""
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Try it"
@@ -10795,6 +10991,10 @@ msgstr "要在所有地方解除連結 {0} 嗎？"
 msgid "Unlink everywhere"
 msgstr "全部解除連結"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Unlink stream server"
+msgstr ""
+
 #: src/lib/support.ts
 msgid "Unlinked a chat channel"
 msgstr "解除連結了聊天室頻道"
@@ -10912,6 +11112,10 @@ msgstr "使用預設值"
 msgid "Use different scenes while this server is the one in use."
 msgstr "這台伺服器使用中時，改用不同的場景。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Use hardware decoding"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Use hardware decoding when available"
 msgstr "盡量使用硬體解碼"
@@ -10923,6 +11127,10 @@ msgstr "使用我自己的密碼"
 #: src/components/scene-rules-section.tsx
 msgid "Use other scenes while certain servers are live together, like a two-camera layout while both cameras stream. If more than one matches, the highest one wins."
 msgstr "當特定伺服器同時在直播時改用其他場景，例如兩台攝影機都在推流時使用雙機位版面。若有多個組合符合，以排在最上面的為準。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."
@@ -10991,6 +11199,10 @@ msgstr "使用 BELABOX 嗎？可在實況頁面查看它的數據機，從儀表
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "使用自己的機器人嗎？要求登入時，請以機器人帳號登入，不要用你自己的帳號。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Video only"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11012,6 +11224,10 @@ msgstr "VIP"
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
 msgstr "VLC 視訊來源"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "VLC Video Source"
+msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "VLC video sources need OBS’s VLC plugin and VLC installed."

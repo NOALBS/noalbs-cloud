@@ -1,0 +1,305 @@
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, expect, it, vi } from "vitest";
+import { Route } from "@/routes/_app/$workspace/feeds";
+
+const { saveFeed } = vi.hoisted(() => ({
+  saveFeed: vi.fn(async () => ({ response: { ok: true }, data: {} })),
+}));
+
+vi.mock("@/hooks/use-workspace", () => ({
+  useWorkspace: () => ({ workspace: { id: "workspace" }, actor: { role: "admin", staff: false } }),
+}));
+
+vi.mock("@/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/client")>()),
+  api: {
+    POST: saveFeed,
+    GET: async (
+      path: string,
+      options: { params: { path: { stream_server_id?: string; switcher_id?: string } } },
+    ) => {
+      const response = { ok: true };
+      if (path.endsWith("/switchers"))
+        return {
+          response,
+          data: [
+            { id: "studio", name: "Studio" },
+            { id: "mobile", name: "Mobile" },
+          ],
+        };
+      if (path.endsWith("/stream-servers")) {
+        return {
+          response,
+          data:
+            options.params.path.switcher_id === "studio"
+              ? ["first", "second", "manual", "belabox"].map((id) => ({ id, name: id }))
+              : [{ id: "backup", name: "first" }],
+        };
+      }
+      if (path.endsWith("/feeds")) {
+        return {
+          response,
+          data: [
+            {
+              id: "linked",
+              name: "Linked feed",
+              protocol: "srt",
+              stream_server_id: "first",
+              stream_server_name: "first",
+              switcher_name: "Studio",
+            },
+            { id: "unlinked", name: "Unlinked feed", protocol: "srt" },
+          ],
+        };
+      }
+      if (path.endsWith("/feeds/import")) {
+        return {
+          response,
+          data: [
+            {
+              name: "Camera",
+              kind: "media",
+              playback_url: "srt://obs.example:9000?streamid=read:camera",
+              passphrase: "watch+secret",
+              latency_ms: 120,
+              already_saved: true,
+            },
+            {
+              name: "Second camera",
+              kind: "media",
+              playback_url: "srt://obs.example:9000?streamid=read:camera",
+            },
+          ],
+        };
+      }
+      const id = options.params.path.stream_server_id;
+      if (id === "belabox") {
+        return {
+          response,
+          data: {
+            name: "belabox",
+            stream_server_id: id,
+            playback_url: "srt://<region>.srt.belabox.net:4001?streamid=watchkey",
+          },
+        };
+      }
+      return {
+        response,
+        data: id
+          ? {
+              name: id,
+              stream_server_id: id,
+              playback_url: id === "manual" ? null : `srt://${id}.example:9000`,
+            }
+          : [],
+      };
+    },
+  },
+}));
+
+let cleanup: (() => void) | undefined;
+afterEach(() => cleanup?.());
+
+function selectTrigger(label: string) {
+  return document.querySelector<HTMLButtonElement>(`[role="combobox"][aria-label="${label}"]`);
+}
+
+async function select(label: string, value: string) {
+  const trigger = await vi.waitFor(() => {
+    const button = selectTrigger(label);
+    if (!button || button.disabled) throw new Error(`Missing enabled ${label}`);
+    return button;
+  });
+  await act(() => {
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  });
+  const option = Array.from(document.querySelectorAll('[role="option"]')).find(
+    (item) => item.textContent === value,
+  );
+  if (!option) throw new Error(`Missing ${value}`);
+  await act(() => {
+    option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+}
+
+function playbackInput() {
+  return document.querySelector<HTMLInputElement>("input#feed-playback");
+}
+
+async function revealSuggestion() {
+  await vi.waitFor(() => expect(document.querySelector("button#feed-playback")).not.toBeNull());
+  expect(playbackInput()).toBeNull();
+  act(() => document.querySelector<HTMLButtonElement>("button#feed-playback")?.click());
+}
+
+async function openEditor() {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const client = new QueryClient();
+  const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  cleanup = () => {
+    act(() => root.unmount());
+    client.clear();
+    host.remove();
+    if (scrollIntoView) {
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scrollIntoView);
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
+    vi.unstubAllGlobals();
+  };
+  const Page = Route.options.component;
+  if (!Page) throw new Error("Missing Feeds component");
+  await Page.preload?.();
+  await act(() =>
+    root.render(
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={client}>
+          <Suspense>
+            <Page />
+          </Suspense>
+        </QueryClientProvider>
+      </I18nProvider>,
+    ),
+  );
+  const add = await vi.waitFor(() => {
+    const button = Array.from(host.querySelectorAll("button")).find(
+      (button) => button.textContent === "Add feed",
+    );
+    if (!button) throw new Error("Missing Add feed");
+    return button;
+  });
+  await act(() => add.click());
+}
+
+it("replaces untouched playback suggestions but keeps a manually entered URL", async () => {
+  await openEditor();
+  await select("Switcher", "Studio");
+  await select("Stream server", "first");
+  await revealSuggestion();
+  await vi.waitFor(() => expect(playbackInput()?.value).toBe("srt://first.example:9000"));
+  await select("Stream server", "second");
+  await revealSuggestion();
+  await vi.waitFor(() => expect(playbackInput()?.value).toBe("srt://second.example:9000"));
+  await select("Stream server", "manual");
+  await vi.waitFor(() => expect(playbackInput()?.value).toBe(""));
+
+  const input = playbackInput();
+  if (!input) throw new Error("Missing playback URL");
+  const manual = "srt://custom.example:9000";
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, manual);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await select("Stream server", "first");
+  await vi.waitFor(() => expect(selectTrigger("Stream server")?.textContent).toBe("first"));
+  expect(playbackInput()?.value).toBe(manual);
+});
+
+it("requires a BELABOX Cloud region before saving the suggested address", async () => {
+  await openEditor();
+  await select("Switcher", "Studio");
+  await select("Stream server", "belabox");
+  await revealSuggestion();
+  const input = playbackInput();
+  if (!input) throw new Error("Missing playback URL");
+  expect(input.value).toBe("srt://<region>.srt.belabox.net:4001?streamid=watchkey");
+  const hint =
+    "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw).";
+  expect(document.body.textContent).toContain(hint);
+  const save = document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
+  expect(save?.disabled).toBe(true);
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      input,
+      input.value.replace("<region>", "usw"),
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(document.body.textContent).not.toContain(hint);
+  expect(save?.disabled).toBe(false);
+});
+
+it("fills an empty name from the server without replacing a pasted playback URL", async () => {
+  await openEditor();
+  const input = playbackInput();
+  if (!input) throw new Error("Missing playback URL");
+  const manual = "srt://custom.example:9000";
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, manual);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await select("Switcher", "Studio");
+  await select("Stream server", "first");
+  await vi.waitFor(() =>
+    expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("first"),
+  );
+  expect(playbackInput()?.value).toBe(manual);
+});
+
+it("imports an OBS source with its URL masked and transport options prefilled", async () => {
+  await openEditor();
+  await select("OBS import switcher", "Studio");
+  await select("OBS playback source", "Camera — Media Source (already saved)");
+  expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("Camera");
+  expect(document.querySelector<HTMLInputElement>("#feed-passphrase")?.value).toBe("watch+secret");
+  expect(document.querySelector<HTMLInputElement>("#feed-latency")?.value).toBe("120");
+  await revealSuggestion();
+  expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
+
+  await select("Switcher", "Studio");
+  await select("Stream server", "first");
+  await vi.waitFor(() => expect(selectTrigger("Stream server")?.textContent).toBe("first"));
+  expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("Camera");
+  expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
+
+  await select("OBS playback source", "Second camera — Media Source");
+  expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("Second camera");
+  expect(playbackInput()).toBeNull();
+  await revealSuggestion();
+  expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
+});
+
+it("shows the linked server and retains the link when OBS is imported afterward", async () => {
+  await openEditor();
+  const linkSection = Array.from(document.querySelectorAll("legend"))
+    .find((legend) => legend.textContent === "Link a stream server (optional)")
+    ?.closest("fieldset");
+  expect(linkSection?.textContent).toContain("Selecting a server links it to this feed");
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain("Linked to first · Studio");
+    expect(document.body.textContent).toContain("Video only");
+  });
+  await select("Switcher", "Studio");
+  await select("Stream server", "first");
+  await select("Switcher", "Mobile");
+  expect(selectTrigger("Stream server")?.textContent).toBe("first · Studio");
+  await select("OBS import switcher", "Studio");
+  await select("OBS playback source", "Camera — Media Source (already saved)");
+  expect(selectTrigger("Stream server")?.textContent).toBe("first · Studio");
+  await revealSuggestion();
+  expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
+
+  await act(() => {
+    document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]')?.click();
+  });
+  expect(saveFeed).toHaveBeenCalledWith(
+    "/workspaces/{workspace_id}/feeds",
+    expect.objectContaining({
+      body: expect.objectContaining({
+        name: "Camera",
+        playback_url: "srt://obs.example:9000?streamid=read:camera",
+        stream_server_id: "first",
+      }),
+    }),
+  );
+});

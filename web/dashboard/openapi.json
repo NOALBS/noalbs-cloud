@@ -5314,6 +5314,179 @@
         }
       }
     },
+    "/workspaces/{workspace_id}/feeds": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFeed"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/feeds/adopt/{stream_server_id}": {
+      "get": {
+        "operationId": "adopt",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stream_server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Adoption"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/feeds/{feed_id}": {
+      "put": {
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "feed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFeed"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "feed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {}
+        }
+      }
+    },
     "/workspaces/{workspace_id}/invites": {
       "get": {
         "tags": [
@@ -9193,6 +9366,92 @@
               }
             }
           }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/import": {
+      "get": {
+        "operationId": "import_from_obs",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ObsFeedDraft"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene": {
+      "post": {
+        "operationId": "add_to_scene",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "feed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachFeed"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {}
         }
       }
     },
@@ -15318,6 +15577,28 @@
           }
         }
       },
+      "Adoption": {
+        "type": "object",
+        "required": [
+          "name",
+          "stream_server_id"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "playback_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stream_server_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Anchor": {
         "type": "string",
         "description": "Where on the screen (or in its box) a source sits.",
@@ -15332,6 +15613,46 @@
           "bottom",
           "bottom_right"
         ]
+      },
+      "AttachFeed": {
+        "type": "object",
+        "required": [
+          "scene",
+          "name",
+          "reconnect_delay_sec",
+          "buffering_mb",
+          "hw_decode",
+          "network_caching_ms"
+        ],
+        "properties": {
+          "buffering_mb": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "hw_decode": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "network_caching_ms": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "reconnect_delay_sec": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "scene": {
+            "type": "string"
+          },
+          "vlc": {
+            "type": "boolean"
+          }
+        }
       },
       "AudioUpdate": {
         "oneOf": [
@@ -20504,6 +20825,128 @@
           }
         }
       },
+      "Feed": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "protocol",
+          "playback_url",
+          "has_passphrase",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "has_passphrase": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "latency_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "playback_url": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "stream_server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FeedDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "protocol",
+          "has_passphrase",
+          "looks_like_publish_url",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "has_passphrase": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "latency_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "looks_like_publish_url": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "playback_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "stream_server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "stream_server_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "switcher_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "FeedState": {
         "type": "string",
         "description": "How the feed is doing, and so which scene is (or would be) on air.",
@@ -22169,6 +22612,53 @@
           }
         }
       },
+      "ObsFeedDraft": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "playback_url",
+          "already_saved",
+          "looks_like_publish_url"
+        ],
+        "properties": {
+          "already_saved": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EditableKind"
+          },
+          "latency_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "looks_like_publish_url": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "playback_url": {
+            "type": "string"
+          },
+          "playlist_position": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      },
       "ObsFrames": {
         "type": "object",
         "description": "OBS's frame counters (`GetStats`), which run since OBS started.",
@@ -23594,6 +24084,44 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "SaveFeed": {
+        "type": "object",
+        "required": [
+          "name",
+          "playback_url"
+        ],
+        "properties": {
+          "clear_passphrase": {
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "playback_url": {
+            "type": "string"
+          },
+          "stream_server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -26331,7 +26859,8 @@
           "url_slug",
           "created_by_you",
           "created_at",
-          "switchers"
+          "switchers",
+          "feeds"
         ],
         "properties": {
           "billing": {
@@ -26351,6 +26880,13 @@
           },
           "created_by_you": {
             "type": "boolean"
+          },
+          "feeds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Feed"
+            },
+            "description": "For your own workspaces, without the encrypted passphrase."
           },
           "id": {
             "type": "string",

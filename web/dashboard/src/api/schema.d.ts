@@ -1644,6 +1644,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspace_id}/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/feeds/adopt/{stream_server_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adopt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/feeds/{feed_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace_id}/invites": {
         parameters: {
             query?: never;
@@ -2567,6 +2615,38 @@ export interface paths {
         get: operations["list_events"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["import_from_obs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["add_to_scene"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4179,11 +4259,29 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        Adoption: {
+            name: string;
+            playback_url?: string | null;
+            /** Format: uuid */
+            stream_server_id: string;
+        };
         /**
          * @description Where on the screen (or in its box) a source sits.
          * @enum {string}
          */
         Anchor: "top_left" | "top" | "top_right" | "left" | "center" | "right" | "bottom_left" | "bottom" | "bottom_right";
+        AttachFeed: {
+            /** Format: int32 */
+            buffering_mb: number;
+            hw_decode: boolean;
+            name: string;
+            /** Format: int32 */
+            network_caching_ms: number;
+            /** Format: int32 */
+            reconnect_delay_sec: number;
+            scene: string;
+            vlc?: boolean;
+        };
         AudioUpdate: {
             inputs: components["schemas"]["InputLevels"][];
             /** @enum {string} */
@@ -5712,6 +5810,41 @@ export interface components {
             /** @description Inputs by name (not the global audio devices), then scenes top first. */
             sources: components["schemas"]["ExistingSourceDto"][];
         };
+        Feed: {
+            /** Format: date-time */
+            created_at: string;
+            has_passphrase: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            latency_ms?: number | null;
+            name: string;
+            playback_url: string;
+            protocol: string;
+            /** Format: uuid */
+            stream_server_id?: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        FeedDto: {
+            /** Format: date-time */
+            created_at: string;
+            has_passphrase: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            latency_ms?: number | null;
+            looks_like_publish_url: boolean;
+            name: string;
+            playback_url?: string | null;
+            protocol: string;
+            /** Format: uuid */
+            stream_server_id?: string | null;
+            stream_server_name?: string | null;
+            switcher_name?: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
         /**
          * @description How the feed is doing, and so which scene is (or would be) on air.
          * @enum {string}
@@ -6415,6 +6548,17 @@ export interface components {
              */
             port: number;
         };
+        ObsFeedDraft: {
+            already_saved: boolean;
+            kind: components["schemas"]["EditableKind"];
+            /** Format: int32 */
+            latency_ms?: number | null;
+            looks_like_publish_url: boolean;
+            name: string;
+            passphrase?: string | null;
+            playback_url: string;
+            playlist_position?: number | null;
+        };
         /** @description OBS's frame counters (`GetStats`), which run since OBS started. */
         ObsFrames: {
             /**
@@ -6949,6 +7093,16 @@ export interface components {
             /** Format: uuid */
             workspace_id?: string | null;
             workspace_name?: string | null;
+        };
+        SaveFeed: {
+            clear_passphrase?: boolean;
+            /** Format: int32 */
+            latency_ms?: number | null;
+            name: string;
+            passphrase?: string | null;
+            playback_url: string;
+            /** Format: uuid */
+            stream_server_id?: string | null;
         };
         SaveSceneRule: {
             enabled?: boolean;
@@ -7915,6 +8069,8 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             created_by_you: boolean;
+            /** @description For your own workspaces, without the encrypted passphrase. */
+            feeds: components["schemas"]["Feed"][];
             /** Format: uuid */
             id: string;
             /** Format: date-time */
@@ -11698,6 +11854,120 @@ export interface operations {
             };
         };
     };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedDto"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveFeed"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedDto"];
+                };
+            };
+        };
+    };
+    adopt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                stream_server_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Adoption"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveFeed"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedDto"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_invites: {
         parameters: {
             query?: never;
@@ -14179,6 +14449,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
+            };
+        };
+    };
+    import_from_obs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObsFeedDraft"][];
+                };
+            };
+        };
+    };
+    add_to_scene: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachFeed"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

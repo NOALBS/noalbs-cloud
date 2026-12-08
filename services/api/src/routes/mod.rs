@@ -10,6 +10,7 @@ pub mod chat;
 pub mod chat_bots;
 pub mod connect;
 pub mod feed;
+pub mod feeds;
 pub mod history;
 pub mod invites;
 pub mod markers;

@@ -154,6 +154,23 @@ pub struct Workspace {
     /// you. Other workspaces' switchers belong to their owners.
     #[sqlx(skip)]
     pub switchers: Vec<Switcher>,
+    /// For your own workspaces, without the encrypted passphrase.
+    #[sqlx(skip)]
+    pub feeds: Vec<Feed>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct Feed {
+    pub id: Uuid,
+    pub name: String,
+    pub protocol: String,
+    pub playback_url: String,
+    pub has_passphrase: bool,
+    pub latency_ms: Option<i32>,
+    pub stream_server_id: Option<Uuid>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -492,6 +509,15 @@ pub async fn account(pool: &PgPool, user_id: Uuid) -> Result<Option<AccountExpor
     for workspace in &mut workspaces {
         if workspace.yours {
             workspace.switchers = switchers(pool, workspace.id).await?;
+            workspace.feeds = all(
+                pool,
+                workspace.id,
+                "SELECT id, name, protocol, playback_url,
+                        encrypted_passphrase IS NOT NULL AS has_passphrase, latency_ms,
+                        stream_server_id, created_at, updated_at
+                 FROM feeds WHERE workspace_id = $1 ORDER BY created_at, id",
+            )
+            .await?;
         }
         if workspace.role.as_deref() == Some("owner") {
             workspace.billing = Some(billing(pool, workspace.id).await?);

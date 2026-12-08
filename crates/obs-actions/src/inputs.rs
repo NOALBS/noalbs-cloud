@@ -12,6 +12,7 @@
 //! streamer's computer on stream (or in the preview). A source that already
 //! plays one keeps it unless it's replaced with a URL; its path isn't shown.
 
+use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -20,7 +21,8 @@ use crate::{
     error::Result,
     placement::{Anchor, Fit, Placement},
     types::{
-        CreateInput, GetInputDefaultSettings, GetInputKindList, GetInputSettings, RequestKind,
+        CreateInput, GetInputDefaultSettings, GetInputKindList, GetInputList, GetInputSettings,
+        RequestKind,
     },
 };
 
@@ -66,6 +68,13 @@ pub enum EditableKind {
     Browser,
     /// Text (GDI+) on Windows, Text (FreeType 2) elsewhere.
     Text,
+}
+
+pub struct PlaybackInput {
+    pub name: String,
+    pub kind: EditableKind,
+    pub playlist_position: Option<usize>,
+    pub url: String,
 }
 
 impl EditableKind {
@@ -700,6 +709,63 @@ impl<CT: ClientTransport> ObsClient<CT> {
         )
     }
 
+    /// Only network entries from Media Sources and VLC playlists.
+    pub async fn playback_inputs(&self) -> Result<Vec<PlaybackInput>> {
+        let mut list: GetInputList = self.send_request(RequestKind::GetInputList).await?;
+        list.inputs
+            .sort_by_key(|input| input.input_name.to_lowercase());
+        let sources = list.inputs.into_iter().filter(|input| {
+            matches!(
+                EditableKind::from_input_kind(&input.input_kind),
+                Some(EditableKind::Media | EditableKind::Vlc)
+            )
+        });
+        let entries: Vec<Vec<PlaybackInput>> = stream::iter(sources)
+            .map(|input| async move {
+                let name = input.input_name;
+                let current: GetInputSettings = match self
+                    .send_request(RequestKind::GetInputSettings { input_name: &name })
+                    .await
+                {
+                    Ok(settings) => settings,
+                    // OBS deleted or renamed this input since listing it.
+                    Err(Error::ObsResponseError { code: 600, .. }) => return Ok(Vec::new()),
+                    Err(error) => return Err(error),
+                };
+                let settings = current.input_settings;
+                let mut entries = Vec::new();
+                let mut push = |kind, playlist_position, url: &Value| {
+                    if let Some(url) = url.as_str().filter(|url| url_allowed(url, &STREAM_SCHEMES))
+                    {
+                        entries.push(PlaybackInput {
+                            name: name.clone(),
+                            kind,
+                            playlist_position,
+                            url: url.to_owned(),
+                        });
+                    }
+                };
+                match EditableKind::from_input_kind(&current.input_kind) {
+                    Some(EditableKind::Media) if settings["is_local_file"] == false => {
+                        push(EditableKind::Media, None, &settings["input"]);
+                    }
+                    Some(EditableKind::Vlc) => {
+                        if let Some(playlist) = settings["playlist"].as_array() {
+                            for (index, entry) in playlist.iter().enumerate() {
+                                push(EditableKind::Vlc, Some(index + 1), &entry["value"]);
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+                Ok(entries)
+            })
+            .buffered(8)
+            .try_collect()
+            .await?;
+        Ok(entries.into_iter().flatten().collect())
+    }
+
     /// Adds a new source to `scene` (not a group: OBS can't), shown or not.
     /// `Ok(None)` if this OBS doesn't have that kind.
     pub async fn create_input(
@@ -1173,6 +1239,46 @@ mod tests {
         assert_eq!(page.css, "body {}");
 
         assert_eq!(obs.input_details("Logo").await.unwrap(), None);
+    }
+
+    #[tokio::test]
+    async fn playback_inputs_omit_local_files_and_keep_network_playlist_entries() {
+        let obs = client(|kind, data| match kind {
+            "GetInputList" => json!({"inputs": [
+                {"inputName": "Camera", "inputKind": "ffmpeg_source"},
+                {"inputName": "Clips", "inputKind": "vlc_source"},
+                {"inputName": "File", "inputKind": "ffmpeg_source"},
+                {"inputName": "Overlay", "inputKind": "browser_source"}
+            ]}),
+            "GetInputSettings" => match data["inputName"].as_str() {
+                Some("Camera") => json!({
+                    "inputKind": "ffmpeg_source",
+                    "inputSettings": {"is_local_file": false, "input": "srt://example.com:9000"}
+                }),
+                Some("Clips") => json!({
+                    "inputKind": "vlc_source",
+                    "inputSettings": {"playlist": [
+                        {"value": "file:///Users/streamer/local.mp4"},
+                        {"value": "rtmp://example.com/live"},
+                        {"value": "/Users/streamer/other.mp4"}
+                    ]}
+                }),
+                Some("File") => json!({
+                    "inputKind": "ffmpeg_source",
+                    "inputSettings": {"is_local_file": true, "input": "srt://example.com:9001"}
+                }),
+                _ => panic!("only playback inputs need their settings read"),
+            },
+            _ => panic!("unexpected OBS request"),
+        });
+        let inputs = obs.playback_inputs().await.unwrap();
+        assert_eq!(inputs.len(), 2);
+        assert_eq!(inputs[0].name, "Camera");
+        assert_eq!(inputs[0].url, "srt://example.com:9000");
+        assert_eq!(inputs[0].playlist_position, None);
+        assert_eq!(inputs[1].kind, EditableKind::Vlc);
+        assert_eq!(inputs[1].playlist_position, Some(2));
+        assert_eq!(inputs[1].url, "rtmp://example.com/live");
     }
 
     #[tokio::test]

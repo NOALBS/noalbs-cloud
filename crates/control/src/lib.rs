@@ -21,7 +21,7 @@ use live::{
 use obs_actions::{
     ObsClient,
     audio::AudioInput,
-    inputs::{self, EditableKind, InputDetails, Removal, SourceSettings},
+    inputs::{self, EditableKind, InputDetails, PlaybackInput, Removal, SourceSettings},
     placement::{self, Layout, Placement},
     reuse::{Duplication, ExistingSource},
     sources::SourceItem,
@@ -735,6 +735,14 @@ impl Control {
             .ok_or(Error::NotEditable)
     }
 
+    pub async fn playback_inputs(&self, switcher_id: Uuid) -> Result<Vec<PlaybackInput>> {
+        Ok(self
+            .connected_obs(switcher_id)
+            .await?
+            .playback_inputs()
+            .await?)
+    }
+
     /// Adds a source to `scene` and logs it in the activity feed. Returns its
     /// (trimmed) name.
     pub async fn create_source(
@@ -773,6 +781,23 @@ impl Control {
             tracing::warn!(%error, %switcher_id, "Couldn't log a new source");
         }
         Ok(name.to_owned())
+    }
+
+    pub async fn create_feed_source(
+        &self,
+        switcher_id: Uuid,
+        scene: &str,
+        name: &str,
+        settings: &SourceSettings,
+        by: &str,
+    ) -> Result<String> {
+        let claim = self.action_claim(switcher_id, "feed-source").await?;
+        let renewal = claim.renewing();
+        let result = self
+            .create_source(switcher_id, scene, name, settings, true, by)
+            .await;
+        renewal.stop().await.release().await;
+        result
     }
 
     /// Changes a media, VLC, browser or text source's settings (a `None` URL keeps
