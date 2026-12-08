@@ -212,6 +212,110 @@ async fn received_switching_resolves_current_source_and_removes_combinations(poo
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn playback_edits_queue_old_settings_for_owner_and_recipients(pool: PgPool) {
+    let owner = workspace(&pool, "update-owner").await;
+    let recipient = workspace(&pool, "update-recipient").await;
+    let other = workspace(&pool, "update-other").await;
+    let own = switchers::create(&pool, owner, "OBS", b"owner")
+        .await
+        .unwrap();
+    let guest = switchers::create(&pool, recipient, "OBS", b"recipient")
+        .await
+        .unwrap();
+    switchers::create(&pool, other, "OBS", b"other")
+        .await
+        .unwrap();
+    let settings = || feeds::Settings {
+        name: "Camera",
+        protocol: "srt",
+        playback_url: "srt://example.com:9000",
+        encrypted_passphrase: None,
+        clear_passphrase: false,
+        latency_ms: None,
+        stream_server_id: None,
+    };
+    let feed = feeds::create(&pool, owner, settings())
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    assert!(matches!(
+        feed_shares::create(&pool, owner, feed, b"update", None, None, Some(1))
+            .await
+            .unwrap(),
+        CreateShare::Created(_)
+    ));
+    assert_eq!(
+        feed_shares::redeem(&pool, recipient, b"update")
+            .await
+            .unwrap(),
+        Some(feed)
+    );
+    feeds::update(
+        &pool,
+        owner,
+        feed,
+        feeds::Settings {
+            name: "Renamed camera",
+            ..settings()
+        },
+    )
+    .await
+    .unwrap();
+    assert!(feed_shares::due_cleanup(&pool).await.unwrap().is_empty());
+
+    feeds::update(
+        &pool,
+        owner,
+        feed,
+        feeds::Settings {
+            latency_ms: Some(42),
+            ..settings()
+        },
+    )
+    .await
+    .unwrap();
+    feeds::update(
+        &pool,
+        owner,
+        feed,
+        feeds::Settings {
+            encrypted_passphrase: Some("encrypted snapshot"),
+            latency_ms: Some(42),
+            ..settings()
+        },
+    )
+    .await
+    .unwrap();
+    let jobs = feed_shares::due_cleanup(&pool).await.unwrap();
+    assert_eq!(jobs.len(), 4);
+    for switcher in [own.id, guest.id] {
+        let jobs = jobs
+            .iter()
+            .filter(|job| job.switcher_id == switcher)
+            .collect::<Vec<_>>();
+        assert_eq!(jobs.len(), 2);
+        assert!(
+            jobs.iter()
+                .all(|job| job.is_update && job.encrypted_passphrase.is_none())
+        );
+        assert!(jobs.iter().any(|job| job.latency_ms.is_none()));
+        assert!(jobs.iter().any(|job| job.latency_ms == Some(42)));
+        for job in jobs {
+            let target = feed_shares::playback_update_target(&pool, job.id)
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(target.latency_ms, Some(42));
+            assert_eq!(
+                target.encrypted_passphrase.as_deref(),
+                Some("encrypted snapshot")
+            );
+        }
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
     let owner = workspace(&pool, "owner").await;
     let recipient = workspace(&pool, "recipient").await;
@@ -288,6 +392,9 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
         .unwrap();
     assert_eq!(received[0].feed.playback_url, edited);
     assert_eq!(received[0].shared_by, "owner");
+    let update = feed_shares::due_cleanup(&pool).await.unwrap();
+    assert_eq!(update.len(), 1);
+    assert!(update[0].is_update);
     assert!(
         !feed_shares::revoke(&pool, another, feed, share.id)
             .await
@@ -304,8 +411,9 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
             .unwrap()
             .is_empty()
     );
-    let cleanup = feed_shares::due_cleanup(&pool).await.unwrap();
-    assert_eq!(cleanup.len(), 1);
+    let mut cleanup = feed_shares::due_cleanup(&pool).await.unwrap();
+    cleanup.sort_by_key(|job| job.playback_url != edited);
+    assert_eq!(cleanup.len(), 2);
     assert_eq!(cleanup[0].switcher_id, switcher.id);
     assert_eq!(cleanup[0].playback_url, edited);
     assert!(
@@ -314,6 +422,22 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
             .unwrap()
     );
     feed_shares::finish_cleanup(&pool, cleanup[0].id)
+        .await
+        .unwrap();
+    assert_eq!(cleanup[1].switcher_id, switcher.id);
+    assert_eq!(cleanup[1].playback_url, original);
+    assert!(!cleanup[1].is_update);
+    feed_shares::finish_playback_update(&pool, update[0].id)
+        .await
+        .unwrap();
+    assert_eq!(
+        feed_shares::pending_playback_removals(&pool, switcher.id)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+    feed_shares::finish_cleanup(&pool, cleanup[1].id)
         .await
         .unwrap();
 

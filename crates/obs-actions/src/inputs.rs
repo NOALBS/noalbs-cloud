@@ -12,6 +12,8 @@
 //! streamer's computer on stream (or in the preview). A source that already
 //! plays one keeps it unless it's replaced with a URL; its path isn't shown.
 
+use std::collections::{HashMap, HashSet};
+
 use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -25,6 +27,29 @@ use crate::{
         RequestKind,
     },
 };
+
+#[derive(Default)]
+pub struct PlaybackChanges {
+    pub remove: HashSet<String>,
+    pub blocked: HashSet<String>,
+    pub media: HashMap<String, String>,
+    pub vlc: HashMap<String, String>,
+}
+
+impl PlaybackChanges {
+    fn replacement<'a>(
+        &self,
+        url: &str,
+        replacements: &'a HashMap<String, String>,
+    ) -> Option<&'a str> {
+        replacements.get(url).map(String::as_str).filter(|new| {
+            *new != url
+                && !self.blocked.contains(url)
+                && !self.blocked.contains(*new)
+                && !self.remove.contains(*new)
+        })
+    }
+}
 
 /// The longest source name, in characters.
 pub const MAX_NAME_CHARS: usize = 256;
@@ -771,29 +796,47 @@ impl<CT: ClientTransport> ObsClient<CT> {
         Ok(entries)
     }
 
-    pub async fn remove_playback_inputs(&self, urls: &[String]) -> Result<()> {
-        let matches = |value: &Value| {
-            value
-                .as_str()
-                .is_some_and(|url| urls.iter().any(|candidate| candidate == url))
-        };
+    pub async fn change_playback_inputs(&self, changes: &PlaybackChanges) -> Result<()> {
         for (name, current) in self.playback_settings().await? {
             let input_name = &name;
             let mut settings = current.input_settings;
             let request = match EditableKind::from_input_kind(&current.input_kind) {
-                Some(EditableKind::Media)
-                    if settings["is_local_file"] == false && matches(&settings["input"]) =>
-                {
-                    RequestKind::RemoveInput { input_name }
+                Some(EditableKind::Media) if settings["is_local_file"] == false => {
+                    let Some(url) = settings["input"].as_str() else {
+                        continue;
+                    };
+                    if changes.remove.contains(url) {
+                        RequestKind::RemoveInput { input_name }
+                    } else if let Some(replacement) = changes.replacement(url, &changes.media) {
+                        RequestKind::SetInputSettings {
+                            input_name,
+                            input_settings: json!({ "input": replacement }),
+                        }
+                    } else {
+                        continue;
+                    }
                 }
                 Some(EditableKind::Vlc) => {
                     let Some(playlist) = settings.get_mut("playlist").and_then(Value::as_array_mut)
                     else {
                         continue;
                     };
-                    let count = playlist.len();
-                    playlist.retain(|entry| !matches(&entry["value"]));
-                    if playlist.len() == count {
+                    let mut changed = false;
+                    playlist.retain_mut(|entry| {
+                        let Some(url) = entry["value"].as_str() else {
+                            return true;
+                        };
+                        if changes.remove.contains(url) {
+                            changed = true;
+                            return false;
+                        }
+                        if let Some(replacement) = changes.replacement(url, &changes.vlc) {
+                            entry["value"] = json!(replacement);
+                            changed = true;
+                        }
+                        true
+                    });
+                    if !changed {
                         continue;
                     }
                     if playlist.is_empty() {
@@ -1331,6 +1374,68 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn feed_updates_replace_only_matching_entries_and_respect_pending_removals() {
+        let obs = client(|kind, data| match kind {
+            "GetInputList" => json!({"inputs": [
+                {"inputName": "Camera", "inputKind": "ffmpeg_source"},
+                {"inputName": "Mixed", "inputKind": "vlc_source"}
+            ]}),
+            "GetInputSettings" if data["inputName"] == "Camera" => json!({
+                "inputKind": "ffmpeg_source",
+                "inputSettings": {"is_local_file": false, "input": "old", "close_when_inactive": true}
+            }),
+            "GetInputSettings" => json!({
+                "inputKind": "vlc_source",
+                "inputSettings": {"playlist": [
+                    {"value": "old", "selected": true},
+                    {"value": "cleanup", "hidden": false},
+                    {"value": "blocked-source"},
+                    {"value": "blocked-target"},
+                    {"value": "/local/clip.mp4"}
+                ]}
+            }),
+            "SetInputSettings" => Value::Null,
+            _ => panic!("unexpected OBS request: {kind}"),
+        });
+        obs.change_playback_inputs(&PlaybackChanges {
+            remove: ["cleanup".into()].into(),
+            blocked: ["blocked-source".into(), "pending".into()].into(),
+            media: [("old".into(), "new-media".into())].into(),
+            vlc: [
+                ("old".into(), "new-vlc".into()),
+                ("cleanup".into(), "new-vlc".into()),
+                ("blocked-source".into(), "new-vlc".into()),
+                ("blocked-target".into(), "pending".into()),
+            ]
+            .into(),
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            obs.asked(&["SetInputSettings", "RemoveInput"]),
+            [
+                (
+                    "SetInputSettings".into(),
+                    json!({"inputName": "Camera", "inputSettings": {
+                        "input": "new-media"
+                    }})
+                ),
+                (
+                    "SetInputSettings".into(),
+                    json!({"inputName": "Mixed", "inputSettings": {
+                        "playlist": [
+                            {"value": "new-vlc", "selected": true},
+                            {"value": "blocked-source"},
+                            {"value": "blocked-target"},
+                            {"value": "/local/clip.mp4"}
+                        ]
+                    }})
+                ),
+            ],
+        );
+    }
+
+    #[tokio::test]
     async fn feed_cleanup_keeps_unrelated_vlc_playlist_entries() {
         const SHARED: &str = "srt://example.com:9000";
         let obs = client(|kind, data| match kind {
@@ -1366,7 +1471,12 @@ mod tests {
             "SetInputSettings" | "RemoveInput" => Value::Null,
             _ => panic!("unexpected OBS request"),
         });
-        obs.remove_playback_inputs(&[SHARED.into()]).await.unwrap();
+        obs.change_playback_inputs(&PlaybackChanges {
+            remove: [SHARED.into()].into(),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
         assert_eq!(
             obs.asked(&["SetInputSettings", "RemoveInput"]),
             [

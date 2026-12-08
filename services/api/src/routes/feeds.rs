@@ -13,7 +13,8 @@ use chrono::{DateTime, Utc};
 use db::{feed_shares, feeds, stream_servers::StreamServerKind};
 use futures_util::{StreamExt, stream};
 use obs_actions::inputs::{
-    EditableKind, MediaSettings, PlaybackInput, SourceSettings, VlcPlayback, VlcSettings,
+    EditableKind, MediaSettings, PlaybackChanges, PlaybackInput, SourceSettings, VlcPlayback,
+    VlcSettings,
 };
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
@@ -830,22 +831,52 @@ async fn clean_switcher(
     switcher_id: Uuid,
     jobs: Vec<feed_shares::Cleanup>,
 ) {
-    let mut urls = Vec::new();
+    let mut changes = PlaybackChanges::default();
     let mut pending = Vec::new();
     let mut retry = Vec::new();
+    let mut updates = Vec::new();
     for job in jobs {
+        if job.is_update {
+            updates.push(job);
+            continue;
+        }
         match feed_shares::cleanup_needed(&state.db, job.id).await {
             Ok(true) => {
-                urls.extend(playback_matches(
+                changes.remove.extend(playback_matches(
                     state,
                     &job.playback_url,
                     job.latency_ms,
                     job.encrypted_passphrase.as_deref(),
                 ));
-                pending.push(job.id);
+                pending.push((job.id, false));
             }
             Ok(false) => finish_cleanup(state, job.id).await,
             Err(_) => retry.push(job.id),
+        }
+    }
+    if !updates.is_empty() {
+        match feed_shares::pending_playback_removals(&state.db, switcher_id).await {
+            Ok(removals) => {
+                for removal in removals {
+                    changes.blocked.extend(playback_matches(
+                        state,
+                        &removal.playback_url,
+                        removal.latency_ms,
+                        removal.encrypted_passphrase.as_deref(),
+                    ));
+                }
+                for job in updates {
+                    match feed_shares::playback_update_target(&state.db, job.id).await {
+                        Ok(Some(target)) => {
+                            add_playback_replacements(state, &mut changes, &job, &target);
+                            pending.push((job.id, true));
+                        }
+                        Ok(None) => {}
+                        Err(_) => retry.push(job.id),
+                    }
+                }
+            }
+            Err(_) => retry.extend(updates.into_iter().map(|job| job.id)),
         }
     }
     if !pending.is_empty() {
@@ -854,19 +885,56 @@ async fn clean_switcher(
         }
         match state
             .control()
-            .remove_playback_inputs(switcher_id, &urls)
+            .change_playback_inputs(switcher_id, &changes)
             .await
         {
             Ok(()) => {
-                for id in pending {
-                    finish_cleanup(state, id).await;
+                for (id, is_update) in pending {
+                    if is_update {
+                        if feed_shares::finish_playback_update(&state.db, id)
+                            .await
+                            .is_err()
+                        {
+                            tracing::warn!(%id, "Could not complete OBS feed update");
+                        }
+                    } else {
+                        finish_cleanup(state, id).await;
+                    }
                 }
             }
-            Err(_) => retry.extend(pending),
+            Err(_) => retry.extend(pending.into_iter().map(|(id, _)| id)),
         }
     }
     if !retry.is_empty() && feed_shares::retry_cleanup(&state.db, &retry).await.is_err() {
-        tracing::warn!(%switcher_id, "Could not reschedule feed share cleanup");
+        tracing::warn!(%switcher_id, "Could not reschedule OBS feed jobs");
+    }
+}
+
+fn add_playback_replacements(
+    state: &ApiState,
+    changes: &mut PlaybackChanges,
+    job: &feed_shares::Cleanup,
+    target: &feeds::Feed,
+) {
+    let old = playback_matches(
+        state,
+        &job.playback_url,
+        job.latency_ms,
+        job.encrypted_passphrase.as_deref(),
+    );
+    let secret = target
+        .encrypted_passphrase
+        .as_deref()
+        .map(|secret| state.data_key.decrypt_string(secret));
+    let Ok(secret) = secret.transpose() else {
+        return;
+    };
+    for (vlc, replacements) in [(false, &mut changes.media), (true, &mut changes.vlc)] {
+        if let Ok(url) = input_url(target, secret.as_deref(), vlc) {
+            for old_url in &old {
+                replacements.insert(old_url.clone(), url.clone());
+            }
+        }
     }
 }
 
@@ -908,11 +976,11 @@ async fn sweep_cleanup(state: &ApiState, epoch: Uuid) {
     }
     match feed_shares::expire_cleanup(&state.db).await {
         Ok(0) => {}
-        Ok(expired) => tracing::info!(expired, "Discarded expired feed share cleanup jobs"),
-        Err(_) => tracing::warn!("Could not discard expired feed share cleanup jobs"),
+        Ok(expired) => tracing::info!(expired, "Discarded expired OBS feed jobs"),
+        Err(_) => tracing::warn!("Could not discard expired OBS feed jobs"),
     }
     let Ok(jobs) = feed_shares::due_cleanup(&state.db).await else {
-        tracing::warn!("Could not load feed share cleanup jobs");
+        tracing::warn!("Could not load OBS feed jobs");
         return;
     };
     stream::iter(group_cleanup(jobs))
@@ -1100,6 +1168,7 @@ mod tests {
             playback_url: playback_url.to_owned(),
             encrypted_passphrase: None,
             latency_ms: None,
+            is_update: false,
         };
         let batches = group_cleanup(vec![
             job(studio, "srt://example.com:4001?streamid=first"),
