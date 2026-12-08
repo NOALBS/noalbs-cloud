@@ -9,7 +9,9 @@ import { Route } from "@/routes/_app/$workspace/feeds";
 const { saveFeed, createShare } = vi.hoisted(() => ({
   saveFeed: vi.fn(async (_path: string, _input: unknown) => ({ response: { ok: true }, data: {} })),
   createShare: vi.fn(
-    async (): Promise<{
+    async (
+      _input: unknown,
+    ): Promise<{
       response: { ok: boolean; status?: number };
       data?: { share: { id: string }; code: string };
       error?: { error: { code: string; message: string } };
@@ -35,7 +37,7 @@ vi.mock("@/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/client")>()),
   api: {
     POST: (path: string, input: unknown) =>
-      path.endsWith("/shares") ? createShare() : saveFeed(path, input),
+      path.endsWith("/shares") ? createShare(input) : saveFeed(path, input),
     DELETE: async () => ({ response: { ok: true }, data: undefined }),
     GET: async (
       path: string,
@@ -414,6 +416,32 @@ it("only clears the displayed code when its own share is revoked", async () => {
   expect(displayedCode()).toBe(true);
   await revoke("Newer share");
   expect(displayedCode()).toBe(false);
+});
+
+it("defaults new shares to one use and allows unlimited uses by clearing the field", async () => {
+  await renderFeeds();
+  await openShareDialog();
+  const maxUses = document.querySelector<HTMLInputElement>("#feed-share-uses");
+  const submit = document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
+  if (!maxUses || !submit) throw new Error("Missing share form");
+  expect(maxUses.value).toBe("1");
+  await act(() => submit.click());
+  await vi.waitFor(() =>
+    expect(createShare).toHaveBeenLastCalledWith(
+      expect.objectContaining({ body: expect.objectContaining({ max_uses: 1 }) }),
+    ),
+  );
+  await vi.waitFor(() => expect(submit.disabled).toBe(false));
+  await act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(maxUses, "");
+    maxUses.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(() => submit.click());
+  await vi.waitFor(() =>
+    expect(createShare).toHaveBeenLastCalledWith(
+      expect.objectContaining({ body: expect.objectContaining({ max_uses: null }) }),
+    ),
+  );
 });
 
 it("shows the active share limit when creating a share is rejected", async () => {
