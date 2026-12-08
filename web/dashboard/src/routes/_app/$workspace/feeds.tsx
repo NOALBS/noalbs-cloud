@@ -214,7 +214,7 @@ function FeedEditor({
   };
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{feed ? t`Edit feed` : t`Add feed`}</DialogTitle>
           <DialogDescription>
@@ -433,7 +433,7 @@ function AttachDialog({
   });
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             <Trans>Add to scene</Trans>
