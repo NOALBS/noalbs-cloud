@@ -36,7 +36,7 @@ vi.mock("@/api/client", async (importOriginal) => ({
           response,
           data:
             options.params.path.switcher_id === "studio"
-              ? ["first", "second", "manual"].map((id) => ({ id, name: id }))
+              ? ["first", "second", "manual", "belabox"].map((id) => ({ id, name: id }))
               : [{ id: "backup", name: "first" }],
         };
       }
@@ -77,6 +77,16 @@ vi.mock("@/api/client", async (importOriginal) => ({
         };
       }
       const id = options.params.path.stream_server_id;
+      if (id === "belabox") {
+        return {
+          response,
+          data: {
+            name: "belabox",
+            stream_server_id: id,
+            playback_url: "srt://<region>.belabox.net:4001?streamid=watchkey",
+          },
+        };
+      }
       return {
         response,
         data: id
@@ -193,6 +203,29 @@ it("replaces untouched playback suggestions but keeps a manually entered URL", a
   await select("Stream server", "first");
   await vi.waitFor(() => expect(selectTrigger("Stream server")?.textContent).toBe("first"));
   expect(playbackInput()?.value).toBe(manual);
+});
+
+it("requires a BELABOX Cloud region before saving the suggested address", async () => {
+  await openEditor();
+  await select("Switcher", "Studio");
+  await select("Stream server", "belabox");
+  await revealSuggestion();
+  const input = playbackInput();
+  if (!input) throw new Error("Missing playback URL");
+  expect(input.value).toBe("srt://<region>.belabox.net:4001?streamid=watchkey");
+  const hint = "Replace <region> with the location from your BELABOX Cloud ingest address";
+  expect(document.body.textContent).toContain(hint);
+  const save = document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
+  expect(save?.disabled).toBe(true);
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      input,
+      input.value.replace("<region>", "use"),
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(document.body.textContent).not.toContain(hint);
+  expect(save?.disabled).toBe(false);
 });
 
 it("fills an empty name from the server without replacing a pasted playback URL", async () => {

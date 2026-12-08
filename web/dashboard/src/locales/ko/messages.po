@@ -8186,6 +8186,10 @@ msgstr "{0} 갱신"
 msgid "Reordered the stream servers"
 msgstr "스트림 서버 순서 변경"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. use)."
+msgstr ""
+
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
 msgstr "시크릿 URL 교체"

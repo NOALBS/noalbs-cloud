@@ -8186,6 +8186,10 @@ msgstr "förnyas {0}"
 msgid "Reordered the stream servers"
 msgstr "Ändrade ordning på strömservrarna"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. use)."
+msgstr ""
+
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
 msgstr "Ersätt hemlig URL"

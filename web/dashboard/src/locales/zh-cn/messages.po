@@ -8186,6 +8186,10 @@ msgstr "{0} 续费"
 msgid "Reordered the stream servers"
 msgstr "重新排序了推流服务器"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. use)."
+msgstr ""
+
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
 msgstr "替换密钥 URL"

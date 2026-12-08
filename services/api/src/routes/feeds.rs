@@ -138,6 +138,12 @@ fn parse_playback_url(raw: &str) -> ApiResult<Url> {
 }
 
 fn save_url(raw: &str) -> ApiResult<Url> {
+    if raw.contains("<region>") {
+        return Err(ApiError::bad_request(
+            "missing_belabox_region",
+            "Replace <region> with the location from your BELABOX Cloud ingest address.",
+        ));
+    }
     let url = parse_playback_url(raw)?;
     if url.scheme() == "srt"
         && url
@@ -413,9 +419,16 @@ async fn import_from_obs(
 
 fn suggested_url(kind: StreamServerKind, stats: &str, publisher: Option<&str>) -> Option<String> {
     let stats = Url::parse(stats).ok()?;
-    let mut url = Url::parse("srt://localhost").ok()?;
-    url.set_host(Some(stats.host_str()?)).ok()?;
     let (port, stream_id) = match kind {
+        StreamServerKind::Belabox
+            if stats.scheme() == "https" && stats.host_str() == Some("stats.srt.belabox.net") =>
+        {
+            let key = stats.path().strip_prefix('/')?;
+            if key.is_empty() || key.contains('/') {
+                return None;
+            }
+            (4001, key.to_owned())
+        }
         StreamServerKind::Sls => {
             let publisher = publisher?;
             let path = publisher.strip_prefix("publish/")?;
@@ -433,7 +446,6 @@ fn suggested_url(kind: StreamServerKind, stats: &str, publisher: Option<&str>) -
         }
         _ => return None,
     };
-    url.set_port(Some(port)).ok()?;
     // VLC and older FFmpeg builds pass percent escapes to SRT unchanged.
     if stream_id
         .chars()
@@ -441,6 +453,14 @@ fn suggested_url(kind: StreamServerKind, stats: &str, publisher: Option<&str>) -
     {
         return None;
     }
+    if kind == StreamServerKind::Belabox {
+        return Some(format!(
+            "srt://<region>.belabox.net:{port}?streamid={stream_id}"
+        ));
+    }
+    let mut url = Url::parse("srt://localhost").ok()?;
+    url.set_host(Some(stats.host_str()?)).ok()?;
+    url.set_port(Some(port)).ok()?;
     Some(format!("{url}?streamid={stream_id}"))
 }
 
@@ -821,6 +841,35 @@ mod tests {
             )
             .is_none()
         );
+    }
+
+    #[test]
+    fn belabox_cloud_presets_use_the_watch_key_and_require_a_region() {
+        let suggested = suggested_url(
+            StreamServerKind::Belabox,
+            "https://stats.srt.belabox.net/asdfadsf?token=stats-only",
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            suggested,
+            "srt://<region>.belabox.net:4001?streamid=asdfadsf"
+        );
+        assert_eq!(
+            save_url(&suggested).unwrap_err().code,
+            "missing_belabox_region"
+        );
+        assert!(save_url(&suggested.replace("<region>", "use")).is_ok());
+
+        for stats in [
+            "https://stats.srt.belabox.net.evil.example/asdfadsf",
+            "http://stats.srt.belabox.net/asdfadsf",
+            "https://stats.srt.belabox.net/",
+            "https://stats.srt.belabox.net/path/asdfadsf",
+            "https://stats.srt.belabox.net/watch%26key",
+        ] {
+            assert!(suggested_url(StreamServerKind::Belabox, stats, None).is_none());
+        }
     }
 
     #[test]

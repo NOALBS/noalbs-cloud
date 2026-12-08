@@ -8186,6 +8186,10 @@ msgstr "renouvellement le {0}"
 msgid "Reordered the stream servers"
 msgstr "Serveurs de stream réordonnés"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. use)."
+msgstr ""
+
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
 msgstr "Remplacer l’URL secrète"

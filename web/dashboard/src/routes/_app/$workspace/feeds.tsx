@@ -182,6 +182,7 @@ function FeedEditor({
     importRevision: 0,
   });
   const { url } = playback;
+  const needsBelaboxRegion = url.includes("<region>");
   const [passphrase, setPassphrase] = useState("");
   const [clear, setClear] = useState(false);
   const [latency, setLatency] = useState(feed?.latency_ms?.toString() ?? "");
@@ -235,6 +236,7 @@ function FeedEditor({
   });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (needsBelaboxRegion) return;
     save.mutate({
       name,
       playback_url: url,
@@ -369,6 +371,14 @@ function FeedEditor({
               placeholder="srt://…"
               startRevealed={!feed && !playback.suggestion}
             />
+            {needsBelaboxRegion && (
+              <p className="text-sm text-muted-foreground">
+                <Trans>
+                  Replace &lt;region&gt; with the location from your BELABOX Cloud ingest address
+                  (e.g. use).
+                </Trans>
+              </p>
+            )}
             {(importWarning || (feed?.looks_like_publish_url && feed.playback_url === url)) && (
               <p className="text-sm text-destructive">
                 <Trans>This URL looks like it contains a publish key.</Trans>
@@ -427,7 +437,10 @@ function FeedEditor({
             <Button type="button" variant="outline" onClick={close}>
               <Trans>Cancel</Trans>
             </Button>
-            <Button type="submit" disabled={save.isPending || adopt.isPending || !url.trim()}>
+            <Button
+              type="submit"
+              disabled={save.isPending || adopt.isPending || !url.trim() || needsBelaboxRegion}
+            >
               <Trans>Save feed</Trans>
             </Button>
           </DialogFooter>
