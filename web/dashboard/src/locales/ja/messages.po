@@ -1309,6 +1309,11 @@ msgstr "アカウント設定"
 msgid "Actions"
 msgstr "アクション"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Actions for {0}"
+msgstr "{0} の操作"
+
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "アクティブ"
@@ -7602,10 +7607,6 @@ msgid "Platform"
 msgstr "プラットフォーム"
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "Playback feeds"
-msgstr ""
-
-#: src/routes/_app/$workspace/feeds.tsx
 msgid "playback URL"
 msgstr ""
 
@@ -9012,6 +9013,10 @@ msgstr "すべてのクライアントで共有します。クライアントに
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
 msgstr "共有のNOALBSボット"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared with you"
+msgstr "自分と共有されたフィード"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Shifts the audio against the video, {AUDIO_DELAY_MIN} to {AUDIO_DELAY_MAX}."
@@ -11926,6 +11931,10 @@ msgstr "自分のデータ"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "Your feed is healthy."
 msgstr "フィードは正常です。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Your feeds"
+msgstr "自分のフィード"
 
 #: src/components/orgs/limits-card.tsx
 msgid "Your limits"

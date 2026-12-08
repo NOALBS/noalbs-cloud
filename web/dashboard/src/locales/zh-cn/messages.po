@@ -1309,6 +1309,11 @@ msgstr "账号设置"
 msgid "Actions"
 msgstr "操作"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Actions for {0}"
+msgstr "{0} 的操作"
+
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "活动"
@@ -7602,10 +7607,6 @@ msgid "Platform"
 msgstr "平台"
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "Playback feeds"
-msgstr ""
-
-#: src/routes/_app/$workspace/feeds.tsx
 msgid "playback URL"
 msgstr ""
 
@@ -9012,6 +9013,10 @@ msgstr "由你的所有客户共享。可以为客户分配其中一部分。"
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
 msgstr "共享的 NOALBS 机器人"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared with you"
+msgstr "与你共享"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Shifts the audio against the video, {AUDIO_DELAY_MIN} to {AUDIO_DELAY_MAX}."
@@ -11926,6 +11931,10 @@ msgstr "你的数据"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "Your feed is healthy."
 msgstr "你的信号状态良好。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Your feeds"
+msgstr "你的源"
 
 #: src/components/orgs/limits-card.tsx
 msgid "Your limits"

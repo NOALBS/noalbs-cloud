@@ -1309,6 +1309,11 @@ msgstr "Réglages du compte"
 msgid "Actions"
 msgstr "Actions"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Actions for {0}"
+msgstr "Actions pour {0}"
+
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "Active"
@@ -7602,10 +7607,6 @@ msgid "Platform"
 msgstr "Plateforme"
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "Playback feeds"
-msgstr ""
-
-#: src/routes/_app/$workspace/feeds.tsx
 msgid "playback URL"
 msgstr ""
 
@@ -9012,6 +9013,10 @@ msgstr "Partagée par tous vos clients. Un client peut en recevoir une part."
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
 msgstr "Bot NOALBS partagé"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared with you"
+msgstr "Partagés avec vous"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Shifts the audio against the video, {AUDIO_DELAY_MIN} to {AUDIO_DELAY_MAX}."
@@ -11926,6 +11931,10 @@ msgstr "Vos données"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "Your feed is healthy."
 msgstr "Votre flux est en bonne santé."
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Your feeds"
+msgstr "Vos flux"
 
 #: src/components/orgs/limits-card.tsx
 msgid "Your limits"

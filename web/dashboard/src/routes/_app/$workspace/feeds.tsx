@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Ellipsis, Plus } from "lucide-react";
 import { type SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
@@ -10,7 +10,7 @@ import { obsScenesQuery, queryKeys, streamServersQuery, switchersQuery } from "@
 import type { components } from "@/api/schema";
 import { CopyField } from "@/components/copy-field";
 import { FeedSharesDialog } from "@/components/feed-shares-dialog";
-import { Page, Section } from "@/components/page";
+import { Page } from "@/components/page";
 import { SecretUrlInput } from "@/components/secret-url-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +21,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -59,132 +65,83 @@ function FeedsPage() {
     enabled: !isSupport(actor) && can(actor, "switcher.view"),
   });
   const close = () => setMode(null);
+  const owned = query.data?.filter((feed) => feed.shared_by == null) ?? [];
+  const received = query.data?.filter((feed) => feed.shared_by != null) ?? [];
   return (
-    <Page title={t`Feeds`} description={t`Save playback addresses and add them to scenes in OBS.`}>
-      <Section
-        title={t`Playback feeds`}
-        actions={
-          manages && (
-            <div className="ml-auto flex max-w-full flex-wrap justify-end gap-2">
-              <Button asChild size="sm" variant="outline">
-                <Link to="/feeds/accept">
-                  <Trans>Accept a shared feed</Trans>
-                </Link>
-              </Button>
-              <Button size="sm" onClick={() => setMode({ kind: "edit" })}>
-                <Plus />
-                <Trans>Add feed</Trans>
-              </Button>
-            </div>
-          )
-        }
-      >
-        {isSupport(actor) ? (
-          <p className="px-5 pb-5 text-sm text-muted-foreground">
-            <Trans>Only workspace members can access feeds.</Trans>
-          </p>
-        ) : (
-          <>
-            {query.isLoading && (
-              <p className="px-5 pb-5 text-sm">
-                <Trans>Loading feeds…</Trans>
-              </p>
-            )}
-            {query.error && (
-              <p role="alert" className="px-5 pb-5 text-sm text-destructive">
-                {errorMessage(query.error)}
-              </p>
-            )}
-            {query.data?.length === 0 && (
-              <p className="px-5 pb-5 text-sm text-muted-foreground">
-                <Trans>
-                  No feeds yet. Add a playback URL or start from a stream server in this workspace.
-                </Trans>
-              </p>
-            )}
-            {!!query.data?.length && (
-              <ul className="divide-y divide-divider border-t border-divider">
-                {query.data.map((feed) => (
-                  <li
-                    key={feed.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
-                  >
-                    <div>
-                      <p className="font-semibold">{feed.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {feed.protocol.toUpperCase()}
-                        {" · "}
-                        {feed.shared_by != null
-                          ? t`Shared by ${feed.shared_by}`
-                          : !feed.stream_server_id
-                            ? t`Video only`
-                            : feed.stream_server_name && feed.switcher_name
-                              ? t`Linked to ${feed.stream_server_name} · ${feed.switcher_name}`
-                              : t`Linked to a stream server`}
-                      </p>
-                      {feed.shared_by != null && feed.playback_url && (
-                        <div className="mt-2 max-w-sm">
-                          <CopyField value={feed.playback_url} label={t`Playback URL`} secret />
-                        </div>
-                      )}
-                      {feed.looks_like_publish_url && (
-                        <p className="text-sm text-destructive">
-                          <Trans>This URL looks like it contains a publish key.</Trans>
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {controls && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setMode({ kind: "attach", feed })}
-                        >
-                          <Trans>Add to scene</Trans>
-                        </Button>
-                      )}
-                      {manages && feed.shared_by != null && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setMode({ kind: "leave", feed })}
-                        >
-                          <Trans>Leave feed</Trans>
-                        </Button>
-                      )}
-                      {manages && feed.shared_by == null && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setMode({ kind: "share", feed })}
-                          >
-                            <Trans>Share</Trans>
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setMode({ kind: "edit", feed })}
-                          >
-                            <Trans>Edit</Trans>
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setMode({ kind: "delete", feed })}
-                          >
-                            <Trans>Delete</Trans>
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </Section>
+    <Page
+      title={t`Feeds`}
+      description={t`Save playback addresses and add them to scenes in OBS.`}
+      actions={
+        manages && (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/feeds/accept">
+                <Trans>Accept a shared feed</Trans>
+              </Link>
+            </Button>
+            <Button size="sm" onClick={() => setMode({ kind: "edit" })}>
+              <Plus />
+              <Trans>Add feed</Trans>
+            </Button>
+          </div>
+        )
+      }
+    >
+      {isSupport(actor) ? (
+        <p className="text-sm text-muted-foreground">
+          <Trans>Only workspace members can access feeds.</Trans>
+        </p>
+      ) : (
+        <>
+          {query.isLoading && (
+            <p className="text-sm">
+              <Trans>Loading feeds…</Trans>
+            </p>
+          )}
+          {query.error && (
+            <p role="alert" className="text-sm text-destructive">
+              {errorMessage(query.error)}
+            </p>
+          )}
+          {query.data && (
+            <>
+              <section aria-labelledby="own-feeds-heading" className="flex flex-col gap-3">
+                <h2 id="own-feeds-heading" className="text-base font-semibold">
+                  <Trans>Your feeds</Trans>
+                </h2>
+                {owned.length ? (
+                  <FeedList
+                    feeds={owned}
+                    manages={manages}
+                    controls={controls}
+                    onAction={setMode}
+                  />
+                ) : (
+                  <p className="rounded-2xl border bg-card px-5 py-4 text-sm text-muted-foreground">
+                    <Trans>
+                      No feeds yet. Add a playback URL or start from a stream server in this
+                      workspace.
+                    </Trans>
+                  </p>
+                )}
+              </section>
+              {received.length > 0 && (
+                <section aria-labelledby="shared-feeds-heading" className="flex flex-col gap-3">
+                  <h2 id="shared-feeds-heading" className="text-base font-semibold">
+                    <Trans>Shared with you</Trans>
+                  </h2>
+                  <FeedList
+                    feeds={received}
+                    manages={manages}
+                    controls={controls}
+                    onAction={setMode}
+                  />
+                </section>
+              )}
+            </>
+          )}
+        </>
+      )}
       {mode?.kind === "edit" && (
         <FeedEditor workspace={workspace.id} feed={mode.feed} close={close} />
       )}
@@ -203,6 +160,98 @@ function FeedsPage() {
         <FeedSharesDialog workspace={workspace.id} feed={mode.feed} close={close} />
       )}
     </Page>
+  );
+}
+
+function FeedList({
+  feeds,
+  manages,
+  controls,
+  onAction,
+}: {
+  feeds: Feed[];
+  manages: boolean;
+  controls: boolean;
+  onAction: (mode: Mode) => void;
+}) {
+  return (
+    <ul className="divide-y divide-divider rounded-2xl border bg-card">
+      {feeds.map((feed) => (
+        <li key={feed.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+          <div className="min-w-0 max-w-full wrap-anywhere">
+            <p className="font-semibold">{feed.name}</p>
+            <p className="text-sm text-muted-foreground">
+              {feed.protocol.toUpperCase()}
+              {" · "}
+              {feed.shared_by != null
+                ? t`Shared by ${feed.shared_by}`
+                : !feed.stream_server_id
+                  ? t`Video only`
+                  : feed.stream_server_name && feed.switcher_name
+                    ? t`Linked to ${feed.stream_server_name} · ${feed.switcher_name}`
+                    : t`Linked to a stream server`}
+            </p>
+            {feed.shared_by != null && feed.playback_url && (
+              <div className="mt-2 max-w-sm">
+                <CopyField value={feed.playback_url} label={t`Playback URL`} secret />
+              </div>
+            )}
+            {feed.looks_like_publish_url && (
+              <p className="text-sm text-destructive">
+                <Trans>This URL looks like it contains a publish key.</Trans>
+              </p>
+            )}
+          </div>
+          {(controls || manages) && (
+            <div className="ml-auto flex items-center gap-2">
+              {controls && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onAction({ kind: "attach", feed })}
+                >
+                  <Trans>Add to scene</Trans>
+                </Button>
+              )}
+              {manages && (
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon-sm" aria-label={t`Actions for ${feed.name}`}>
+                      <Ellipsis />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {feed.shared_by != null ? (
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => onAction({ kind: "leave", feed })}
+                      >
+                        <Trans>Leave feed</Trans>
+                      </DropdownMenuItem>
+                    ) : (
+                      <>
+                        <DropdownMenuItem onSelect={() => onAction({ kind: "share", feed })}>
+                          <Trans>Share</Trans>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => onAction({ kind: "edit", feed })}>
+                          <Trans>Edit</Trans>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onSelect={() => onAction({ kind: "delete", feed })}
+                        >
+                          <Trans>Delete</Trans>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

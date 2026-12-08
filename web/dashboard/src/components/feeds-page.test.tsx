@@ -220,16 +220,53 @@ async function openEditor() {
   await act(() => add.click());
 }
 
-it("groups the accept and add actions separately from the playback feeds title", async () => {
+async function openFeedMenu(name: string) {
+  const trigger = await vi.waitFor(() => {
+    const button = document.querySelector<HTMLButtonElement>(
+      `button[aria-label="Actions for ${name}"]`,
+    );
+    if (!button) throw new Error(`Missing actions for ${name}`);
+    return button;
+  });
+  await act(() =>
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
+  );
+  return vi.waitFor(() => {
+    const menu = document.querySelector('[role="menu"]');
+    if (!menu) throw new Error("Missing feed actions menu");
+    return menu;
+  });
+}
+
+async function openShareDialog() {
+  const menu = await openFeedMenu("Linked feed");
+  const share = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
+    (item) => item.textContent === "Share",
+  );
+  if (!share) throw new Error("Missing Share menu item");
+  await act(() => share.click());
+}
+
+it("puts the accept and add actions in the page header and separates own and received feeds", async () => {
   const host = await renderFeeds();
   const accept = host.querySelector('a[href="/feeds/accept"]');
   expect(accept?.textContent).toBe("Accept a shared feed");
   const actions = accept?.parentElement;
   expect(actions?.querySelector("button")?.textContent).toBe("Add feed");
-  expect(actions?.querySelector("h2")).toBeNull();
+  expect(actions?.closest("header")?.querySelector("h1")?.textContent).toBe("Feeds");
+  await vi.waitFor(() => {
+    const owned = host.querySelector('section[aria-labelledby="own-feeds-heading"]');
+    const shared = host.querySelector('section[aria-labelledby="shared-feeds-heading"]');
+    expect(owned?.querySelector("h2")?.textContent).toBe("Your feeds");
+    expect(owned?.querySelectorAll("li")).toHaveLength(2);
+    expect(owned?.textContent).not.toContain("Received camera");
+    expect(shared?.querySelector("h2")?.textContent).toBe("Shared with you");
+    expect(shared?.querySelectorAll("li")).toHaveLength(1);
+    expect(shared?.textContent).toContain("Received camera");
+  });
 });
 
-it("shows received feeds with attachment and leave actions but no editing or sharing", async () => {
+it("keeps attachment visible and puts only permitted actions in each feed menu", async () => {
   const host = await renderFeeds();
   const row = await vi.waitFor(() => {
     const item = Array.from(host.querySelectorAll("li")).find((li) =>
@@ -239,18 +276,24 @@ it("shows received feeds with attachment and leave actions but no editing or sha
     return item;
   });
   expect(row.textContent).toContain("Shared by Guest workspace");
-  expect(Array.from(row.querySelectorAll("button"), (button) => button.textContent)).toEqual(
-    expect.arrayContaining(["Add to scene", "Leave feed"]),
+  expect(Array.from(row.querySelectorAll("button"), (button) => button.textContent)).toContain(
+    "Add to scene",
   );
-  const buttons = Array.from(row.querySelectorAll("button"), (button) => button.textContent);
-  expect(buttons).not.toContain("Edit");
-  expect(buttons).not.toContain("Delete");
-  expect(buttons).not.toContain("Share");
+  expect(row.textContent).not.toContain("Leave feed");
   expect(row.textContent).not.toContain("streamid=watch");
+  const received = await openFeedMenu("Received camera");
+  const items = (menu: Element) =>
+    Array.from(menu.querySelectorAll('[role="menuitem"]'), (item) => item.textContent);
+  expect(items(received)).toEqual(["Leave feed"]);
+  await act(() =>
+    received.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  );
+  const owned = await openFeedMenu("Linked feed");
+  expect(items(owned)).toEqual(["Share", "Edit", "Delete"]);
 });
 
 it("only clears the displayed code when its own share is revoked", async () => {
-  const host = await renderFeeds();
+  await renderFeeds();
   const button = async (parent: ParentNode, text: string) =>
     vi.waitFor(() => {
       const match = Array.from(parent.querySelectorAll("button")).find(
@@ -259,8 +302,7 @@ it("only clears the displayed code when its own share is revoked", async () => {
       if (!match) throw new Error(`Missing enabled ${text} button`);
       return match;
     });
-  const share = await button(host, "Share");
-  await act(() => share.click());
+  await openShareDialog();
   const create = await button(document, "Create share");
   await act(() => create.click());
   const code = "DemoShareCode123";
@@ -320,15 +362,8 @@ it("shows the active share limit when creating a share is rejected", async () =>
     response: { ok: false, status: 403 },
     error: { error: { code: "feed_share_limit", message } },
   });
-  const host = await renderFeeds();
-  const share = await vi.waitFor(() => {
-    const button = Array.from(host.querySelectorAll("button")).find(
-      (item) => item.textContent === "Share",
-    );
-    if (!button) throw new Error("Missing Share button");
-    return button;
-  });
-  await act(() => share.click());
+  await renderFeeds();
+  await openShareDialog();
   const submit = document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
   await act(() => submit?.click());
   await vi.waitFor(() => {

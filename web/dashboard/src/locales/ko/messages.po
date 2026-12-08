@@ -1309,6 +1309,11 @@ msgstr "계정 설정"
 msgid "Actions"
 msgstr "동작"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Actions for {0}"
+msgstr "{0} 작업"
+
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "활성"
@@ -7602,10 +7607,6 @@ msgid "Platform"
 msgstr "플랫폼"
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "Playback feeds"
-msgstr ""
-
-#: src/routes/_app/$workspace/feeds.tsx
 msgid "playback URL"
 msgstr ""
 
@@ -9012,6 +9013,10 @@ msgstr "모든 클라이언트가 함께 사용해요. 클라이언트별로 일
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
 msgstr "공유 NOALBS 봇"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared with you"
+msgstr "나에게 공유된 피드"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Shifts the audio against the video, {AUDIO_DELAY_MIN} to {AUDIO_DELAY_MAX}."
@@ -11926,6 +11931,10 @@ msgstr "내 데이터"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "Your feed is healthy."
 msgstr "피드가 정상이에요."
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Your feeds"
+msgstr "내 피드"
 
 #: src/components/orgs/limits-card.tsx
 msgid "Your limits"

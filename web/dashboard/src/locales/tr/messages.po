@@ -1309,6 +1309,11 @@ msgstr "Hesap ayarları"
 msgid "Actions"
 msgstr "Eylemler"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Actions for {0}"
+msgstr "{0} için işlemler"
+
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "Etkin"
@@ -7602,10 +7607,6 @@ msgid "Platform"
 msgstr "Platform"
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "Playback feeds"
-msgstr ""
-
-#: src/routes/_app/$workspace/feeds.tsx
 msgid "playback URL"
 msgstr ""
 
@@ -9012,6 +9013,10 @@ msgstr "Tüm müşterilerin tarafından paylaşılır. Bir müşteriye bundan pa
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
 msgstr "Ortak NOALBS botu"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared with you"
+msgstr "Sizinle paylaşılanlar"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Shifts the audio against the video, {AUDIO_DELAY_MIN} to {AUDIO_DELAY_MAX}."
@@ -11926,6 +11931,10 @@ msgstr "Verilerin"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "Your feed is healthy."
 msgstr "Yayın akışın sağlıklı."
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Your feeds"
+msgstr "Akışlarınız"
 
 #: src/components/orgs/limits-card.tsx
 msgid "Your limits"
