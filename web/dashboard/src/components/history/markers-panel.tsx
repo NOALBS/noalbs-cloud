@@ -2,10 +2,10 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, Download } from "lucide-react";
-import { useState } from "react";
 import { streamMarkersQuery } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 import { downloadText } from "@/lib/download";
 import { errorMessage } from "@/lib/errors";
 import { formatOffset, markersToText } from "@/lib/history";
@@ -23,15 +23,9 @@ export function MarkersPanel({
   startedAt: string;
 }) {
   const markers = useQuery(streamMarkersQuery(workspaceId, switcherId, streamId));
-  const [copied, setCopied] = useState(false);
   const list = markers.data ?? [];
   const text = markersToText(list);
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const { copied, copy } = useCopyFeedback(text);
 
   return (
     <section aria-label={t`Markers`} className="flex flex-col gap-3 rounded-2xl border bg-card p-4">

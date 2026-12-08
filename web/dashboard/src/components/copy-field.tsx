@@ -3,6 +3,7 @@ import { Check, Copy, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 import { maskUrl } from "@/lib/secret-url";
 
 /**
@@ -18,15 +19,9 @@ export function CopyField({
   label: string;
   secret?: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback(value);
   const [revealed, setRevealed] = useState(false);
   const hidden = secret && !revealed;
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(value);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <div className="flex items-center gap-2 rounded-xl border bg-background p-1.5">

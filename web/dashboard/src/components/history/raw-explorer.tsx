@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCopyFeedback } from "@/hooks/use-copy-feedback";
 import { errorMessage } from "@/lib/errors";
 import { flattenNumbers, formatClock, nearest, numericFields } from "@/lib/history";
 import { currentLocale } from "@/lib/locale";
@@ -58,7 +59,6 @@ export function RawExplorer({
   const [picked, setPicked] = useState<string[] | null>(null);
   const [search, setSearch] = useState("");
   const [revealed, setRevealed] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const raw = useQuery({
     ...streamRawQuery(workspaceId, switcherId, streamId, serverId ?? "", range),
@@ -85,6 +85,7 @@ export function RawExplorer({
 
   const snapshot = hoverAt != null ? nearest(points, hoverAt) : points[points.length - 1];
   const json = snapshot ? JSON.stringify(snapshot.raw, null, 2) : "";
+  const { copied, copy } = useCopyFeedback(json);
 
   const toggle = (field: string) => {
     const current = shown;
@@ -93,12 +94,6 @@ export function RawExplorer({
         ? current.filter((f) => f !== field)
         : [...current, field].slice(-MAX_PICKED),
     );
-  };
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(json);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
 
   if (sources.length === 0) {
