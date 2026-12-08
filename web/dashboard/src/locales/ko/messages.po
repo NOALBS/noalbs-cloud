@@ -2955,10 +2955,6 @@ msgstr "{0}을(를) {1}(으)로 복사했어요"
 msgid "Copy"
 msgstr "복사"
 
-#: src/components/copy-field.tsx
-msgid "Copy {label}"
-msgstr "{label} 복사"
-
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Copy all"
 msgstr "모두 복사"

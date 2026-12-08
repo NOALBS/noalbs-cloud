@@ -2955,10 +2955,6 @@ msgstr "{0} copiata come {1}"
 msgid "Copy"
 msgstr "Copia"
 
-#: src/components/copy-field.tsx
-msgid "Copy {label}"
-msgstr "Copia {label}"
-
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Copy all"
 msgstr "Copia tutto"

@@ -2955,10 +2955,6 @@ msgstr "{0} скопійовано як {1}"
 msgid "Copy"
 msgstr "Копіювати"
 
-#: src/components/copy-field.tsx
-msgid "Copy {label}"
-msgstr "Копіювати {label}"
-
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Copy all"
 msgstr "Копіювати все"

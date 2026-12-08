@@ -2955,10 +2955,6 @@ msgstr "已将 {0} 复制为 {1}"
 msgid "Copy"
 msgstr "复制"
 
-#: src/components/copy-field.tsx
-msgid "Copy {label}"
-msgstr "复制{label}"
-
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Copy all"
 msgstr "全部复制"
