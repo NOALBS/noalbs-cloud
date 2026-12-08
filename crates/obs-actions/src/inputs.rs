@@ -709,8 +709,7 @@ impl<CT: ClientTransport> ObsClient<CT> {
         )
     }
 
-    /// Only network entries from Media Sources and VLC playlists.
-    pub async fn playback_inputs(&self) -> Result<Vec<PlaybackInput>> {
+    async fn playback_settings(&self) -> Result<Vec<(String, GetInputSettings)>> {
         let mut list: GetInputList = self.send_request(RequestKind::GetInputList).await?;
         list.inputs
             .sort_by_key(|input| input.input_name.to_lowercase());
@@ -720,7 +719,7 @@ impl<CT: ClientTransport> ObsClient<CT> {
                 Some(EditableKind::Media | EditableKind::Vlc)
             )
         });
-        let entries: Vec<Vec<PlaybackInput>> = stream::iter(sources)
+        let settings: Vec<Option<_>> = stream::iter(sources)
             .map(|input| async move {
                 let name = input.input_name;
                 let current: GetInputSettings = match self
@@ -729,52 +728,86 @@ impl<CT: ClientTransport> ObsClient<CT> {
                 {
                     Ok(settings) => settings,
                     // OBS deleted or renamed this input since listing it.
-                    Err(Error::ObsResponseError { code: 600, .. }) => return Ok(Vec::new()),
+                    Err(Error::ObsResponseError { code: 600, .. }) => return Ok(None),
                     Err(error) => return Err(error),
                 };
-                let settings = current.input_settings;
-                let mut entries = Vec::new();
-                let mut push = |kind, playlist_position, url: &Value| {
-                    if let Some(url) = url.as_str().filter(|url| url_allowed(url, &STREAM_SCHEMES))
-                    {
-                        entries.push(PlaybackInput {
-                            name: name.clone(),
-                            kind,
-                            playlist_position,
-                            url: url.to_owned(),
-                        });
-                    }
-                };
-                match EditableKind::from_input_kind(&current.input_kind) {
-                    Some(EditableKind::Media) if settings["is_local_file"] == false => {
-                        push(EditableKind::Media, None, &settings["input"]);
-                    }
-                    Some(EditableKind::Vlc) => {
-                        if let Some(playlist) = settings["playlist"].as_array() {
-                            for (index, entry) in playlist.iter().enumerate() {
-                                push(EditableKind::Vlc, Some(index + 1), &entry["value"]);
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-                Ok(entries)
+                Ok(Some((name, current)))
             })
             .buffered(8)
             .try_collect()
             .await?;
-        Ok(entries.into_iter().flatten().collect())
+        Ok(settings.into_iter().flatten().collect())
+    }
+
+    /// Only network entries from Media Sources and VLC playlists.
+    pub async fn playback_inputs(&self) -> Result<Vec<PlaybackInput>> {
+        let mut entries = Vec::new();
+        for (name, current) in self.playback_settings().await? {
+            let settings = current.input_settings;
+            let mut push = |kind, playlist_position, url: &Value| {
+                if let Some(url) = url.as_str().filter(|url| url_allowed(url, &STREAM_SCHEMES)) {
+                    entries.push(PlaybackInput {
+                        name: name.clone(),
+                        kind,
+                        playlist_position,
+                        url: url.to_owned(),
+                    });
+                }
+            };
+            match EditableKind::from_input_kind(&current.input_kind) {
+                Some(EditableKind::Media) if settings["is_local_file"] == false => {
+                    push(EditableKind::Media, None, &settings["input"]);
+                }
+                Some(EditableKind::Vlc) => {
+                    if let Some(playlist) = settings["playlist"].as_array() {
+                        for (index, entry) in playlist.iter().enumerate() {
+                            push(EditableKind::Vlc, Some(index + 1), &entry["value"]);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(entries)
     }
 
     pub async fn remove_playback_inputs(&self, urls: &[String]) -> Result<()> {
-        let inputs = self.playback_inputs().await?;
-        let names: std::collections::HashSet<_> = inputs
-            .iter()
-            .filter(|input| urls.contains(&input.url))
-            .map(|input| input.name.as_str())
-            .collect();
-        for input_name in names {
-            match self.command(RequestKind::RemoveInput { input_name }).await {
+        let matches = |value: &Value| {
+            value
+                .as_str()
+                .is_some_and(|url| urls.iter().any(|candidate| candidate == url))
+        };
+        for (name, current) in self.playback_settings().await? {
+            let input_name = &name;
+            let mut settings = current.input_settings;
+            let request = match EditableKind::from_input_kind(&current.input_kind) {
+                Some(EditableKind::Media)
+                    if settings["is_local_file"] == false && matches(&settings["input"]) =>
+                {
+                    RequestKind::RemoveInput { input_name }
+                }
+                Some(EditableKind::Vlc) => {
+                    let Some(playlist) = settings.get_mut("playlist").and_then(Value::as_array_mut)
+                    else {
+                        continue;
+                    };
+                    let count = playlist.len();
+                    playlist.retain(|entry| !matches(&entry["value"]));
+                    if playlist.len() == count {
+                        continue;
+                    }
+                    if playlist.is_empty() {
+                        RequestKind::RemoveInput { input_name }
+                    } else {
+                        RequestKind::SetInputSettings {
+                            input_name,
+                            input_settings: json!({ "playlist": playlist }),
+                        }
+                    }
+                }
+                _ => continue,
+            };
+            match self.command(request).await {
                 Ok(()) | Err(Error::ObsResponseError { code: 600, .. }) => {}
                 Err(error) => return Err(error),
             }
@@ -1295,6 +1328,61 @@ mod tests {
         assert_eq!(inputs[1].kind, EditableKind::Vlc);
         assert_eq!(inputs[1].playlist_position, Some(2));
         assert_eq!(inputs[1].url, "rtmp://example.com/live");
+    }
+
+    #[tokio::test]
+    async fn feed_cleanup_keeps_unrelated_vlc_playlist_entries() {
+        const SHARED: &str = "srt://example.com:9000";
+        let obs = client(|kind, data| match kind {
+            "GetInputList" => json!({"inputs": [
+                {"inputName": "Mixed", "inputKind": "vlc_source"},
+                {"inputName": "Shared only", "inputKind": "vlc_source"},
+                {"inputName": "Unrelated", "inputKind": "vlc_source"},
+                {"inputName": "Camera", "inputKind": "ffmpeg_source"},
+                {"inputName": "Local", "inputKind": "ffmpeg_source"}
+            ]}),
+            "GetInputSettings" => match data["inputName"].as_str().unwrap() {
+                "Camera" => json!({"inputKind": "ffmpeg_source", "inputSettings": {
+                    "is_local_file": false, "input": SHARED
+                }}),
+                "Local" => json!({"inputKind": "ffmpeg_source", "inputSettings": {
+                    "is_local_file": true, "input": SHARED
+                }}),
+                name => {
+                    let playlist = match name {
+                        "Mixed" => json!([
+                            {"value": SHARED},
+                            {"value": "/local/clip.mp4", "selected": true},
+                            {"value": SHARED},
+                            {"value": "rtmp://example.com/other", "hidden": false}
+                        ]),
+                        "Shared only" => json!([{"value": SHARED}, {"value": SHARED}]),
+                        "Unrelated" => json!([{"value": "rtmp://example.com/other"}]),
+                        _ => panic!("unexpected input"),
+                    };
+                    json!({"inputKind": "vlc_source", "inputSettings": {"playlist": playlist, "shuffle": true}})
+                }
+            },
+            "SetInputSettings" | "RemoveInput" => Value::Null,
+            _ => panic!("unexpected OBS request"),
+        });
+        obs.remove_playback_inputs(&[SHARED.into()]).await.unwrap();
+        assert_eq!(
+            obs.asked(&["SetInputSettings", "RemoveInput"]),
+            [
+                ("RemoveInput".into(), json!({"inputName": "Camera"})),
+                (
+                    "SetInputSettings".into(),
+                    json!({"inputName": "Mixed", "inputSettings": {
+                        "playlist": [
+                            {"value": "/local/clip.mp4", "selected": true},
+                            {"value": "rtmp://example.com/other", "hidden": false}
+                        ]
+                    }})
+                ),
+                ("RemoveInput".into(), json!({"inputName": "Shared only"})),
+            ],
+        );
     }
 
     #[tokio::test]
