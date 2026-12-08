@@ -362,7 +362,7 @@ msgstr "{0} – {1}"
 #. placeholder {1}: linked.switcherName
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "{0} · {1}"
-msgstr ""
+msgstr "{0} · {1}"
 
 #. placeholder {0}: providerLabel(session.provider)
 #. placeholder {1}: session.current ? t`Active now` : t`Active ${formatRelative(session.last_used_at)}`
@@ -542,7 +542,7 @@ msgstr "{2} 플랜 {1}명 중 {0}명"
 #. placeholder {1}: share.max_uses
 #: src/components/feed-shares-dialog.tsx
 msgid "{0} of {1} redeemed"
-msgstr ""
+msgstr "{1}회 중 {0}회 사용"
 
 #. placeholder {0}: progress.done
 #. placeholder {1}: progress.total
@@ -596,7 +596,7 @@ msgstr "{0} 플랜"
 #. placeholder {0}: share.uses
 #: src/components/feed-shares-dialog.tsx
 msgid "{0} redeemed"
-msgstr ""
+msgstr "{0}회 사용"
 
 #. placeholder {0}: channel.display_name
 #: src/components/chat/chat-links.tsx
@@ -838,7 +838,7 @@ msgstr "{label} · {0}"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "{label} (already saved)"
-msgstr ""
+msgstr "{label}(이미 저장됨)"
 
 #: src/components/orgs/chat-bot-section.tsx
 msgid "{label} bot disconnected"
@@ -904,11 +904,11 @@ msgstr "{n, plural, other {#열}}"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "{name} — Media Source"
-msgstr ""
+msgstr "{name} — 미디어 소스"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "{name} — VLC playlist item {position}"
-msgstr ""
+msgstr "{name} — VLC 재생 목록 항목 {position}"
 
 #: src/components/admin/products.tsx
 msgid "{name} is no longer sold: {label}"
@@ -1114,7 +1114,7 @@ msgstr "{0}초마다 1장"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "1 hour"
-msgstr ""
+msgstr "1시간"
 
 #: src/lib/belabox.ts
 msgid "1 to {NAME_MAX_BYTES} characters"
@@ -1267,7 +1267,7 @@ msgstr "{0} 초과"
 #: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/feeds.accept.tsx
 msgid "Accept a shared feed"
-msgstr ""
+msgstr "공유 피드 받기"
 
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
@@ -1276,7 +1276,7 @@ msgstr "수락하고 참여"
 
 #: src/routes/_app/feeds.accept.tsx
 msgid "Accept feed"
-msgstr ""
+msgstr "피드 받기"
 
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"
@@ -1411,7 +1411,7 @@ msgstr "조합 추가"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Add feed"
-msgstr ""
+msgstr "피드 추가"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Add from a shared feed"
@@ -1472,7 +1472,7 @@ msgstr "NOALBS Cloud에 추가"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Add to scene"
-msgstr ""
+msgstr "장면에 추가"
 
 #: src/components/live/source-editor.tsx
 msgid "Add URL"
@@ -2258,7 +2258,7 @@ msgstr "내 계정에 로그인된 브라우저예요. 모르는 브라우저는
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Buffering (MB)"
-msgstr ""
+msgstr "버퍼링(MB)"
 
 #. placeholder {0}: countUnits(quantity, addon.unit)
 #: src/components/billing/addon-card.tsx
@@ -2538,7 +2538,7 @@ msgstr "링크를 확인하거나 새 초대를 요청하세요."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Check the suggested address and port against your provider's settings."
-msgstr ""
+msgstr "제안된 주소와 포트가 제공업체의 설정과 일치하는지 확인하세요."
 
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
@@ -2568,7 +2568,7 @@ msgstr "플랜이나 애드온을 선택하세요."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a scene"
-msgstr ""
+msgstr "장면 선택"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Choose a shared feed"
@@ -2576,7 +2576,7 @@ msgstr "공유 피드 선택"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a stream server"
-msgstr ""
+msgstr "스트림 서버 선택"
 
 #: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/connect.tsx
@@ -2589,7 +2589,7 @@ msgstr "워크스페이스 선택"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose an OBS playback source"
-msgstr ""
+msgstr "OBS 재생 소스 선택"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Choose network…"
@@ -2977,7 +2977,7 @@ msgstr "<1>BELABOX Cloud</1> 계정의 <0>BELABOX 원격 시크릿 URL</0>을 �
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Copy the code or link now. It won’t be shown again."
-msgstr ""
+msgstr "코드 또는 링크를 지금 복사하세요. 다시 표시되지 않습니다."
 
 #. placeholder {0}: formatRelative(created.invite.expires_at)
 #: src/components/orgs/customer-invite-dialog.tsx
@@ -3089,7 +3089,7 @@ msgstr "새 링크 만들기"
 #. placeholder {0}: feed.name
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Create a new OBS source that plays {0}."
-msgstr ""
+msgstr "{0}을(를) 재생하는 새 OBS 소스를 만듭니다."
 
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/welcome.tsx
@@ -3133,7 +3133,7 @@ msgstr "플랜 만들기"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Create share"
-msgstr ""
+msgstr "공유 만들기"
 
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
@@ -3244,7 +3244,7 @@ msgstr "사용자 CSS는 최대 20,000자예요."
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Custom date"
-msgstr ""
+msgstr "날짜 직접 지정"
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
@@ -3363,7 +3363,7 @@ msgstr "클라이언트 삭제"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Delete feed"
-msgstr ""
+msgstr "피드 삭제"
 
 #: src/components/connect-settings.tsx
 msgid "Delete log"
@@ -3647,7 +3647,7 @@ msgstr "{name} 편집"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Edit feed"
-msgstr ""
+msgstr "피드 편집"
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
@@ -3984,7 +3984,7 @@ msgstr "만료"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Expiry date and time"
-msgstr ""
+msgstr "만료 날짜와 시간"
 
 #: src/components/admin/products.tsx
 msgid "Features check it by this code; can't be changed later."
@@ -3996,7 +3996,7 @@ msgstr "피드"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feed added to OBS"
-msgstr ""
+msgstr "OBS에 피드를 추가했습니다"
 
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
@@ -4005,7 +4005,7 @@ msgstr "피드 오프라인"
 #: src/components/app-shell.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feeds"
-msgstr ""
+msgstr "피드"
 
 #: src/components/billing/addon-card.tsx
 msgid "Fewer"
@@ -4373,7 +4373,7 @@ msgstr "클라이언트 가져오기"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Import from OBS"
-msgstr ""
+msgstr "OBS에서 가져오기"
 
 #. placeholder {0}: section.parent
 #: src/components/live/source-list.tsx
@@ -4761,7 +4761,7 @@ msgstr "녹화 계속"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Keep saved passphrase"
-msgstr ""
+msgstr "저장된 암호 구문 유지"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
@@ -4815,7 +4815,7 @@ msgstr "종류:"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Label (optional)"
-msgstr ""
+msgstr "라벨(선택 사항)"
 
 #: src/components/language-menu.tsx
 msgid "Language"
@@ -4871,7 +4871,7 @@ msgstr "{0} 나가기"
 #. placeholder {0}: feed.name
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Leave {0}?"
-msgstr ""
+msgstr "{0} 받기를 중단하시겠어요?"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Leave empty for an open network."
@@ -4887,7 +4887,7 @@ msgstr "BELABOX에 있는 값을 유지하려면 비워 두세요."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Leave feed"
-msgstr ""
+msgstr "피드 받기 중단"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Leave OBS alone when you aren’t live."
@@ -4991,7 +4991,7 @@ msgstr "링크"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Link a stream server (optional)"
-msgstr ""
+msgstr "스트림 서버 연결(선택 사항)"
 
 #: src/components/admin/products.tsx
 msgid "Link a Stripe price"
@@ -5017,11 +5017,11 @@ msgstr "가격 연결"
 #. placeholder {1}: feed.switcher_name
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Linked to {0} · {1}"
-msgstr ""
+msgstr "{0} · {1}에 연결됨"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Linked to a stream server"
-msgstr ""
+msgstr "스트림 서버에 연결됨"
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Links copied"
@@ -5105,7 +5105,7 @@ msgstr "기기를 불러오는 중…"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Loading feeds…"
-msgstr ""
+msgstr "피드를 불러오는 중…"
 
 #: src/components/live/source-editor.tsx
 msgid "Loading its settings from OBS…"
@@ -5393,7 +5393,7 @@ msgstr "워크스페이스당 최대"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Maximum uses (optional)"
-msgstr ""
+msgstr "최대 사용 횟수(선택 사항)"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Measured on the highest-priority server that is receiving video. Set LOW where your picture starts to fall apart (the default 800 kbps suits most streams); with BRB off, NOALBS goes to BRB only when the feed is gone."
@@ -5409,7 +5409,7 @@ msgstr "미디어 소스"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Media Source"
-msgstr ""
+msgstr "미디어 소스"
 
 #: src/lib/obs-preview.ts
 msgid "Medium"
@@ -6063,7 +6063,7 @@ msgstr "Aitum Multistream에 설정된 송출 대상이 없습니다."
 
 #: src/components/feed-shares-dialog.tsx
 msgid "No expiry"
-msgstr ""
+msgstr "만료 없음"
 
 #: src/lib/triggers.ts
 msgid "no feed"
@@ -6089,7 +6089,7 @@ msgstr "기록된 피드 없음"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "No feeds yet. Add a playback URL or start from a stream server in this workspace."
-msgstr ""
+msgstr "아직 피드가 없습니다. 재생 URL을 추가하거나 이 워크스페이스의 스트림 서버를 선택하세요."
 
 #: src/lib/api-messages.ts
 msgid "No free URL was found for this name"
@@ -6129,7 +6129,7 @@ msgstr "보고된 네트워크 인터페이스가 없어요."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "No network playback sources found in OBS."
-msgstr ""
+msgstr "OBS에서 네트워크 재생 소스를 찾을 수 없습니다."
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "No networks found. Scan again, or add one below."
@@ -6803,7 +6803,7 @@ msgstr "OBS가 아직 장면을 보고하지 않았어요."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "OBS import switcher"
-msgstr ""
+msgstr "OBS 가져오기용 스위처"
 
 #: src/lib/connect.ts
 msgid "OBS is in safe mode"
@@ -6847,7 +6847,7 @@ msgstr "OBS가 실행 중이 아님"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "OBS playback source"
-msgstr ""
+msgstr "OBS 재생 소스"
 
 #. placeholder {0}: switcher.obs.port
 #: src/components/settings-hub.tsx
@@ -7171,7 +7171,7 @@ msgstr "방송 중에만"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Only workspace members can access feeds."
-msgstr ""
+msgstr "워크스페이스 멤버만 피드에 접근할 수 있습니다."
 
 #. placeholder {0}: organization.name
 #. placeholder {0}: preview.data.organization_name
@@ -7620,11 +7620,11 @@ msgstr "플랫폼"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "playback URL"
-msgstr ""
+msgstr "재생 URL"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Playback URL"
-msgstr ""
+msgstr "재생 URL"
 
 #: src/components/live/source-editor.tsx
 msgid "Playlist"
@@ -7853,7 +7853,7 @@ msgstr "자세히 보기"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Reading playback sources from OBS…"
-msgstr ""
+msgstr "OBS에서 재생 소스를 불러오는 중…"
 
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
@@ -7894,7 +7894,7 @@ msgstr "최근 활동순"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Recipients can see the playback address. Only share it with people you trust."
-msgstr ""
+msgstr "받는 사람은 재생 주소를 볼 수 있습니다. 신뢰하는 사람과만 공유하세요."
 
 #: src/components/app-shell.tsx
 #: src/components/chat/chat-links.tsx
@@ -8118,7 +8118,7 @@ msgstr "{0}행 제거"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Remove saved passphrase"
-msgstr ""
+msgstr "저장된 암호 구문 삭제"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
@@ -8270,7 +8270,7 @@ msgstr "스트림 서버 순서 변경"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
-msgstr ""
+msgstr "<region>을 BELABOX Cloud 인제스트 주소에 있는 지역(예: usw)으로 바꾸세요."
 
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
@@ -8541,7 +8541,7 @@ msgstr "조합 저장"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Save feed"
-msgstr ""
+msgstr "피드 저장"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Save hotspot"
@@ -8557,7 +8557,7 @@ msgstr "모뎀 저장"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Save playback addresses and add them to scenes in OBS."
-msgstr ""
+msgstr "재생 주소를 저장하고 OBS 장면에 추가하세요."
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Save server"
@@ -8816,7 +8816,7 @@ msgstr "선택한 클라이언트"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
-msgstr ""
+msgstr "서버를 선택하면 전환 규칙을 바꾸지 않고 이 피드에 연결합니다. 재생 주소가 비어 있으면 가능한 경우 주소를 제안합니다."
 
 #: src/components/admin/products.tsx
 msgid "Sell {name} monthly at a price you made in the Stripe Dashboard. It must be a flat-rate recurring price billed every month."
@@ -8984,21 +8984,21 @@ msgstr "샤드 {0}"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Share"
-msgstr ""
+msgstr "공유"
 
 #. placeholder {0}: feed.name
 #: src/components/feed-shares-dialog.tsx
 msgid "Share {0}"
-msgstr ""
+msgstr "{0} 공유"
 
 #: src/components/feed-shares-dialog.tsx
 #: src/routes/_app/feeds.accept.tsx
 msgid "Share code"
-msgstr ""
+msgstr "공유 코드"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Share link"
-msgstr ""
+msgstr "공유 링크"
 
 #: src/routes/_app/admin/chat-bots.tsx
 msgid "Shared {label} bot disconnected"
@@ -9015,7 +9015,7 @@ msgstr "공유 봇"
 #. placeholder {0}: feed.shared_by
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Shared by {0}"
-msgstr ""
+msgstr "{0} 님이 공유함"
 
 #: src/components/orgs/limits-card.tsx
 msgid "Shared by all your clients. A client can be given a share of it."
@@ -9309,11 +9309,11 @@ msgstr "소스"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Source name"
-msgstr ""
+msgstr "소스 이름"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Source type"
-msgstr ""
+msgstr "소스 유형"
 
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/source-list.tsx
@@ -9355,7 +9355,7 @@ msgstr "SRT 또는 RTMP"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "SRT passphrase"
-msgstr ""
+msgstr "SRT 암호 구문"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "SRTLA address"
@@ -10833,15 +10833,15 @@ msgstr "이 프로그램은 페어링된 Connect 컴퓨터에서 제거돼요."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This provider doesn't identify a playback address. Enter it below."
-msgstr ""
+msgstr "이 제공업체의 재생 주소를 확인할 수 없습니다. 아래에 입력하세요."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This removes the received feed and queues removal of matching OBS sources in this workspace."
-msgstr ""
+msgstr "받은 피드를 제거하고 이 워크스페이스에서 일치하는 OBS 소스를 제거하도록 예약합니다."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This removes the saved feed and revokes its shares. Matching sources are removed from recipients’ OBS, but stay in your own scenes."
-msgstr ""
+msgstr "저장된 피드를 삭제하고 공유를 취소합니다. 일치하는 소스는 받는 사람의 OBS에서 제거되지만 내 장면에는 남습니다."
 
 #: src/components/live/source-list.tsx
 msgid "This scene has no sources."
@@ -10886,7 +10886,7 @@ msgstr "사용할 수 없는 URL이에요"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This URL looks like it contains a publish key."
-msgstr ""
+msgstr "이 URL에 송출 키가 포함된 것 같습니다."
 
 #: src/routes/_app/connect.tsx
 msgid "This verification link is incomplete"
@@ -11004,7 +11004,7 @@ msgstr "잘림"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Try again"
-msgstr ""
+msgstr "다시 시도"
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Try it"
@@ -11119,7 +11119,7 @@ msgstr "알 수 없는 사용자"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Unlabelled share"
-msgstr ""
+msgstr "라벨 없는 공유"
 
 #. placeholder {0}: channel.display_name
 #: src/routes/_app/admin/workspaces/$workspace.tsx
@@ -11132,7 +11132,7 @@ msgstr "모든 곳에서 연결 해제"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Unlink stream server"
-msgstr ""
+msgstr "스트림 서버 연결 해제"
 
 #: src/lib/support.ts
 msgid "Unlinked a chat channel"
@@ -11257,7 +11257,7 @@ msgstr "이 서버를 사용하는 동안 다른 장면을 사용해요."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Use hardware decoding"
-msgstr ""
+msgstr "하드웨어 디코딩 사용"
 
 #: src/components/live/source-editor.tsx
 msgid "Use hardware decoding when available"
@@ -11273,7 +11273,7 @@ msgstr "특정 서버가 동시에 라이브인 동안 다른 장면을 씁니�
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
-msgstr ""
+msgstr "인코더가 송출하는 주소가 아니라 OBS에서 피드를 볼 때 여는 주소를 사용하세요."
 
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."
@@ -11344,7 +11344,7 @@ msgstr "자체 봇을 사용하나요? 요청이 표시되면 내 계정이 아�
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Video only"
-msgstr ""
+msgstr "영상만"
 
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
@@ -11370,7 +11370,7 @@ msgstr "VLC 비디오 소스"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "VLC Video Source"
-msgstr ""
+msgstr "VLC 비디오 소스"
 
 #: src/components/live/source-editor.tsx
 msgid "VLC video sources need OBS’s VLC plugin and VLC installed."
@@ -11835,7 +11835,7 @@ msgstr "이 컴퓨터를 페어링하려면 워크스페이스에서 스위처 �
 
 #: src/routes/_app/feeds.accept.tsx
 msgid "You need to be an admin or owner of a workspace to accept a shared feed."
-msgstr ""
+msgstr "공유 피드를 받으려면 워크스페이스의 관리자 또는 소유자여야 합니다."
 
 #: src/components/orgs/managed-notice.tsx
 msgid "You run it with them as an admin. You can leave any time, and you can still create workspaces of your own."
