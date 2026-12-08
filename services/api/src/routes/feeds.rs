@@ -101,7 +101,7 @@ fn media(url: String, reconnect: u32, buffering: u32, hw_decode: bool) -> Source
         reconnect_delay_sec: reconnect,
         hw_decode,
         restart_on_activate: true,
-        close_when_inactive: false,
+        close_when_inactive: true,
         clear_on_media_end: true,
     })
 }
@@ -624,6 +624,16 @@ async fn add_to_scene(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn attached_media_source_closes_when_inactive() {
+        let settings = media("srt://example.com:4000".into(), 2, 2, false);
+        let obs = settings.to_obs(
+            "ffmpeg_source",
+            &serde_json::json!({ "close_when_inactive": false }),
+        );
+        assert_eq!(obs["close_when_inactive"], true);
+    }
 
     #[test]
     fn obs_import_preserves_stream_id_and_extracts_player_transport_options() {
