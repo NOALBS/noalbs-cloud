@@ -21,7 +21,7 @@ use live::{
 use obs_actions::{
     ObsClient,
     audio::AudioInput,
-    inputs::{self, EditableKind, InputDetails, Removal, SourceSettings},
+    inputs::{self, EditableKind, InputDetails, PlaybackInput, Removal, SourceSettings},
     placement::{self, Layout, Placement},
     reuse::{Duplication, ExistingSource},
     sources::SourceItem,
@@ -733,6 +733,14 @@ impl Control {
             .await
             .map_err(source_error)?
             .ok_or(Error::NotEditable)
+    }
+
+    pub async fn playback_inputs(&self, switcher_id: Uuid) -> Result<Vec<PlaybackInput>> {
+        Ok(self
+            .connected_obs(switcher_id)
+            .await?
+            .playback_inputs()
+            .await?)
     }
 
     /// Adds a source to `scene` and logs it in the activity feed. Returns its

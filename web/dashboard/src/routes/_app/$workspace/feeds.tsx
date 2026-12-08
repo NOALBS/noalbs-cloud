@@ -36,6 +36,7 @@ export const Route = createFileRoute("/_app/$workspace/feeds")({ component: Feed
 
 type Feed = components["schemas"]["FeedDto"];
 type SaveFeed = components["schemas"]["SaveFeed"];
+type ObsFeedDraft = components["schemas"]["ObsFeedDraft"];
 type Mode = { kind: "edit"; feed?: Feed } | { kind: "attach" | "delete"; feed: Feed };
 
 const feedPath = "/workspaces/{workspace_id}/feeds";
@@ -170,12 +171,17 @@ function FeedEditor({
 }) {
   const client = useQueryClient();
   const [name, setName] = useState(feed?.name ?? "");
-  const [playback, setPlayback] = useState({ url: feed?.playback_url ?? "", suggestion: "" });
+  const [playback, setPlayback] = useState({
+    url: feed?.playback_url ?? "",
+    suggestion: "",
+    fromObs: false,
+  });
   const { url } = playback;
   const [passphrase, setPassphrase] = useState("");
   const [clear, setClear] = useState(false);
   const [latency, setLatency] = useState(feed?.latency_ms?.toString() ?? "");
   const [linked, setLinked] = useState(feed?.stream_server_id ?? null);
+  const [importWarning, setImportWarning] = useState(false);
   const [switcher, setSwitcher] = useState("");
   const isSrt = /^srt:\/\//i.test(url.trim());
   const switchers = useQuery(switchersQuery(workspace));
@@ -191,9 +197,11 @@ function FeedEditor({
       setLinked(draft.stream_server_id);
       if (!name.trim()) setName(draft.name);
       setPlayback((current) => {
-        if (current.url.trim() && current.url !== current.suggestion) return current;
+        if (current.fromObs || (current.url.trim() && current.url !== current.suggestion)) {
+          return current;
+        }
         const suggestion = draft.playback_url ?? "";
-        return { url: suggestion, suggestion };
+        return { url: suggestion, suggestion, fromObs: false };
       });
     },
   });
@@ -236,6 +244,25 @@ function FeedEditor({
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={submit}>
+          {!feed && (
+            <ObsImport
+              workspace={workspace}
+              switchers={switchers.data}
+              disabled={adopt.isPending}
+              onPick={(draft) => {
+                setName(draft.name);
+                setPlayback({
+                  url: draft.playback_url,
+                  suggestion: draft.playback_url,
+                  fromObs: true,
+                });
+                setPassphrase(draft.passphrase ?? "");
+                setLatency(draft.latency_ms?.toString() ?? "");
+                setLinked(null);
+                setImportWarning(draft.looks_like_publish_url);
+              }}
+            />
+          )}
           <fieldset className="grid gap-2 rounded-md border p-3">
             <legend className="px-1 text-sm font-medium">
               <Trans>Start from a stream server (optional)</Trans>
@@ -301,11 +328,14 @@ function FeedEditor({
               id="feed-playback"
               label={t`playback URL`}
               value={url}
-              onChange={(url) => setPlayback((current) => ({ ...current, url }))}
+              onChange={(url) => {
+                setPlayback((current) => ({ ...current, url }));
+                setImportWarning(false);
+              }}
               placeholder="srt://…"
               startRevealed={!feed && !playback.suggestion}
             />
-            {feed?.looks_like_publish_url && feed.playback_url === url && (
+            {(importWarning || (feed?.looks_like_publish_url && feed.playback_url === url)) && (
               <p className="text-sm text-destructive">
                 <Trans>This URL looks like it contains a publish key.</Trans>
               </p>
@@ -373,18 +403,122 @@ function FeedEditor({
   );
 }
 
+function ObsImport({
+  workspace,
+  switchers,
+  disabled,
+  onPick,
+}: {
+  workspace: string;
+  switchers: { id: string; name: string }[] | undefined;
+  disabled: boolean;
+  onPick: (draft: ObsFeedDraft) => void;
+}) {
+  const [switcher, setSwitcher] = useState("");
+  const [picked, setPicked] = useState("");
+  const sources = useQuery({
+    queryKey: ["workspaces", workspace, "feeds", "obs-import", switcher],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/import", {
+          params: { path: { workspace_id: workspace, switcher_id: switcher } },
+          signal,
+        }),
+      ),
+    enabled: !!switcher,
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+  return (
+    <fieldset className="grid gap-2 rounded-md border p-3">
+      <legend className="px-1 text-sm font-medium">
+        <Trans>Import from OBS</Trans>
+      </legend>
+      <SwitcherSelect
+        label={t`OBS import switcher`}
+        value={switcher}
+        onChange={(value) => {
+          setSwitcher(value);
+          setPicked("");
+        }}
+        switchers={switchers}
+      />
+      <Select
+        disabled={disabled || !sources.data?.length}
+        value={picked}
+        onValueChange={(value) => {
+          const draft = sources.data?.[Number(value)];
+          if (!draft) return;
+          setPicked(value);
+          onPick(draft);
+        }}
+      >
+        <SelectTrigger aria-label={t`OBS playback source`} className="w-full">
+          <SelectValue placeholder={t`Choose an OBS playback source`} />
+        </SelectTrigger>
+        <SelectContent>
+          {sources.data?.map((draft, index) => {
+            const name = draft.name;
+            const position = draft.playlist_position ?? 1;
+            const label =
+              draft.kind === "vlc"
+                ? t`${name} — VLC playlist item ${position}`
+                : t`${name} — Media Source`;
+            return (
+              <SelectItem key={`${name}-${position ?? "media"}`} value={String(index)}>
+                {draft.already_saved ? t`${label} (already saved)` : label}
+              </SelectItem>
+            );
+          })}
+        </SelectContent>
+      </Select>
+      {switcher && sources.isPending && (
+        <p className="text-sm text-muted-foreground">
+          <Trans>Reading playback sources from OBS…</Trans>
+        </p>
+      )}
+      {sources.data?.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          <Trans>No network playback sources found in OBS.</Trans>
+        </p>
+      )}
+      {sources.error && (
+        <div className="grid gap-2">
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(sources.error)}
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="justify-self-start"
+            disabled={sources.isFetching}
+            onClick={() => void sources.refetch()}
+          >
+            <Trans>Try again</Trans>
+          </Button>
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
 function SwitcherSelect({
+  label,
   value,
   onChange,
   switchers,
 }: {
+  label?: string;
   value: string;
   onChange: (value: string) => void;
   switchers: { id: string; name: string }[] | undefined;
 }) {
   return (
     <Select value={value} onValueChange={onChange} disabled={!switchers?.length}>
-      <SelectTrigger aria-label={t`Switcher`} className="w-full">
+      <SelectTrigger aria-label={label ?? t`Switcher`} className="w-full">
         <SelectValue placeholder={t`Choose a switcher`} />
       </SelectTrigger>
       <SelectContent>

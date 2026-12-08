@@ -9369,6 +9369,45 @@
         }
       }
     },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/import": {
+      "get": {
+        "operationId": "import_from_obs",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ObsFeedDraft"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene": {
       "post": {
         "operationId": "add_to_scene",
@@ -22558,6 +22597,53 @@
             "type": "integer",
             "format": "int32",
             "description": "The obs-websocket port on the streamer's machine."
+          }
+        }
+      },
+      "ObsFeedDraft": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "playback_url",
+          "already_saved",
+          "looks_like_publish_url"
+        ],
+        "properties": {
+          "already_saved": {
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EditableKind"
+          },
+          "latency_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "looks_like_publish_url": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "passphrase": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "playback_url": {
+            "type": "string"
+          },
+          "playlist_position": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
           }
         }
       },

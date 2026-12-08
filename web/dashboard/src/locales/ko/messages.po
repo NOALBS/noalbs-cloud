@@ -819,6 +819,10 @@ msgstr "{inUse}개 사용 중: 먼저 일부를 삭제하거나, 최소 그 수�
 msgid "{label} · {0}"
 msgstr "{label} · {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{label} (already saved)"
+msgstr ""
+
 #: src/components/orgs/chat-bot-section.tsx
 msgid "{label} bot disconnected"
 msgstr "{label} 봇 연결을 해제했어요"
@@ -880,6 +884,14 @@ msgstr "이번 방송에서 {markerCount}개"
 #: src/components/live/pane-layout.tsx
 msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, other {#열}}"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — Media Source"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — VLC playlist item {position}"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "{name} is no longer sold: {label}"
@@ -2529,6 +2541,10 @@ msgstr "스위처 선택"
 #: src/routes/_app/connect.tsx
 msgid "Choose a workspace"
 msgstr "워크스페이스 선택"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose an OBS playback source"
+msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Choose network…"
@@ -4292,6 +4308,10 @@ msgstr "가져오기"
 msgid "Import clients"
 msgstr "클라이언트 가져오기"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Import from OBS"
+msgstr ""
+
 #. placeholder {0}: section.parent
 #: src/components/live/source-list.tsx
 msgid "In {0}"
@@ -6013,6 +6033,10 @@ msgstr "이 방송에 마커가 없어요."
 msgid "No network interfaces reported."
 msgstr "보고된 네트워크 인터페이스가 없어요."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "No network playback sources found in OBS."
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "No networks found. Scan again, or add one below."
 msgstr "네트워크를 찾지 못했어요. 다시 스캔하거나 아래에서 추가하세요."
@@ -6679,6 +6703,10 @@ msgstr "OBS에 해당 이름의 오디오 소스가 더 이상 없어요. 목록
 msgid "OBS hasn't reported its scene yet."
 msgstr "OBS가 아직 장면을 보고하지 않았어요."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS import switcher"
+msgstr ""
+
 #: src/lib/connect.ts
 msgid "OBS is in safe mode"
 msgstr "OBS가 안전 모드예요"
@@ -6718,6 +6746,10 @@ msgstr "OBS가 응답하지 않음"
 #: src/lib/connect.ts
 msgid "OBS not running"
 msgstr "OBS가 실행 중이 아님"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS playback source"
+msgstr ""
 
 #. placeholder {0}: switcher.obs.port
 #: src/components/settings-hub.tsx
@@ -7724,6 +7756,10 @@ msgstr "연결 가능"
 #: src/components/whats-new-card.tsx
 msgid "Read more"
 msgstr "자세히 보기"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Reading playback sources from OBS…"
+msgstr ""
 
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
@@ -10810,6 +10846,10 @@ msgstr "Moblin 비밀번호 조회 시도"
 #: src/components/connect-settings.tsx
 msgid "Truncated"
 msgstr "잘림"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Try again"
+msgstr ""
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Try it"

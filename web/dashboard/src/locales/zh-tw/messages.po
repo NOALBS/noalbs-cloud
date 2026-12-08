@@ -819,6 +819,10 @@ msgstr "使用中 {inUse} 個：請先刪除部分項目，或至少保留這個
 msgid "{label} · {0}"
 msgstr "{label} · {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{label} (already saved)"
+msgstr ""
+
 #: src/components/orgs/chat-bot-section.tsx
 msgid "{label} bot disconnected"
 msgstr "{label} 機器人已中斷連線"
@@ -880,6 +884,14 @@ msgstr "本次直播 {markerCount} 個"
 #: src/components/live/pane-layout.tsx
 msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, other {# 欄}}"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — Media Source"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — VLC playlist item {position}"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "{name} is no longer sold: {label}"
@@ -2529,6 +2541,10 @@ msgstr "選擇切換器"
 #: src/routes/_app/connect.tsx
 msgid "Choose a workspace"
 msgstr "選擇工作區"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose an OBS playback source"
+msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Choose network…"
@@ -4292,6 +4308,10 @@ msgstr "匯入"
 msgid "Import clients"
 msgstr "匯入客戶"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Import from OBS"
+msgstr ""
+
 #. placeholder {0}: section.parent
 #: src/components/live/source-list.tsx
 msgid "In {0}"
@@ -6013,6 +6033,10 @@ msgstr "這場實況沒有標記。"
 msgid "No network interfaces reported."
 msgstr "未回報任何網路介面。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "No network playback sources found in OBS."
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "No networks found. Scan again, or add one below."
 msgstr "找不到網路。請重新掃描，或在下方新增。"
@@ -6679,6 +6703,10 @@ msgstr "OBS 已沒有這個名稱的音訊來源。請重新載入清單。"
 msgid "OBS hasn't reported its scene yet."
 msgstr "OBS 尚未回報場景。"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS import switcher"
+msgstr ""
+
 #: src/lib/connect.ts
 msgid "OBS is in safe mode"
 msgstr "OBS 處於安全模式"
@@ -6718,6 +6746,10 @@ msgstr "OBS 沒有回應"
 #: src/lib/connect.ts
 msgid "OBS not running"
 msgstr "OBS 未執行"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS playback source"
+msgstr ""
 
 #. placeholder {0}: switcher.obs.port
 #: src/components/settings-hub.tsx
@@ -7724,6 +7756,10 @@ msgstr "可連線"
 #: src/components/whats-new-card.tsx
 msgid "Read more"
 msgstr "閱讀全文"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Reading playback sources from OBS…"
+msgstr ""
 
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
@@ -10810,6 +10846,10 @@ msgstr "嘗試查看 Moblin 密碼"
 #: src/components/connect-settings.tsx
 msgid "Truncated"
 msgstr "已截斷"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Try again"
+msgstr ""
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Try it"

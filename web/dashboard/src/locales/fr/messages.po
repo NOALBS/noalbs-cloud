@@ -819,6 +819,10 @@ msgstr "{inUse} utilisés : supprimez-en d’abord quelques-uns, ou gardez-en a
 msgid "{label} · {0}"
 msgstr "{label} · {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{label} (already saved)"
+msgstr ""
+
 #: src/components/orgs/chat-bot-section.tsx
 msgid "{label} bot disconnected"
 msgstr "Bot {label} déconnecté"
@@ -880,6 +884,14 @@ msgstr "{markerCount} sur ce stream"
 #: src/components/live/pane-layout.tsx
 msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, one {# colonne} other {# colonnes}}"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — Media Source"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "{name} — VLC playlist item {position}"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "{name} is no longer sold: {label}"
@@ -2529,6 +2541,10 @@ msgstr "Choisissez un switcher"
 #: src/routes/_app/connect.tsx
 msgid "Choose a workspace"
 msgstr "Choisissez un espace de travail"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose an OBS playback source"
+msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Choose network…"
@@ -4292,6 +4308,10 @@ msgstr "Importer"
 msgid "Import clients"
 msgstr "Importer des clients"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Import from OBS"
+msgstr ""
+
 #. placeholder {0}: section.parent
 #: src/components/live/source-list.tsx
 msgid "In {0}"
@@ -6013,6 +6033,10 @@ msgstr "Aucun marqueur sur ce stream."
 msgid "No network interfaces reported."
 msgstr "Aucune interface réseau signalée."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "No network playback sources found in OBS."
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "No networks found. Scan again, or add one below."
 msgstr "Aucun réseau trouvé. Relancez un scan ou ajoutez-en un ci-dessous."
@@ -6679,6 +6703,10 @@ msgstr "OBS n’a plus de source audio à ce nom. Rechargez la liste."
 msgid "OBS hasn't reported its scene yet."
 msgstr "OBS n’a pas encore indiqué sa scène."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS import switcher"
+msgstr ""
+
 #: src/lib/connect.ts
 msgid "OBS is in safe mode"
 msgstr "OBS est en mode sans échec"
@@ -6718,6 +6746,10 @@ msgstr "OBS ne répond pas"
 #: src/lib/connect.ts
 msgid "OBS not running"
 msgstr "OBS n’est pas lancé"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "OBS playback source"
+msgstr ""
 
 #. placeholder {0}: switcher.obs.port
 #: src/components/settings-hub.tsx
@@ -7724,6 +7756,10 @@ msgstr "Joignable"
 #: src/components/whats-new-card.tsx
 msgid "Read more"
 msgstr "Lire la suite"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Reading playback sources from OBS…"
+msgstr ""
 
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
@@ -10810,6 +10846,10 @@ msgstr "Tentative de consultation du mot de passe Moblin"
 #: src/components/connect-settings.tsx
 msgid "Truncated"
 msgstr "Tronqué"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Try again"
+msgstr ""
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Try it"

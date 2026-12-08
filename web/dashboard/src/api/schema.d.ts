@@ -2621,6 +2621,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["import_from_obs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene": {
         parameters: {
             query?: never;
@@ -6529,6 +6545,17 @@ export interface components {
              * @description The obs-websocket port on the streamer's machine.
              */
             port: number;
+        };
+        ObsFeedDraft: {
+            already_saved: boolean;
+            kind: components["schemas"]["EditableKind"];
+            /** Format: int32 */
+            latency_ms?: number | null;
+            looks_like_publish_url: boolean;
+            name: string;
+            passphrase?: string | null;
+            playback_url: string;
+            playlist_position?: number | null;
         };
         /** @description OBS's frame counters (`GetStats`), which run since OBS started. */
         ObsFrames: {
@@ -14419,6 +14446,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    import_from_obs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObsFeedDraft"][];
                 };
             };
         };

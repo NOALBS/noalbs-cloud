@@ -20,6 +20,21 @@ vi.mock("@/api/client", async (importOriginal) => ({
       if (path.endsWith("/stream-servers")) {
         return { response, data: ["first", "second", "manual"].map((id) => ({ id, name: id })) };
       }
+      if (path.endsWith("/feeds/import")) {
+        return {
+          response,
+          data: [
+            {
+              name: "Camera",
+              kind: "media",
+              playback_url: "srt://obs.example:9000?streamid=read:camera",
+              passphrase: "watch+secret",
+              latency_ms: 120,
+              already_saved: true,
+            },
+          ],
+        };
+      }
       const id = options.params.path.stream_server_id;
       return {
         response,
@@ -70,7 +85,7 @@ async function revealSuggestion() {
   act(() => document.querySelector<HTMLButtonElement>("button#feed-playback")?.click());
 }
 
-it("replaces untouched playback suggestions but keeps a manually entered URL", async () => {
+async function openEditor() {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const client = new QueryClient();
   const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
@@ -112,6 +127,10 @@ it("replaces untouched playback suggestions but keeps a manually entered URL", a
     return button;
   });
   await act(() => add.click());
+}
+
+it("replaces untouched playback suggestions but keeps a manually entered URL", async () => {
+  await openEditor();
   await select("Switcher", "Studio");
   await select("Stream server", "first");
   await revealSuggestion();
@@ -132,4 +151,20 @@ it("replaces untouched playback suggestions but keeps a manually entered URL", a
   await select("Stream server", "first");
   await vi.waitFor(() => expect(selectTrigger("Stream server")?.textContent).toBe("first"));
   expect(playbackInput()?.value).toBe(manual);
+});
+
+it("imports an OBS source with its URL masked and transport options prefilled", async () => {
+  await openEditor();
+  await select("OBS import switcher", "Studio");
+  await select("OBS playback source", "Camera — Media Source (already saved)");
+  expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("Camera");
+  expect(document.querySelector<HTMLInputElement>("#feed-passphrase")?.value).toBe("watch+secret");
+  expect(document.querySelector<HTMLInputElement>("#feed-latency")?.value).toBe("120");
+  await revealSuggestion();
+  expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
+
+  await select("Switcher", "Studio");
+  await select("Stream server", "first");
+  await vi.waitFor(() => expect(selectTrigger("Stream server")?.textContent).toBe("first"));
+  expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
 });
