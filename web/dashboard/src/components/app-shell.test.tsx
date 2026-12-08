@@ -123,6 +123,11 @@ it.each([false, true])(
     );
     const sheet = document.querySelector('[role="dialog"]');
     expect(sheet).not.toBeNull();
+    expect(sheet?.classList.contains("overflow-y-auto")).toBe(true);
+    const workspaceLink = sheet?.querySelector('a[href="/studio"]');
+    expect(workspaceLink?.textContent).toContain("Studio");
+    expect(workspaceLink?.closest(".overflow-y-auto")).toBe(sheet);
+    expect(sheet?.querySelector('a[href="/studio/settings/general"]')).not.toBeNull();
     const feeds = sheet?.querySelector<HTMLAnchorElement>(feedsLink);
     expect(Boolean(feeds)).toBe(!support);
     if (feeds) {

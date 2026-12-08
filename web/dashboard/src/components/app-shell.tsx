@@ -375,7 +375,10 @@ export function AppShell({
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent side="bottom" className="max-h-[85dvh] rounded-t-2xl">
+        <SheetContent
+          side="bottom"
+          className="max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl"
+        >
           <SheetHeader>
             <SheetTitle>
               <Trans>Workspaces</Trans>
@@ -384,8 +387,8 @@ export function AppShell({
               <Trans>Switch to another workspace, create one or join one.</Trans>
             </SheetDescription>
           </SheetHeader>
-          <div className="flex min-h-0 flex-col gap-4 px-4 pb-6">
-            <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto overscroll-contain">
+          <div className="flex shrink-0 flex-col gap-4 px-4 pb-6">
+            <div className="flex flex-col gap-1.5">
               {menu.shown.map((candidate) => {
                 const isCurrent = candidate.id === workspace.id;
                 return (
