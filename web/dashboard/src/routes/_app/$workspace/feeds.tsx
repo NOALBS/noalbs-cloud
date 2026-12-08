@@ -289,6 +289,8 @@ function FeedEditor({
   const isSrt = /^srt:\/\//i.test(url.trim());
   const switchers = useQuery(switchersQuery(workspace));
   const servers = useQuery({ ...streamServersQuery(workspace, switcher), enabled: !!switcher });
+  const adoptableServers =
+    servers.data?.filter((server) => server.shared_from_feed_id == null) ?? [];
   const adopt = useMutation({
     mutationFn: ({ id }: { id: string; switcherName: string | null }) =>
       unwrap(
@@ -379,7 +381,7 @@ function FeedEditor({
             </p>
             <SwitcherSelect value={switcher} onChange={setSwitcher} switchers={switchers.data} />
             <Select
-              disabled={!servers.data?.length || adopt.isPending}
+              disabled={!adoptableServers.length || adopt.isPending}
               value={linked?.id ?? ""}
               onValueChange={(value) => {
                 if (!value) return;
@@ -393,14 +395,14 @@ function FeedEditor({
                 <SelectValue placeholder={t`Choose a stream server`} />
               </SelectTrigger>
               <SelectContent>
-                {linked && !servers.data?.some((server) => server.id === linked.id) && (
+                {linked && !adoptableServers.some((server) => server.id === linked.id) && (
                   <SelectItem value={linked.id}>
                     {linked.name && linked.switcherName
                       ? t`${linked.name} · ${linked.switcherName}`
                       : (linked.name ?? t`Linked to a stream server`)}
                   </SelectItem>
                 )}
-                {servers.data?.map((server) => (
+                {adoptableServers.map((server) => (
                   <SelectItem key={server.id} value={server.id}>
                     {server.name}
                   </SelectItem>
