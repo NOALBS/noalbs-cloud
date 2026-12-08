@@ -297,12 +297,12 @@ it("keeps attachment visible and puts only permitted actions in each feed menu",
 it("shows the received address beside the labels and can copy it while masked", async () => {
   const host = await renderFeeds();
   const url = "srt://guest.example:9000?streamid=watch";
-  const code = await vi.waitFor(() => {
-    const element = host.querySelector("code");
+  const input = await vi.waitFor(() => {
+    const element = host.querySelector<HTMLInputElement>('input[aria-label="Playback URL"]');
     if (!element) throw new Error("Missing received address");
     return element;
   });
-  const field = code.parentElement;
+  const field = input.parentElement;
   const fieldColumn = field?.parentElement;
   const attachmentRow = fieldColumn?.parentElement;
   const row = attachmentRow?.parentElement;
@@ -315,8 +315,9 @@ it("shows the received address beside the labels and can copy it while masked", 
   expect(attachmentRow?.classList.contains("lg:order-none")).toBe(true);
   expect(row?.querySelector('button[aria-label="Actions for Received camera"]')).not.toBeNull();
   expect(attachmentRow?.querySelector('button[aria-haspopup="menu"]')).toBeNull();
-  expect(code.textContent).toBe("srt://••••••••");
-  expect(code.getAttribute("tabindex")).toBeNull();
+  expect(input.readOnly).toBe(true);
+  expect(input.value).toBe("srt://••••••••");
+  expect(field?.outerHTML).not.toContain(url);
   const copy = Array.from(field?.querySelectorAll("button") ?? []).find(
     (button) => button.textContent === "Copy",
   );
@@ -329,21 +330,20 @@ it("shows the received address beside the labels and can copy it while masked", 
   try {
     await act(() => copy.click());
     expect(writeText.mock.calls).toEqual([[url]]);
-    expect(code.textContent).not.toContain(url);
+    expect(input.value).not.toContain(url);
   } finally {
     if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
     else Reflect.deleteProperty(navigator, "clipboard");
   }
+  const sizing = [input.className, fieldColumn?.className, attachmentRow?.className];
   await act(() => reveal.click());
-  expect(code.textContent).toBe(url);
-  expect(code.classList.contains("overflow-x-auto")).toBe(true);
-  expect(code.classList.contains("truncate")).toBe(false);
-  expect(code.tabIndex).toBe(0);
-  expect(field?.hasAttribute("data-revealed")).toBe(true);
+  expect(input.value).toBe(url);
+  expect([input.className, fieldColumn?.className, attachmentRow?.className]).toEqual(sizing);
+  input.setSelectionRange(url.length - 5, url.length);
+  expect(input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0)).toBe("watch");
   await act(() => reveal.click());
-  expect(code.textContent).toBe("srt://••••••••");
-  expect(code.classList.contains("overflow-x-auto")).toBe(false);
-  expect(field?.hasAttribute("data-revealed")).toBe(false);
+  expect(input.value).toBe("srt://••••••••");
+  expect(field?.outerHTML).not.toContain(url);
 });
 
 it("only clears the displayed code when its own share is revoked", async () => {
@@ -360,8 +360,9 @@ it("only clears the displayed code when its own share is revoked", async () => {
   const create = await button(document, "Create share");
   await act(() => create.click());
   const code = "DemoShareCode123";
-  const displayedCode = () =>
-    Array.from(document.querySelectorAll("code")).some((element) => element.textContent === code);
+  const shareValue = (label: string) =>
+    document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)?.value;
+  const displayedCode = () => shareValue("Share code") === code;
   const reveal = async (label: string) =>
     vi.waitFor(() => {
       const control = document.querySelector<HTMLButtonElement>(
@@ -373,7 +374,7 @@ it("only clears the displayed code when its own share is revoked", async () => {
   const revealCode = await reveal("Share code");
   const revealLink = await reveal("Share link");
   const link = new URL(`/feeds/accept#code=${code}`, window.location.origin).href;
-  expect(document.body.textContent).not.toContain(code);
+  expect(document.body.innerHTML).not.toContain(code);
   const writeText = vi.fn(async (_value: string) => {});
   const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
@@ -385,7 +386,7 @@ it("only clears the displayed code when its own share is revoked", async () => {
       await act(() => copy.click());
     }
     expect(writeText.mock.calls).toEqual([[code], [link]]);
-    expect(document.body.textContent).not.toContain(code);
+    expect(document.body.innerHTML).not.toContain(code);
   } finally {
     if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
     else Reflect.deleteProperty(navigator, "clipboard");
@@ -393,11 +394,10 @@ it("only clears the displayed code when its own share is revoked", async () => {
   await act(() => revealCode.click());
   await act(() => revealLink.click());
   await vi.waitFor(() => expect(displayedCode()).toBe(true));
-  expect(document.body.textContent).toContain(link);
-  const revealedLink = Array.from(document.querySelectorAll("code")).find(
-    (element) => element.textContent === link,
+  expect(shareValue("Share link")).toBe(link);
+  expect(document.querySelector<HTMLInputElement>('input[aria-label="Share link"]')?.readOnly).toBe(
+    true,
   );
-  expect(revealedLink?.classList.contains("overflow-x-auto")).toBe(true);
   const revoke = async (label: string) => {
     const row = Array.from(document.querySelectorAll('[role="dialog"] li')).find((item) =>
       item.textContent?.includes(label),

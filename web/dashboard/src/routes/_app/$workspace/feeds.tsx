@@ -194,9 +194,9 @@ function FeedList({
               )}
             </div>
             {(sharedAddress || controls) && (
-              <div className="order-2 flex min-w-0 basis-full flex-wrap items-center gap-2 lg:order-none lg:basis-auto lg:flex-nowrap lg:has-[[data-revealed]]:grow">
+              <div className="order-2 flex min-w-0 basis-full flex-wrap items-center gap-2 lg:order-none lg:basis-auto lg:flex-nowrap">
                 {sharedAddress && (
-                  <div className="min-w-0 grow-10 basis-44 lg:max-w-md lg:grow-0 lg:basis-64 lg:has-[[data-revealed]]:grow">
+                  <div className="min-w-0 grow-10 basis-44 lg:w-80 lg:grow-0 lg:basis-auto">
                     <CopyField value={sharedAddress} label={t`Playback URL`} secret />
                   </div>
                 )}
