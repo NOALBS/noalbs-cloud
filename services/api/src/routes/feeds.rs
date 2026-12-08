@@ -344,6 +344,19 @@ struct AttachFeed {
 }
 
 fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResult<String> {
+    // VLC strips the literal hash before opening the SRT access module, which
+    // does not decode a percent-escaped hash either.
+    if vlc
+        && feed.protocol == "srt"
+        && save_url(&feed.playback_url)?
+            .query_pairs()
+            .any(|(key, value)| key == "streamid" && value.starts_with("#!::"))
+    {
+        return Err(ApiError::bad_request(
+            "vlc_stream_id",
+            "Use Media Source for SRT stream IDs beginning with #!::.",
+        ));
+    }
     if passphrase.is_none() && feed.latency_ms.is_none() {
         return Ok(feed.playback_url.clone());
     }
@@ -370,10 +383,10 @@ fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResu
     }
     if let Some(passphrase) = passphrase {
         if vlc {
-            if passphrase.contains('&') || passphrase.chars().any(char::is_whitespace) {
+            if passphrase.contains(['&', '#']) || passphrase.chars().any(char::is_whitespace) {
                 return Err(ApiError::bad_request(
                     "vlc_passphrase",
-                    "Use Media Source for an SRT passphrase containing spaces or an ampersand.",
+                    "Use Media Source for an SRT passphrase containing whitespace, & or #.",
                 ));
             }
             options.push(format!("passphrase={passphrase}"));
@@ -505,6 +518,7 @@ mod tests {
             "srt://example.com:8890?streamid=read:live/feed&other=%2f&latency=120&passphrase=watch+secret"
         );
         assert!(input_url(&feed, Some("watch&secret"), true).is_err());
+        assert!(input_url(&feed, Some("watch#secret"), true).is_err());
     }
 
     #[test]
@@ -560,7 +574,7 @@ mod tests {
     #[test]
     fn srt_access_control_ids_are_not_fragments() {
         let raw = "srt://example.com:8890?streamid=#!::r=live/feed,m=request";
-        let feed = feeds::Feed {
+        let mut feed = feeds::Feed {
             id: Uuid::nil(),
             name: "Signal".into(),
             protocol: save_url(raw).unwrap().scheme().into(),
@@ -575,6 +589,10 @@ mod tests {
             input_url(&feed, None, false).unwrap(),
             format!("{raw}&latency=120000")
         );
+        feed.latency_ms = None;
+        assert!(input_url(&feed, None, true).is_err());
+        feed.playback_url = raw.replace('#', "%23");
+        assert!(input_url(&feed, None, true).is_err());
         assert!(save_url(&format!("{raw}&passphrase=hidden")).is_err());
         assert!(save_url(&format!("{raw}#fragment")).is_err());
         assert!(save_url("srt://example.com?other=#!::r=feed").is_err());
