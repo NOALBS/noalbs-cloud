@@ -45,6 +45,8 @@ struct FeedDto {
     has_passphrase: bool,
     latency_ms: Option<i32>,
     stream_server_id: Option<Uuid>,
+    stream_server_name: Option<String>,
+    switcher_name: Option<String>,
     looks_like_publish_url: bool,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
@@ -61,6 +63,8 @@ impl FeedDto {
             has_passphrase: feed.encrypted_passphrase.is_some(),
             latency_ms: feed.latency_ms,
             stream_server_id: feed.stream_server_id,
+            stream_server_name: feed.stream_server_name,
+            switcher_name: feed.switcher_name,
             looks_like_publish_url: warn,
             created_at: feed.created_at,
             updated_at: feed.updated_at,
@@ -680,7 +684,9 @@ mod tests {
             playback_url: "srt://example.com:9002?streamid=ek_demo&latency=999".into(),
             encrypted_passphrase: Some("ciphertext".into()),
             latency_ms: Some(120),
-            stream_server_id: None,
+            stream_server_id: Some(Uuid::nil()),
+            stream_server_name: Some("Provider".into()),
+            switcher_name: Some("Studio".into()),
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -696,6 +702,8 @@ mod tests {
         let payload = serde_json::to_value(FeedDto::new(feed, false)).unwrap();
         assert!(payload["playback_url"].is_null());
         assert!(payload["has_passphrase"].as_bool().unwrap());
+        assert_eq!(payload["stream_server_name"], "Provider");
+        assert_eq!(payload["switcher_name"], "Studio");
         assert!(!payload.to_string().contains("ciphertext"));
     }
 
@@ -710,6 +718,8 @@ mod tests {
             encrypted_passphrase: None,
             latency_ms: Some(120),
             stream_server_id: None,
+            stream_server_name: None,
+            switcher_name: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -841,6 +851,8 @@ mod tests {
             encrypted_passphrase: None,
             latency_ms: Some(120),
             stream_server_id: None,
+            stream_server_name: None,
+            switcher_name: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };

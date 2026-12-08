@@ -47,6 +47,11 @@ async fn feeds_are_workspace_scoped_and_links_clear_on_server_removal(pool: PgPo
         .await
         .unwrap()
         .unwrap();
+    assert_eq!(feed.stream_server_name.as_deref(), Some("Provider"));
+    assert_eq!(feed.switcher_name.as_deref(), Some("Main"));
+    let listed = feeds::list(&pool, owner).await.unwrap();
+    assert_eq!(listed[0].stream_server_name.as_deref(), Some("Provider"));
+    assert_eq!(listed[0].switcher_name.as_deref(), Some("Main"));
     assert!(feeds::get(&pool, other, feed.id).await.unwrap().is_none());
     assert!(feeds::list(&pool, other).await.unwrap().is_empty());
     assert!(
@@ -67,6 +72,7 @@ async fn feeds_are_workspace_scoped_and_links_clear_on_server_removal(pool: PgPo
         .unwrap();
     assert!(updated.encrypted_passphrase.is_none());
     assert_eq!(updated.latency_ms, Some(15));
+    assert_eq!(updated.stream_server_name.as_deref(), Some("Provider"));
 
     let mut max_latency = settings();
     max_latency.latency_ms = Some(65_535);
@@ -88,13 +94,9 @@ async fn feeds_are_workspace_scoped_and_links_clear_on_server_removal(pool: PgPo
             .await
             .unwrap()
     );
-    assert!(
-        feeds::get(&pool, owner, feed.id)
-            .await
-            .unwrap()
-            .unwrap()
-            .stream_server_id
-            .is_none()
-    );
+    let unlinked = feeds::get(&pool, owner, feed.id).await.unwrap().unwrap();
+    assert!(unlinked.stream_server_id.is_none());
+    assert!(unlinked.stream_server_name.is_none());
+    assert!(unlinked.switcher_name.is_none());
     assert!(feeds::delete(&pool, owner, feed.id).await.unwrap());
 }

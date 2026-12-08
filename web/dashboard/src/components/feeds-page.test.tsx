@@ -6,6 +6,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { Route } from "@/routes/_app/$workspace/feeds";
 
+const { saveFeed } = vi.hoisted(() => ({
+  saveFeed: vi.fn(async () => ({ response: { ok: true }, data: {} })),
+}));
+
 vi.mock("@/hooks/use-workspace", () => ({
   useWorkspace: () => ({ workspace: { id: "workspace" }, actor: { role: "admin", staff: false } }),
 }));
@@ -13,12 +17,40 @@ vi.mock("@/hooks/use-workspace", () => ({
 vi.mock("@/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/client")>()),
   api: {
-    GET: async (path: string, options: { params: { path: { stream_server_id?: string } } }) => {
+    POST: saveFeed,
+    GET: async (
+      path: string,
+      options: { params: { path: { stream_server_id?: string; switcher_id?: string } } },
+    ) => {
       const response = { ok: true };
       if (path.endsWith("/switchers"))
-        return { response, data: [{ id: "studio", name: "Studio" }] };
+        return {
+          response,
+          data: [
+            { id: "studio", name: "Studio" },
+            { id: "mobile", name: "Mobile" },
+          ],
+        };
       if (path.endsWith("/stream-servers")) {
-        return { response, data: ["first", "second", "manual"].map((id) => ({ id, name: id })) };
+        const ids =
+          options.params.path.switcher_id === "studio" ? ["first", "second", "manual"] : ["backup"];
+        return { response, data: ids.map((id) => ({ id, name: id })) };
+      }
+      if (path.endsWith("/feeds")) {
+        return {
+          response,
+          data: [
+            {
+              id: "linked",
+              name: "Linked feed",
+              protocol: "srt",
+              stream_server_id: "first",
+              stream_server_name: "first",
+              switcher_name: "Studio",
+            },
+            { id: "unlinked", name: "Unlinked feed", protocol: "srt" },
+          ],
+        };
       }
       if (path.endsWith("/feeds/import")) {
         return {
@@ -171,6 +203,7 @@ it("imports an OBS source with its URL masked and transport options prefilled", 
   await select("Switcher", "Studio");
   await select("Stream server", "first");
   await vi.waitFor(() => expect(selectTrigger("Stream server")?.textContent).toBe("first"));
+  expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("Camera");
   expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
 
   await select("OBS playback source", "Second camera — Media Source");
@@ -178,4 +211,35 @@ it("imports an OBS source with its URL masked and transport options prefilled", 
   expect(playbackInput()).toBeNull();
   await revealSuggestion();
   expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
+});
+
+it("shows the linked server and retains the link when OBS is imported afterward", async () => {
+  await openEditor();
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain("Linked to first · Studio");
+    expect(document.body.textContent).toContain("Video only");
+  });
+  await select("Switcher", "Studio");
+  await select("Stream server", "first");
+  await select("Switcher", "Mobile");
+  expect(selectTrigger("Stream server")?.textContent).toBe("first");
+  await select("OBS import switcher", "Studio");
+  await select("OBS playback source", "Camera — Media Source (already saved)");
+  expect(selectTrigger("Stream server")?.textContent).toBe("first");
+  await revealSuggestion();
+  expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
+
+  await act(() => {
+    document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]')?.click();
+  });
+  expect(saveFeed).toHaveBeenCalledWith(
+    "/workspaces/{workspace_id}/feeds",
+    expect.objectContaining({
+      body: expect.objectContaining({
+        name: "Camera",
+        playback_url: "srt://obs.example:9000?streamid=read:camera",
+        stream_server_id: "first",
+      }),
+    }),
+  );
 });

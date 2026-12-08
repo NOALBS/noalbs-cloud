@@ -5840,6 +5840,8 @@ export interface components {
             protocol: string;
             /** Format: uuid */
             stream_server_id?: string | null;
+            stream_server_name?: string | null;
+            switcher_name?: string | null;
             /** Format: date-time */
             updated_at: string;
         };

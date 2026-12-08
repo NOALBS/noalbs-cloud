@@ -20929,6 +20929,18 @@
             ],
             "format": "uuid"
           },
+          "stream_server_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "switcher_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time"

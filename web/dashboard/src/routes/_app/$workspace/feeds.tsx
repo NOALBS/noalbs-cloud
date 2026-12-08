@@ -103,7 +103,11 @@ function FeedsPage() {
                       <p className="text-sm text-muted-foreground">
                         {feed.protocol.toUpperCase()}
                         {" · "}
-                        {feed.stream_server_id ? t`Linked to a stream server` : t`Video only`}
+                        {!feed.stream_server_id
+                          ? t`Video only`
+                          : feed.stream_server_name && feed.switcher_name
+                            ? t`Linked to ${feed.stream_server_name} · ${feed.switcher_name}`
+                            : t`Linked to a stream server`}
                       </p>
                       {feed.looks_like_publish_url && (
                         <p className="text-sm text-destructive">
@@ -174,14 +178,18 @@ function FeedEditor({
   const [playback, setPlayback] = useState({
     url: feed?.playback_url ?? "",
     suggestion: "",
-    fromObs: false,
+    source: "manual" as "manual" | "server" | "obs",
     importRevision: 0,
   });
   const { url } = playback;
   const [passphrase, setPassphrase] = useState("");
   const [clear, setClear] = useState(false);
   const [latency, setLatency] = useState(feed?.latency_ms?.toString() ?? "");
-  const [linked, setLinked] = useState(feed?.stream_server_id ?? null);
+  const [linked, setLinked] = useState(
+    feed?.stream_server_id
+      ? { id: feed.stream_server_id, name: feed.stream_server_name ?? null }
+      : null,
+  );
   const [importWarning, setImportWarning] = useState(false);
   const [switcher, setSwitcher] = useState("");
   const isSrt = /^srt:\/\//i.test(url.trim());
@@ -195,14 +203,16 @@ function FeedEditor({
         }),
       ),
     onSuccess: (draft) => {
-      setLinked(draft.stream_server_id);
-      if (!name.trim()) setName(draft.name);
+      setLinked({ id: draft.stream_server_id, name: draft.name });
+      if (!playback.url.trim() || playback.source === "server") {
+        setName((current) => (current.trim() ? current : draft.name));
+      }
       setPlayback((current) => {
-        if (current.fromObs || (current.url.trim() && current.url !== current.suggestion)) {
+        if (current.url.trim() && current.source !== "server") {
           return current;
         }
         const suggestion = draft.playback_url ?? "";
-        return { ...current, url: suggestion, suggestion, fromObs: false };
+        return { ...current, url: suggestion, suggestion, source: "server" };
       });
     },
   });
@@ -229,7 +239,7 @@ function FeedEditor({
       passphrase: isSrt && passphrase ? passphrase : null,
       clear_passphrase: isSrt && clear,
       latency_ms: isSrt && latency ? Number(latency) : null,
-      stream_server_id: linked,
+      stream_server_id: linked?.id ?? null,
     });
   };
   return (
@@ -255,12 +265,11 @@ function FeedEditor({
                 setPlayback((current) => ({
                   url: draft.playback_url,
                   suggestion: draft.playback_url,
-                  fromObs: true,
+                  source: "obs",
                   importRevision: current.importRevision + 1,
                 }));
                 setPassphrase(draft.passphrase ?? "");
                 setLatency(draft.latency_ms?.toString() ?? "");
-                setLinked(null);
                 setImportWarning(draft.looks_like_publish_url);
               }}
             />
@@ -272,13 +281,18 @@ function FeedEditor({
             <SwitcherSelect value={switcher} onChange={setSwitcher} switchers={switchers.data} />
             <Select
               disabled={!servers.data?.length || adopt.isPending}
-              value={servers.data?.some((server) => server.id === linked) ? (linked ?? "") : ""}
+              value={linked?.id ?? ""}
               onValueChange={(value) => value && adopt.mutate(value)}
             >
               <SelectTrigger aria-label={t`Stream server`} className="w-full">
                 <SelectValue placeholder={t`Choose a stream server`} />
               </SelectTrigger>
               <SelectContent>
+                {linked && !servers.data?.some((server) => server.id === linked.id) && (
+                  <SelectItem value={linked.id}>
+                    {linked.name ?? t`Linked to a stream server`}
+                  </SelectItem>
+                )}
                 {servers.data?.map((server) => (
                   <SelectItem key={server.id} value={server.id}>
                     {server.name}
@@ -302,13 +316,15 @@ function FeedEditor({
                 {errorMessage(adopt.error ?? servers.error)}
               </p>
             )}
-            {adopt.data && linked === adopt.data.stream_server_id && (
-              <p className="text-sm text-muted-foreground">
-                {adopt.data.playback_url
-                  ? t`Check the suggested address and port against your provider's settings.`
-                  : t`This provider doesn't identify a playback address. Enter it below.`}
-              </p>
-            )}
+            {adopt.data &&
+              linked?.id === adopt.data.stream_server_id &&
+              playback.source === "server" && (
+                <p className="text-sm text-muted-foreground">
+                  {adopt.data.playback_url
+                    ? t`Check the suggested address and port against your provider's settings.`
+                    : t`This provider doesn't identify a playback address. Enter it below.`}
+                </p>
+              )}
           </fieldset>
           <div className="grid gap-1.5">
             <Label htmlFor="feed-name">
@@ -331,7 +347,7 @@ function FeedEditor({
               label={t`playback URL`}
               value={url}
               onChange={(url) => {
-                setPlayback((current) => ({ ...current, url }));
+                setPlayback((current) => ({ ...current, url, source: "manual" }));
                 setImportWarning(false);
               }}
               placeholder="srt://…"
@@ -395,7 +411,7 @@ function FeedEditor({
             <Button type="button" variant="outline" onClick={close}>
               <Trans>Cancel</Trans>
             </Button>
-            <Button disabled={save.isPending || adopt.isPending || !url.trim()}>
+            <Button type="submit" disabled={save.isPending || adopt.isPending || !url.trim()}>
               <Trans>Save feed</Trans>
             </Button>
           </DialogFooter>

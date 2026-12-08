@@ -4,6 +4,19 @@ use uuid::Uuid;
 
 use crate::error::Result;
 
+macro_rules! select_linked_feeds {
+    ($rows:literal $(, $tail:literal)?) => {
+        concat!(
+            "WITH feed_rows AS (", $rows, ")
+             SELECT feed_rows.*, server.name AS stream_server_name, switcher.name AS switcher_name
+             FROM feed_rows
+             LEFT JOIN (stream_servers AS server JOIN switchers AS switcher ON switcher.id = server.switcher_id)
+                 ON server.id = feed_rows.stream_server_id AND switcher.workspace_id = feed_rows.workspace_id"
+            $(, $tail)?
+        )
+    };
+}
+
 #[derive(sqlx::FromRow)]
 pub struct Feed {
     pub id: Uuid,
@@ -13,6 +26,8 @@ pub struct Feed {
     pub encrypted_passphrase: Option<String>,
     pub latency_ms: Option<i32>,
     pub stream_server_id: Option<Uuid>,
+    pub stream_server_name: Option<String>,
+    pub switcher_name: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -28,22 +43,23 @@ pub struct Settings<'a> {
 }
 
 pub async fn list(pool: &PgPool, workspace: Uuid) -> Result<Vec<Feed>> {
-    Ok(
-        sqlx::query_as("SELECT * FROM feeds WHERE workspace_id = $1 ORDER BY name, id")
-            .bind(workspace)
-            .fetch_all(pool)
-            .await?,
-    )
+    Ok(sqlx::query_as(select_linked_feeds!(
+        "SELECT * FROM feeds WHERE workspace_id = $1",
+        " ORDER BY feed_rows.name, feed_rows.id"
+    ))
+    .bind(workspace)
+    .fetch_all(pool)
+    .await?)
 }
 
 pub async fn get(pool: &PgPool, workspace: Uuid, id: Uuid) -> Result<Option<Feed>> {
-    Ok(
-        sqlx::query_as("SELECT * FROM feeds WHERE workspace_id = $1 AND id = $2")
-            .bind(workspace)
-            .bind(id)
-            .fetch_optional(pool)
-            .await?,
-    )
+    Ok(sqlx::query_as(select_linked_feeds!(
+        "SELECT * FROM feeds WHERE workspace_id = $1 AND id = $2"
+    ))
+    .bind(workspace)
+    .bind(id)
+    .fetch_optional(pool)
+    .await?)
 }
 
 pub async fn stream_server(
@@ -62,14 +78,14 @@ pub async fn stream_server(
 }
 
 pub async fn create(pool: &PgPool, workspace: Uuid, s: Settings<'_>) -> Result<Option<Feed>> {
-    Ok(sqlx::query_as(
+    Ok(sqlx::query_as(select_linked_feeds!(
         "INSERT INTO feeds (workspace_id, name, protocol, playback_url, encrypted_passphrase,
                             latency_ms, stream_server_id)
          SELECT $1, $2, $3, $4, $5, $6, $7 WHERE $7 IS NULL OR EXISTS (
              SELECT 1 FROM stream_servers JOIN switchers ON switchers.id = switcher_id
              WHERE switchers.workspace_id = $1 AND stream_servers.id = $7
-         ) RETURNING *",
-    )
+         ) RETURNING *"
+    ))
     .bind(workspace)
     .bind(s.name)
     .bind(s.protocol)
@@ -87,7 +103,7 @@ pub async fn update(
     id: Uuid,
     s: Settings<'_>,
 ) -> Result<Option<Feed>> {
-    Ok(sqlx::query_as(
+    Ok(sqlx::query_as(select_linked_feeds!(
         "UPDATE feeds SET name = $3, protocol = $4, playback_url = $5,
             encrypted_passphrase = CASE WHEN $6 THEN NULL
                                    ELSE COALESCE($7, encrypted_passphrase) END,
@@ -95,8 +111,8 @@ pub async fn update(
          WHERE workspace_id = $1 AND id = $2 AND ($9 IS NULL OR EXISTS (
              SELECT 1 FROM stream_servers JOIN switchers ON switchers.id = switcher_id
              WHERE switchers.workspace_id = $1 AND stream_servers.id = $9
-         )) RETURNING *",
-    )
+         )) RETURNING *"
+    ))
     .bind(workspace)
     .bind(id)
     .bind(s.name)
