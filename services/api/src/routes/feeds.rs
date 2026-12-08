@@ -869,8 +869,16 @@ async fn clean_switcher(
                 for job in updates {
                     match feed_shares::playback_update_target(&state.db, job.id).await {
                         Ok(Some(target)) => {
-                            add_playback_replacements(&state.data_key, &mut changes, &job, &target);
-                            pending.push((job.id, true));
+                            if add_playback_replacements(
+                                &state.data_key,
+                                &mut changes,
+                                &job,
+                                &target,
+                            ) {
+                                pending.push((job.id, true));
+                            } else {
+                                retry.push(job.id);
+                            }
                         }
                         Ok(None) => {}
                         Err(_) => retry.push(job.id),
@@ -916,7 +924,7 @@ fn add_playback_replacements(
     changes: &mut PlaybackChanges,
     job: &feed_shares::Cleanup,
     target: &feeds::Feed,
-) {
+) -> bool {
     let old_secret = job
         .encrypted_passphrase
         .as_deref()
@@ -930,8 +938,9 @@ fn add_playback_replacements(
         .as_deref()
         .map(|secret| data_key.decrypt_string(secret));
     let Ok(secret) = secret.transpose() else {
-        return;
+        return false;
     };
+    let mut complete = true;
     for (vlc, replacements) in [(false, &mut changes.media), (true, &mut changes.vlc)] {
         if let Ok(url) = input_url(target, secret.as_deref(), vlc) {
             if let Ok(old_url) = input_url_with_options(
@@ -944,8 +953,11 @@ fn add_playback_replacements(
                 replacements.insert(old_url, url.clone());
             }
             replacements.insert(job.playback_url.clone(), url);
+        } else {
+            complete = false;
         }
     }
+    complete
 }
 
 async fn finish_cleanup(state: &ApiState, job_id: Uuid) {
@@ -1175,6 +1187,34 @@ mod tests {
         assert_eq!(changes.vlc.get(vlc), Some(&target.playback_url));
         assert!(!changes.media.contains_key(vlc));
         assert!(!changes.vlc.contains_key(media));
+    }
+
+    #[test]
+    fn vlc_incompatible_edit_keeps_the_old_match_for_a_later_compatible_edit() {
+        let key = DataKey::from_hex(&"00".repeat(32)).unwrap();
+        let old = "srt://example.com:9000?streamid=original";
+        let job = playback_update(old, None);
+        let mut incompatible = playback_target("srt://example.com:9000?streamid=middle");
+        incompatible.encrypted_passphrase = Some(key.encrypt_to_string("with a space"));
+        let mut changes = PlaybackChanges::default();
+        assert!(!add_playback_replacements(
+            &key,
+            &mut changes,
+            &job,
+            &incompatible
+        ));
+        assert!(changes.media.contains_key(old));
+        assert!(changes.vlc.is_empty());
+
+        let compatible = playback_target("srt://example.com:9000?streamid=latest");
+        let mut changes = PlaybackChanges::default();
+        assert!(add_playback_replacements(
+            &key,
+            &mut changes,
+            &job,
+            &compatible
+        ));
+        assert_eq!(changes.vlc.get(old), Some(&compatible.playback_url));
     }
 
     #[test]
