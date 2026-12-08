@@ -538,6 +538,12 @@ msgstr "{0} nuovi questa settimana"
 msgid "{0} of {1} on {2}"
 msgstr "{0} su {1} con {2}"
 
+#. placeholder {0}: share.uses
+#. placeholder {1}: share.max_uses
+#: src/components/feed-shares-dialog.tsx
+msgid "{0} of {1} redeemed"
+msgstr ""
+
 #. placeholder {0}: progress.done
 #. placeholder {1}: progress.total
 #: src/components/settings-hub.tsx
@@ -586,6 +592,11 @@ msgstr "{0} per fotogramma · circa {1} kbps"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "{0} plan"
 msgstr "Piano {0}"
+
+#. placeholder {0}: share.uses
+#: src/components/feed-shares-dialog.tsx
+msgid "{0} redeemed"
+msgstr ""
 
 #. placeholder {0}: channel.display_name
 #: src/components/chat/chat-links.tsx
@@ -1101,6 +1112,10 @@ msgstr "<0>Questo workspace è in pausa.</0> Questo switcher resta connesso ma n
 msgid "1 every {0} s"
 msgstr "1 ogni {0} s"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "1 hour"
+msgstr ""
+
 #: src/lib/belabox.ts
 msgid "1 to {NAME_MAX_BYTES} characters"
 msgstr "Da 1 a {NAME_MAX_BYTES} caratteri"
@@ -1109,10 +1124,12 @@ msgstr "Da 1 a {NAME_MAX_BYTES} caratteri"
 msgid "1–9: first nine scenes · /: search"
 msgstr "1–9: prime nove scene · /: cerca"
 
+#: src/components/feed-shares-dialog.tsx
 #: src/lib/support.ts
 msgid "24 hours"
 msgstr "24 ore"
 
+#: src/components/feed-shares-dialog.tsx
 #: src/lib/support.ts
 msgid "7 days"
 msgstr "7 giorni"
@@ -1247,10 +1264,19 @@ msgstr "Un workspace ha esattamente un proprietario"
 msgid "above {0}"
 msgstr "sopra {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+#: src/routes/_app/feeds.accept.tsx
+msgid "Accept a shared feed"
+msgstr ""
+
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Accept and join"
 msgstr "Accetta ed entra"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Accept feed"
+msgstr ""
 
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"
@@ -2936,6 +2962,10 @@ msgstr "Copialo ora: il link contiene un segreto, quindi non verrà più mostrat
 msgid "Copy the <0>BELABOX remote secret URL</0> from your <1>BELABOX Cloud</1> account and paste it here. It’s stored encrypted and never shown again. Anyone with it can control your BELABOX."
 msgstr "Copia l’<0>URL segreto remoto BELABOX</0> dal tuo account <1>BELABOX Cloud</1> e incollalo qui. Viene salvato cifrato e non viene più mostrato. Chiunque lo possieda può controllare il tuo BELABOX."
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Copy the code or link now. It won’t be shown again."
+msgstr ""
+
 #. placeholder {0}: formatRelative(created.invite.expires_at)
 #: src/components/orgs/customer-invite-dialog.tsx
 msgid "Copy the link now: it won’t be shown again. It works once and expires {0}."
@@ -3088,6 +3118,10 @@ msgstr "Crea nuovo link"
 msgid "Create plan"
 msgstr "Crea piano"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Create share"
+msgstr ""
+
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
 #: src/components/orgs/org-shell.tsx
@@ -3194,6 +3228,10 @@ msgstr "CSS personalizzato"
 #: src/lib/api-messages.ts
 msgid "Custom CSS is at most 20,000 characters."
 msgstr "Il CSS personalizzato ha al massimo 20.000 caratteri."
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Custom date"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
@@ -3926,9 +3964,14 @@ msgstr "Esci dalla modalità immersiva"
 msgid "Expand or collapse {0}"
 msgstr "Espandi o comprimi {0}"
 
+#: src/components/feed-shares-dialog.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Expires"
 msgstr "Scade"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Expiry date and time"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Features check it by this code; can't be changed later."
@@ -4115,6 +4158,7 @@ msgstr "Vai in diretta"
 
 #: src/components/not-found.tsx
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Go to my workspaces"
@@ -4756,6 +4800,10 @@ msgstr "Tipo"
 msgid "Kinds:"
 msgstr "Tipi:"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Label (optional)"
+msgstr ""
+
 #: src/components/language-menu.tsx
 msgid "Language"
 msgstr "Lingua"
@@ -4807,6 +4855,11 @@ msgstr "Lascia"
 msgid "Leave {0}"
 msgstr "Lascia {0}"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Leave {0}?"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Leave empty for an open network."
 msgstr "Lascia vuoto per una rete aperta."
@@ -4818,6 +4871,10 @@ msgstr "Lascia vuoto per mantenere quella attuale."
 #: src/components/belabox/stream-panel.tsx
 msgid "Leave empty to keep the one the BELABOX has."
 msgstr "Lascia vuoto per mantenere quella del BELABOX."
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Leave feed"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Leave OBS alone when you aren’t live."
@@ -5320,6 +5377,10 @@ msgstr "Bitrate max in kbps"
 #: src/components/admin/products.tsx
 msgid "Max per workspace"
 msgstr "Max per workspace"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Maximum uses (optional)"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Measured on the highest-priority server that is receiving video. Set LOW where your picture starts to fall apart (the default 800 kbps suits most streams); with BRB off, NOALBS goes to BRB only when the feed is gone."
@@ -5986,6 +6047,10 @@ msgstr "Nessun computer ancora abbinato."
 #: src/components/live/aitum-card.tsx
 msgid "No destinations configured in Aitum Multistream."
 msgstr "Non ci sono destinazioni configurate in Aitum Multistream."
+
+#: src/components/feed-shares-dialog.tsx
+msgid "No expiry"
+msgstr ""
 
 #: src/lib/triggers.ts
 msgid "no feed"
@@ -7814,6 +7879,10 @@ msgstr "Workspace recenti"
 msgid "Recently active"
 msgstr "Attivi di recente"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Recipients can see the playback address. Only share it with people you trust."
+msgstr ""
+
 #: src/components/app-shell.tsx
 #: src/components/chat/chat-links.tsx
 #: src/components/orgs/chat-bot-section.tsx
@@ -8305,6 +8374,7 @@ msgid "Review"
 msgstr "Rivedi"
 
 #: src/components/connect-settings.tsx
+#: src/components/feed-shares-dialog.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Revoke"
 msgstr "Revoca"
@@ -8899,6 +8969,24 @@ msgstr "La gravità deve essere Info, Attenzione o Critico"
 msgid "shards {0}"
 msgstr "shard {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Share"
+msgstr ""
+
+#. placeholder {0}: feed.name
+#: src/components/feed-shares-dialog.tsx
+msgid "Share {0}"
+msgstr ""
+
+#: src/components/feed-shares-dialog.tsx
+#: src/routes/_app/feeds.accept.tsx
+msgid "Share code"
+msgstr ""
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Share link"
+msgstr ""
+
 #: src/routes/_app/admin/chat-bots.tsx
 msgid "Shared {label} bot disconnected"
 msgstr "Bot {label} condiviso disconnesso"
@@ -8910,6 +8998,11 @@ msgstr "Bot {platform} condiviso connesso"
 #: src/routes/_app/admin/chat-bots.tsx
 msgid "Shared bots"
 msgstr "Bot condivisi"
+
+#. placeholder {0}: feed.shared_by
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared by {0}"
+msgstr ""
 
 #: src/components/orgs/limits-card.tsx
 msgid "Shared by all your clients. A client can be given a share of it."
@@ -10709,7 +10802,11 @@ msgid "This provider doesn't identify a playback address. Enter it below."
 msgstr ""
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "This removes the saved feed. Sources already added to OBS stay in their scenes."
+msgid "This removes the received feed and queues removal of matching OBS sources in this workspace."
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This removes the saved feed and revokes its shares. Matching sources are removed from recipients’ OBS, but stay in your own scenes."
 msgstr ""
 
 #: src/components/live/source-list.tsx
@@ -10981,6 +11078,10 @@ msgstr "Piano sconosciuto"
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Unknown user"
 msgstr "Utente sconosciuto"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Unlabelled share"
+msgstr ""
 
 #. placeholder {0}: channel.display_name
 #: src/routes/_app/admin/workspaces/$workspace.tsx
@@ -11513,6 +11614,7 @@ msgstr "workspace"
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 #: src/routes/_app/admin/workspaces/index.tsx
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "Workspace"
 msgstr "Workspace"
 
@@ -11688,6 +11790,10 @@ msgstr "Perdi subito l’accesso all’organizzazione e a tutti i suoi clienti. 
 #: src/routes/_app/connect.tsx
 msgid "You need switcher management access in a workspace to pair this computer."
 msgstr "Per abbinare questo computer ti serve l’accesso alla gestione degli switcher in un workspace."
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "You need to be an admin or owner of a workspace to accept a shared feed."
+msgstr ""
 
 #: src/components/orgs/managed-notice.tsx
 msgid "You run it with them as an admin. You can leave any time, and you can still create workspaces of your own."

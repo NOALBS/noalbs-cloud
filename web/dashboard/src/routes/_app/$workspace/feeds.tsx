@@ -1,13 +1,15 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { type SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
 import { obsScenesQuery, queryKeys, streamServersQuery, switchersQuery } from "@/api/queries";
 import type { components } from "@/api/schema";
+import { CopyField } from "@/components/copy-field";
+import { FeedSharesDialog } from "@/components/feed-shares-dialog";
 import { Page, Section } from "@/components/page";
 import { SecretUrlInput } from "@/components/secret-url-input";
 import { Button } from "@/components/ui/button";
@@ -37,7 +39,9 @@ export const Route = createFileRoute("/_app/$workspace/feeds")({ component: Feed
 type Feed = components["schemas"]["FeedDto"];
 type SaveFeed = components["schemas"]["SaveFeed"];
 type ObsFeedDraft = components["schemas"]["ObsFeedDraft"];
-type Mode = { kind: "edit"; feed?: Feed } | { kind: "attach" | "delete"; feed: Feed };
+type Mode =
+  | { kind: "edit"; feed?: Feed }
+  | { kind: "attach" | "delete" | "share" | "leave"; feed: Feed };
 
 const feedPath = "/workspaces/{workspace_id}/feeds";
 const feedItemPath = "/workspaces/{workspace_id}/feeds/{feed_id}";
@@ -61,10 +65,17 @@ function FeedsPage() {
         title={t`Playback feeds`}
         actions={
           manages && (
-            <Button size="sm" onClick={() => setMode({ kind: "edit" })}>
-              <Plus />
-              <Trans>Add feed</Trans>
-            </Button>
+            <>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/feeds/accept">
+                  <Trans>Accept a shared feed</Trans>
+                </Link>
+              </Button>
+              <Button size="sm" onClick={() => setMode({ kind: "edit" })}>
+                <Plus />
+                <Trans>Add feed</Trans>
+              </Button>
+            </>
           )
         }
       >
@@ -103,12 +114,19 @@ function FeedsPage() {
                       <p className="text-sm text-muted-foreground">
                         {feed.protocol.toUpperCase()}
                         {" · "}
-                        {!feed.stream_server_id
-                          ? t`Video only`
-                          : feed.stream_server_name && feed.switcher_name
-                            ? t`Linked to ${feed.stream_server_name} · ${feed.switcher_name}`
-                            : t`Linked to a stream server`}
+                        {feed.shared_by != null
+                          ? t`Shared by ${feed.shared_by}`
+                          : !feed.stream_server_id
+                            ? t`Video only`
+                            : feed.stream_server_name && feed.switcher_name
+                              ? t`Linked to ${feed.stream_server_name} · ${feed.switcher_name}`
+                              : t`Linked to a stream server`}
                       </p>
+                      {feed.shared_by != null && feed.playback_url && (
+                        <div className="mt-2 max-w-sm">
+                          <CopyField value={feed.playback_url} label={t`Playback URL`} secret />
+                        </div>
+                      )}
                       {feed.looks_like_publish_url && (
                         <p className="text-sm text-destructive">
                           <Trans>This URL looks like it contains a publish key.</Trans>
@@ -125,8 +143,24 @@ function FeedsPage() {
                           <Trans>Add to scene</Trans>
                         </Button>
                       )}
-                      {manages && (
+                      {manages && feed.shared_by != null && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setMode({ kind: "leave", feed })}
+                        >
+                          <Trans>Leave feed</Trans>
+                        </Button>
+                      )}
+                      {manages && feed.shared_by == null && (
                         <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setMode({ kind: "share", feed })}
+                          >
+                            <Trans>Share</Trans>
+                          </Button>
                           <Button
                             size="sm"
                             variant="ghost"
@@ -157,8 +191,16 @@ function FeedsPage() {
       {mode?.kind === "attach" && (
         <AttachDialog workspace={workspace.id} feed={mode.feed} close={close} />
       )}
-      {mode?.kind === "delete" && (
-        <DeleteDialog workspace={workspace.id} feed={mode.feed} close={close} />
+      {(mode?.kind === "delete" || mode?.kind === "leave") && (
+        <DeleteDialog
+          workspace={workspace.id}
+          feed={mode.feed}
+          close={close}
+          leave={mode.kind === "leave"}
+        />
+      )}
+      {mode?.kind === "share" && (
+        <FeedSharesDialog workspace={workspace.id} feed={mode.feed} close={close} />
       )}
     </Page>
   );
@@ -776,16 +818,18 @@ function DeleteDialog({
   workspace,
   feed,
   close,
+  leave,
 }: {
   workspace: string;
   feed: Feed;
   close: () => void;
+  leave: boolean;
 }) {
   const client = useQueryClient();
   const remove = useMutation({
     mutationFn: () =>
       unwrap(
-        api.DELETE(feedItemPath, {
+        api.DELETE(leave ? "/workspaces/{workspace_id}/feeds/{feed_id}/received" : feedItemPath, {
           params: { path: { workspace_id: workspace, feed_id: feed.id } },
         }),
       ),
@@ -798,13 +842,11 @@ function DeleteDialog({
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>
-            <Trans>Delete {feed.name}?</Trans>
-          </DialogTitle>
+          <DialogTitle>{leave ? t`Leave ${feed.name}?` : t`Delete ${feed.name}?`}</DialogTitle>
           <DialogDescription>
-            <Trans>
-              This removes the saved feed. Sources already added to OBS stay in their scenes.
-            </Trans>
+            {leave
+              ? t`This removes the received feed and queues removal of matching OBS sources in this workspace.`
+              : t`This removes the saved feed and revokes its shares. Matching sources are removed from recipients’ OBS, but stay in your own scenes.`}
           </DialogDescription>
         </DialogHeader>
         {remove.error && (
@@ -817,7 +859,7 @@ function DeleteDialog({
             <Trans>Cancel</Trans>
           </Button>
           <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>
-            <Trans>Delete feed</Trans>
+            {leave ? t`Leave feed` : t`Delete feed`}
           </Button>
         </DialogFooter>
       </DialogContent>

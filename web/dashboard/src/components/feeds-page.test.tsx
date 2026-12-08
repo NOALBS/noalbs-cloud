@@ -14,6 +14,13 @@ vi.mock("@/hooks/use-workspace", () => ({
   useWorkspace: () => ({ workspace: { id: "workspace" }, actor: { role: "admin", staff: false } }),
 }));
 
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
+    <a href={to}>{children}</a>
+  ),
+}));
+
 vi.mock("@/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/client")>()),
   api: {
@@ -53,6 +60,13 @@ vi.mock("@/api/client", async (importOriginal) => ({
               switcher_name: "Studio",
             },
             { id: "unlinked", name: "Unlinked feed", protocol: "srt" },
+            {
+              id: "received",
+              name: "Received camera",
+              protocol: "srt",
+              shared_by: "Guest workspace",
+              playback_url: "srt://guest.example:9000?streamid=watch",
+            },
           ],
         };
       }
@@ -136,7 +150,7 @@ async function revealSuggestion() {
   act(() => document.querySelector<HTMLButtonElement>("button#feed-playback")?.click());
 }
 
-async function openEditor() {
+async function renderFeeds() {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const client = new QueryClient();
   const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
@@ -171,6 +185,11 @@ async function openEditor() {
       </I18nProvider>,
     ),
   );
+  return host;
+}
+
+async function openEditor() {
+  const host = await renderFeeds();
   const add = await vi.waitFor(() => {
     const button = Array.from(host.querySelectorAll("button")).find(
       (button) => button.textContent === "Add feed",
@@ -180,6 +199,26 @@ async function openEditor() {
   });
   await act(() => add.click());
 }
+
+it("shows received feeds with attachment and leave actions but no editing or sharing", async () => {
+  const host = await renderFeeds();
+  const row = await vi.waitFor(() => {
+    const item = Array.from(host.querySelectorAll("li")).find((li) =>
+      li.textContent?.includes("Received camera"),
+    );
+    if (!item) throw new Error("Missing received feed");
+    return item;
+  });
+  expect(row.textContent).toContain("Shared by Guest workspace");
+  expect(Array.from(row.querySelectorAll("button"), (button) => button.textContent)).toEqual(
+    expect.arrayContaining(["Add to scene", "Leave feed"]),
+  );
+  const buttons = Array.from(row.querySelectorAll("button"), (button) => button.textContent);
+  expect(buttons).not.toContain("Edit");
+  expect(buttons).not.toContain("Delete");
+  expect(buttons).not.toContain("Share");
+  expect(row.textContent).not.toContain("streamid=watch");
+});
 
 it("replaces untouched playback suggestions but keeps a manually entered URL", async () => {
   await openEditor();

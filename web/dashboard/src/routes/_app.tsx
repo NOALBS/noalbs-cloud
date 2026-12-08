@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ApiRequestError } from "@/api/client";
 import { meQuery } from "@/api/queries";
 import { ADD_SERVER_PATH, captureAddServerFragment } from "@/lib/add-server";
+import { captureFeedShareFragment, FEED_ACCEPT_PATH } from "@/lib/feed-share-link";
 import { safeRedirect } from "@/lib/redirect";
 
 const LANDING_RETRY_KEY = "noalbs-landing-retry";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context, location }) => {
     // Before anything can redirect: sign-in passes the address through the API.
     if (location.pathname === ADD_SERVER_PATH) captureAddServerFragment();
+    if (location.pathname === FEED_ACCEPT_PATH) captureFeedShareFragment();
     try {
       const me = await context.queryClient.query({ ...meQuery, staleTime: "static" });
       return { me };
@@ -39,7 +41,9 @@ export const Route = createFileRoute("/_app")({
         }
         // Come back here after signing in, unless it's just the start page.
         const back = safeRedirect(
-          location.pathname === ADD_SERVER_PATH ? ADD_SERVER_PATH : location.href,
+          location.pathname === ADD_SERVER_PATH || location.pathname === FEED_ACCEPT_PATH
+            ? location.pathname
+            : location.href,
         );
         throw redirect({ to: "/login", search: back === "/" ? {} : { redirect: back } });
       }

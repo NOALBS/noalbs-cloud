@@ -766,6 +766,22 @@ impl<CT: ClientTransport> ObsClient<CT> {
         Ok(entries.into_iter().flatten().collect())
     }
 
+    pub async fn remove_playback_inputs(&self, urls: &[String]) -> Result<()> {
+        let inputs = self.playback_inputs().await?;
+        let names: std::collections::HashSet<_> = inputs
+            .iter()
+            .filter(|input| urls.contains(&input.url))
+            .map(|input| input.name.as_str())
+            .collect();
+        for input_name in names {
+            match self.command(RequestKind::RemoveInput { input_name }).await {
+                Ok(()) | Err(Error::ObsResponseError { code: 600, .. }) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(())
+    }
+
     /// Adds a new source to `scene` (not a group: OBS can't), shown or not.
     /// `Ok(None)` if this OBS doesn't have that kind.
     pub async fn create_input(

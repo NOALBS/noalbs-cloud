@@ -1,4 +1,4 @@
-use db::{feeds, stream_servers, switchers, users, workspaces};
+use db::{feed_shares, feeds, stream_servers, switchers, users, workspaces};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -8,6 +8,171 @@ async fn workspace(pool: &PgPool, name: &str) -> Uuid {
         .await
         .unwrap()
         .id
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
+    let owner = workspace(&pool, "owner").await;
+    let recipient = workspace(&pool, "recipient").await;
+    let another = workspace(&pool, "another").await;
+    let switcher = switchers::create(&pool, recipient, "OBS", b"token")
+        .await
+        .unwrap();
+    let settings = |url| feeds::Settings {
+        name: "Feed",
+        protocol: "srt",
+        playback_url: url,
+        encrypted_passphrase: None,
+        clear_passphrase: false,
+        latency_ms: Some(100),
+        stream_server_id: None,
+    };
+    let original = "srt://example.com:9002?streamid=old";
+    let edited = "srt://example.com:9002?streamid=new";
+    let feed = feeds::create(&pool, owner, settings(original))
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    assert!(
+        feed_shares::create(&pool, recipient, feed, b"wrong-owner", None, None, None)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let share = feed_shares::create(&pool, owner, feed, b"limited", Some("Guest"), None, Some(1))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        feed_shares::redeem(&pool, owner, b"limited").await.unwrap(),
+        None
+    );
+    assert_eq!(
+        feed_shares::redeem(&pool, recipient, b"limited")
+            .await
+            .unwrap(),
+        Some(feed)
+    );
+    assert_eq!(
+        feed_shares::redeem(&pool, another, b"limited")
+            .await
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        feed_shares::redeem(&pool, recipient, b"limited")
+            .await
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        feed_shares::list(&pool, owner, feed).await.unwrap()[0].uses,
+        1
+    );
+    assert!(
+        feeds::update(&pool, recipient, feed, settings(original))
+            .await
+            .unwrap()
+            .is_none()
+    );
+    feeds::update(&pool, owner, feed, settings(edited))
+        .await
+        .unwrap();
+    let received = feed_shares::received(&pool, recipient, Some(feed))
+        .await
+        .unwrap();
+    assert_eq!(received[0].feed.playback_url, edited);
+    assert_eq!(received[0].shared_by, "owner");
+    assert!(
+        !feed_shares::revoke(&pool, another, feed, share.id)
+            .await
+            .unwrap()
+    );
+    assert!(
+        feed_shares::revoke(&pool, owner, feed, share.id)
+            .await
+            .unwrap()
+    );
+    assert!(
+        feed_shares::received(&pool, recipient, None)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    let cleanup = feed_shares::due_cleanup(&pool).await.unwrap();
+    assert_eq!(cleanup.len(), 1);
+    assert_eq!(cleanup[0].switcher_id, switcher.id);
+    assert_eq!(cleanup[0].playback_url, edited);
+    assert!(
+        feed_shares::cleanup_needed(&pool, cleanup[0].id)
+            .await
+            .unwrap()
+    );
+    feed_shares::finish_cleanup(&pool, cleanup[0].id)
+        .await
+        .unwrap();
+
+    let expiring = feed_shares::create(&pool, owner, feed, b"expiring", None, None, None)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        feed_shares::redeem(&pool, recipient, b"expiring")
+            .await
+            .unwrap(),
+        Some(feed)
+    );
+    sqlx::query("UPDATE feed_shares SET expires_at = now() WHERE id = $1")
+        .bind(expiring.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(
+        feed_shares::received(&pool, recipient, None)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    feed_shares::queue_expired(&pool).await.unwrap();
+    let cleanup = feed_shares::due_cleanup(&pool).await.unwrap();
+    assert_eq!(cleanup.len(), 1);
+    feed_shares::finish_cleanup(&pool, cleanup[0].id)
+        .await
+        .unwrap();
+
+    feed_shares::create(&pool, owner, feed, b"indefinite", None, None, None)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        feed_shares::redeem(&pool, recipient, b"indefinite")
+            .await
+            .unwrap(),
+        Some(feed)
+    );
+    assert!(feed_shares::leave(&pool, recipient, feed).await.unwrap());
+    assert_eq!(
+        feed_shares::redeem(&pool, recipient, b"indefinite")
+            .await
+            .unwrap(),
+        Some(feed)
+    );
+    let cleanup = feed_shares::due_cleanup(&pool).await.unwrap();
+    assert_eq!(cleanup.len(), 1);
+    assert!(
+        !feed_shares::cleanup_needed(&pool, cleanup[0].id)
+            .await
+            .unwrap()
+    );
+    assert!(feeds::delete(&pool, owner, feed).await.unwrap());
+    assert!(
+        feed_shares::received(&pool, recipient, None)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(feed_shares::due_cleanup(&pool).await.unwrap().len(), 1);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

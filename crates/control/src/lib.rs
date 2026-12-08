@@ -743,6 +743,14 @@ impl Control {
             .await?)
     }
 
+    pub async fn remove_playback_inputs(&self, switcher_id: Uuid, urls: &[String]) -> Result<()> {
+        Ok(self
+            .connected_obs(switcher_id)
+            .await?
+            .remove_playback_inputs(urls)
+            .await?)
+    }
+
     /// Adds a source to `scene` and logs it in the activity feed. Returns its
     /// (trimmed) name.
     pub async fn create_source(

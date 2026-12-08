@@ -6,7 +6,7 @@ use axum::{
     http::{StatusCode, header},
 };
 use chrono::{DateTime, Utc};
-use db::{feeds, stream_servers::StreamServerKind};
+use db::{feed_shares, feeds, stream_servers::StreamServerKind};
 use obs_actions::inputs::{
     EditableKind, MediaSettings, PlaybackInput, SourceSettings, VlcPlayback, VlcSettings,
 };
@@ -34,6 +34,10 @@ pub fn router() -> OpenApiRouter<ApiState> {
         .routes(routes!(adopt))
         .routes(routes!(import_from_obs))
         .routes(routes!(add_to_scene))
+        .routes(routes!(list_shares, create_share))
+        .routes(routes!(revoke_share))
+        .routes(routes!(redeem_share))
+        .routes(routes!(leave_share))
 }
 
 #[derive(Serialize, ToSchema)]
@@ -47,6 +51,7 @@ struct FeedDto {
     stream_server_id: Option<Uuid>,
     stream_server_name: Option<String>,
     switcher_name: Option<String>,
+    shared_by: Option<String>,
     looks_like_publish_url: bool,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
@@ -65,10 +70,17 @@ impl FeedDto {
             stream_server_id: feed.stream_server_id,
             stream_server_name: feed.stream_server_name,
             switcher_name: feed.switcher_name,
+            shared_by: None,
             looks_like_publish_url: warn,
             created_at: feed.created_at,
             updated_at: feed.updated_at,
         }
+    }
+
+    fn received(received: feed_shares::ReceivedFeed, show_url: bool) -> Self {
+        let mut dto = Self::new(received.feed, show_url);
+        dto.shared_by = Some(received.shared_by);
+        dto
     }
 }
 
@@ -226,19 +238,25 @@ async fn save(
 async fn list(
     State(state): State<ApiState>,
     access: WorkspaceAuthorized<SwitcherView>,
-) -> ApiResult<Json<Vec<FeedDto>>> {
+) -> ApiResult<([(header::HeaderName, &'static str); 1], Json<Vec<FeedDto>>)> {
     let access = access.into_access();
     access.members_only()?;
     let show_url = access
         .can(&state, db::workspaces::WorkspacePermission::SWITCHER_MANAGE)
         .await?;
-    Ok(Json(
-        feeds::list(&state.db, access.workspace_id)
-            .await?
-            .into_iter()
-            .map(|feed| FeedDto::new(feed, show_url))
-            .collect(),
-    ))
+    let mut result: Vec<_> = feeds::list(&state.db, access.workspace_id)
+        .await?
+        .into_iter()
+        .map(|feed| FeedDto::new(feed, show_url))
+        .chain(
+            feed_shares::received(&state.db, access.workspace_id, None)
+                .await?
+                .into_iter()
+                .map(|feed| FeedDto::received(feed, show_url)),
+        )
+        .collect();
+    result.sort_by(|a, b| (&a.name, a.id).cmp(&(&b.name, b.id)));
+    Ok(([(header::CACHE_CONTROL, "no-store")], Json(result)))
 }
 
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/feeds", request_body = SaveFeed,
@@ -289,6 +307,173 @@ async fn delete(
 }
 
 #[derive(Serialize, ToSchema)]
+struct FeedShare {
+    id: Uuid,
+    label: Option<String>,
+    expires_at: Option<DateTime<Utc>>,
+    max_uses: Option<i32>,
+    uses: i32,
+    created_at: DateTime<Utc>,
+}
+
+impl From<feed_shares::Share> for FeedShare {
+    fn from(share: feed_shares::Share) -> Self {
+        Self {
+            id: share.id,
+            label: share.label,
+            expires_at: share.expires_at,
+            max_uses: share.max_uses,
+            uses: share.uses,
+            created_at: share.created_at,
+        }
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
+struct CreateFeedShare {
+    label: Option<String>,
+    expires_at: Option<DateTime<Utc>>,
+    max_uses: Option<i32>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct CreatedFeedShare {
+    share: FeedShare,
+    code: String,
+}
+
+#[utoipa::path(get, path = "/workspaces/{workspace_id}/feeds/{feed_id}/shares",
+    params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
+    responses((status = OK, body = Vec<FeedShare>)))]
+async fn list_shares(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<Vec<FeedShare>>> {
+    let access = access.into_access();
+    access.members_only()?;
+    Ok(Json(
+        feed_shares::list(&state.db, access.workspace_id, path.1)
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+    ))
+}
+
+#[utoipa::path(post, path = "/workspaces/{workspace_id}/feeds/{feed_id}/shares",
+    params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path)), request_body = CreateFeedShare,
+    responses((status = CREATED, body = CreatedFeedShare)))]
+async fn create_share(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid)>,
+    Json(input): Json<CreateFeedShare>,
+) -> ApiResult<(
+    StatusCode,
+    [(header::HeaderName, &'static str); 1],
+    Json<CreatedFeedShare>,
+)> {
+    let access = access.into_access();
+    access.members_only()?;
+    let label = input.label.as_deref().map(validate::name).transpose()?;
+    if input.expires_at.is_some_and(|when| when <= Utc::now()) {
+        return Err(ApiError::bad_request(
+            "invalid_expiry",
+            "Choose an expiry in the future.",
+        ));
+    }
+    if input.max_uses.is_some_and(|uses| uses < 1) {
+        return Err(ApiError::bad_request(
+            "invalid_max_uses",
+            "Enter at least one use.",
+        ));
+    }
+    let code = common::tokens::password()[..16].to_owned();
+    let share = feed_shares::create(
+        &state.db,
+        access.workspace_id,
+        path.1,
+        &common::tokens::hash(&code),
+        label,
+        input.expires_at,
+        input.max_uses,
+    )
+    .await?
+    .ok_or_else(|| ApiError::not_found("Feed not found"))?;
+    Ok((
+        StatusCode::CREATED,
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(CreatedFeedShare {
+            share: share.into(),
+            code,
+        }),
+    ))
+}
+
+#[utoipa::path(delete, path = "/workspaces/{workspace_id}/feeds/{feed_id}/shares/{share_id}",
+    params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path), ("share_id" = Uuid, Path)),
+    responses((status = NO_CONTENT)))]
+async fn revoke_share(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid, Uuid)>,
+) -> ApiResult<StatusCode> {
+    let access = access.into_access();
+    access.members_only()?;
+    if !feed_shares::revoke(&state.db, access.workspace_id, path.1, path.2).await? {
+        return Err(ApiError::not_found("Share not found"));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize, ToSchema)]
+struct RedeemFeedShare {
+    code: String,
+}
+
+#[utoipa::path(post, path = "/workspaces/{workspace_id}/feeds/redeem",
+    params(("workspace_id" = Uuid, Path)), request_body = RedeemFeedShare,
+    responses((status = NO_CONTENT)))]
+async fn redeem_share(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Json(input): Json<RedeemFeedShare>,
+) -> ApiResult<StatusCode> {
+    let access = access.into_access();
+    access.members_only()?;
+    let code = input.code.trim();
+    if code.len() != 16
+        || !code.bytes().all(|b| b.is_ascii_alphanumeric())
+        || feed_shares::redeem(&state.db, access.workspace_id, &common::tokens::hash(code))
+            .await?
+            .is_none()
+    {
+        return Err(ApiError::bad_request(
+            "share_unavailable",
+            "This code cannot be used in this workspace.",
+        ));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(delete, path = "/workspaces/{workspace_id}/feeds/{feed_id}/received",
+    params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
+    responses((status = NO_CONTENT)))]
+async fn leave_share(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid)>,
+) -> ApiResult<StatusCode> {
+    let access = access.into_access();
+    access.members_only()?;
+    if !feed_shares::leave(&state.db, access.workspace_id, path.1).await? {
+        return Err(ApiError::not_found("Received feed not found"));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize, ToSchema)]
 struct Adoption {
     name: String,
     playback_url: Option<String>,
@@ -307,7 +492,6 @@ struct ObsFeedDraft {
     looks_like_publish_url: bool,
 }
 
-/// Pass received-share playback URLs as `excluded` once sharing is available.
 fn obs_feed_draft(
     input: PlaybackInput,
     saved: &HashSet<Url>,
@@ -405,7 +589,20 @@ async fn import_from_obs(
         .into_iter()
         .filter_map(|feed| save_url(&feed.playback_url).ok())
         .collect();
-    let excluded = HashSet::new();
+    let excluded = feed_shares::received(&state.db, access.workspace.workspace_id, None)
+        .await?
+        .into_iter()
+        .flat_map(|received| {
+            let feed = received.feed;
+            playback_matches(
+                &state,
+                &feed.playback_url,
+                feed.latency_ms,
+                feed.encrypted_passphrase.as_deref(),
+            )
+        })
+        .filter_map(|raw| parse_playback_url(&raw).ok())
+        .collect();
     Ok((
         [(header::CACHE_CONTROL, "no-store")],
         Json(
@@ -502,11 +699,27 @@ struct AttachFeed {
 }
 
 fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResult<String> {
+    input_url_with_options(
+        &feed.playback_url,
+        feed.protocol == "srt",
+        feed.latency_ms,
+        passphrase,
+        vlc,
+    )
+}
+
+fn input_url_with_options(
+    playback_url: &str,
+    srt: bool,
+    latency_ms: Option<i32>,
+    passphrase: Option<&str>,
+    vlc: bool,
+) -> ApiResult<String> {
     // VLC strips the literal hash before opening the SRT access module, which
     // does not decode a percent-escaped hash either.
     if vlc
-        && feed.protocol == "srt"
-        && save_url(&feed.playback_url)?
+        && srt
+        && save_url(playback_url)?
             .query_pairs()
             .any(|(key, value)| key == "streamid" && value.starts_with("#!::"))
     {
@@ -515,18 +728,15 @@ fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResu
             "Use Media Source for SRT stream IDs beginning with #!::.",
         ));
     }
-    if passphrase.is_none() && feed.latency_ms.is_none() {
-        return Ok(feed.playback_url.clone());
+    if passphrase.is_none() && latency_ms.is_none() {
+        return Ok(playback_url.to_owned());
     }
-    let (endpoint, query) = feed
-        .playback_url
-        .split_once('?')
-        .unwrap_or((&feed.playback_url, ""));
+    let (endpoint, query) = playback_url.split_once('?').unwrap_or((playback_url, ""));
     let mut options: Vec<_> = query
         .split('&')
         .filter(|option| {
             !option.is_empty()
-                && (feed.latency_ms.is_none()
+                && (latency_ms.is_none()
                     || !option
                         .split('=')
                         .next()
@@ -535,7 +745,7 @@ fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResu
         })
         .map(str::to_owned)
         .collect();
-    if let Some(latency) = feed.latency_ms {
+    if let Some(latency) = latency_ms {
         let latency = i64::from(latency) * if vlc { 1 } else { 1000 };
         options.push(format!("latency={latency}"));
     }
@@ -559,6 +769,57 @@ fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResu
     Ok(format!("{endpoint}?{}", options.join("&")))
 }
 
+fn playback_matches(
+    state: &ApiState,
+    url: &str,
+    latency_ms: Option<i32>,
+    encrypted: Option<&str>,
+) -> Vec<String> {
+    let passphrase = encrypted.and_then(|secret| state.data_key.decrypt_string(secret).ok());
+    let srt = url
+        .get(..6)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("srt://"));
+    [false, true]
+        .into_iter()
+        .filter_map(|vlc| {
+            input_url_with_options(url, srt, latency_ms, passphrase.as_deref(), vlc).ok()
+        })
+        .chain(std::iter::once(url.to_owned()))
+        .collect()
+}
+
+pub fn spawn_upkeep(state: ApiState, shutdown: common::shutdown::ShutdownHandler) {
+    let leadership = state.leadership.clone();
+    leadership.spawn_job(std::time::Duration::from_secs(30), shutdown, move || {
+        let state = state.clone();
+        async move {
+            if db::feed_shares::queue_expired(&state.db).await.is_err() {
+                tracing::warn!("Could not queue expired feed share cleanup");
+            }
+            let Ok(jobs) = db::feed_shares::due_cleanup(&state.db).await else {
+                tracing::warn!("Could not load feed share cleanup jobs");
+                return;
+            };
+            use futures_util::{StreamExt, stream};
+            stream::iter(jobs).for_each_concurrent(8, |job| {
+                let state = &state;
+                async move {
+                    let Ok(needed) = feed_shares::cleanup_needed(&state.db, job.id).await else { return; };
+                    if needed {
+                        let urls = playback_matches(state, &job.playback_url, job.latency_ms, job.encrypted_passphrase.as_deref());
+                        if state.control().remove_playback_inputs(job.switcher_id, &urls).await.is_err() {
+                            return;
+                        }
+                    }
+                    if feed_shares::finish_cleanup(&state.db, job.id).await.is_err() {
+                        tracing::warn!(job_id = %job.id, "Could not complete feed share cleanup");
+                    }
+                }
+            }).await;
+        }
+    });
+}
+
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene", request_body = AttachFeed,
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
     responses((status = NO_CONTENT)))]
@@ -570,9 +831,16 @@ async fn add_to_scene(
 ) -> ApiResult<StatusCode> {
     let access = access.into_access();
     access.workspace.members_only()?;
-    let feed = feeds::get(&state.db, access.workspace.workspace_id, path.2)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Feed not found"))?;
+    let workspace = access.workspace.workspace_id;
+    let feed = if let Some(feed) = feeds::get(&state.db, workspace, path.2).await? {
+        feed
+    } else {
+        feed_shares::received(&state.db, workspace, Some(path.2))
+            .await?
+            .pop()
+            .map(|received| received.feed)
+            .ok_or_else(|| ApiError::not_found("Feed not found"))?
+    };
     let passphrase = feed
         .encrypted_passphrase
         .as_deref()

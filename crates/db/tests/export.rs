@@ -18,6 +18,7 @@ const EXPORTED: &[&str] = &[
     "connect_devices",
     "connect_logs",
     "connect_pairings",
+    "feed_shares",
     "feeds",
     "noalbs_chat_command_aliases",
     "noalbs_chat_command_overrides",
@@ -27,6 +28,7 @@ const EXPORTED: &[&str] = &[
     "organization_invites",
     "organization_members",
     "organizations",
+    "received_feeds",
     "scene_rule_servers",
     "scene_rules",
     "staff_actions",
@@ -57,6 +59,10 @@ const NOT_PERSONAL: &[(&str, &str)] = &[
     (
         "chat_subscriptions",
         "the chat service's record of platform subscriptions for linked channels, which are exported",
+    ),
+    (
+        "feed_obs_cleanup",
+        "transient retry jobs for removing OBS inputs, derived from shared feeds",
     ),
     ("noalbs_chat_commands", "the command catalogue"),
     ("organization_role_permissions", "what each role may do"),
@@ -361,6 +367,15 @@ async fn fixture(pool: &PgPool) -> Fixture {
     .execute(pool)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO feed_shares (feed_id, code_hash, label)
+         SELECT id, $2, 'Guest share' FROM feeds WHERE workspace_id = $1",
+    )
+    .bind(own.id)
+    .bind(SECRET.as_bytes())
+    .execute(pool)
+    .await
+    .unwrap();
     add_stream(pool, sams, sams_server).await;
 
     // An organization Kate is on, which manages a client workspace for her.
@@ -521,6 +536,8 @@ async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
     assert_eq!(own["feeds"][0]["name"], "Backpack feed");
     assert_eq!(own["feeds"][0]["playback_url"], "srt://play.example:9002");
     assert_eq!(own["feeds"][0]["has_passphrase"], true);
+    assert_eq!(own["feed_shares"][0]["label"], "Guest share");
+    assert!(own["feed_shares"][0].get("code_hash").is_none());
     assert_eq!(own["billing"]["stripe_customer_id"], "cus_1");
     assert_eq!(
         own["billing"]["subscriptions"][0]["items"][0]["code"],

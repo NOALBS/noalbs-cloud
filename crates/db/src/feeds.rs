@@ -127,13 +127,20 @@ pub async fn update(
 }
 
 pub async fn delete(pool: &PgPool, workspace: Uuid, id: Uuid) -> Result<bool> {
-    Ok(
-        sqlx::query("DELETE FROM feeds WHERE workspace_id = $1 AND id = $2")
-            .bind(workspace)
+    let mut tx = pool.begin().await?;
+    let owned = sqlx::query("SELECT id FROM feeds WHERE workspace_id = $1 AND id = $2 FOR UPDATE")
+        .bind(workspace)
+        .bind(id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .is_some();
+    if owned {
+        crate::feed_shares::queue_feed_deletion(&mut tx, id).await?;
+        sqlx::query("DELETE FROM feeds WHERE id = $1")
             .bind(id)
-            .execute(pool)
-            .await?
-            .rows_affected()
-            > 0,
-    )
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(owned)
 }
