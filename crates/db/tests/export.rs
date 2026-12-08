@@ -64,6 +64,10 @@ const NOT_PERSONAL: &[(&str, &str)] = &[
         "feed_obs_cleanup",
         "transient retry jobs for removing OBS inputs, derived from shared feeds",
     ),
+    (
+        "feed_obs_updates",
+        "transient retry jobs for updating OBS inputs, derived from feeds",
+    ),
     ("noalbs_chat_commands", "the command catalogue"),
     ("organization_role_permissions", "what each role may do"),
     ("organization_roles", "the role catalogue"),

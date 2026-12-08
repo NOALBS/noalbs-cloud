@@ -105,7 +105,18 @@ pub async fn update(
     id: Uuid,
     s: Settings<'_>,
 ) -> Result<Option<Feed>> {
-    Ok(sqlx::query_as(select_linked_feeds!(
+    let mut tx = pool.begin().await?;
+    let previous: Option<Feed> = sqlx::query_as(select_linked_feeds!(
+        "SELECT * FROM feeds WHERE workspace_id = $1 AND id = $2 FOR UPDATE"
+    ))
+    .bind(workspace)
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(previous) = previous else {
+        return Ok(None);
+    };
+    let saved: Option<Feed> = sqlx::query_as(select_linked_feeds!(
         "UPDATE feeds SET name = $3, protocol = $4, playback_url = $5,
             encrypted_passphrase = CASE WHEN $6 THEN NULL
                                    ELSE COALESCE($7, encrypted_passphrase) END,
@@ -125,8 +136,17 @@ pub async fn update(
     .bind(s.encrypted_passphrase)
     .bind(s.latency_ms)
     .bind(s.stream_server_id)
-    .fetch_optional(pool)
-    .await?)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(saved) = &saved
+        && (saved.playback_url != previous.playback_url
+            || saved.encrypted_passphrase != previous.encrypted_passphrase
+            || saved.latency_ms != previous.latency_ms)
+    {
+        crate::feed_shares::queue_playback_update(&mut tx, workspace, &previous).await?;
+    }
+    tx.commit().await?;
+    Ok(saved)
 }
 
 pub async fn delete(pool: &PgPool, workspace: Uuid, id: Uuid) -> Result<bool> {

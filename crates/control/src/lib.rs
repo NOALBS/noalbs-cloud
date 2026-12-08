@@ -21,7 +21,9 @@ use live::{
 use obs_actions::{
     ObsClient,
     audio::AudioInput,
-    inputs::{self, EditableKind, InputDetails, PlaybackInput, Removal, SourceSettings},
+    inputs::{
+        self, EditableKind, InputDetails, PlaybackChanges, PlaybackInput, Removal, SourceSettings,
+    },
     placement::{self, Layout, Placement},
     reuse::{Duplication, ExistingSource},
     sources::SourceItem,
@@ -743,11 +745,15 @@ impl Control {
             .await?)
     }
 
-    pub async fn remove_playback_inputs(&self, switcher_id: Uuid, urls: &[String]) -> Result<()> {
+    pub async fn change_playback_inputs(
+        &self,
+        switcher_id: Uuid,
+        changes: &PlaybackChanges,
+    ) -> Result<()> {
         Ok(self
             .connected_obs(switcher_id)
             .await?
-            .remove_playback_inputs(urls)
+            .change_playback_inputs(changes)
             .await?)
     }
 

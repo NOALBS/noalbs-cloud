@@ -10,10 +10,12 @@ use axum::{
     http::{StatusCode, header},
 };
 use chrono::{DateTime, Utc};
+use common::crypto::DataKey;
 use db::{feed_shares, feeds, stream_servers::StreamServerKind};
 use futures_util::{StreamExt, stream};
 use obs_actions::inputs::{
-    EditableKind, MediaSettings, PlaybackInput, SourceSettings, VlcPlayback, VlcSettings,
+    EditableKind, MediaSettings, PlaybackChanges, PlaybackInput, SourceSettings, VlcPlayback,
+    VlcSettings, playback_match_key,
 };
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
@@ -830,44 +832,155 @@ async fn clean_switcher(
     switcher_id: Uuid,
     jobs: Vec<feed_shares::Cleanup>,
 ) {
-    let mut urls = Vec::new();
+    let mut changes = PlaybackChanges::default();
     let mut pending = Vec::new();
     let mut retry = Vec::new();
+    let mut updates = Vec::new();
     for job in jobs {
+        if job.is_update {
+            updates.push(job);
+            continue;
+        }
         match feed_shares::cleanup_needed(&state.db, job.id).await {
             Ok(true) => {
-                urls.extend(playback_matches(
-                    state,
-                    &job.playback_url,
-                    job.latency_ms,
-                    job.encrypted_passphrase.as_deref(),
-                ));
-                pending.push(job.id);
+                changes.remove.extend(
+                    playback_matches(
+                        state,
+                        &job.playback_url,
+                        job.latency_ms,
+                        job.encrypted_passphrase.as_deref(),
+                    )
+                    .into_iter()
+                    .map(|url| playback_match_key(&url).into_owned()),
+                );
+                pending.push((job.id, false));
             }
             Ok(false) => finish_cleanup(state, job.id).await,
             Err(_) => retry.push(job.id),
         }
     }
-    if !pending.is_empty() {
-        if state.leadership.epoch() != Some(epoch) {
-            return;
+    if !updates.is_empty() {
+        match feed_shares::pending_playback_removals(&state.db, switcher_id).await {
+            Ok(removals) => {
+                for removal in removals {
+                    changes.blocked.extend(
+                        playback_matches(
+                            state,
+                            &removal.playback_url,
+                            removal.latency_ms,
+                            removal.encrypted_passphrase.as_deref(),
+                        )
+                        .into_iter()
+                        .map(|url| playback_match_key(&url).into_owned()),
+                    );
+                }
+                for job in updates {
+                    match feed_shares::playback_update_target(&state.db, job.id).await {
+                        Ok(Some(target)) => {
+                            if add_playback_replacements(
+                                &state.data_key,
+                                &mut changes,
+                                &job,
+                                &target,
+                            ) {
+                                pending.push((job.id, true));
+                            } else {
+                                retry.push(job.id);
+                            }
+                        }
+                        Ok(None) => {}
+                        Err(_) => retry.push(job.id),
+                    }
+                }
+            }
+            Err(_) => retry.extend(updates.into_iter().map(|job| job.id)),
         }
-        match state
+    }
+    if state.leadership.epoch() != Some(epoch) {
+        return;
+    }
+    let applied = if changes.has_actions() {
+        state
             .control()
-            .remove_playback_inputs(switcher_id, &urls)
+            .change_playback_inputs(switcher_id, &changes)
             .await
-        {
-            Ok(()) => {
-                for id in pending {
+    } else {
+        Ok(())
+    };
+    match applied {
+        Ok(()) => {
+            for (id, is_update) in pending {
+                if is_update {
+                    if feed_shares::finish_playback_update(&state.db, id)
+                        .await
+                        .is_err()
+                    {
+                        tracing::warn!(%id, "Could not complete OBS feed update");
+                    }
+                } else {
                     finish_cleanup(state, id).await;
                 }
             }
-            Err(_) => retry.extend(pending),
         }
+        Err(_) => retry.extend(pending.into_iter().map(|(id, _)| id)),
     }
     if !retry.is_empty() && feed_shares::retry_cleanup(&state.db, &retry).await.is_err() {
-        tracing::warn!(%switcher_id, "Could not reschedule feed share cleanup");
+        tracing::warn!(%switcher_id, "Could not reschedule OBS feed jobs");
     }
+}
+
+fn add_playback_replacements(
+    data_key: &DataKey,
+    changes: &mut PlaybackChanges,
+    job: &feed_shares::Cleanup,
+    target: &feeds::Feed,
+) -> bool {
+    let old_secret = job
+        .encrypted_passphrase
+        .as_deref()
+        .and_then(|secret| data_key.decrypt_string(secret).ok());
+    let srt = job
+        .playback_url
+        .get(..6)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("srt://"));
+    let secret = target
+        .encrypted_passphrase
+        .as_deref()
+        .map(|secret| data_key.decrypt_string(secret));
+    let Ok(secret) = secret.transpose() else {
+        return false;
+    };
+    let mut complete = true;
+    let raw = playback_match_key(&job.playback_url);
+    for (vlc, replacements) in [(false, &mut changes.media), (true, &mut changes.vlc)] {
+        if let Ok(url) = input_url(target, secret.as_deref(), vlc) {
+            let destination = playback_match_key(&url);
+            let blocked = changes.blocked.contains(destination.as_ref())
+                || changes.remove.contains(destination.as_ref());
+            let rendered = input_url_with_options(
+                &job.playback_url,
+                srt,
+                job.latency_ms,
+                old_secret.as_deref(),
+                vlc,
+            )
+            .ok();
+            for old_url in
+                std::iter::once(raw.clone()).chain(rendered.as_deref().map(playback_match_key))
+            {
+                if old_url != destination {
+                    if blocked {
+                        complete = false;
+                    } else {
+                        replacements.insert(old_url.into_owned(), url.clone());
+                    }
+                }
+            }
+        } else {
+            complete = false;
+        }
+    }
+    complete
 }
 
 async fn finish_cleanup(state: &ApiState, job_id: Uuid) {
@@ -908,11 +1021,11 @@ async fn sweep_cleanup(state: &ApiState, epoch: Uuid) {
     }
     match feed_shares::expire_cleanup(&state.db).await {
         Ok(0) => {}
-        Ok(expired) => tracing::info!(expired, "Discarded expired feed share cleanup jobs"),
-        Err(_) => tracing::warn!("Could not discard expired feed share cleanup jobs"),
+        Ok(expired) => tracing::info!(expired, "Discarded expired OBS feed jobs"),
+        Err(_) => tracing::warn!("Could not discard expired OBS feed jobs"),
     }
     let Ok(jobs) = feed_shares::due_cleanup(&state.db).await else {
-        tracing::warn!("Could not load feed share cleanup jobs");
+        tracing::warn!("Could not load OBS feed jobs");
         return;
     };
     stream::iter(group_cleanup(jobs))
@@ -1057,6 +1170,101 @@ async fn add_to_scene(
 mod tests {
     use super::*;
 
+    fn playback_update(url: &str, latency_ms: Option<i32>) -> feed_shares::Cleanup {
+        feed_shares::Cleanup {
+            id: Uuid::nil(),
+            switcher_id: Uuid::nil(),
+            playback_url: url.into(),
+            encrypted_passphrase: None,
+            latency_ms,
+            is_update: true,
+        }
+    }
+
+    fn playback_target(url: &str) -> feeds::Feed {
+        feeds::Feed {
+            id: Uuid::nil(),
+            name: "Camera".into(),
+            protocol: "srt".into(),
+            playback_url: url.into(),
+            encrypted_passphrase: None,
+            latency_ms: None,
+            stream_server_id: None,
+            stream_server_name: None,
+            switcher_name: None,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn playback_updates_only_match_latency_in_the_players_units() {
+        let key = DataKey::from_hex(&"00".repeat(32)).unwrap();
+        let job = playback_update("srt://example.com:9000", Some(1000));
+        let target = playback_target("srt://new.example.com:9000");
+        let mut changes = PlaybackChanges::default();
+        add_playback_replacements(&key, &mut changes, &job, &target);
+        let media = "srt://example.com:9000?latency=1000000";
+        let vlc = "srt://example.com:9000?latency=1000";
+        assert_eq!(changes.media.get(media), Some(&target.playback_url));
+        assert_eq!(changes.vlc.get(vlc), Some(&target.playback_url));
+        assert!(!changes.media.contains_key(vlc));
+        assert!(!changes.vlc.contains_key(media));
+    }
+
+    #[test]
+    fn vlc_incompatible_edit_keeps_the_old_match_for_a_later_compatible_edit() {
+        let key = DataKey::from_hex(&"00".repeat(32)).unwrap();
+        let old = "srt://example.com:9000?streamid=original";
+        let job = playback_update(old, None);
+        let mut incompatible = playback_target("srt://example.com:9000?streamid=middle");
+        incompatible.encrypted_passphrase = Some(key.encrypt_to_string("with a space"));
+        let mut changes = PlaybackChanges::default();
+        assert!(!add_playback_replacements(
+            &key,
+            &mut changes,
+            &job,
+            &incompatible
+        ));
+        assert!(changes.media.contains_key(old));
+        assert!(changes.vlc.is_empty());
+        assert!(changes.has_actions());
+
+        let compatible = playback_target("srt://example.com:9000?streamid=latest");
+        let mut changes = PlaybackChanges::default();
+        assert!(add_playback_replacements(
+            &key,
+            &mut changes,
+            &job,
+            &compatible
+        ));
+        assert_eq!(changes.vlc.get(old), Some(&compatible.playback_url));
+    }
+
+    #[test]
+    fn feed_update_retries_if_its_destination_is_pending_removal() {
+        let key = DataKey::from_hex(&"00".repeat(32)).unwrap();
+        let old = "srt://old.example.com:9000";
+        let job = playback_update(old, None);
+        let target = playback_target("srt://pending.example.com:9000");
+        let mut changes = PlaybackChanges {
+            blocked: [target.playback_url.clone()].into(),
+            ..Default::default()
+        };
+        assert!(!add_playback_replacements(
+            &key,
+            &mut changes,
+            &job,
+            &target
+        ));
+        assert!(!changes.has_actions());
+
+        let mut changes = PlaybackChanges::default();
+        assert!(add_playback_replacements(&key, &mut changes, &job, &target));
+        assert_eq!(changes.media.get(old), Some(&target.playback_url));
+        assert_eq!(changes.vlc.get(old), Some(&target.playback_url));
+    }
+
     #[test]
     fn cleanup_wakes_on_obs_connect_but_not_on_heartbeats() {
         let id = Uuid::new_v4();
@@ -1100,6 +1308,7 @@ mod tests {
             playback_url: playback_url.to_owned(),
             encrypted_passphrase: None,
             latency_ms: None,
+            is_update: false,
         };
         let batches = group_cleanup(vec![
             job(studio, "srt://example.com:4001?streamid=first"),

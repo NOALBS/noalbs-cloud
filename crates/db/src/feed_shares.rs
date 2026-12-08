@@ -148,19 +148,30 @@ macro_rules! queue_cleanup {
 }
 
 pub async fn leave(pool: &PgPool, workspace: Uuid, feed: Uuid) -> Result<bool> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT id FROM feeds WHERE id = $1 FOR UPDATE")
+        .bind(feed)
+        .fetch_optional(&mut *tx)
+        .await?;
     let removed: i64 = sqlx::query_scalar(queue_cleanup!(
         "DELETE FROM received_feeds WHERE workspace_id = $1 AND feed_id = $2
          RETURNING workspace_id, feed_id"
     ))
     .bind(workspace)
     .bind(feed)
-    .fetch_one(pool)
+    .fetch_one(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok(removed != 0)
 }
 
 pub async fn revoke(pool: &PgPool, workspace: Uuid, feed: Uuid, share: Uuid) -> Result<bool> {
     let mut tx = pool.begin().await?;
+    sqlx::query("SELECT id FROM feeds WHERE id = $1 AND workspace_id = $2 FOR UPDATE")
+        .bind(feed)
+        .bind(workspace)
+        .fetch_optional(&mut *tx)
+        .await?;
     let removed = sqlx::query(
         "SELECT s.id FROM feed_shares s JOIN feeds f ON f.id = s.feed_id
          WHERE f.workspace_id = $1 AND f.id = $2 AND s.id = $3 FOR UPDATE OF s",
@@ -188,13 +199,25 @@ pub async fn revoke(pool: &PgPool, workspace: Uuid, feed: Uuid, share: Uuid) -> 
 }
 
 pub async fn queue_expired(pool: &PgPool) -> Result<()> {
+    let mut tx = pool.begin().await?;
+    let feeds: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT f.id FROM feeds f WHERE EXISTS (
+             SELECT 1 FROM feed_shares s JOIN received_feeds r ON r.share_id = s.id
+             WHERE s.feed_id = f.id AND s.expires_at <= now()
+         ) ORDER BY f.id FOR UPDATE",
+    )
+    .fetch_all(&mut *tx)
+    .await?;
     sqlx::query(queue_cleanup!(
         "DELETE FROM received_feeds r USING feed_shares s
          WHERE r.share_id = s.id AND s.expires_at <= now()
+           AND r.feed_id = ANY($1)
          RETURNING r.workspace_id, r.feed_id"
     ))
-    .execute(pool)
+    .bind(feeds)
+    .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok(())
 }
 
@@ -222,6 +245,65 @@ pub struct Cleanup {
     pub playback_url: String,
     pub encrypted_passphrase: Option<String>,
     pub latency_ms: Option<i32>,
+    pub is_update: bool,
+}
+
+pub(crate) async fn queue_playback_update(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    workspace: Uuid,
+    previous: &Feed,
+) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO feed_obs_updates
+            (switcher_id, feed_id, playback_url, encrypted_passphrase, latency_ms)
+         SELECT sw.id, $2, $3, $4, $5
+         FROM switchers sw
+         WHERE sw.workspace_id = $1 OR EXISTS (
+             SELECT 1 FROM received_feeds r JOIN feed_shares s ON s.id = r.share_id
+             WHERE r.workspace_id = sw.workspace_id AND r.feed_id = $2
+               AND (s.expires_at IS NULL OR s.expires_at > now())
+         )",
+    )
+    .bind(workspace)
+    .bind(previous.id)
+    .bind(&previous.playback_url)
+    .bind(&previous.encrypted_passphrase)
+    .bind(previous.latency_ms)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+pub async fn playback_update_target(pool: &PgPool, id: Uuid) -> Result<Option<Feed>> {
+    Ok(sqlx::query_as(
+        "SELECT f.*, NULL::text AS stream_server_name, NULL::text AS switcher_name
+         FROM feed_obs_updates c JOIN feeds f ON f.id = c.feed_id
+         JOIN switchers sw ON sw.id = c.switcher_id
+         WHERE c.id = $1 AND (sw.workspace_id = f.workspace_id OR EXISTS (
+             SELECT 1 FROM received_feeds r JOIN feed_shares s ON s.id = r.share_id
+             WHERE r.workspace_id = sw.workspace_id AND r.feed_id = f.id
+               AND (s.expires_at IS NULL OR s.expires_at > now())
+         ))",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await?)
+}
+
+pub async fn pending_playback_removals(pool: &PgPool, switcher: Uuid) -> Result<Vec<Cleanup>> {
+    Ok(sqlx::query_as(
+        "SELECT c.*, false AS is_update FROM feed_obs_cleanup c JOIN switchers sw ON sw.id = c.switcher_id
+         WHERE c.switcher_id = $1
+           AND c.created_at > now() - interval '30 days'
+           AND NOT EXISTS (
+              SELECT 1 FROM received_feeds r JOIN feed_shares s ON s.id = r.share_id
+              WHERE r.workspace_id = sw.workspace_id AND r.feed_id = c.feed_id
+                AND (s.expires_at IS NULL OR s.expires_at > now())
+           )",
+    )
+    .bind(switcher)
+    .fetch_all(pool)
+    .await?)
 }
 
 pub async fn due_cleanup(pool: &PgPool) -> Result<Vec<Cleanup>> {
@@ -230,7 +312,12 @@ pub async fn due_cleanup(pool: &PgPool) -> Result<Vec<Cleanup>> {
 
 pub async fn reconnect_cleanup(pool: &PgPool, switcher: Uuid) -> Result<Vec<Cleanup>> {
     sqlx::query(
-        "UPDATE feed_obs_cleanup SET next_attempt_at = now()
+        "WITH removals AS (
+             UPDATE feed_obs_cleanup SET next_attempt_at = now()
+             WHERE switcher_id = $1 AND next_attempt_at > now()
+               AND created_at > now() - interval '30 days'
+         )
+         UPDATE feed_obs_updates SET next_attempt_at = now()
          WHERE switcher_id = $1 AND next_attempt_at > now()
            AND created_at > now() - interval '30 days'",
     )
@@ -242,16 +329,29 @@ pub async fn reconnect_cleanup(pool: &PgPool, switcher: Uuid) -> Result<Vec<Clea
 
 async fn claim_cleanup(pool: &PgPool, switcher: Option<Uuid>) -> Result<Vec<Cleanup>> {
     Ok(sqlx::query_as(
-        "WITH due AS (
-             SELECT c.id FROM feed_obs_cleanup c
-             WHERE c.next_attempt_at <= now()
-               AND c.created_at > now() - interval '30 days'
-               AND ($1::uuid IS NULL OR c.switcher_id = $1)
-             ORDER BY c.next_attempt_at, c.id LIMIT 50
-             FOR UPDATE SKIP LOCKED
+        "WITH due_removals AS (
+             SELECT id, next_attempt_at, false AS is_update FROM feed_obs_cleanup
+             WHERE next_attempt_at <= now() AND created_at > now() - interval '30 days'
+               AND ($1::uuid IS NULL OR switcher_id = $1)
+             ORDER BY next_attempt_at, id LIMIT 50 FOR UPDATE SKIP LOCKED
+         ), due_updates AS (
+             SELECT id, next_attempt_at, true AS is_update FROM feed_obs_updates
+             WHERE next_attempt_at <= now() AND created_at > now() - interval '30 days'
+               AND ($1::uuid IS NULL OR switcher_id = $1)
+             ORDER BY next_attempt_at, id LIMIT 50 FOR UPDATE SKIP LOCKED
+         ), due AS MATERIALIZED (
+             SELECT * FROM due_removals
+             UNION ALL
+             SELECT * FROM due_updates
+             ORDER BY next_attempt_at, id LIMIT 50
+         ), removals AS (
+             UPDATE feed_obs_cleanup c SET next_attempt_at = now() + interval '2 minutes'
+             FROM due WHERE NOT due.is_update AND c.id = due.id RETURNING c.*, false AS is_update
+         ), updates AS (
+             UPDATE feed_obs_updates c SET next_attempt_at = now() + interval '2 minutes'
+             FROM due WHERE due.is_update AND c.id = due.id RETURNING c.*, true AS is_update
          )
-         UPDATE feed_obs_cleanup c SET next_attempt_at = now() + interval '2 minutes'
-         FROM due WHERE c.id = due.id RETURNING c.*",
+         SELECT * FROM removals UNION ALL SELECT * FROM updates",
     )
     .bind(switcher)
     .fetch_all(pool)
@@ -260,7 +360,14 @@ async fn claim_cleanup(pool: &PgPool, switcher: Option<Uuid>) -> Result<Vec<Clea
 
 pub async fn retry_cleanup(pool: &PgPool, ids: &[Uuid]) -> Result<()> {
     sqlx::query(
-        "UPDATE feed_obs_cleanup
+        "WITH removals AS (
+             UPDATE feed_obs_cleanup
+             SET next_attempt_at = now() + LEAST(interval '2 minutes' * (1 << LEAST(attempts, 5)),
+                                                 interval '1 hour'),
+                 attempts = attempts + 1
+             WHERE id = ANY($1)
+         )
+         UPDATE feed_obs_updates
          SET next_attempt_at = now() + LEAST(interval '2 minutes' * (1 << LEAST(attempts, 5)),
                                              interval '1 hour'),
              attempts = attempts + 1
@@ -273,12 +380,17 @@ pub async fn retry_cleanup(pool: &PgPool, ids: &[Uuid]) -> Result<()> {
 }
 
 pub async fn expire_cleanup(pool: &PgPool) -> Result<u64> {
-    Ok(
-        sqlx::query("DELETE FROM feed_obs_cleanup WHERE created_at <= now() - interval '30 days'")
-            .execute(pool)
-            .await?
-            .rows_affected(),
+    let expired: i64 = sqlx::query_scalar(
+        "WITH removals AS (
+             DELETE FROM feed_obs_cleanup WHERE created_at <= now() - interval '30 days' RETURNING 1
+         ), updates AS (
+             DELETE FROM feed_obs_updates WHERE created_at <= now() - interval '30 days' RETURNING 1
+         )
+         SELECT (SELECT count(*) FROM removals) + (SELECT count(*) FROM updates)",
     )
+    .fetch_one(pool)
+    .await?;
+    Ok(expired as u64)
 }
 
 pub async fn cleanup_needed(pool: &PgPool, id: Uuid) -> Result<bool> {
@@ -297,6 +409,14 @@ pub async fn cleanup_needed(pool: &PgPool, id: Uuid) -> Result<bool> {
 
 pub async fn finish_cleanup(pool: &PgPool, id: Uuid) -> Result<()> {
     sqlx::query("DELETE FROM feed_obs_cleanup WHERE id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn finish_playback_update(pool: &PgPool, id: Uuid) -> Result<()> {
+    sqlx::query("DELETE FROM feed_obs_updates WHERE id = $1")
         .bind(id)
         .execute(pool)
         .await?;
