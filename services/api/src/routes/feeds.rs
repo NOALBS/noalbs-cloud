@@ -45,7 +45,7 @@ struct FeedDto {
 
 impl FeedDto {
     fn new(feed: feeds::Feed, show_url: bool) -> Self {
-        let warn = show_url && Url::parse(&feed.playback_url).is_ok_and(|url| publish_url(&url));
+        let warn = show_url && save_url(&feed.playback_url).is_ok_and(|url| publish_url(&url));
         Self {
             id: feed.id,
             name: feed.name,
@@ -103,7 +103,20 @@ fn invalid_url() -> ApiError {
 }
 
 fn save_url(raw: &str) -> ApiResult<Url> {
-    let url = Url::parse(raw).map_err(|_| invalid_url())?;
+    // SRT's access-control marker is part of the stream ID, not a URI fragment.
+    // Escape it only for URL validation; store and send the original string.
+    let mut parsed = std::borrow::Cow::Borrowed(raw);
+    if let Some((prefix, remainder)) = raw.split_once('#')
+        && let Some((endpoint, query)) = prefix.split_once('?')
+        && endpoint
+            .get(..6)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("srt://"))
+        && query.rsplit('&').next() == Some("streamid=")
+        && remainder.starts_with("!::")
+    {
+        parsed = std::borrow::Cow::Owned(format!("{prefix}%23{remainder}"));
+    }
+    let url = Url::parse(&parsed).map_err(|_| invalid_url())?;
     if url.host().is_none() || url.fragment().is_some() {
         return Err(invalid_url());
     }
@@ -532,6 +545,7 @@ mod tests {
         for raw in [
             "srt://example.com:9000?streamid=ik_demo",
             "srt://example.com:8080?streamid=publish%2Flive%2Ffeed",
+            "srt://example.com:8890?streamid=#!::r=live/feed,m=publish",
             "rtmp://example.com/live/ik_demo",
         ] {
             assert!(publish_url(&save_url(raw).unwrap()));
@@ -541,5 +555,29 @@ mod tests {
         ));
         assert!(save_url("srt://example.com?passphrase=hidden").is_err());
         assert!(save_url("file:///private/media").is_err());
+    }
+
+    #[test]
+    fn srt_access_control_ids_are_not_fragments() {
+        let raw = "srt://example.com:8890?streamid=#!::r=live/feed,m=request";
+        let feed = feeds::Feed {
+            id: Uuid::nil(),
+            name: "Signal".into(),
+            protocol: save_url(raw).unwrap().scheme().into(),
+            playback_url: raw.into(),
+            encrypted_passphrase: None,
+            latency_ms: Some(120),
+            stream_server_id: None,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        };
+        assert_eq!(
+            input_url(&feed, None, false).unwrap(),
+            format!("{raw}&latency=120000")
+        );
+        assert!(save_url(&format!("{raw}&passphrase=hidden")).is_err());
+        assert!(save_url(&format!("{raw}#fragment")).is_err());
+        assert!(save_url("srt://example.com?other=#!::r=feed").is_err());
+        assert!(save_url("rtmp://example.com?streamid=#!::r=feed").is_err());
     }
 }
