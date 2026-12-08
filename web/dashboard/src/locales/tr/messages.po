@@ -2955,6 +2955,10 @@ msgstr "{0}, {1} olarak kopyalandı"
 msgid "Copy"
 msgstr "Kopyala"
 
+#: src/components/copy-field.tsx
+msgid "Copy {label}"
+msgstr "{label} kopyala"
+
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Copy all"
 msgstr "Tümünü kopyala"

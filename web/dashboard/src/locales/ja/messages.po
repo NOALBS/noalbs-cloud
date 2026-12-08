@@ -2955,6 +2955,10 @@ msgstr "{0} を {1} としてコピーしました"
 msgid "Copy"
 msgstr "コピー"
 
+#: src/components/copy-field.tsx
+msgid "Copy {label}"
+msgstr "{label}をコピー"
+
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Copy all"
 msgstr "すべてコピー"

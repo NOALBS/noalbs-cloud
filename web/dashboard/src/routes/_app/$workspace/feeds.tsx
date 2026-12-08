@@ -174,22 +174,25 @@ function FeedList({
         <li key={feed.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
           <div className="min-w-0 max-w-full wrap-anywhere">
             <p className="font-semibold">{feed.name}</p>
-            <p className="text-sm text-muted-foreground">
-              {feed.protocol.toUpperCase()}
-              {" · "}
-              {feed.shared_by != null
-                ? t`Shared by ${feed.shared_by}`
-                : !feed.stream_server_id
-                  ? t`Video only`
-                  : feed.stream_server_name && feed.switcher_name
-                    ? t`Linked to ${feed.stream_server_name} · ${feed.switcher_name}`
-                    : t`Linked to a stream server`}
-            </p>
-            {feed.shared_by != null && feed.playback_url && (
-              <div className="mt-2 max-w-sm">
-                <CopyField value={feed.playback_url} label={t`Playback URL`} secret />
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
+              <span className="min-w-0">
+                {feed.protocol.toUpperCase()}
+                {" · "}
+                {feed.shared_by != null
+                  ? t`Shared by ${feed.shared_by}`
+                  : !feed.stream_server_id
+                    ? t`Video only`
+                    : feed.stream_server_name && feed.switcher_name
+                      ? t`Linked to ${feed.stream_server_name} · ${feed.switcher_name}`
+                      : t`Linked to a stream server`}
+              </span>
+              {feed.shared_by != null && feed.playback_url && (
+                <div className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                  <span aria-hidden="true">·</span>
+                  <CopyField value={feed.playback_url} label={t`Playback URL`} secret inline />
+                </div>
+              )}
+            </div>
             {feed.looks_like_publish_url && (
               <p className="text-sm text-destructive">
                 <Trans>This URL looks like it contains a publish key.</Trans>

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Route } from "@/routes/_app/$workspace/feeds";
 
 const { saveFeed, createShare } = vi.hoisted(() => ({
@@ -198,9 +199,11 @@ async function renderFeeds() {
     root.render(
       <I18nProvider i18n={i18n}>
         <QueryClientProvider client={client}>
-          <Suspense>
-            <Page />
-          </Suspense>
+          <TooltipProvider>
+            <Suspense>
+              <Page />
+            </Suspense>
+          </TooltipProvider>
         </QueryClientProvider>
       </I18nProvider>,
     ),
@@ -292,6 +295,41 @@ it("keeps attachment visible and puts only permitted actions in each feed menu",
   );
   const owned = await openFeedMenu("Linked feed");
   expect(items(owned)).toEqual(["Share", "Edit", "Delete"]);
+});
+
+it("shows the received address beside the labels and can copy it while masked", async () => {
+  const host = await renderFeeds();
+  const url = "srt://guest.example:9000?streamid=watch";
+  const code = await vi.waitFor(() => {
+    const element = host.querySelector("code");
+    if (!element) throw new Error("Missing received address");
+    return element;
+  });
+  const metadata = code.parentElement?.parentElement?.parentElement;
+  expect(metadata?.textContent).toContain("SRT · Shared by Guest workspace");
+  expect(code.textContent).toBe("srt://••••••••");
+  const copy = metadata?.querySelector<HTMLButtonElement>('button[aria-label="Copy Playback URL"]');
+  const reveal = metadata?.querySelector<HTMLButtonElement>(
+    'button[aria-label="Show Playback URL"]',
+  );
+  if (!copy || !reveal) throw new Error("Missing address controls");
+  expect(copy.textContent).toBe("");
+  expect(reveal.textContent).toBe("");
+  const writeText = vi.fn(async (_value: string) => {});
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  try {
+    await act(() => copy.click());
+    expect(writeText.mock.calls).toEqual([[url]]);
+    expect(code.textContent).not.toContain(url);
+  } finally {
+    if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
+  await act(() => reveal.click());
+  expect(code.textContent).toBe(url);
+  await act(() => reveal.click());
+  expect(code.textContent).toBe("srt://••••••••");
 });
 
 it("only clears the displayed code when its own share is revoked", async () => {
