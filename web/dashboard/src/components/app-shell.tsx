@@ -123,6 +123,7 @@ export function AppShell({
   const switchers = useQuery(switchersQuery(workspace.id));
   const organizations = useQuery(organizationsQuery);
   const actor = actorOf(workspace, me);
+  const showFeeds = !isSupport(actor);
   // With many workspaces the sheet lists the recent ones; the rest are on All workspaces.
   const menu = menuWorkspaces(workspaces, workspace.id, recentWorkspaceIds());
   const canAddSwitcher = can(actor, "switcher.manage");
@@ -200,7 +201,7 @@ export function AppShell({
           <span className={SECTION_LABEL}>
             <Trans>WORKSPACE</Trans>
           </span>
-          {!isSupport(actor) && (
+          {showFeeds && (
             <Link to="/$workspace/feeds" params={params} className={NAV_LINK}>
               <Trans>Feeds</Trans>
             </Link>
@@ -317,7 +318,8 @@ export function AppShell({
         <nav
           aria-label={t`Primary`}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-divider bg-sunken pb-[env(safe-area-inset-bottom)] md:hidden",
+            "fixed inset-x-0 bottom-0 z-20 grid border-t border-divider bg-sunken pb-[env(safe-area-inset-bottom)] md:hidden",
+            !current && showFeeds ? "grid-cols-4" : "grid-cols-3",
           )}
         >
           {current ? (
@@ -353,7 +355,7 @@ export function AppShell({
                 <House className="size-5.5" />
                 <Trans>Home</Trans>
               </Link>
-              {!isSupport(actor) && (
+              {showFeeds && (
                 <Link to="/$workspace/feeds" params={params} className={TAB_CLASS}>
                   <Radio className="size-5.5" />
                   <Trans>Feeds</Trans>
@@ -462,6 +464,17 @@ export function AppShell({
                 <Settings className="size-4" />
                 <Trans>Workspace settings</Trans>
               </Link>
+              {showFeeds && (
+                <Link
+                  to="/$workspace/feeds"
+                  params={params}
+                  onClick={() => setSheetOpen(false)}
+                  className="col-span-2 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-divider text-sm font-medium"
+                >
+                  <Radio className="size-4" />
+                  <Trans>Feeds</Trans>
+                </Link>
+              )}
               <Link
                 to="/welcome"
                 search={{ mode: "create" }}
