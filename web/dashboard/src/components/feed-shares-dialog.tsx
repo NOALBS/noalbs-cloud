@@ -86,7 +86,7 @@ export function FeedSharesDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             <Trans>Share {feed.name}</Trans>
@@ -168,7 +168,7 @@ export function FeedSharesDialog({
           </Button>
         </form>
         {code && (
-          <div className="grid gap-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2">
             <p className="text-sm text-muted-foreground">
               <Trans>Copy the code or link now. It won’t be shown again.</Trans>
             </p>
