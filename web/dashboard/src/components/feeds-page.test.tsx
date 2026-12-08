@@ -65,7 +65,10 @@ vi.mock("@/api/client", async (importOriginal) => ({
           response,
           data:
             options.params.path.switcher_id === "studio"
-              ? ["first", "second", "manual", "belabox"].map((id) => ({ id, name: id }))
+              ? [
+                  ...["first", "second", "manual", "belabox"].map((id) => ({ id, name: id })),
+                  { id: "shared-server", name: "Guest camera", shared_from_feed_id: "received" },
+                ]
               : [{ id: "backup", name: "first" }],
         };
       }
@@ -455,6 +458,25 @@ it("shows the active share limit when creating a share is rejected", async () =>
   await vi.waitFor(() => {
     expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toBe(message);
   });
+});
+
+it("offers native stream servers but not servers linked to received feeds", async () => {
+  await openEditor();
+  await select("Switcher", "Studio");
+  const trigger = await vi.waitFor(() => {
+    const button = selectTrigger("Stream server");
+    if (!button || button.disabled) throw new Error("Missing enabled Stream server picker");
+    return button;
+  });
+  await act(() => {
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  });
+  const options = Array.from(
+    document.querySelectorAll('[role="option"]'),
+    (item) => item.textContent,
+  );
+  expect(options).toContain("first");
+  expect(options).not.toContain("Guest camera");
 });
 
 it("replaces untouched playback suggestions but keeps a manually entered URL", async () => {

@@ -1413,6 +1413,10 @@ msgstr "Kombinasyon ekle"
 msgid "Add feed"
 msgstr ""
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Add from a shared feed"
+msgstr "Paylaşılan bir akıştan ekle"
+
 #: src/components/live/quick-actions.tsx
 msgid "Add marker"
 msgstr "İşaretçi ekle"
@@ -2565,6 +2569,10 @@ msgstr "Bir plan veya eklenti seç."
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a scene"
 msgstr ""
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Choose a shared feed"
+msgstr "Paylaşılan bir akış seçin"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a stream server"
@@ -6192,6 +6200,10 @@ msgstr "“{search}” ile eşleşen sahne yok."
 msgid "No server swaps in its own scenes. "
 msgstr "Hiçbir sunucu kendi sahnelerini kullanmıyor. "
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "No shared feeds with a stream server are available to add."
+msgstr "Eklenebilecek bir yayın sunucusuna bağlı paylaşılan akış yok."
+
 #: src/routes/_app/admin/index.tsx
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
@@ -9009,6 +9021,15 @@ msgstr ""
 msgid "Shared by all your clients. A client can be given a share of it."
 msgstr "Tüm müşterilerin tarafından paylaşılır. Bir müşteriye bundan pay verilebilir."
 
+#: src/components/live/server-card.tsx
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Shared feed"
+msgstr "Paylaşılan akış"
+
+#: src/lib/api-messages.ts
+msgid "Shared feed switching is unavailable"
+msgstr "Paylaşılan akışla sahne değiştirme kullanılamıyor"
+
 #: src/lib/chat.ts
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
@@ -10319,6 +10340,10 @@ msgid "the feed changed"
 msgstr "yayın akışı değişti"
 
 #: src/lib/api-messages.ts
+msgid "The feed owner manages this stream server's connection"
+msgstr "Bu yayın sunucusunun bağlantısını akışın sahibi yönetir"
+
+#: src/lib/api-messages.ts
 msgid "The font size is 1 to 1024."
 msgstr "Yazı boyutu 1 ile 1024 arasındadır."
 
@@ -10826,6 +10851,10 @@ msgstr "Bu sahnede kaynak yok."
 msgid "This server didn’t report any stats during this stream."
 msgstr "Bu sunucu bu yayın sırasında hiç istatistik bildirmedi."
 
+#: src/lib/api-messages.ts
+msgid "This shared feed is already linked to this switcher"
+msgstr "Bu paylaşılan akış zaten bu değiştiriciye bağlı"
+
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-stats-popover.tsx
 msgid "This stream"
@@ -11205,6 +11234,10 @@ msgstr "2–30 küçük harf, rakam ve tire kullan."
 #: src/components/live/source-editor.tsx
 msgid "Use a frame rate of its own"
 msgstr "Kendi kare hızını kullan"
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Use a shared feed for switching. The feed owner manages its connection."
+msgstr "Sahne değiştirmek için paylaşılan bir akış kullanın. Bağlantıyı akışın sahibi yönetir."
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Use a stream ID instead"

@@ -1413,6 +1413,10 @@ msgstr "Ajouter une combinaison"
 msgid "Add feed"
 msgstr ""
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Add from a shared feed"
+msgstr "Ajouter depuis un flux partagé"
+
 #: src/components/live/quick-actions.tsx
 msgid "Add marker"
 msgstr "Ajouter un marqueur"
@@ -2565,6 +2569,10 @@ msgstr "Choisissez une offre ou un module."
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a scene"
 msgstr ""
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Choose a shared feed"
+msgstr "Choisir un flux partagé"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a stream server"
@@ -6192,6 +6200,10 @@ msgstr "Aucune scène ne correspond à « {search} »."
 msgid "No server swaps in its own scenes. "
 msgstr "Aucun serveur n’utilise ses propres scènes. "
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "No shared feeds with a stream server are available to add."
+msgstr "Aucun flux partagé associé à un serveur de streaming ne peut être ajouté."
+
 #: src/routes/_app/admin/index.tsx
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
@@ -9009,6 +9021,15 @@ msgstr ""
 msgid "Shared by all your clients. A client can be given a share of it."
 msgstr "Partagée par tous vos clients. Un client peut en recevoir une part."
 
+#: src/components/live/server-card.tsx
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Shared feed"
+msgstr "Flux partagé"
+
+#: src/lib/api-messages.ts
+msgid "Shared feed switching is unavailable"
+msgstr "Le changement de scène avec le flux partagé est indisponible"
+
 #: src/lib/chat.ts
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
@@ -10319,6 +10340,10 @@ msgid "the feed changed"
 msgstr "le flux a changé"
 
 #: src/lib/api-messages.ts
+msgid "The feed owner manages this stream server's connection"
+msgstr "Le propriétaire du flux gère la connexion à ce serveur de streaming"
+
+#: src/lib/api-messages.ts
 msgid "The font size is 1 to 1024."
 msgstr "La taille de police va de 1 à 1024."
 
@@ -10826,6 +10851,10 @@ msgstr "Cette scène n’a pas de sources."
 msgid "This server didn’t report any stats during this stream."
 msgstr "Ce serveur n’a remonté aucune stat pendant ce stream."
 
+#: src/lib/api-messages.ts
+msgid "This shared feed is already linked to this switcher"
+msgstr "Ce flux partagé est déjà lié à ce sélecteur"
+
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-stats-popover.tsx
 msgid "This stream"
@@ -11205,6 +11234,10 @@ msgstr "Utilisez 2 à 30 lettres minuscules, chiffres et tirets."
 #: src/components/live/source-editor.tsx
 msgid "Use a frame rate of its own"
 msgstr "Utiliser sa propre fréquence d’images"
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Use a shared feed for switching. The feed owner manages its connection."
+msgstr "Utilisez un flux partagé pour changer de scène. Son propriétaire gère la connexion."
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Use a stream ID instead"

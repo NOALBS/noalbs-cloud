@@ -1,6 +1,6 @@
 use chrono::DateTime;
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::error::Result;
@@ -23,7 +23,7 @@ pub enum StreamServerKind {
     IrlhostingWebsocket,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, sqlx::FromRow)]
 pub struct StreamServer {
     pub id: Uuid,
     pub switcher_id: Uuid,
@@ -34,6 +34,7 @@ pub struct StreamServer {
     pub stats_url: String,
     pub details: serde_json::Value,
     pub kind: StreamServerKind,
+    pub shared_from_feed_id: Option<Uuid>,
 
     pub override_scene_live: Option<Uuid>,
     pub override_scene_low: Option<Uuid>,
@@ -193,6 +194,34 @@ pub async fn by_switcher_id(pool: &PgPool, switcher_id: Uuid) -> Result<Vec<Stre
     Ok(stream_servers)
 }
 
+/// Only for the switching runtime. Never use resolved connection fields in an API or export.
+pub async fn for_switching(pool: &PgPool, switcher: Uuid) -> Result<Vec<StreamServer>> {
+    Ok(sqlx::query_as(
+        "SELECT local.id, local.switcher_id, local.name, local.priority, local.enabled,
+                COALESCE(source.stats_url, local.stats_url) AS stats_url,
+                COALESCE(source.details, local.details) AS details,
+                COALESCE(source.kind, local.kind) AS kind, local.shared_from_feed_id,
+                local.override_scene_live, local.override_scene_low, local.override_scene_offline,
+                local.created_at, local.updated_at
+         FROM stream_servers local
+         LEFT JOIN received_feeds r
+           ON (r.workspace_id, r.feed_id) = (local.shared_workspace_id, local.shared_from_feed_id)
+         LEFT JOIN feed_shares share ON share.id = r.share_id
+         LEFT JOIN feeds f ON f.id = r.feed_id
+         LEFT JOIN (stream_servers source JOIN switchers owner ON owner.id = source.switcher_id)
+           ON source.id = f.stream_server_id AND owner.workspace_id = f.workspace_id
+           AND source.shared_from_feed_id IS NULL
+         WHERE local.switcher_id = $1 AND local.enabled AND
+           (local.shared_from_feed_id IS NULL OR
+             (source.id IS NOT NULL AND share.id IS NOT NULL AND
+                (share.expires_at IS NULL OR share.expires_at > statement_timestamp())))
+         ORDER BY local.priority, local.id",
+    )
+    .bind(switcher)
+    .fetch_all(pool)
+    .await?)
+}
+
 /// Adds a stream server at the end of the switcher's priority order if its
 /// workspace's plan has room for another one on it, returning `None` when it
 /// doesn't. The switcher row is locked so concurrent adds can't exceed the limit.
@@ -207,6 +236,21 @@ pub async fn create_within_plan(
 ) -> Result<Option<StreamServer>> {
     let mut tx = pool.begin().await?;
 
+    if !has_room(&mut tx, switcher_id).await? {
+        return Ok(None);
+    }
+
+    let stream_server = create_last(&mut *tx, switcher_id, name, kind, stats_url, details).await?;
+    tx.commit().await?;
+
+    Ok(Some(stream_server))
+}
+
+async fn has_room(tx: &mut PgConnection, switcher_id: Uuid) -> Result<bool> {
+    sqlx::query("SELECT id FROM switchers WHERE id = $1 FOR UPDATE")
+        .bind(switcher_id)
+        .fetch_one(&mut *tx)
+        .await?;
     let (max, count) = sqlx::query_as::<_, (i32, i64)>(
         "
         SELECT plans.max_stream_servers,
@@ -215,20 +259,93 @@ pub async fn create_within_plan(
         JOIN workspaces ON workspaces.id = switchers.workspace_id
         JOIN workspace_plans plans ON plans.workspace_id = workspaces.id
         WHERE switchers.id = $1
-        FOR UPDATE OF switchers
         ",
     )
     .bind(switcher_id)
     .fetch_one(&mut *tx)
     .await?;
-    if count >= i64::from(max) {
-        return Ok(None);
+    Ok(count < i64::from(max))
+}
+
+pub enum LinkOutcome {
+    Created(StreamServer),
+    Unavailable,
+    AlreadyLinked,
+    LimitReached,
+}
+
+pub async fn link_received(
+    pool: &PgPool,
+    switcher: Uuid,
+    workspace: Uuid,
+    feed: Uuid,
+    name: &str,
+) -> Result<LinkOutcome> {
+    let mut tx = pool.begin().await?;
+    let has_room = has_room(&mut tx, switcher).await?;
+    let kind: Option<StreamServerKind> = sqlx::query_scalar(
+        "SELECT source.kind FROM received_feeds r
+         JOIN feeds f ON f.id = r.feed_id
+         JOIN feed_shares share ON share.id = r.share_id
+         JOIN stream_servers source ON source.id = f.stream_server_id
+         JOIN switchers owner ON owner.id = source.switcher_id AND owner.workspace_id = f.workspace_id
+         JOIN switchers recipient ON recipient.id = $1 AND recipient.workspace_id = r.workspace_id
+         WHERE r.workspace_id = $2 AND r.feed_id = $3 AND source.shared_from_feed_id IS NULL
+           AND (share.expires_at IS NULL OR share.expires_at > statement_timestamp())
+         FOR SHARE OF f FOR KEY SHARE OF r",
+    )
+    .bind(switcher)
+    .bind(workspace)
+    .bind(feed)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(kind) = kind else {
+        return Ok(LinkOutcome::Unavailable);
+    };
+
+    if sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM stream_servers WHERE switcher_id = $1 AND shared_from_feed_id = $2)")
+        .bind(switcher)
+        .bind(feed)
+        .fetch_one(&mut *tx)
+        .await?
+    {
+        return Ok(LinkOutcome::AlreadyLinked);
+    }
+    if !has_room {
+        return Ok(LinkOutcome::LimitReached);
     }
 
-    let stream_server = create_last(&mut *tx, switcher_id, name, kind, stats_url, details).await?;
+    let server = sqlx::query_as(
+        "INSERT INTO stream_servers (switcher_id, shared_workspace_id, shared_from_feed_id, name, kind, priority)
+         VALUES ($1, $2, $3, $4, $5,
+             (SELECT COALESCE(MAX(priority) + 1, 0) FROM stream_servers WHERE switcher_id = $1))
+         RETURNING *",
+    )
+    .bind(switcher)
+    .bind(workspace)
+    .bind(feed)
+    .bind(name)
+    .bind(kind)
+    .fetch_one(&mut *tx)
+    .await?;
     tx.commit().await?;
+    Ok(LinkOutcome::Created(server))
+}
 
-    Ok(Some(stream_server))
+pub async fn linked_switchers(
+    pool: &PgPool,
+    feed: Option<Uuid>,
+    source: Option<Uuid>,
+) -> Result<Vec<Uuid>> {
+    Ok(sqlx::query_scalar(
+        "SELECT DISTINCT link.switcher_id FROM stream_servers link
+         JOIN feeds f ON f.id = link.shared_from_feed_id
+         WHERE f.id = $1 OR f.stream_server_id = $2",
+    )
+    .bind(feed)
+    .bind(source)
+    .fetch_all(pool)
+    .await?)
 }
 
 /// Adds a stream server at the end of the switcher's priority order.

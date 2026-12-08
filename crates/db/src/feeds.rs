@@ -69,7 +69,8 @@ pub async fn stream_server(
 ) -> Result<Option<crate::stream_servers::StreamServer>> {
     Ok(sqlx::query_as(
         "SELECT stream_servers.* FROM stream_servers JOIN switchers ON switchers.id = switcher_id
-         WHERE switchers.workspace_id = $1 AND stream_servers.id = $2",
+         WHERE switchers.workspace_id = $1 AND stream_servers.id = $2
+           AND stream_servers.shared_from_feed_id IS NULL",
     )
     .bind(workspace)
     .bind(id)
@@ -84,6 +85,7 @@ pub async fn create(pool: &PgPool, workspace: Uuid, s: Settings<'_>) -> Result<O
          SELECT $1, $2, $3, $4, $5, $6, $7 WHERE $7 IS NULL OR EXISTS (
              SELECT 1 FROM stream_servers JOIN switchers ON switchers.id = switcher_id
              WHERE switchers.workspace_id = $1 AND stream_servers.id = $7
+               AND stream_servers.shared_from_feed_id IS NULL
          ) RETURNING *"
     ))
     .bind(workspace)
@@ -111,6 +113,7 @@ pub async fn update(
          WHERE workspace_id = $1 AND id = $2 AND ($9 IS NULL OR EXISTS (
              SELECT 1 FROM stream_servers JOIN switchers ON switchers.id = switcher_id
              WHERE switchers.workspace_id = $1 AND stream_servers.id = $9
+               AND stream_servers.shared_from_feed_id IS NULL
          )) RETURNING *"
     ))
     .bind(workspace)

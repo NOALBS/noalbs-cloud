@@ -6,6 +6,9 @@ import { t } from "@lingui/core/macro";
  * new) stays in English.
  */
 const apiMessages = (): Record<string, string> => ({
+  "Shared feed switching is unavailable": t`Shared feed switching is unavailable`,
+  "The feed owner manages this stream server's connection": t`The feed owner manages this stream server's connection`,
+  "This shared feed is already linked to this switcher": t`This shared feed is already linked to this switcher`,
   "Account not found": t`Account not found`,
   "Add-on not found": t`Add-on not found`,
   "Aliases are 1 to 25 letters, numbers or underscores": t`Aliases are 1 to 25 letters, numbers or underscores`,

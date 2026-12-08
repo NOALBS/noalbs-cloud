@@ -105,6 +105,7 @@ pub struct ReceivedFeed {
     #[sqlx(flatten)]
     pub feed: Feed,
     pub shared_by: String,
+    pub switching_available: bool,
 }
 
 pub async fn received(
@@ -115,7 +116,8 @@ pub async fn received(
     Ok(sqlx::query_as(
         "SELECT f.id, f.name, f.protocol, f.playback_url, f.encrypted_passphrase,
                 f.latency_ms, NULL::uuid AS stream_server_id, NULL::text AS stream_server_name,
-                NULL::text AS switcher_name, f.created_at, f.updated_at, w.name AS shared_by
+                NULL::text AS switcher_name, f.created_at, f.updated_at, w.name AS shared_by,
+                f.stream_server_id IS NOT NULL AS switching_available
          FROM received_feeds r
          JOIN feed_shares s ON s.id = r.share_id
          JOIN feeds f ON f.id = r.feed_id JOIN workspaces w ON w.id = f.workspace_id

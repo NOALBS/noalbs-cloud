@@ -1413,6 +1413,10 @@ msgstr "新增組合"
 msgid "Add feed"
 msgstr ""
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Add from a shared feed"
+msgstr "從共享來源新增"
+
 #: src/components/live/quick-actions.tsx
 msgid "Add marker"
 msgstr "新增標記"
@@ -2565,6 +2569,10 @@ msgstr "請選擇方案或加購項目。"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a scene"
 msgstr ""
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Choose a shared feed"
+msgstr "選擇共享來源"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a stream server"
@@ -6192,6 +6200,10 @@ msgstr "沒有場景符合「{search}」。"
 msgid "No server swaps in its own scenes. "
 msgstr "沒有伺服器使用自己的場景。 "
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "No shared feeds with a stream server are available to add."
+msgstr "沒有可新增且已連結串流伺服器的共享來源。"
+
 #: src/routes/_app/admin/index.tsx
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
@@ -9009,6 +9021,15 @@ msgstr ""
 msgid "Shared by all your clients. A client can be given a share of it."
 msgstr "由你所有客戶共用。可分配部分額度給客戶。"
 
+#: src/components/live/server-card.tsx
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Shared feed"
+msgstr "共享來源"
+
+#: src/lib/api-messages.ts
+msgid "Shared feed switching is unavailable"
+msgstr "目前無法使用此共享來源切換場景"
+
 #: src/lib/chat.ts
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
@@ -10319,6 +10340,10 @@ msgid "the feed changed"
 msgstr "訊號已變更"
 
 #: src/lib/api-messages.ts
+msgid "The feed owner manages this stream server's connection"
+msgstr "此串流伺服器的連線由共享來源的擁有者管理"
+
+#: src/lib/api-messages.ts
 msgid "The font size is 1 to 1024."
 msgstr "字級為 1 到 1024。"
 
@@ -10826,6 +10851,10 @@ msgstr "這個場景沒有來源。"
 msgid "This server didn’t report any stats during this stream."
 msgstr "這台伺服器在這場實況期間沒有回報任何統計資料。"
 
+#: src/lib/api-messages.ts
+msgid "This shared feed is already linked to this switcher"
+msgstr "此共享來源已連結到這個切換器"
+
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-stats-popover.tsx
 msgid "This stream"
@@ -11205,6 +11234,10 @@ msgstr "請使用 2 到 30 個小寫字母、數字和連字號。"
 #: src/components/live/source-editor.tsx
 msgid "Use a frame rate of its own"
 msgstr "使用獨立影格率"
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Use a shared feed for switching. The feed owner manages its connection."
+msgstr "使用共享來源切換場景。共享來源的擁有者管理連線。"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Use a stream ID instead"

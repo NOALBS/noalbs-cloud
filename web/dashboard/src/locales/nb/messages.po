@@ -1413,6 +1413,10 @@ msgstr "Legg til kombinasjon"
 msgid "Add feed"
 msgstr ""
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Add from a shared feed"
+msgstr "Legg til fra en delt strøm"
+
 #: src/components/live/quick-actions.tsx
 msgid "Add marker"
 msgstr "Legg til markør"
@@ -2565,6 +2569,10 @@ msgstr "Velg et abonnement eller et tillegg."
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a scene"
 msgstr ""
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Choose a shared feed"
+msgstr "Velg en delt strøm"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a stream server"
@@ -6192,6 +6200,10 @@ msgstr "Ingen scene samsvarer med «{search}»."
 msgid "No server swaps in its own scenes. "
 msgstr "Ingen server bruker egne scener. "
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "No shared feeds with a stream server are available to add."
+msgstr "Det finnes ingen delte strømmer med en strømmeserver å legge til."
+
 #: src/routes/_app/admin/index.tsx
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
@@ -9009,6 +9021,15 @@ msgstr ""
 msgid "Shared by all your clients. A client can be given a share of it."
 msgstr "Deles av alle kundene dine. En kunde kan få en andel av den."
 
+#: src/components/live/server-card.tsx
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Shared feed"
+msgstr "Delt strøm"
+
+#: src/lib/api-messages.ts
+msgid "Shared feed switching is unavailable"
+msgstr "Scenebytte med den delte strømmen er ikke tilgjengelig"
+
 #: src/lib/chat.ts
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
@@ -10319,6 +10340,10 @@ msgid "the feed changed"
 msgstr "signalet endret seg"
 
 #: src/lib/api-messages.ts
+msgid "The feed owner manages this stream server's connection"
+msgstr "Eieren av strømmen administrerer tilkoblingen til denne strømmeserveren"
+
+#: src/lib/api-messages.ts
 msgid "The font size is 1 to 1024."
 msgstr "Skriftstørrelsen er 1 til 1024."
 
@@ -10826,6 +10851,10 @@ msgstr "Denne scenen har ingen kilder."
 msgid "This server didn’t report any stats during this stream."
 msgstr "Denne serveren rapporterte ingen statistikk under denne strømmen."
 
+#: src/lib/api-messages.ts
+msgid "This shared feed is already linked to this switcher"
+msgstr "Denne delte strømmen er allerede knyttet til denne svitsjeren"
+
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-stats-popover.tsx
 msgid "This stream"
@@ -11205,6 +11234,10 @@ msgstr "Bruk 2–30 små bokstaver, tall og bindestreker."
 #: src/components/live/source-editor.tsx
 msgid "Use a frame rate of its own"
 msgstr "Bruk en egen bildefrekvens"
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Use a shared feed for switching. The feed owner manages its connection."
+msgstr "Bruk en delt strøm til scenebytte. Eieren av strømmen administrerer tilkoblingen."
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Use a stream ID instead"

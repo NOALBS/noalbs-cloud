@@ -4,7 +4,7 @@ use axum::{
     http::StatusCode,
 };
 use db::{
-    stream_servers::{Details, StreamServer, StreamServerKind},
+    stream_servers::{Details, LinkOutcome, StreamServer, StreamServerKind},
     workspaces::WorkspacePermission,
 };
 use serde::{Deserialize, Serialize};
@@ -24,6 +24,7 @@ use crate::{
 pub fn router() -> OpenApiRouter<ApiState> {
     OpenApiRouter::new()
         .routes(routes!(list_stream_servers, create_stream_server))
+        .routes(routes!(link_received_feed))
         .routes(routes!(reorder_stream_servers))
         .routes(routes!(update_stream_server, delete_stream_server))
         .routes(routes!(set_overrides))
@@ -104,6 +105,7 @@ pub struct StreamServerDto {
     /// 0 is tried first.
     pub priority: i32,
     pub enabled: bool,
+    pub shared_from_feed_id: Option<Uuid>,
     /// Only shown to people who can manage the switcher and to NOALBS support; it
     /// can contain a key.
     pub stats_url: Option<String>,
@@ -115,6 +117,7 @@ pub struct StreamServerDto {
 
 impl StreamServerDto {
     fn new(server: StreamServer, show_stats_url: bool) -> Self {
+        let show_stats_url = show_stats_url && server.shared_from_feed_id.is_none();
         let details = show_stats_url.then(|| server.details().into());
         Self {
             details,
@@ -123,6 +126,7 @@ impl StreamServerDto {
             kind: server.kind.into(),
             priority: server.priority,
             enabled: server.enabled,
+            shared_from_feed_id: server.shared_from_feed_id,
             stats_url: show_stats_url.then_some(server.stats_url),
             overrides: OverridesDto {
                 live: server.override_scene_live,
@@ -140,6 +144,12 @@ pub struct CreateStreamServer {
     pub stats_url: String,
     #[serde(default)]
     pub details: DetailsInput,
+}
+
+#[derive(Deserialize, ToSchema)]
+struct LinkReceivedFeed {
+    feed_id: Uuid,
+    name: String,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -283,18 +293,69 @@ async fn create_stream_server(
     )
     .await
     .map_err(name_conflict)?
-    .ok_or_else(|| {
-        ApiError::forbidden(
-            "plan_limit",
-            "This switcher has reached its plan's stream server limit. Upgrade the plan to add more.",
-        )
-    })?;
+    .ok_or_else(server_limit)?;
     state.notify_config(server.switcher_id).await;
 
     Ok((
         StatusCode::CREATED,
         Json(StreamServerDto::new(server, true)),
     ))
+}
+
+fn server_limit() -> ApiError {
+    ApiError::forbidden(
+        "plan_limit",
+        "This switcher has reached its plan's stream server limit. Upgrade the plan to add more.",
+    )
+}
+
+#[utoipa::path(post, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/link-feed",
+    tag = "stream servers", request_body = LinkReceivedFeed,
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
+    responses((status = CREATED, body = StreamServerDto), (status = FORBIDDEN, body = ErrorBody),
+        (status = NOT_FOUND, body = ErrorBody), (status = CONFLICT, body = ErrorBody)))]
+async fn link_received_feed(
+    State(state): State<ApiState>,
+    authorized: SwitcherAuthorized<SwitcherManage>,
+    Json(request): Json<LinkReceivedFeed>,
+) -> ApiResult<(StatusCode, Json<StreamServerDto>)> {
+    let access = authorized.into_access();
+    access.workspace.members_only()?;
+    let name = validate::name(&request.name)?;
+    let server = match db::stream_servers::link_received(
+        &state.db,
+        access.switcher.id,
+        access.workspace.workspace_id,
+        request.feed_id,
+        name,
+    )
+    .await
+    .map_err(name_conflict)?
+    {
+        LinkOutcome::Created(server) => server,
+        LinkOutcome::Unavailable => {
+            return Err(ApiError::not_found("Shared feed switching is unavailable"));
+        }
+        LinkOutcome::AlreadyLinked => {
+            return Err(ApiError::conflict(
+                "feed_already_linked",
+                "This shared feed is already linked to this switcher",
+            ));
+        }
+        LinkOutcome::LimitReached => return Err(server_limit()),
+    };
+    state.notify_config(server.switcher_id).await;
+    Ok((
+        StatusCode::CREATED,
+        Json(StreamServerDto::new(server, false)),
+    ))
+}
+
+fn shared_connection_read_only() -> ApiError {
+    ApiError::bad_request(
+        "shared_connection_read_only",
+        "The feed owner manages this stream server's connection",
+    )
 }
 
 /// Change a stream server's name, address or whether it is used.
@@ -311,6 +372,10 @@ async fn update_stream_server(
     let (_, _, stream_server_id) = path;
     let access = authorized.into_access();
     let existing = server_in_switcher(&state, access.switcher.id, stream_server_id).await?;
+    let changes_connection = request.details.is_some() || request.stats_url.is_some();
+    if existing.shared_from_feed_id.is_some() && changes_connection {
+        return Err(shared_connection_read_only());
+    }
 
     let name = request.name.as_deref().map(validate::name).transpose()?;
     let details = request
@@ -349,6 +414,9 @@ async fn update_stream_server(
     .await
     .map_err(name_conflict)?;
     state.notify_config(server.switcher_id).await;
+    if changes_connection {
+        state.notify_linked_switchers(None, Some(server.id)).await;
+    }
 
     Ok(Json(StreamServerDto::new(server, true)))
 }
@@ -436,6 +504,9 @@ async fn test_stream_server(
     let stored = match request.stream_server_id {
         Some(id) => {
             let server = server_in_switcher(&state, access.switcher.id, id).await?;
+            if server.shared_from_feed_id.is_some() {
+                return Err(shared_connection_read_only());
+            }
             let details = server.details();
             // Support may test a saved server, but not send its password or
             // API key somewhere else.
@@ -507,7 +578,37 @@ async fn reorder_stream_servers(
 mod tests {
     use db::stream_servers::StreamServerKind;
 
-    use super::validate_stats_url;
+    use super::{StreamServerDto, validate_stats_url};
+
+    #[test]
+    fn linked_server_dto_never_serializes_resolved_connection() {
+        let feed = uuid::Uuid::new_v4();
+        let now = chrono::Utc::now();
+        let dto = StreamServerDto::new(
+            db::stream_servers::StreamServer {
+                id: uuid::Uuid::new_v4(),
+                switcher_id: uuid::Uuid::new_v4(),
+                name: "Shared".into(),
+                priority: 4,
+                enabled: true,
+                stats_url: "https://stats.example/private".into(),
+                details: serde_json::json!({"publisher": "private", "encrypted_api_key": "private"}),
+                kind: StreamServerKind::Sls,
+                shared_from_feed_id: Some(feed),
+                override_scene_live: None,
+                override_scene_low: None,
+                override_scene_offline: None,
+                created_at: now,
+                updated_at: now,
+            },
+            true,
+        );
+        let json = serde_json::to_value(dto).unwrap();
+        assert_eq!(json["shared_from_feed_id"], feed.to_string());
+        assert!(json["stats_url"].is_null());
+        assert!(json["details"].is_null());
+        assert_eq!(json["priority"], 4);
+    }
 
     #[test]
     fn stats_urls_must_be_http_with_a_host() {

@@ -1413,6 +1413,10 @@ msgstr "조합 추가"
 msgid "Add feed"
 msgstr ""
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Add from a shared feed"
+msgstr "공유 피드에서 추가"
+
 #: src/components/live/quick-actions.tsx
 msgid "Add marker"
 msgstr "마커 추가"
@@ -2565,6 +2569,10 @@ msgstr "플랜이나 애드온을 선택하세요."
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a scene"
 msgstr ""
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Choose a shared feed"
+msgstr "공유 피드 선택"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a stream server"
@@ -6192,6 +6200,10 @@ msgstr "“{search}”와 일치하는 장면이 없습니다."
 msgid "No server swaps in its own scenes. "
 msgstr "자체 장면으로 바꾸는 서버가 없어요. "
 
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "No shared feeds with a stream server are available to add."
+msgstr "스트림 서버가 연결된 공유 피드 중 추가할 수 있는 항목이 없습니다."
+
 #: src/routes/_app/admin/index.tsx
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
@@ -9009,6 +9021,15 @@ msgstr ""
 msgid "Shared by all your clients. A client can be given a share of it."
 msgstr "모든 클라이언트가 함께 사용해요. 클라이언트별로 일부를 배정할 수 있어요."
 
+#: src/components/live/server-card.tsx
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Shared feed"
+msgstr "공유 피드"
+
+#: src/lib/api-messages.ts
+msgid "Shared feed switching is unavailable"
+msgstr "공유 피드로 장면을 전환할 수 없습니다"
+
 #: src/lib/chat.ts
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
@@ -10319,6 +10340,10 @@ msgid "the feed changed"
 msgstr "피드 변경됨"
 
 #: src/lib/api-messages.ts
+msgid "The feed owner manages this stream server's connection"
+msgstr "피드 소유자가 이 스트림 서버의 연결을 관리합니다"
+
+#: src/lib/api-messages.ts
 msgid "The font size is 1 to 1024."
 msgstr "글꼴 크기는 1~1024예요."
 
@@ -10826,6 +10851,10 @@ msgstr "이 장면에는 소스가 없어요."
 msgid "This server didn’t report any stats during this stream."
 msgstr "이 방송 중에 이 서버가 보고한 통계가 없어요."
 
+#: src/lib/api-messages.ts
+msgid "This shared feed is already linked to this switcher"
+msgstr "이 공유 피드는 이미 이 스위처에 연결되어 있습니다"
+
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-stats-popover.tsx
 msgid "This stream"
@@ -11205,6 +11234,10 @@ msgstr "소문자, 숫자, 대시로 2~30자를 사용하세요."
 #: src/components/live/source-editor.tsx
 msgid "Use a frame rate of its own"
 msgstr "별도 프레임 속도 사용"
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Use a shared feed for switching. The feed owner manages its connection."
+msgstr "공유 피드를 장면 전환에 사용합니다. 연결은 피드 소유자가 관리합니다."
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Use a stream ID instead"

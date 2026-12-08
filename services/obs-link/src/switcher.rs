@@ -199,15 +199,26 @@ impl Drop for Runtime {
 
 /// Runs until OBS disconnects (`obs_events` closes) or an error occurs.
 pub async fn run(deps: Deps, obs_events: &mut mpsc::UnboundedReceiver<Event>) -> Result<()> {
+    while run_until_config_change(deps.clone(), obs_events).await? {}
+    Ok(())
+}
+
+/// Returns true when a periodic server revalidation requests an immediate reload.
+async fn run_until_config_change(
+    deps: Deps,
+    obs_events: &mut mpsc::UnboundedReceiver<Event>,
+) -> Result<bool> {
     let switcher_id = deps.switcher_id;
     let settings = db::switchers::get(&deps.db, switcher_id)
         .await?
         .ok_or(Error::SwitcherGone)?;
-    let servers: Vec<StreamServer> = stream_servers::by_switcher_id(&deps.db, switcher_id)
-        .await?
-        .into_iter()
-        .filter(|server| server.enabled)
-        .collect();
+    let servers = stream_servers::for_switching(&deps.db, switcher_id).await?;
+    // The normal path is a NATS config notification. Check cached grants more
+    // often so a missed notification cannot keep an invalid linked poller alive.
+    let has_linked = servers
+        .iter()
+        .any(|server| server.shared_from_feed_id.is_some());
+    let revalidate_ticks = if has_linked { 5 } else { SCENE_REFRESH_TICKS };
     let rules = db::scene_rules::by_switcher_id(&deps.db, switcher_id).await?;
 
     let mut runtime = Runtime {
@@ -259,10 +270,18 @@ pub async fn run(deps: Deps, obs_events: &mut mpsc::UnboundedReceiver<Event>) ->
             }
             event = obs_events.recv() => match event {
                 Some(event) => runtime.on_obs_event(event).await,
-                None => return Ok(()),
+                None => return Ok(false),
             },
             _ = tick.tick() => {
                 ticks = ticks.wrapping_add(1);
+                if ticks.is_multiple_of(revalidate_ticks) {
+                    match stream_servers::for_switching(&runtime.deps.db, switcher_id).await {
+                        Ok(current) if current != runtime.servers => return Ok(true),
+                        Err(error) if has_linked => return Err(error.into()),
+                        Err(error) => tracing::warn!(%error, "Couldn't revalidate stream servers"),
+                        Ok(_) => {}
+                    }
+                }
                 if ticks.is_multiple_of(SCENE_REFRESH_TICKS) {
                     match runtime.refresh_scenes().await {
                         Ok(()) => runtime.reconcile_scene_recording().await,
@@ -565,10 +584,13 @@ impl Runtime {
         };
         self.publish_stats(&sample).await;
         let raw: HashMap<Uuid, Arc<serde_json::Value>> = if self.recorder.is_some() {
-            fresh
+            self.servers
                 .iter()
-                .filter(|(_, stats)| !stats.raw_stats.is_null())
-                .map(|(id, stats)| (*id, stats.raw_stats.clone()))
+                .filter(|server| server.shared_from_feed_id.is_none())
+                .filter_map(|server| {
+                    let stats = fresh.get(&server.id)?;
+                    (!stats.raw_stats.is_null()).then(|| (server.id, stats.raw_stats.clone()))
+                })
                 .collect()
         } else {
             HashMap::new()
