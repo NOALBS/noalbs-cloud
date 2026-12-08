@@ -10694,6 +10694,10 @@ msgid "This computer’s token will stop working. It must be paired again to rec
 msgstr "이 컴퓨터의 토큰은 더 이상 작동하지 않아요. 다시 연결하려면 다시 페어링해야 해요."
 
 #: src/lib/api-messages.ts
+msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
+msgstr "이 피드에는 이미 활성 공유가 25개 있습니다. 공유를 취소하거나, 공유가 만료되거나 사용 횟수 한도에 도달할 때까지 기다리세요."
+
+#: src/lib/api-messages.ts
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "This invite has already been used"

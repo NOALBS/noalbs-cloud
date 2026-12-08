@@ -6,8 +6,18 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { Route } from "@/routes/_app/$workspace/feeds";
 
-const { saveFeed } = vi.hoisted(() => ({
+const { saveFeed, createShare } = vi.hoisted(() => ({
   saveFeed: vi.fn(async (_path: string, _input: unknown) => ({ response: { ok: true }, data: {} })),
+  createShare: vi.fn(
+    async (): Promise<{
+      response: { ok: boolean; status?: number };
+      data?: { share: { id: string }; code: string };
+      error?: { error: { code: string; message: string } };
+    }> => ({
+      response: { ok: true },
+      data: { share: { id: "new-share" }, code: "DemoShareCode123" },
+    }),
+  ),
 }));
 
 vi.mock("@/hooks/use-workspace", () => ({
@@ -25,12 +35,7 @@ vi.mock("@/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/client")>()),
   api: {
     POST: (path: string, input: unknown) =>
-      path.endsWith("/shares")
-        ? Promise.resolve({
-            response: { ok: true },
-            data: { share: { id: "new-share" }, code: "DemoShareCode123" },
-          })
-        : saveFeed(path, input),
+      path.endsWith("/shares") ? createShare() : saveFeed(path, input),
     DELETE: async () => ({ response: { ok: true }, data: undefined }),
     GET: async (
       path: string,
@@ -306,6 +311,29 @@ it("only clears the displayed code when its own share is revoked", async () => {
   expect(displayedCode()).toBe(true);
   await revoke("Newer share");
   expect(displayedCode()).toBe(false);
+});
+
+it("shows the active share limit when creating a share is rejected", async () => {
+  const message =
+    "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up.";
+  createShare.mockResolvedValueOnce({
+    response: { ok: false, status: 403 },
+    error: { error: { code: "feed_share_limit", message } },
+  });
+  const host = await renderFeeds();
+  const share = await vi.waitFor(() => {
+    const button = Array.from(host.querySelectorAll("button")).find(
+      (item) => item.textContent === "Share",
+    );
+    if (!button) throw new Error("Missing Share button");
+    return button;
+  });
+  await act(() => share.click());
+  const submit = document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
+  await act(() => submit?.click());
+  await vi.waitFor(() => {
+    expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toBe(message);
+  });
 });
 
 it("replaces untouched playback suggestions but keeps a manually entered URL", async () => {

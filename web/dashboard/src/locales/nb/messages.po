@@ -10694,6 +10694,10 @@ msgid "This computer’s token will stop working. It must be paired again to rec
 msgstr "Tokenet til denne datamaskinen slutter å virke. Den må pares på nytt for å koble til igjen."
 
 #: src/lib/api-messages.ts
+msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
+msgstr "Denne strømmen har allerede 25 aktive delinger. Tilbakekall en deling, eller vent til en utløper eller når bruksgrensen."
+
+#: src/lib/api-messages.ts
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "This invite has already been used"

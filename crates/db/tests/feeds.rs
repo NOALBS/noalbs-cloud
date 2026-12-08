@@ -1,4 +1,5 @@
 use db::{feed_shares, feeds, stream_servers, switchers, users, workspaces};
+use feed_shares::CreateShare;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -34,16 +35,19 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
         .unwrap()
         .unwrap()
         .id;
-    assert!(
+    assert!(matches!(
         feed_shares::create(&pool, recipient, feed, b"wrong-owner", None, None, None)
             .await
+            .unwrap(),
+        CreateShare::FeedNotFound
+    ));
+    let CreateShare::Created(share) =
+        feed_shares::create(&pool, owner, feed, b"limited", Some("Guest"), None, Some(1))
+            .await
             .unwrap()
-            .is_none()
-    );
-    let share = feed_shares::create(&pool, owner, feed, b"limited", Some("Guest"), None, Some(1))
-        .await
-        .unwrap()
-        .unwrap();
+    else {
+        panic!("expected a new share");
+    };
     assert_eq!(
         feed_shares::redeem(&pool, owner, b"limited").await.unwrap(),
         None
@@ -113,10 +117,13 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
         .await
         .unwrap();
 
-    let expiring = feed_shares::create(&pool, owner, feed, b"expiring", None, None, None)
-        .await
-        .unwrap()
-        .unwrap();
+    let CreateShare::Created(expiring) =
+        feed_shares::create(&pool, owner, feed, b"expiring", None, None, None)
+            .await
+            .unwrap()
+    else {
+        panic!("expected a new share");
+    };
     assert_eq!(
         feed_shares::redeem(&pool, recipient, b"expiring")
             .await
@@ -141,10 +148,12 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
         .await
         .unwrap();
 
-    feed_shares::create(&pool, owner, feed, b"indefinite", None, None, None)
-        .await
-        .unwrap()
-        .unwrap();
+    assert!(matches!(
+        feed_shares::create(&pool, owner, feed, b"indefinite", None, None, None)
+            .await
+            .unwrap(),
+        CreateShare::Created(_)
+    ));
     assert_eq!(
         feed_shares::redeem(&pool, recipient, b"indefinite")
             .await
@@ -173,6 +182,102 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
             .is_empty()
     );
     assert_eq!(feed_shares::due_cleanup(&pool).await.unwrap().len(), 1);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn active_share_cap_is_per_feed_and_serializes_concurrent_creates(pool: PgPool) {
+    let owner = workspace(&pool, "owner").await;
+    let recipient = workspace(&pool, "recipient").await;
+    let settings = |name| feeds::Settings {
+        name,
+        protocol: "srt",
+        playback_url: "srt://example.com:9002?streamid=watch",
+        encrypted_passphrase: None,
+        clear_passphrase: false,
+        latency_ms: None,
+        stream_server_id: None,
+    };
+    let feed = feeds::create(&pool, owner, settings("Camera"))
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    let another = feeds::create(&pool, owner, settings("Backup"))
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    let create = |hash: &'static [u8], max_uses| {
+        feed_shares::create(&pool, owner, feed, hash, None, None, max_uses)
+    };
+    let CreateShare::Created(revocable) = create(b"revocable", None).await.unwrap() else {
+        panic!("expected a revocable share");
+    };
+    let CreateShare::Created(expiring) = create(b"expiring", None).await.unwrap() else {
+        panic!("expected an expiring share");
+    };
+    assert!(matches!(
+        create(b"limited", Some(1)).await.unwrap(),
+        CreateShare::Created(_)
+    ));
+    for slot in 3..feed_shares::ACTIVE_SHARE_LIMIT - 1 {
+        assert!(matches!(
+            feed_shares::create(&pool, owner, feed, &slot.to_le_bytes(), None, None, None)
+                .await
+                .unwrap(),
+            CreateShare::Created(_)
+        ));
+    }
+
+    let (first, second) = tokio::join!(create(b"race-a", None), create(b"race-b", None));
+    assert!(matches!(
+        (first.unwrap(), second.unwrap()),
+        (CreateShare::Created(_), CreateShare::LimitReached)
+            | (CreateShare::LimitReached, CreateShare::Created(_))
+    ));
+    assert!(matches!(
+        create(b"blocked", None).await.unwrap(),
+        CreateShare::LimitReached
+    ));
+    assert!(matches!(
+        feed_shares::create(&pool, owner, another, b"another-feed", None, None, None)
+            .await
+            .unwrap(),
+        CreateShare::Created(_)
+    ));
+
+    assert!(
+        feed_shares::revoke(&pool, owner, feed, revocable.id)
+            .await
+            .unwrap()
+    );
+    assert!(matches!(
+        create(b"after-revoke", None).await.unwrap(),
+        CreateShare::Created(_)
+    ));
+    sqlx::query("UPDATE feed_shares SET expires_at = now() WHERE id = $1")
+        .bind(expiring.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(matches!(
+        create(b"after-expiry", None).await.unwrap(),
+        CreateShare::Created(_)
+    ));
+    assert_eq!(
+        feed_shares::redeem(&pool, recipient, b"limited")
+            .await
+            .unwrap(),
+        Some(feed)
+    );
+    assert!(matches!(
+        create(b"after-use", None).await.unwrap(),
+        CreateShare::Created(_)
+    ));
+    assert!(matches!(
+        create(b"blocked", None).await.unwrap(),
+        CreateShare::LimitReached
+    ));
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

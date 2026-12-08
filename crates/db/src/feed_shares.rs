@@ -4,6 +4,8 @@ use uuid::Uuid;
 
 use crate::{error::Result, feeds::Feed};
 
+pub const ACTIVE_SHARE_LIMIT: i64 = 25;
+
 #[derive(sqlx::FromRow)]
 pub struct Share {
     pub id: Uuid,
@@ -25,6 +27,12 @@ pub async fn list(pool: &PgPool, workspace: Uuid, feed: Uuid) -> Result<Vec<Shar
     .await?)
 }
 
+pub enum CreateShare {
+    Created(Share),
+    FeedNotFound,
+    LimitReached,
+}
+
 pub async fn create(
     pool: &PgPool,
     workspace: Uuid,
@@ -33,20 +41,41 @@ pub async fn create(
     label: Option<&str>,
     expires_at: Option<DateTime<Utc>>,
     max_uses: Option<i32>,
-) -> Result<Option<Share>> {
-    Ok(sqlx::query_as(
-        "INSERT INTO feed_shares (feed_id, code_hash, label, expires_at, max_uses)
-         SELECT id, $3, $4, $5, $6 FROM feeds WHERE workspace_id = $1 AND id = $2
-         RETURNING *",
+) -> Result<CreateShare> {
+    let mut tx = pool.begin().await?;
+    let owned = sqlx::query("SELECT id FROM feeds WHERE workspace_id = $1 AND id = $2 FOR UPDATE")
+        .bind(workspace)
+        .bind(feed)
+        .fetch_optional(&mut *tx)
+        .await?
+        .is_some();
+    if !owned {
+        return Ok(CreateShare::FeedNotFound);
+    }
+    let active: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM feed_shares WHERE feed_id = $1
+           AND (expires_at IS NULL OR expires_at > statement_timestamp())
+           AND (max_uses IS NULL OR uses < max_uses)",
     )
-    .bind(workspace)
+    .bind(feed)
+    .fetch_one(&mut *tx)
+    .await?;
+    if active >= ACTIVE_SHARE_LIMIT {
+        return Ok(CreateShare::LimitReached);
+    }
+    let share = sqlx::query_as(
+        "INSERT INTO feed_shares (feed_id, code_hash, label, expires_at, max_uses)
+         VALUES ($1, $2, $3, $4, $5) RETURNING *",
+    )
     .bind(feed)
     .bind(code_hash)
     .bind(label)
     .bind(expires_at)
     .bind(max_uses)
-    .fetch_optional(pool)
-    .await?)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(CreateShare::Created(share))
 }
 
 pub async fn redeem(pool: &PgPool, workspace: Uuid, code_hash: &[u8]) -> Result<Option<Uuid>> {

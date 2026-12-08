@@ -5623,6 +5623,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "`feed_share_limit` when the feed has reached its active share limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }

@@ -10694,6 +10694,10 @@ msgid "This computer’s token will stop working. It must be paired again to rec
 msgstr "Le jeton de cet ordinateur ne fonctionnera plus. Il devra être appairé à nouveau pour se reconnecter."
 
 #: src/lib/api-messages.ts
+msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
+msgstr "Ce flux a déjà 25 partages actifs. Révoquez un partage ou attendez que l’un d’eux expire ou atteigne sa limite d’utilisation."
+
+#: src/lib/api-messages.ts
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "This invite has already been used"

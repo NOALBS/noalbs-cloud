@@ -10694,6 +10694,10 @@ msgid "This computer’s token will stop working. It must be paired again to rec
 msgstr "Bu bilgisayarın token’ı çalışmayı bırakacak. Yeniden bağlanmak için tekrar eşleştirilmesi gerekir."
 
 #: src/lib/api-messages.ts
+msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
+msgstr "Bu akışta zaten 25 etkin paylaşım var. Bir paylaşımı iptal edin veya bir paylaşımın süresinin dolmasını ya da kullanım sınırına ulaşmasını bekleyin."
+
+#: src/lib/api-messages.ts
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "This invite has already been used"

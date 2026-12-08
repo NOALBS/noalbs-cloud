@@ -342,6 +342,20 @@ struct CreatedFeedShare {
     code: String,
 }
 
+fn created_share(result: feed_shares::CreateShare) -> ApiResult<FeedShare> {
+    match result {
+        feed_shares::CreateShare::Created(share) => Ok(share.into()),
+        feed_shares::CreateShare::FeedNotFound => Err(ApiError::not_found("Feed not found")),
+        feed_shares::CreateShare::LimitReached => Err(ApiError::forbidden(
+            "feed_share_limit",
+            format!(
+                "This feed already has {} active shares. Revoke a share or wait for one to expire or be used up.",
+                feed_shares::ACTIVE_SHARE_LIMIT,
+            ),
+        )),
+    }
+}
+
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/feeds/{feed_id}/shares",
     params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
     responses((status = OK, body = Vec<FeedShare>)))]
@@ -363,7 +377,10 @@ async fn list_shares(
 
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/feeds/{feed_id}/shares",
     params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path)), request_body = CreateFeedShare,
-    responses((status = CREATED, body = CreatedFeedShare)))]
+    responses(
+        (status = CREATED, body = CreatedFeedShare),
+        (status = FORBIDDEN, description = "`feed_share_limit` when the feed has reached its active share limit", body = crate::routes::ErrorBody),
+    ))]
 async fn create_share(
     State(state): State<ApiState>,
     access: WorkspaceAuthorized<SwitcherManage>,
@@ -399,13 +416,12 @@ async fn create_share(
         input.expires_at,
         input.max_uses,
     )
-    .await?
-    .ok_or_else(|| ApiError::not_found("Feed not found"))?;
+    .await?;
     Ok((
         StatusCode::CREATED,
         [(header::CACHE_CONTROL, "no-store")],
         Json(CreatedFeedShare {
-            share: share.into(),
+            share: created_share(share)?,
             code,
         }),
     ))
@@ -930,6 +946,19 @@ async fn add_to_scene(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn share_cap_returns_a_specific_forbidden_error() {
+        let Err(error) = created_share(feed_shares::CreateShare::LimitReached) else {
+            panic!("share limit should return an error");
+        };
+        assert_eq!(error.status, StatusCode::FORBIDDEN);
+        assert_eq!(error.code, "feed_share_limit");
+        assert_eq!(
+            error.message,
+            "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up.",
+        );
+    }
 
     #[test]
     fn cleanup_batches_all_due_jobs_for_each_switcher() {

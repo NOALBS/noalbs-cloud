@@ -12172,6 +12172,15 @@ export interface operations {
                     "application/json": components["schemas"]["CreatedFeedShare"];
                 };
             };
+            /** @description `feed_share_limit` when the feed has reached its active share limit */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     revoke_share: {
