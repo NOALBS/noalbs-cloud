@@ -32,9 +32,13 @@ vi.mock("@/api/client", async (importOriginal) => ({
           ],
         };
       if (path.endsWith("/stream-servers")) {
-        const ids =
-          options.params.path.switcher_id === "studio" ? ["first", "second", "manual"] : ["backup"];
-        return { response, data: ids.map((id) => ({ id, name: id })) };
+        return {
+          response,
+          data:
+            options.params.path.switcher_id === "studio"
+              ? ["first", "second", "manual"].map((id) => ({ id, name: id }))
+              : [{ id: "backup", name: "first" }],
+        };
       }
       if (path.endsWith("/feeds")) {
         return {
@@ -222,10 +226,10 @@ it("shows the linked server and retains the link when OBS is imported afterward"
   await select("Switcher", "Studio");
   await select("Stream server", "first");
   await select("Switcher", "Mobile");
-  expect(selectTrigger("Stream server")?.textContent).toBe("first");
+  expect(selectTrigger("Stream server")?.textContent).toBe("first · Studio");
   await select("OBS import switcher", "Studio");
   await select("OBS playback source", "Camera — Media Source (already saved)");
-  expect(selectTrigger("Stream server")?.textContent).toBe("first");
+  expect(selectTrigger("Stream server")?.textContent).toBe("first · Studio");
   await revealSuggestion();
   expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
 

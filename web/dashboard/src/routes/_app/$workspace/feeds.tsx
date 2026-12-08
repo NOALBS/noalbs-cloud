@@ -187,7 +187,11 @@ function FeedEditor({
   const [latency, setLatency] = useState(feed?.latency_ms?.toString() ?? "");
   const [linked, setLinked] = useState(
     feed?.stream_server_id
-      ? { id: feed.stream_server_id, name: feed.stream_server_name ?? null }
+      ? {
+          id: feed.stream_server_id,
+          name: feed.stream_server_name ?? null,
+          switcherName: feed.switcher_name ?? null,
+        }
       : null,
   );
   const [importWarning, setImportWarning] = useState(false);
@@ -196,14 +200,14 @@ function FeedEditor({
   const switchers = useQuery(switchersQuery(workspace));
   const servers = useQuery({ ...streamServersQuery(workspace, switcher), enabled: !!switcher });
   const adopt = useMutation({
-    mutationFn: (id: string) =>
+    mutationFn: ({ id }: { id: string; switcherName: string | null }) =>
       unwrap(
         api.GET("/workspaces/{workspace_id}/feeds/adopt/{stream_server_id}", {
           params: { path: { workspace_id: workspace, stream_server_id: id } },
         }),
       ),
-    onSuccess: (draft) => {
-      setLinked({ id: draft.stream_server_id, name: draft.name });
+    onSuccess: (draft, { switcherName }) => {
+      setLinked({ id: draft.stream_server_id, name: draft.name, switcherName });
       if (!playback.url.trim() || playback.source === "server") {
         setName((current) => (current.trim() ? current : draft.name));
       }
@@ -282,7 +286,13 @@ function FeedEditor({
             <Select
               disabled={!servers.data?.length || adopt.isPending}
               value={linked?.id ?? ""}
-              onValueChange={(value) => value && adopt.mutate(value)}
+              onValueChange={(value) => {
+                if (!value) return;
+                adopt.mutate({
+                  id: value,
+                  switcherName: switchers.data?.find(({ id }) => id === switcher)?.name ?? null,
+                });
+              }}
             >
               <SelectTrigger aria-label={t`Stream server`} className="w-full">
                 <SelectValue placeholder={t`Choose a stream server`} />
@@ -290,7 +300,9 @@ function FeedEditor({
               <SelectContent>
                 {linked && !servers.data?.some((server) => server.id === linked.id) && (
                   <SelectItem value={linked.id}>
-                    {linked.name ?? t`Linked to a stream server`}
+                    {linked.name && linked.switcherName
+                      ? t`${linked.name} · ${linked.switcherName}`
+                      : (linked.name ?? t`Linked to a stream server`)}
                   </SelectItem>
                 )}
                 {servers.data?.map((server) => (
