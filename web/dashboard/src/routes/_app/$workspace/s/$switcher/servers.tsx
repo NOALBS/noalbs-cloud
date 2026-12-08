@@ -629,7 +629,8 @@ function ServerEditor({
   const [overrides, setOverrides] = useState(server.overrides);
   const savedDetails = detailsForm(server.details);
   const [details, setDetails] = useState(savedDetails);
-  const detailsChanged = !sameDetails(details, savedDetails);
+  const linked = server.shared_from_feed_id != null;
+  const detailsChanged = !linked && !sameDetails(details, savedDetails);
   const obs = useQuery(obsScenesQuery(path.workspace_id, path.switcher_id));
   const servers = useQuery(streamServersQuery(path.workspace_id, path.switcher_id));
   const rules = useQuery(sceneRulesQuery(path.workspace_id, path.switcher_id));
@@ -641,9 +642,10 @@ function ServerEditor({
   const serverPath = { ...path, stream_server_id: server.id };
   const dirty =
     name !== server.name ||
-    statsUrl !== (server.stats_url ?? "") ||
+    (!linked && statsUrl !== (server.stats_url ?? "")) ||
     JSON.stringify(overrides) !== JSON.stringify(server.overrides) ||
     detailsChanged;
+  const canSave = canManage && dirty && !!name.trim() && (linked || !!statsUrl.trim());
 
   const refresh = () =>
     Promise.all([
@@ -665,7 +667,7 @@ function ServerEditor({
             params: { path: serverPath },
             body: {
               name,
-              ...(server.shared_from_feed_id ? {} : { stats_url: statsUrl }),
+              ...(linked ? {} : { stats_url: statsUrl }),
               // Only when changed, so stored secrets stay as they are.
               ...(detailsChanged ? { details: detailsInput(details) } : {}),
             },
@@ -713,7 +715,7 @@ function ServerEditor({
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    update.mutate();
+    if (canSave && !update.isPending) update.mutate();
   };
 
   return (
@@ -750,7 +752,7 @@ function ServerEditor({
           />
         </div>
         {/* Managers, and NOALBS support read-only (to spot a mistyped URL). */}
-        {server.stats_url !== null && (
+        {!linked && server.stats_url !== null && (
           <div className="flex flex-col gap-2">
             <Label htmlFor="server-editor-url">
               <Trans>Stats URL</Trans>
@@ -767,7 +769,7 @@ function ServerEditor({
           </div>
         )}
 
-        {server.details != null && (
+        {!linked && server.details != null && (
           <ServerDetailsFields
             kind={server.kind}
             form={details}
@@ -778,7 +780,7 @@ function ServerEditor({
           />
         )}
 
-        {canManage && !server.shared_from_feed_id && (
+        {canManage && !linked && (
           <ConnectionTest
             server={server}
             kind={server.kind}
@@ -863,10 +865,7 @@ function ServerEditor({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-          <Button
-            type="submit"
-            disabled={!dirty || !name.trim() || !statsUrl.trim() || update.isPending}
-          >
+          <Button type="submit" disabled={!canSave || update.isPending}>
             {update.isPending ? t`Saving…` : t`Save server`}
           </Button>
         </div>
