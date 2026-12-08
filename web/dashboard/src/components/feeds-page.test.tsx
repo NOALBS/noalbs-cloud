@@ -261,7 +261,38 @@ it("only clears the displayed code when its own share is revoked", async () => {
   const code = "DemoShareCode123";
   const displayedCode = () =>
     Array.from(document.querySelectorAll("code")).some((element) => element.textContent === code);
+  const reveal = async (label: string) =>
+    vi.waitFor(() => {
+      const control = document.querySelector<HTMLButtonElement>(
+        `button[aria-label="Show ${label}"]`,
+      );
+      if (!control) throw new Error(`Missing reveal control for ${label}`);
+      return control;
+    });
+  const revealCode = await reveal("Share code");
+  const revealLink = await reveal("Share link");
+  const link = new URL(`/feeds/accept#code=${code}`, window.location.origin).href;
+  expect(document.body.textContent).not.toContain(code);
+  const writeText = vi.fn(async (_value: string) => {});
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  try {
+    for (const revealControl of [revealCode, revealLink]) {
+      const field = revealControl.parentElement;
+      if (!field) throw new Error("Missing share copy field");
+      const copy = await button(field, "Copy");
+      await act(() => copy.click());
+    }
+    expect(writeText.mock.calls).toEqual([[code], [link]]);
+    expect(document.body.textContent).not.toContain(code);
+  } finally {
+    if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
+  await act(() => revealCode.click());
+  await act(() => revealLink.click());
   await vi.waitFor(() => expect(displayedCode()).toBe(true));
+  expect(document.body.textContent).toContain(link);
   const revoke = async (label: string) => {
     const row = Array.from(document.querySelectorAll('[role="dialog"] li')).find((item) =>
       item.textContent?.includes(label),

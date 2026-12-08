@@ -168,12 +168,12 @@ export function FeedSharesDialog({
           </Button>
         </form>
         {code && (
-          <div className="grid min-w-0 grid-cols-1 gap-2">
+          <div key={createdShare?.id} className="grid min-w-0 grid-cols-1 gap-2">
             <p className="text-sm text-muted-foreground">
               <Trans>Copy the code or link now. It won’t be shown again.</Trans>
             </p>
-            <CopyField value={code} label={t`Share code`} />
-            <CopyField value={link} label={t`Share link`} />
+            <CopyField value={code} label={t`Share code`} secret />
+            <CopyField value={link} label={t`Share link`} secret />
           </div>
         )}
         {error && (
