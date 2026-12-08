@@ -123,6 +123,7 @@ export function AppShell({
   const switchers = useQuery(switchersQuery(workspace.id));
   const organizations = useQuery(organizationsQuery);
   const actor = actorOf(workspace, me);
+  const showFeeds = !isSupport(actor);
   // With many workspaces the sheet lists the recent ones; the rest are on All workspaces.
   const menu = menuWorkspaces(workspaces, workspace.id, recentWorkspaceIds());
   const canAddSwitcher = can(actor, "switcher.manage");
@@ -200,7 +201,7 @@ export function AppShell({
           <span className={SECTION_LABEL}>
             <Trans>WORKSPACE</Trans>
           </span>
-          {!isSupport(actor) && (
+          {showFeeds && (
             <Link to="/$workspace/feeds" params={params} className={NAV_LINK}>
               <Trans>Feeds</Trans>
             </Link>
@@ -317,7 +318,8 @@ export function AppShell({
         <nav
           aria-label={t`Primary`}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-divider bg-sunken pb-[env(safe-area-inset-bottom)] md:hidden",
+            "fixed inset-x-0 bottom-0 z-20 grid border-t border-divider bg-sunken pb-[env(safe-area-inset-bottom)] md:hidden",
+            !current && showFeeds ? "grid-cols-4" : "grid-cols-3",
           )}
         >
           {current ? (
@@ -353,7 +355,7 @@ export function AppShell({
                 <House className="size-5.5" />
                 <Trans>Home</Trans>
               </Link>
-              {!isSupport(actor) && (
+              {showFeeds && (
                 <Link to="/$workspace/feeds" params={params} className={TAB_CLASS}>
                   <Radio className="size-5.5" />
                   <Trans>Feeds</Trans>
@@ -373,7 +375,10 @@ export function AppShell({
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent side="bottom" className="max-h-[85dvh] rounded-t-2xl">
+        <SheetContent
+          side="bottom"
+          className="max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl"
+        >
           <SheetHeader>
             <SheetTitle>
               <Trans>Workspaces</Trans>
@@ -382,8 +387,8 @@ export function AppShell({
               <Trans>Switch to another workspace, create one or join one.</Trans>
             </SheetDescription>
           </SheetHeader>
-          <div className="flex min-h-0 flex-col gap-4 px-4 pb-6">
-            <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto overscroll-contain">
+          <div className="flex shrink-0 flex-col gap-4 px-4 pb-6">
+            <div className="flex flex-col gap-1.5">
               {menu.shown.map((candidate) => {
                 const isCurrent = candidate.id === workspace.id;
                 return (
@@ -462,6 +467,17 @@ export function AppShell({
                 <Settings className="size-4" />
                 <Trans>Workspace settings</Trans>
               </Link>
+              {showFeeds && (
+                <Link
+                  to="/$workspace/feeds"
+                  params={params}
+                  onClick={() => setSheetOpen(false)}
+                  className="col-span-2 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-divider text-sm font-medium"
+                >
+                  <Radio className="size-4" />
+                  <Trans>Feeds</Trans>
+                </Link>
+              )}
               <Link
                 to="/welcome"
                 search={{ mode: "create" }}

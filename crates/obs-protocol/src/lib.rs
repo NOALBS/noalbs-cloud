@@ -554,6 +554,10 @@ pub enum RequestKind<'a> {
     },
     /// Every input (not scenes or groups).
     GetInputList,
+    #[serde(rename_all = "camelCase")]
+    RemoveInput {
+        input_name: &'a str,
+    },
     /// A new, empty scene, at the top of OBS's Scenes dock.
     CreateScene {
         #[serde(rename = "sceneName")]

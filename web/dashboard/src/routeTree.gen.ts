@@ -29,6 +29,7 @@ import { Route as AppAdminChatBotsRouteImport } from './routes/_app/admin/chat-b
 import { Route as AppAdminNoticesRouteImport } from './routes/_app/admin/notices'
 import { Route as AppAdminProductsRouteImport } from './routes/_app/admin/products'
 import { Route as AppAdminStatusRouteImport } from './routes/_app/admin/status'
+import { Route as AppFeedsAcceptRouteImport } from './routes/_app/feeds.accept'
 import { Route as AppInviteTokenRouteImport } from './routes/_app/invite.$token'
 import { Route as AppOrgInviteTokenRouteImport } from './routes/_app/org-invite.$token'
 import { Route as AppOrgsOrganizationRouteImport } from './routes/_app/orgs/$organization'
@@ -160,6 +161,11 @@ const AppAdminStatusRoute = AppAdminStatusRouteImport.update({
   id: '/status',
   path: '/status',
   getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppFeedsAcceptRoute = AppFeedsAcceptRouteImport.update({
+  id: '/feeds/accept',
+  path: '/feeds/accept',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppInviteTokenRoute = AppInviteTokenRouteImport.update({
   id: '/invite/$token',
@@ -360,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/admin/notices': typeof AppAdminNoticesRoute
   '/admin/products': typeof AppAdminProductsRoute
   '/admin/status': typeof AppAdminStatusRoute
+  '/feeds/accept': typeof AppFeedsAcceptRoute
   '/invite/$token': typeof AppInviteTokenRoute
   '/org-invite/$token': typeof AppOrgInviteTokenRoute
   '/orgs/$organization': typeof AppOrgsOrganizationRouteWithChildren
@@ -410,6 +417,7 @@ export interface FileRoutesByTo {
   '/admin/notices': typeof AppAdminNoticesRoute
   '/admin/products': typeof AppAdminProductsRoute
   '/admin/status': typeof AppAdminStatusRoute
+  '/feeds/accept': typeof AppFeedsAcceptRoute
   '/invite/$token': typeof AppInviteTokenRoute
   '/org-invite/$token': typeof AppOrgInviteTokenRoute
   '/workspaces/live': typeof AppWorkspacesLiveRoute
@@ -463,6 +471,7 @@ export interface FileRoutesById {
   '/_app/admin/notices': typeof AppAdminNoticesRoute
   '/_app/admin/products': typeof AppAdminProductsRoute
   '/_app/admin/status': typeof AppAdminStatusRoute
+  '/_app/feeds/accept': typeof AppFeedsAcceptRoute
   '/_app/invite/$token': typeof AppInviteTokenRoute
   '/_app/org-invite/$token': typeof AppOrgInviteTokenRoute
   '/_app/orgs/$organization': typeof AppOrgsOrganizationRouteWithChildren
@@ -518,6 +527,7 @@ export interface FileRouteTypes {
     | '/admin/notices'
     | '/admin/products'
     | '/admin/status'
+    | '/feeds/accept'
     | '/invite/$token'
     | '/org-invite/$token'
     | '/orgs/$organization'
@@ -568,6 +578,7 @@ export interface FileRouteTypes {
     | '/admin/notices'
     | '/admin/products'
     | '/admin/status'
+    | '/feeds/accept'
     | '/invite/$token'
     | '/org-invite/$token'
     | '/workspaces/live'
@@ -620,6 +631,7 @@ export interface FileRouteTypes {
     | '/_app/admin/notices'
     | '/_app/admin/products'
     | '/_app/admin/status'
+    | '/_app/feeds/accept'
     | '/_app/invite/$token'
     | '/_app/org-invite/$token'
     | '/_app/orgs/$organization'
@@ -803,6 +815,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/status'
       preLoaderRoute: typeof AppAdminStatusRouteImport
       parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/feeds/accept': {
+      id: '/_app/feeds/accept'
+      path: '/feeds/accept'
+      fullPath: '/feeds/accept'
+      preLoaderRoute: typeof AppFeedsAcceptRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/invite/$token': {
       id: '/_app/invite/$token'
@@ -1170,6 +1189,7 @@ interface AppRouteChildren {
   AppWelcomeRoute: typeof AppWelcomeRoute
   AppWorkspacesRoute: typeof AppWorkspacesRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppFeedsAcceptRoute: typeof AppFeedsAcceptRoute
   AppInviteTokenRoute: typeof AppInviteTokenRoute
   AppOrgInviteTokenRoute: typeof AppOrgInviteTokenRoute
   AppOrgsOrganizationRoute: typeof AppOrgsOrganizationRouteWithChildren
@@ -1183,6 +1203,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppWelcomeRoute: AppWelcomeRoute,
   AppWorkspacesRoute: AppWorkspacesRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppFeedsAcceptRoute: AppFeedsAcceptRoute,
   AppInviteTokenRoute: AppInviteTokenRoute,
   AppOrgInviteTokenRoute: AppOrgInviteTokenRoute,
   AppOrgsOrganizationRoute: AppOrgsOrganizationRouteWithChildren,

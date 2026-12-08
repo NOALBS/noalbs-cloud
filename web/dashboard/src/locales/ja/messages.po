@@ -538,6 +538,12 @@ msgstr "今週の新規 {0} 件"
 msgid "{0} of {1} on {2}"
 msgstr "{0} / {1}（{2}）"
 
+#. placeholder {0}: share.uses
+#. placeholder {1}: share.max_uses
+#: src/components/feed-shares-dialog.tsx
+msgid "{0} of {1} redeemed"
+msgstr ""
+
 #. placeholder {0}: progress.done
 #. placeholder {1}: progress.total
 #: src/components/settings-hub.tsx
@@ -586,6 +592,11 @@ msgstr "フレームあたり {0} · 約 {1} kbps"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "{0} plan"
 msgstr "{0}プラン"
+
+#. placeholder {0}: share.uses
+#: src/components/feed-shares-dialog.tsx
+msgid "{0} redeemed"
+msgstr ""
 
 #. placeholder {0}: channel.display_name
 #: src/components/chat/chat-links.tsx
@@ -1101,6 +1112,10 @@ msgstr "<0>このワークスペースは一時停止中です。</0>このス�
 msgid "1 every {0} s"
 msgstr "{0} 秒に 1 枚"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "1 hour"
+msgstr ""
+
 #: src/lib/belabox.ts
 msgid "1 to {NAME_MAX_BYTES} characters"
 msgstr "1～{NAME_MAX_BYTES} 文字"
@@ -1109,10 +1124,12 @@ msgstr "1～{NAME_MAX_BYTES} 文字"
 msgid "1–9: first nine scenes · /: search"
 msgstr "1–9：最初の9シーン · /：検索"
 
+#: src/components/feed-shares-dialog.tsx
 #: src/lib/support.ts
 msgid "24 hours"
 msgstr "24 時間"
 
+#: src/components/feed-shares-dialog.tsx
 #: src/lib/support.ts
 msgid "7 days"
 msgstr "7 日間"
@@ -1247,10 +1264,19 @@ msgstr "ワークスペースのオーナーは必ず 1 人です"
 msgid "above {0}"
 msgstr "{0} 超"
 
+#: src/routes/_app/$workspace/feeds.tsx
+#: src/routes/_app/feeds.accept.tsx
+msgid "Accept a shared feed"
+msgstr ""
+
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Accept and join"
 msgstr "承諾して参加"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Accept feed"
+msgstr ""
 
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"
@@ -1282,6 +1308,11 @@ msgstr "アカウント設定"
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Actions"
 msgstr "アクション"
+
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Actions for {0}"
+msgstr "{0} の操作"
 
 #: src/components/live/scene-grid.tsx
 msgid "Active"
@@ -2936,6 +2967,10 @@ msgstr "今すぐコピーしてください：リンクにはシークレット
 msgid "Copy the <0>BELABOX remote secret URL</0> from your <1>BELABOX Cloud</1> account and paste it here. It’s stored encrypted and never shown again. Anyone with it can control your BELABOX."
 msgstr "<1>BELABOX Cloud</1>アカウントから<0>BELABOXリモートシークレットURL</0>をコピーして、ここに貼り付けてください。暗号化して保存され、再表示されません。このURLを知っている人は誰でもBELABOXを操作できます。"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Copy the code or link now. It won’t be shown again."
+msgstr ""
+
 #. placeholder {0}: formatRelative(created.invite.expires_at)
 #: src/components/orgs/customer-invite-dialog.tsx
 msgid "Copy the link now: it won’t be shown again. It works once and expires {0}."
@@ -3088,6 +3123,10 @@ msgstr "新しいリンクを作成"
 msgid "Create plan"
 msgstr "プランを作成"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Create share"
+msgstr ""
+
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
 #: src/components/orgs/org-shell.tsx
@@ -3194,6 +3233,10 @@ msgstr "カスタム CSS"
 #: src/lib/api-messages.ts
 msgid "Custom CSS is at most 20,000 characters."
 msgstr "カスタム CSS は 20,000 文字までです。"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Custom date"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
@@ -3926,9 +3969,14 @@ msgstr "イマーシブを終了"
 msgid "Expand or collapse {0}"
 msgstr "{0} を展開または折りたたむ"
 
+#: src/components/feed-shares-dialog.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Expires"
 msgstr "有効期限"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Expiry date and time"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Features check it by this code; can't be changed later."
@@ -4115,6 +4163,7 @@ msgstr "配信開始"
 
 #: src/components/not-found.tsx
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Go to my workspaces"
@@ -4756,6 +4805,10 @@ msgstr "種類"
 msgid "Kinds:"
 msgstr "種類："
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Label (optional)"
+msgstr ""
+
 #: src/components/language-menu.tsx
 msgid "Language"
 msgstr "言語"
@@ -4807,6 +4860,11 @@ msgstr "退出"
 msgid "Leave {0}"
 msgstr "{0}を退出"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Leave {0}?"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Leave empty for an open network."
 msgstr "オープンネットワークの場合は空欄にしてください。"
@@ -4818,6 +4876,10 @@ msgstr "現在の設定を維持する場合は空欄にしてください。"
 #: src/components/belabox/stream-panel.tsx
 msgid "Leave empty to keep the one the BELABOX has."
 msgstr "BELABOXの現在の設定を維持する場合は空欄にしてください。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Leave feed"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Leave OBS alone when you aren’t live."
@@ -5320,6 +5382,10 @@ msgstr "最大ビットレート（kbps）"
 #: src/components/admin/products.tsx
 msgid "Max per workspace"
 msgstr "ワークスペースあたりの上限"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Maximum uses (optional)"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Measured on the highest-priority server that is receiving video. Set LOW where your picture starts to fall apart (the default 800 kbps suits most streams); with BRB off, NOALBS goes to BRB only when the feed is gone."
@@ -5986,6 +6052,10 @@ msgstr "ペアリングしたコンピューターはまだありません。"
 #: src/components/live/aitum-card.tsx
 msgid "No destinations configured in Aitum Multistream."
 msgstr "Aitum Multistream に配信先が設定されていません。"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "No expiry"
+msgstr ""
 
 #: src/lib/triggers.ts
 msgid "no feed"
@@ -7537,10 +7607,6 @@ msgid "Platform"
 msgstr "プラットフォーム"
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "Playback feeds"
-msgstr ""
-
-#: src/routes/_app/$workspace/feeds.tsx
 msgid "playback URL"
 msgstr ""
 
@@ -7813,6 +7879,10 @@ msgstr "最近のワークスペース"
 #: src/routes/_app/admin/users/index.tsx
 msgid "Recently active"
 msgstr "最近アクティブ"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Recipients can see the playback address. Only share it with people you trust."
+msgstr ""
 
 #: src/components/app-shell.tsx
 #: src/components/chat/chat-links.tsx
@@ -8305,6 +8375,7 @@ msgid "Review"
 msgstr "確認"
 
 #: src/components/connect-settings.tsx
+#: src/components/feed-shares-dialog.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Revoke"
 msgstr "取り消し"
@@ -8899,6 +8970,24 @@ msgstr "重要度は「情報」「警告」「重要」のいずれかです"
 msgid "shards {0}"
 msgstr "シャード {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Share"
+msgstr ""
+
+#. placeholder {0}: feed.name
+#: src/components/feed-shares-dialog.tsx
+msgid "Share {0}"
+msgstr ""
+
+#: src/components/feed-shares-dialog.tsx
+#: src/routes/_app/feeds.accept.tsx
+msgid "Share code"
+msgstr ""
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Share link"
+msgstr ""
+
 #: src/routes/_app/admin/chat-bots.tsx
 msgid "Shared {label} bot disconnected"
 msgstr "共有の{label}ボットを切断しました"
@@ -8911,6 +9000,11 @@ msgstr "共有の{platform}ボットを接続しました"
 msgid "Shared bots"
 msgstr "共有ボット"
 
+#. placeholder {0}: feed.shared_by
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared by {0}"
+msgstr ""
+
 #: src/components/orgs/limits-card.tsx
 msgid "Shared by all your clients. A client can be given a share of it."
 msgstr "すべてのクライアントで共有します。クライアントにはその一部を割り当てられます。"
@@ -8919,6 +9013,10 @@ msgstr "すべてのクライアントで共有します。クライアントに
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
 msgstr "共有のNOALBSボット"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared with you"
+msgstr "自分と共有されたフィード"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Shifts the audio against the video, {AUDIO_DELAY_MIN} to {AUDIO_DELAY_MAX}."
@@ -10601,6 +10699,10 @@ msgid "This computer’s token will stop working. It must be paired again to rec
 msgstr "このコンピューターのトークンは使えなくなります。再接続するにはもう一度ペアリングが必要です。"
 
 #: src/lib/api-messages.ts
+msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
+msgstr "このフィードにはすでに有効な共有が25件あります。共有を取り消すか、有効期限が切れるか使用回数の上限に達するまでお待ちください。"
+
+#: src/lib/api-messages.ts
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "This invite has already been used"
@@ -10709,7 +10811,11 @@ msgid "This provider doesn't identify a playback address. Enter it below."
 msgstr ""
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "This removes the saved feed. Sources already added to OBS stay in their scenes."
+msgid "This removes the received feed and queues removal of matching OBS sources in this workspace."
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This removes the saved feed and revokes its shares. Matching sources are removed from recipients’ OBS, but stay in your own scenes."
 msgstr ""
 
 #: src/components/live/source-list.tsx
@@ -10981,6 +11087,10 @@ msgstr "不明なプランです"
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Unknown user"
 msgstr "不明なユーザー"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Unlabelled share"
+msgstr ""
 
 #. placeholder {0}: channel.display_name
 #: src/routes/_app/admin/workspaces/$workspace.tsx
@@ -11513,6 +11623,7 @@ msgstr "ワークスペース"
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 #: src/routes/_app/admin/workspaces/index.tsx
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "Workspace"
 msgstr "ワークスペース"
 
@@ -11689,6 +11800,10 @@ msgstr "組織とそのすべてのクライアントへのアクセスをすぐ
 msgid "You need switcher management access in a workspace to pair this computer."
 msgstr "このコンピューターをペアリングするには、ワークスペースでスイッチャーを管理する権限が必要です。"
 
+#: src/routes/_app/feeds.accept.tsx
+msgid "You need to be an admin or owner of a workspace to accept a shared feed."
+msgstr ""
+
 #: src/components/orgs/managed-notice.tsx
 msgid "You run it with them as an admin. You can leave any time, and you can still create workspaces of your own."
 msgstr "顧客と一緒に管理者として運用します。いつでも退出でき、自分のワークスペースを作成することもできます。"
@@ -11816,6 +11931,10 @@ msgstr "自分のデータ"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "Your feed is healthy."
 msgstr "フィードは正常です。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Your feeds"
+msgstr "自分のフィード"
 
 #: src/components/orgs/limits-card.tsx
 msgid "Your limits"

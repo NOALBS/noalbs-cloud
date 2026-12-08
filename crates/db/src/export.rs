@@ -157,6 +157,29 @@ pub struct Workspace {
     /// For your own workspaces, without the encrypted passphrase.
     #[sqlx(skip)]
     pub feeds: Vec<Feed>,
+    #[sqlx(skip)]
+    pub feed_shares: Vec<ExportedFeedShare>,
+    #[sqlx(skip)]
+    pub received_feeds: Vec<ReceivedFeed>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ExportedFeedShare {
+    pub id: Uuid,
+    pub feed_id: Uuid,
+    pub label: Option<String>,
+    pub expires_at: Option<DateTime<Utc>>,
+    pub max_uses: Option<i32>,
+    pub uses: i32,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ReceivedFeed {
+    pub feed_id: Uuid,
+    pub share_id: Uuid,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -516,6 +539,22 @@ pub async fn account(pool: &PgPool, user_id: Uuid) -> Result<Option<AccountExpor
                         encrypted_passphrase IS NOT NULL AS has_passphrase, latency_ms,
                         stream_server_id, created_at, updated_at
                  FROM feeds WHERE workspace_id = $1 ORDER BY created_at, id",
+            )
+            .await?;
+            workspace.feed_shares = all(
+                pool,
+                workspace.id,
+                "SELECT s.id, s.feed_id, s.label, s.expires_at, s.max_uses, s.uses, s.created_at
+                 FROM feed_shares s JOIN feeds f ON f.id = s.feed_id
+                 WHERE f.workspace_id = $1 ORDER BY s.created_at, s.id",
+            )
+            .await?;
+            workspace.received_feeds = all(
+                pool,
+                workspace.id,
+                "SELECT r.feed_id, r.share_id FROM received_feeds r JOIN feed_shares s ON s.id = r.share_id
+                 WHERE r.workspace_id = $1 AND (s.expires_at IS NULL OR s.expires_at > now())
+                 ORDER BY r.feed_id",
             )
             .await?;
         }

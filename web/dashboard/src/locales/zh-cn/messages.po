@@ -538,6 +538,12 @@ msgstr "本周新增 {0} 个"
 msgid "{0} of {1} on {2}"
 msgstr "已用 {0}/{1}（{2} 套餐）"
 
+#. placeholder {0}: share.uses
+#. placeholder {1}: share.max_uses
+#: src/components/feed-shares-dialog.tsx
+msgid "{0} of {1} redeemed"
+msgstr ""
+
 #. placeholder {0}: progress.done
 #. placeholder {1}: progress.total
 #: src/components/settings-hub.tsx
@@ -586,6 +592,11 @@ msgstr "每帧 {0} · 约 {1} kbps"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "{0} plan"
 msgstr "{0} 套餐"
+
+#. placeholder {0}: share.uses
+#: src/components/feed-shares-dialog.tsx
+msgid "{0} redeemed"
+msgstr ""
 
 #. placeholder {0}: channel.display_name
 #: src/components/chat/chat-links.tsx
@@ -1101,6 +1112,10 @@ msgstr "<0>此工作区已暂停。</0>此切换器保持连接，但不会切�
 msgid "1 every {0} s"
 msgstr "每 {0} 秒 1 帧"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "1 hour"
+msgstr ""
+
 #: src/lib/belabox.ts
 msgid "1 to {NAME_MAX_BYTES} characters"
 msgstr "1 至 {NAME_MAX_BYTES} 个字符"
@@ -1109,10 +1124,12 @@ msgstr "1 至 {NAME_MAX_BYTES} 个字符"
 msgid "1–9: first nine scenes · /: search"
 msgstr "1–9：前九个场景 · /：搜索"
 
+#: src/components/feed-shares-dialog.tsx
 #: src/lib/support.ts
 msgid "24 hours"
 msgstr "24 小时"
 
+#: src/components/feed-shares-dialog.tsx
 #: src/lib/support.ts
 msgid "7 days"
 msgstr "7 天"
@@ -1247,10 +1264,19 @@ msgstr "工作区只能有一个所有者"
 msgid "above {0}"
 msgstr "高于 {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+#: src/routes/_app/feeds.accept.tsx
+msgid "Accept a shared feed"
+msgstr ""
+
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Accept and join"
 msgstr "接受并加入"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Accept feed"
+msgstr ""
 
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"
@@ -1282,6 +1308,11 @@ msgstr "账号设置"
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Actions"
 msgstr "操作"
+
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Actions for {0}"
+msgstr "{0} 的操作"
 
 #: src/components/live/scene-grid.tsx
 msgid "Active"
@@ -2936,6 +2967,10 @@ msgstr "请立即复制：此链接包含密钥，不会再次显示。你随时
 msgid "Copy the <0>BELABOX remote secret URL</0> from your <1>BELABOX Cloud</1> account and paste it here. It’s stored encrypted and never shown again. Anyone with it can control your BELABOX."
 msgstr "从你的 <1>BELABOX Cloud</1> 账号复制 <0>BELABOX 远程密钥 URL</0> 并粘贴到此处。它会加密存储，且不再显示。任何拥有它的人都可以控制你的 BELABOX。"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Copy the code or link now. It won’t be shown again."
+msgstr ""
+
 #. placeholder {0}: formatRelative(created.invite.expires_at)
 #: src/components/orgs/customer-invite-dialog.tsx
 msgid "Copy the link now: it won’t be shown again. It works once and expires {0}."
@@ -3088,6 +3123,10 @@ msgstr "创建新链接"
 msgid "Create plan"
 msgstr "创建套餐"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Create share"
+msgstr ""
+
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
 #: src/components/orgs/org-shell.tsx
@@ -3194,6 +3233,10 @@ msgstr "自定义 CSS"
 #: src/lib/api-messages.ts
 msgid "Custom CSS is at most 20,000 characters."
 msgstr "自定义 CSS 最多 20,000 个字符。"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Custom date"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
@@ -3926,9 +3969,14 @@ msgstr "退出沉浸模式"
 msgid "Expand or collapse {0}"
 msgstr "展开或折叠 {0}"
 
+#: src/components/feed-shares-dialog.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Expires"
 msgstr "过期时间"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Expiry date and time"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Features check it by this code; can't be changed later."
@@ -4115,6 +4163,7 @@ msgstr "开播"
 
 #: src/components/not-found.tsx
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Go to my workspaces"
@@ -4756,6 +4805,10 @@ msgstr "类型"
 msgid "Kinds:"
 msgstr "类型："
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Label (optional)"
+msgstr ""
+
 #: src/components/language-menu.tsx
 msgid "Language"
 msgstr "语言"
@@ -4807,6 +4860,11 @@ msgstr "离开"
 msgid "Leave {0}"
 msgstr "离开 {0}"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Leave {0}?"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Leave empty for an open network."
 msgstr "开放网络请留空。"
@@ -4818,6 +4876,10 @@ msgstr "留空以保留当前设置。"
 #: src/components/belabox/stream-panel.tsx
 msgid "Leave empty to keep the one the BELABOX has."
 msgstr "留空以保留 BELABOX 现有设置。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Leave feed"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Leave OBS alone when you aren’t live."
@@ -5320,6 +5382,10 @@ msgstr "最大码率（kbps）"
 #: src/components/admin/products.tsx
 msgid "Max per workspace"
 msgstr "每个工作区上限"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Maximum uses (optional)"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Measured on the highest-priority server that is receiving video. Set LOW where your picture starts to fall apart (the default 800 kbps suits most streams); with BRB off, NOALBS goes to BRB only when the feed is gone."
@@ -5986,6 +6052,10 @@ msgstr "尚未配对任何电脑。"
 #: src/components/live/aitum-card.tsx
 msgid "No destinations configured in Aitum Multistream."
 msgstr "Aitum Multistream 中未配置推流目标。"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "No expiry"
+msgstr ""
 
 #: src/lib/triggers.ts
 msgid "no feed"
@@ -7537,10 +7607,6 @@ msgid "Platform"
 msgstr "平台"
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "Playback feeds"
-msgstr ""
-
-#: src/routes/_app/$workspace/feeds.tsx
 msgid "playback URL"
 msgstr ""
 
@@ -7813,6 +7879,10 @@ msgstr "最近的工作区"
 #: src/routes/_app/admin/users/index.tsx
 msgid "Recently active"
 msgstr "最近活跃"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Recipients can see the playback address. Only share it with people you trust."
+msgstr ""
 
 #: src/components/app-shell.tsx
 #: src/components/chat/chat-links.tsx
@@ -8305,6 +8375,7 @@ msgid "Review"
 msgstr "查看"
 
 #: src/components/connect-settings.tsx
+#: src/components/feed-shares-dialog.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Revoke"
 msgstr "撤销"
@@ -8899,6 +8970,24 @@ msgstr "严重程度须为信息、警告或严重"
 msgid "shards {0}"
 msgstr "分片 {0}"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Share"
+msgstr ""
+
+#. placeholder {0}: feed.name
+#: src/components/feed-shares-dialog.tsx
+msgid "Share {0}"
+msgstr ""
+
+#: src/components/feed-shares-dialog.tsx
+#: src/routes/_app/feeds.accept.tsx
+msgid "Share code"
+msgstr ""
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Share link"
+msgstr ""
+
 #: src/routes/_app/admin/chat-bots.tsx
 msgid "Shared {label} bot disconnected"
 msgstr "共享的 {label} 机器人已断开连接"
@@ -8911,6 +9000,11 @@ msgstr "共享的 {platform} 机器人已连接"
 msgid "Shared bots"
 msgstr "共享机器人"
 
+#. placeholder {0}: feed.shared_by
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared by {0}"
+msgstr ""
+
 #: src/components/orgs/limits-card.tsx
 msgid "Shared by all your clients. A client can be given a share of it."
 msgstr "由你的所有客户共享。可以为客户分配其中一部分。"
@@ -8919,6 +9013,10 @@ msgstr "由你的所有客户共享。可以为客户分配其中一部分。"
 #: src/routes/_app/admin/status.tsx
 msgid "Shared NOALBS bot"
 msgstr "共享的 NOALBS 机器人"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Shared with you"
+msgstr "与你共享"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Shifts the audio against the video, {AUDIO_DELAY_MIN} to {AUDIO_DELAY_MAX}."
@@ -10601,6 +10699,10 @@ msgid "This computer’s token will stop working. It must be paired again to rec
 msgstr "这台电脑的令牌将失效。必须重新配对才能再次连接。"
 
 #: src/lib/api-messages.ts
+msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
+msgstr "此源已有 25 个有效分享。请撤销一个分享，或等待某个分享过期或达到使用次数上限。"
+
+#: src/lib/api-messages.ts
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "This invite has already been used"
@@ -10709,7 +10811,11 @@ msgid "This provider doesn't identify a playback address. Enter it below."
 msgstr ""
 
 #: src/routes/_app/$workspace/feeds.tsx
-msgid "This removes the saved feed. Sources already added to OBS stay in their scenes."
+msgid "This removes the received feed and queues removal of matching OBS sources in this workspace."
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This removes the saved feed and revokes its shares. Matching sources are removed from recipients’ OBS, but stay in your own scenes."
 msgstr ""
 
 #: src/components/live/source-list.tsx
@@ -10981,6 +11087,10 @@ msgstr "未知套餐"
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Unknown user"
 msgstr "未知用户"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Unlabelled share"
+msgstr ""
 
 #. placeholder {0}: channel.display_name
 #: src/routes/_app/admin/workspaces/$workspace.tsx
@@ -11513,6 +11623,7 @@ msgstr "工作区"
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 #: src/routes/_app/admin/workspaces/index.tsx
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "Workspace"
 msgstr "工作区"
 
@@ -11689,6 +11800,10 @@ msgstr "你会立即失去对该组织及其所有客户的访问权限。管理
 msgid "You need switcher management access in a workspace to pair this computer."
 msgstr "你需要在某个工作区拥有切换器管理权限，才能配对这台电脑。"
 
+#: src/routes/_app/feeds.accept.tsx
+msgid "You need to be an admin or owner of a workspace to accept a shared feed."
+msgstr ""
+
 #: src/components/orgs/managed-notice.tsx
 msgid "You run it with them as an admin. You can leave any time, and you can still create workspaces of your own."
 msgstr "你以管理员身份与他们一起运营。你可以随时离开，也仍可以创建自己的工作区。"
@@ -11816,6 +11931,10 @@ msgstr "你的数据"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "Your feed is healthy."
 msgstr "你的信号状态良好。"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Your feeds"
+msgstr "你的源"
 
 #: src/components/orgs/limits-card.tsx
 msgid "Your limits"

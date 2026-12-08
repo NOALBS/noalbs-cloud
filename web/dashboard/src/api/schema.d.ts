@@ -1676,6 +1676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspace_id}/feeds/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redeem_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace_id}/feeds/{feed_id}": {
         parameters: {
             query?: never;
@@ -1687,6 +1703,54 @@ export interface paths {
         put: operations["update"];
         post?: never;
         delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/feeds/{feed_id}/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["leave_share"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/feeds/{feed_id}/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_shares"];
+        put?: never;
+        post: operations["create_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/feeds/{feed_id}/shares/{share_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revoke_share"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5154,6 +5218,13 @@ export interface components {
             switcher_allocation?: number | null;
             url_slug: string;
         };
+        CreateFeedShare: {
+            /** Format: date-time */
+            expires_at?: string | null;
+            label?: string | null;
+            /** Format: int32 */
+            max_uses?: number | null;
+        };
         CreateInvite: {
             /**
              * Format: int64
@@ -5225,6 +5296,10 @@ export interface components {
         CreateWorkspace: {
             name: string;
             url_slug: string;
+        };
+        CreatedFeedShare: {
+            code: string;
+            share: components["schemas"]["FeedShare"];
         };
         CreatedInvite: {
             invite: components["schemas"]["InviteDto"];
@@ -5810,6 +5885,21 @@ export interface components {
             /** @description Inputs by name (not the global audio devices), then scenes top first. */
             sources: components["schemas"]["ExistingSourceDto"][];
         };
+        ExportedFeedShare: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** Format: uuid */
+            feed_id: string;
+            /** Format: uuid */
+            id: string;
+            label?: string | null;
+            /** Format: int32 */
+            max_uses?: number | null;
+            /** Format: int32 */
+            uses: number;
+        };
         Feed: {
             /** Format: date-time */
             created_at: string;
@@ -5838,12 +5928,26 @@ export interface components {
             name: string;
             playback_url?: string | null;
             protocol: string;
+            shared_by?: string | null;
             /** Format: uuid */
             stream_server_id?: string | null;
             stream_server_name?: string | null;
             switcher_name?: string | null;
             /** Format: date-time */
             updated_at: string;
+        };
+        FeedShare: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            label?: string | null;
+            /** Format: int32 */
+            max_uses?: number | null;
+            /** Format: int32 */
+            uses: number;
         };
         /**
          * @description How the feed is doing, and so which scene is (or would be) on air.
@@ -7040,6 +7144,15 @@ export interface components {
             /** Format: int64 */
             step_seconds: number;
         };
+        ReceivedFeed: {
+            /** Format: uuid */
+            feed_id: string;
+            /** Format: uuid */
+            share_id: string;
+        };
+        RedeemFeedShare: {
+            code: string;
+        };
         /** @description Where to send the browser next. */
         RedirectDto: {
             url: string;
@@ -8069,6 +8182,7 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             created_by_you: boolean;
+            feed_shares: components["schemas"]["ExportedFeedShare"][];
             /** @description For your own workspaces, without the encrypted passphrase. */
             feeds: components["schemas"]["Feed"][];
             /** Format: uuid */
@@ -8080,6 +8194,7 @@ export interface components {
             name: string;
             /** @description Not for a client workspace: the organization's limits apply. */
             plan?: string | null;
+            received_feeds: components["schemas"]["ReceivedFeed"][];
             /** @description `None` when you created it but are no longer a member. */
             role?: string | null;
             /** Format: date-time */
@@ -11922,6 +12037,29 @@ export interface operations {
             };
         };
     };
+    redeem_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemFeedShare"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     update: {
         parameters: {
             query?: never;
@@ -11955,6 +12093,104 @@ export interface operations {
             path: {
                 workspace_id: string;
                 feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    leave_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_shares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedShare"][];
+                };
+            };
+        };
+    };
+    create_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFeedShare"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedFeedShare"];
+                };
+            };
+            /** @description `feed_share_limit` when the feed has reached its active share limit */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    revoke_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                feed_id: string;
+                share_id: string;
             };
             cookie?: never;
         };

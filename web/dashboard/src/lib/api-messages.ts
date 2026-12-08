@@ -168,6 +168,7 @@ const apiMessages = (): Record<string, string> => ({
   "This member already owns the workspace": t`This member already owns the workspace`,
   "This OAuth account is already linked to another user": t`This OAuth account is already linked to another user`,
   "This OBS version doesn't report scene IDs. Update OBS to do this from here.": t`This OBS version doesn't report scene IDs. Update OBS to do this from here.`,
+  "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up.": t`This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up.`,
   "This switcher already has a stream server with that name": t`This switcher already has a stream server with that name`,
   "This switcher has reached its plan's stream server limit. Upgrade the plan to add more.": t`This switcher has reached its plan's stream server limit. Upgrade the plan to add more.`,
   "This switcher is paused: the workspace has more switchers than its plan includes.": t`This switcher is paused: the workspace has more switchers than its plan includes.`,

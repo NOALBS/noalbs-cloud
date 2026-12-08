@@ -5415,6 +5415,35 @@
         }
       }
     },
+    "/workspaces/{workspace_id}/feeds/redeem": {
+      "post": {
+        "operationId": "redeem_share",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemFeedShare"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {}
+        }
+      }
+    },
     "/workspaces/{workspace_id}/feeds/{feed_id}": {
       "put": {
         "operationId": "update",
@@ -5474,6 +5503,164 @@
           },
           {
             "name": "feed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {}
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/feeds/{feed_id}/received": {
+      "delete": {
+        "operationId": "leave_share",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "feed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {}
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/feeds/{feed_id}/shares": {
+      "get": {
+        "operationId": "list_shares",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "feed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedShare"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_share",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "feed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeedShare"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedFeedShare"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`feed_share_limit` when the feed has reached its active share limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/feeds/{feed_id}/shares/{share_id}": {
+      "delete": {
+        "operationId": "revoke_share",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "feed_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "share_id",
             "in": "path",
             "required": true,
             "schema": {
@@ -18366,6 +18553,31 @@
           }
         }
       },
+      "CreateFeedShare": {
+        "type": "object",
+        "properties": {
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_uses": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "CreateInvite": {
         "type": "object",
         "required": [
@@ -18578,6 +18790,21 @@
           },
           "url_slug": {
             "type": "string"
+          }
+        }
+      },
+      "CreatedFeedShare": {
+        "type": "object",
+        "required": [
+          "share",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "share": {
+            "$ref": "#/components/schemas/FeedShare"
           }
         }
       },
@@ -20825,6 +21052,53 @@
           }
         }
       },
+      "ExportedFeedShare": {
+        "type": "object",
+        "required": [
+          "id",
+          "feed_id",
+          "uses",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "feed_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_uses": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Feed": {
         "type": "object",
         "required": [
@@ -20922,6 +21196,12 @@
           "protocol": {
             "type": "string"
           },
+          "shared_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "stream_server_id": {
             "type": [
               "string",
@@ -20944,6 +21224,48 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "FeedShare": {
+        "type": "object",
+        "required": [
+          "id",
+          "uses",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_uses": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -23914,6 +24236,34 @@
           }
         }
       },
+      "ReceivedFeed": {
+        "type": "object",
+        "required": [
+          "feed_id",
+          "share_id"
+        ],
+        "properties": {
+          "feed_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "share_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RedeemFeedShare": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
       "RedirectDto": {
         "type": "object",
         "description": "Where to send the browser next.",
@@ -26860,7 +27210,9 @@
           "created_by_you",
           "created_at",
           "switchers",
-          "feeds"
+          "feeds",
+          "feed_shares",
+          "received_feeds"
         ],
         "properties": {
           "billing": {
@@ -26880,6 +27232,12 @@
           },
           "created_by_you": {
             "type": "boolean"
+          },
+          "feed_shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedFeedShare"
+            }
           },
           "feeds": {
             "type": "array",
@@ -26915,6 +27273,12 @@
               "null"
             ],
             "description": "Not for a client workspace: the organization's limits apply."
+          },
+          "received_feeds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivedFeed"
+            }
           },
           "role": {
             "type": [

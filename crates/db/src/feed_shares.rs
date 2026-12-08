@@ -1,0 +1,259 @@
+use chrono::{DateTime, Utc};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::{error::Result, feeds::Feed};
+
+pub const ACTIVE_SHARE_LIMIT: i64 = 25;
+
+#[derive(sqlx::FromRow)]
+pub struct Share {
+    pub id: Uuid,
+    pub label: Option<String>,
+    pub expires_at: Option<DateTime<Utc>>,
+    pub max_uses: Option<i32>,
+    pub uses: i32,
+    pub created_at: DateTime<Utc>,
+}
+
+pub async fn list(pool: &PgPool, workspace: Uuid, feed: Uuid) -> Result<Vec<Share>> {
+    Ok(sqlx::query_as(
+        "SELECT s.* FROM feed_shares s JOIN feeds f ON f.id = s.feed_id
+         WHERE f.workspace_id = $1 AND f.id = $2 ORDER BY s.created_at DESC, s.id",
+    )
+    .bind(workspace)
+    .bind(feed)
+    .fetch_all(pool)
+    .await?)
+}
+
+pub enum CreateShare {
+    Created(Share),
+    FeedNotFound,
+    LimitReached,
+}
+
+pub async fn create(
+    pool: &PgPool,
+    workspace: Uuid,
+    feed: Uuid,
+    code_hash: &[u8],
+    label: Option<&str>,
+    expires_at: Option<DateTime<Utc>>,
+    max_uses: Option<i32>,
+) -> Result<CreateShare> {
+    let mut tx = pool.begin().await?;
+    let owned = sqlx::query("SELECT id FROM feeds WHERE workspace_id = $1 AND id = $2 FOR UPDATE")
+        .bind(workspace)
+        .bind(feed)
+        .fetch_optional(&mut *tx)
+        .await?
+        .is_some();
+    if !owned {
+        return Ok(CreateShare::FeedNotFound);
+    }
+    let active: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM feed_shares WHERE feed_id = $1
+           AND (expires_at IS NULL OR expires_at > statement_timestamp())
+           AND (max_uses IS NULL OR uses < max_uses)",
+    )
+    .bind(feed)
+    .fetch_one(&mut *tx)
+    .await?;
+    if active >= ACTIVE_SHARE_LIMIT {
+        return Ok(CreateShare::LimitReached);
+    }
+    let share = sqlx::query_as(
+        "INSERT INTO feed_shares (feed_id, code_hash, label, expires_at, max_uses)
+         VALUES ($1, $2, $3, $4, $5) RETURNING *",
+    )
+    .bind(feed)
+    .bind(code_hash)
+    .bind(label)
+    .bind(expires_at)
+    .bind(max_uses)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(CreateShare::Created(share))
+}
+
+pub async fn redeem(pool: &PgPool, workspace: Uuid, code_hash: &[u8]) -> Result<Option<Uuid>> {
+    Ok(sqlx::query_scalar(
+        "WITH eligible AS (
+             SELECT s.id, s.feed_id FROM feed_shares s JOIN feeds f ON f.id = s.feed_id
+             WHERE s.code_hash = $2 AND f.workspace_id <> $1
+                AND (s.expires_at IS NULL OR s.expires_at > now())
+                AND (s.max_uses IS NULL OR s.uses < s.max_uses)
+             FOR UPDATE OF s
+         ), accepted AS (
+             INSERT INTO received_feeds (workspace_id, share_id, feed_id)
+             SELECT $1, id, feed_id FROM eligible ON CONFLICT DO NOTHING
+             RETURNING share_id, feed_id
+         )
+         UPDATE feed_shares s SET uses = uses + 1 FROM accepted WHERE s.id = accepted.share_id
+         RETURNING accepted.feed_id",
+    )
+    .bind(workspace)
+    .bind(code_hash)
+    .fetch_optional(pool)
+    .await?)
+}
+
+#[derive(sqlx::FromRow)]
+pub struct ReceivedFeed {
+    #[sqlx(flatten)]
+    pub feed: Feed,
+    pub shared_by: String,
+}
+
+pub async fn received(
+    pool: &PgPool,
+    workspace: Uuid,
+    feed: Option<Uuid>,
+) -> Result<Vec<ReceivedFeed>> {
+    Ok(sqlx::query_as(
+        "SELECT f.id, f.name, f.protocol, f.playback_url, f.encrypted_passphrase,
+                f.latency_ms, NULL::uuid AS stream_server_id, NULL::text AS stream_server_name,
+                NULL::text AS switcher_name, f.created_at, f.updated_at, w.name AS shared_by
+         FROM received_feeds r
+         JOIN feed_shares s ON s.id = r.share_id
+         JOIN feeds f ON f.id = r.feed_id JOIN workspaces w ON w.id = f.workspace_id
+         WHERE r.workspace_id = $1 AND ($2::uuid IS NULL OR f.id = $2)
+           AND (s.expires_at IS NULL OR s.expires_at > now())
+         ORDER BY f.name, f.id",
+    )
+    .bind(workspace)
+    .bind(feed)
+    .fetch_all(pool)
+    .await?)
+}
+
+macro_rules! queue_cleanup {
+    ($departing:literal) => {
+        concat!(
+            "WITH departing AS (",
+            $departing,
+            "), queued AS (
+                 INSERT INTO feed_obs_cleanup
+                    (switcher_id, feed_id, playback_url, encrypted_passphrase, latency_ms)
+                 SELECT sw.id, f.id, f.playback_url, f.encrypted_passphrase, f.latency_ms
+                 FROM departing d JOIN feeds f ON f.id = d.feed_id
+                 JOIN switchers sw ON sw.workspace_id = d.workspace_id
+             ) SELECT count(*) FROM departing"
+        )
+    };
+}
+
+pub async fn leave(pool: &PgPool, workspace: Uuid, feed: Uuid) -> Result<bool> {
+    let removed: i64 = sqlx::query_scalar(queue_cleanup!(
+        "DELETE FROM received_feeds WHERE workspace_id = $1 AND feed_id = $2
+         RETURNING workspace_id, feed_id"
+    ))
+    .bind(workspace)
+    .bind(feed)
+    .fetch_one(pool)
+    .await?;
+    Ok(removed != 0)
+}
+
+pub async fn revoke(pool: &PgPool, workspace: Uuid, feed: Uuid, share: Uuid) -> Result<bool> {
+    let mut tx = pool.begin().await?;
+    let removed = sqlx::query(
+        "SELECT s.id FROM feed_shares s JOIN feeds f ON f.id = s.feed_id
+         WHERE f.workspace_id = $1 AND f.id = $2 AND s.id = $3 FOR UPDATE OF s",
+    )
+    .bind(workspace)
+    .bind(feed)
+    .bind(share)
+    .fetch_optional(&mut *tx)
+    .await?
+    .is_some();
+    if removed {
+        sqlx::query(queue_cleanup!(
+            "DELETE FROM received_feeds WHERE share_id = $1 RETURNING workspace_id, feed_id"
+        ))
+        .bind(share)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("DELETE FROM feed_shares WHERE id = $1")
+            .bind(share)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(removed)
+}
+
+pub async fn queue_expired(pool: &PgPool) -> Result<()> {
+    sqlx::query(queue_cleanup!(
+        "DELETE FROM received_feeds r USING feed_shares s
+         WHERE r.share_id = s.id AND s.expires_at <= now()
+         RETURNING r.workspace_id, r.feed_id"
+    ))
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+pub(crate) async fn queue_feed_deletion(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    feed: Uuid,
+) -> Result<()> {
+    sqlx::query("SELECT id FROM feed_shares WHERE feed_id = $1 ORDER BY id FOR UPDATE")
+        .bind(feed)
+        .fetch_all(&mut **tx)
+        .await?;
+    sqlx::query(queue_cleanup!(
+        "DELETE FROM received_feeds WHERE feed_id = $1 RETURNING workspace_id, feed_id"
+    ))
+    .bind(feed)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+#[derive(sqlx::FromRow)]
+pub struct Cleanup {
+    pub id: Uuid,
+    pub switcher_id: Uuid,
+    pub playback_url: String,
+    pub encrypted_passphrase: Option<String>,
+    pub latency_ms: Option<i32>,
+}
+
+pub async fn due_cleanup(pool: &PgPool) -> Result<Vec<Cleanup>> {
+    Ok(sqlx::query_as(
+        "WITH due AS (
+             SELECT c.id FROM feed_obs_cleanup c
+             WHERE c.next_attempt_at <= now() ORDER BY c.next_attempt_at LIMIT 50
+             FOR UPDATE SKIP LOCKED
+         )
+         UPDATE feed_obs_cleanup c SET next_attempt_at = now() + interval '2 minutes'
+         FROM due WHERE c.id = due.id RETURNING c.*",
+    )
+    .fetch_all(pool)
+    .await?)
+}
+
+pub async fn cleanup_needed(pool: &PgPool, id: Uuid) -> Result<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT NOT EXISTS (
+             SELECT 1 FROM feed_obs_cleanup c JOIN switchers sw ON sw.id = c.switcher_id
+             JOIN received_feeds r ON r.workspace_id = sw.workspace_id AND r.feed_id = c.feed_id
+             JOIN feed_shares s ON s.id = r.share_id
+             WHERE c.id = $1 AND (s.expires_at IS NULL OR s.expires_at > now())
+         )",
+    )
+    .bind(id)
+    .fetch_one(pool)
+    .await?)
+}
+
+pub async fn finish_cleanup(pool: &PgPool, id: Uuid) -> Result<()> {
+    sqlx::query("DELETE FROM feed_obs_cleanup WHERE id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}

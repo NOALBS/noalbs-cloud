@@ -314,6 +314,7 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
         shutdown_handle.clone(),
     );
     billing::spawn_upkeep(state.clone(), shutdown_handle.clone());
+    feeds::spawn_upkeep(state.clone(), shutdown_handle.clone());
     crate::metrics::spawn_refresh(state.clone(), shutdown_handle.clone());
     crate::rate_limit::spawn_upkeep(state.limits.clone(), js, shutdown_handle.clone());
     crate::screenshots::spawn_follow(
