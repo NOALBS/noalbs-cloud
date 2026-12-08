@@ -278,8 +278,14 @@ function FeedEditor({
           )}
           <fieldset className="grid gap-2 rounded-md border p-3">
             <legend className="px-1 text-sm font-medium">
-              <Trans>Start from a stream server (optional)</Trans>
+              <Trans>Link a stream server (optional)</Trans>
             </legend>
+            <p className="text-sm text-muted-foreground">
+              <Trans>
+                Selecting a server links it to this feed without changing your switching rules. If
+                the playback address is empty, we’ll suggest one when available.
+              </Trans>
+            </p>
             <SwitcherSelect value={switcher} onChange={setSwitcher} switchers={switchers.data} />
             <Select
               disabled={!servers.data?.length || adopt.isPending}

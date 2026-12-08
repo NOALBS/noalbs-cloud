@@ -4919,6 +4919,10 @@ msgstr "Grænser sat af {0}"
 msgid "Link"
 msgstr "Link"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Link a stream server (optional)"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Link a Stripe price"
 msgstr "Tilknyt en Stripe-pris"
@@ -8723,6 +8727,10 @@ msgstr "Vælg denne side"
 msgid "Selected clients"
 msgstr "Valgte kunder"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Sell {name} monthly at a price you made in the Stripe Dashboard. It must be a flat-rate recurring price billed every month."
 msgstr "Sælg {name} månedligt til en pris, du har lavet i Stripe Dashboard. Det skal være en fast, tilbagevendende pris, der faktureres hver måned."
@@ -9290,10 +9298,6 @@ msgstr "Start og stop optagelse sammen med streamen."
 #: src/components/belabox-settings.tsx
 msgid "Start BELABOX with the OBS stream"
 msgstr "Start BELABOX med OBS-streamen"
-
-#: src/routes/_app/$workspace/feeds.tsx
-msgid "Start from a stream server (optional)"
-msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Start hotspot"

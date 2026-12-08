@@ -4919,6 +4919,10 @@ msgstr "限制由 {0} 设置"
 msgid "Link"
 msgstr "链接"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Link a stream server (optional)"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Link a Stripe price"
 msgstr "关联 Stripe 价格"
@@ -8723,6 +8727,10 @@ msgstr "选择此页"
 msgid "Selected clients"
 msgstr "已选客户"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Sell {name} monthly at a price you made in the Stripe Dashboard. It must be a flat-rate recurring price billed every month."
 msgstr "以你在 Stripe Dashboard 中创建的价格按月销售 {name}。它必须是每月计费的固定费率定期价格。"
@@ -9290,10 +9298,6 @@ msgstr "随直播一起开始和停止录制。"
 #: src/components/belabox-settings.tsx
 msgid "Start BELABOX with the OBS stream"
 msgstr "随 OBS 直播启动 BELABOX"
-
-#: src/routes/_app/$workspace/feeds.tsx
-msgid "Start from a stream server (optional)"
-msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Start hotspot"

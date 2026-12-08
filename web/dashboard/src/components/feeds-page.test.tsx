@@ -236,6 +236,10 @@ it("imports an OBS source with its URL masked and transport options prefilled", 
 
 it("shows the linked server and retains the link when OBS is imported afterward", async () => {
   await openEditor();
+  const linkSection = Array.from(document.querySelectorAll("legend"))
+    .find((legend) => legend.textContent === "Link a stream server (optional)")
+    ?.closest("fieldset");
+  expect(linkSection?.textContent).toContain("Selecting a server links it to this feed");
   await vi.waitFor(() => {
     expect(document.body.textContent).toContain("Linked to first · Studio");
     expect(document.body.textContent).toContain("Video only");

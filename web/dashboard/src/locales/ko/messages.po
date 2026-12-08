@@ -4919,6 +4919,10 @@ msgstr "{0}에서 설정한 한도"
 msgid "Link"
 msgstr "링크"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Link a stream server (optional)"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Link a Stripe price"
 msgstr "Stripe 가격 연결"
@@ -8723,6 +8727,10 @@ msgstr "이 페이지 선택"
 msgid "Selected clients"
 msgstr "선택한 클라이언트"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Sell {name} monthly at a price you made in the Stripe Dashboard. It must be a flat-rate recurring price billed every month."
 msgstr "Stripe Dashboard에서 만든 가격으로 {name}을(를) 월간 판매해요. 매월 청구되는 정액 정기 결제 가격이어야 해요."
@@ -9290,10 +9298,6 @@ msgstr "방송과 함께 녹화를 시작하고 중지해요."
 #: src/components/belabox-settings.tsx
 msgid "Start BELABOX with the OBS stream"
 msgstr "OBS 방송과 함께 BELABOX 시작"
-
-#: src/routes/_app/$workspace/feeds.tsx
-msgid "Start from a stream server (optional)"
-msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Start hotspot"

@@ -4919,6 +4919,10 @@ msgstr "Ліміти встановив {0}"
 msgid "Link"
 msgstr "Посилання"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Link a stream server (optional)"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Link a Stripe price"
 msgstr "Прив’язати ціну Stripe"
@@ -8723,6 +8727,10 @@ msgstr "Вибрати цю сторінку"
 msgid "Selected clients"
 msgstr "Вибрані клієнти"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Sell {name} monthly at a price you made in the Stripe Dashboard. It must be a flat-rate recurring price billed every month."
 msgstr "Продавати {name} щомісяця за ціною, створеною в Stripe Dashboard. Це має бути регулярна ціна з фіксованою ставкою, що списується щомісяця."
@@ -9290,10 +9298,6 @@ msgstr "Запускати й зупиняти запис разом зі стр
 #: src/components/belabox-settings.tsx
 msgid "Start BELABOX with the OBS stream"
 msgstr "Запускати BELABOX разом зі стрімом OBS"
-
-#: src/routes/_app/$workspace/feeds.tsx
-msgid "Start from a stream server (optional)"
-msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Start hotspot"
