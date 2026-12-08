@@ -32,6 +32,11 @@ vi.mock("@/api/client", async (importOriginal) => ({
               latency_ms: 120,
               already_saved: true,
             },
+            {
+              name: "Second camera",
+              kind: "media",
+              playback_url: "srt://obs.example:9000?streamid=read:camera",
+            },
           ],
         };
       }
@@ -166,5 +171,11 @@ it("imports an OBS source with its URL masked and transport options prefilled", 
   await select("Switcher", "Studio");
   await select("Stream server", "first");
   await vi.waitFor(() => expect(selectTrigger("Stream server")?.textContent).toBe("first"));
+  expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
+
+  await select("OBS playback source", "Second camera — Media Source");
+  expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("Second camera");
+  expect(playbackInput()).toBeNull();
+  await revealSuggestion();
   expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
 });

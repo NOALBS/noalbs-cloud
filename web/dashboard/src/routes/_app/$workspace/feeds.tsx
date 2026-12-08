@@ -175,6 +175,7 @@ function FeedEditor({
     url: feed?.playback_url ?? "",
     suggestion: "",
     fromObs: false,
+    importRevision: 0,
   });
   const { url } = playback;
   const [passphrase, setPassphrase] = useState("");
@@ -201,7 +202,7 @@ function FeedEditor({
           return current;
         }
         const suggestion = draft.playback_url ?? "";
-        return { url: suggestion, suggestion, fromObs: false };
+        return { ...current, url: suggestion, suggestion, fromObs: false };
       });
     },
   });
@@ -251,11 +252,12 @@ function FeedEditor({
               disabled={adopt.isPending}
               onPick={(draft) => {
                 setName(draft.name);
-                setPlayback({
+                setPlayback((current) => ({
                   url: draft.playback_url,
                   suggestion: draft.playback_url,
                   fromObs: true,
-                });
+                  importRevision: current.importRevision + 1,
+                }));
                 setPassphrase(draft.passphrase ?? "");
                 setLatency(draft.latency_ms?.toString() ?? "");
                 setLinked(null);
@@ -324,7 +326,7 @@ function FeedEditor({
               <Trans>Playback URL</Trans>
             </Label>
             <SecretUrlInput
-              key={playback.suggestion}
+              key={`${playback.importRevision}:${playback.suggestion}`}
               id="feed-playback"
               label={t`playback URL`}
               value={url}
