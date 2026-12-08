@@ -377,8 +377,8 @@ function FeedEditor({
                 <Input
                   id="feed-latency"
                   type="number"
-                  min={20}
-                  max={10000}
+                  min={0}
+                  max={2147483647}
                   value={latency}
                   onChange={(event) => setLatency(event.target.value)}
                   placeholder={t`Optional`}

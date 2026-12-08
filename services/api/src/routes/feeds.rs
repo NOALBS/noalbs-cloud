@@ -171,13 +171,10 @@ async fn save(
             "Use an SRT passphrase of 10 to 79 bytes.",
         ));
     }
-    if input
-        .latency_ms
-        .is_some_and(|value| !(20..=10000).contains(&value))
-    {
+    if input.latency_ms.is_some_and(|value| value < 0) {
         return Err(ApiError::bad_request(
             "invalid_latency",
-            "Use an SRT latency from 20 to 10000 ms.",
+            "Use a non-negative SRT latency in milliseconds.",
         ));
     }
     if url.scheme() != "srt" && (input.passphrase.is_some() || input.latency_ms.is_some()) {
@@ -326,16 +323,16 @@ fn obs_feed_draft(
                     continue;
                 }
                 if key.eq_ignore_ascii_case("latency")
-                    && let Ok(value) = value.parse::<i32>()
+                    && let Ok(value) = value.parse::<i64>()
+                    && value >= 0
                 {
-                    let ms = if input.kind == EditableKind::Vlc {
-                        Some(value)
-                    } else if value % 1000 == 0 {
-                        Some(value / 1000)
+                    let ms = if input.kind == EditableKind::Media {
+                        // FFmpeg divides by 1000 before setting the SRT socket option.
+                        value / 1000
                     } else {
-                        None
+                        value
                     };
-                    if let Some(ms) = ms.filter(|ms| (20..=10000).contains(ms)) {
+                    if let Ok(ms) = i32::try_from(ms) {
                         latency_ms.get_or_insert(ms);
                         continue;
                     }
@@ -511,7 +508,7 @@ fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResu
         .map(str::to_owned)
         .collect();
     if let Some(latency) = feed.latency_ms {
-        let latency = if vlc { latency } else { latency * 1000 };
+        let latency = i64::from(latency) * if vlc { 1 } else { 1000 };
         options.push(format!("latency={latency}"));
     }
     if let Some(passphrase) = passphrase {
@@ -700,7 +697,7 @@ mod tests {
 
     #[test]
     fn attaching_preserves_existing_srt_options_and_uses_player_specific_units() {
-        let feed = feeds::Feed {
+        let mut feed = feeds::Feed {
             id: Uuid::nil(),
             name: "Signal".into(),
             protocol: "srt".into(),
@@ -722,6 +719,38 @@ mod tests {
         );
         assert!(input_url(&feed, Some("watch&secret"), true).is_err());
         assert!(input_url(&feed, Some("watch#secret"), true).is_err());
+
+        let endpoint = "srt://example.com:8890?streamid=read:live/feed";
+        for (kind, source_latency, ms) in [
+            (EditableKind::Vlc, 15, 15),
+            (EditableKind::Media, 15_999, 15),
+            (EditableKind::Vlc, 0, 0),
+            (EditableKind::Media, 3_000_000_000_i64, 3_000_000),
+        ] {
+            let draft = obs_feed_draft(
+                PlaybackInput {
+                    name: "Signal".into(),
+                    kind,
+                    playlist_position: None,
+                    url: format!("{endpoint}&latency={source_latency}"),
+                },
+                &HashSet::new(),
+                &HashSet::new(),
+            )
+            .unwrap();
+            assert_eq!(draft.playback_url, endpoint);
+            assert_eq!(draft.latency_ms, Some(ms));
+            feed.playback_url = draft.playback_url;
+            feed.latency_ms = draft.latency_ms;
+            assert_eq!(
+                input_url(&feed, None, false).unwrap(),
+                format!("{endpoint}&latency={}", i64::from(ms) * 1000)
+            );
+            assert_eq!(
+                input_url(&feed, None, true).unwrap(),
+                format!("{endpoint}&latency={ms}")
+            );
+        }
     }
 
     #[test]

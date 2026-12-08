@@ -60,11 +60,13 @@ async fn feeds_are_workspace_scoped_and_links_clear_on_server_removal(pool: PgPo
     let mut clear = settings();
     clear.clear_passphrase = true;
     clear.encrypted_passphrase = None;
+    clear.latency_ms = Some(15);
     let updated = feeds::update(&pool, owner, feed.id, clear)
         .await
         .unwrap()
         .unwrap();
     assert!(updated.encrypted_passphrase.is_none());
+    assert_eq!(updated.latency_ms, Some(15));
 
     assert!(
         stream_servers::delete(&pool, switcher.id, server.id)
