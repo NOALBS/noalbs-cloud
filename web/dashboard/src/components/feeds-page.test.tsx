@@ -194,6 +194,23 @@ it("replaces untouched playback suggestions but keeps a manually entered URL", a
   expect(playbackInput()?.value).toBe(manual);
 });
 
+it("fills an empty name from the server without replacing a pasted playback URL", async () => {
+  await openEditor();
+  const input = playbackInput();
+  if (!input) throw new Error("Missing playback URL");
+  const manual = "srt://custom.example:9000";
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, manual);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await select("Switcher", "Studio");
+  await select("Stream server", "first");
+  await vi.waitFor(() =>
+    expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("first"),
+  );
+  expect(playbackInput()?.value).toBe(manual);
+});
+
 it("imports an OBS source with its URL masked and transport options prefilled", async () => {
   await openEditor();
   await select("OBS import switcher", "Studio");

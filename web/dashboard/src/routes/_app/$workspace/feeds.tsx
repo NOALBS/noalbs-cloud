@@ -208,9 +208,7 @@ function FeedEditor({
       ),
     onSuccess: (draft, { switcherName }) => {
       setLinked({ id: draft.stream_server_id, name: draft.name, switcherName });
-      if (!playback.url.trim() || playback.source === "server") {
-        setName((current) => (current.trim() ? current : draft.name));
-      }
+      setName((current) => (current.trim() ? current : draft.name));
       setPlayback((current) => {
         if (current.url.trim() && current.source !== "server") {
           return current;
