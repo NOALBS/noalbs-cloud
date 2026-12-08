@@ -943,6 +943,7 @@ fn add_playback_replacements(
     let mut complete = true;
     for (vlc, replacements) in [(false, &mut changes.media), (true, &mut changes.vlc)] {
         if let Ok(url) = input_url(target, secret.as_deref(), vlc) {
+            let blocked = changes.blocked.contains(&url) || changes.remove.contains(&url);
             if let Ok(old_url) = input_url_with_options(
                 &job.playback_url,
                 srt,
@@ -950,8 +951,10 @@ fn add_playback_replacements(
                 old_secret.as_deref(),
                 vlc,
             ) {
+                complete &= !blocked || old_url == url;
                 replacements.insert(old_url, url.clone());
             }
+            complete &= !blocked || job.playback_url == url;
             replacements.insert(job.playback_url.clone(), url);
         } else {
             complete = false;
@@ -1215,6 +1218,29 @@ mod tests {
             &compatible
         ));
         assert_eq!(changes.vlc.get(old), Some(&compatible.playback_url));
+    }
+
+    #[test]
+    fn feed_update_retries_if_its_destination_is_pending_removal() {
+        let key = DataKey::from_hex(&"00".repeat(32)).unwrap();
+        let old = "srt://old.example.com:9000";
+        let job = playback_update(old, None);
+        let target = playback_target("srt://pending.example.com:9000");
+        let mut changes = PlaybackChanges {
+            blocked: [target.playback_url.clone()].into(),
+            ..Default::default()
+        };
+        assert!(!add_playback_replacements(
+            &key,
+            &mut changes,
+            &job,
+            &target
+        ));
+
+        let mut changes = PlaybackChanges::default();
+        assert!(add_playback_replacements(&key, &mut changes, &job, &target));
+        assert_eq!(changes.media.get(old), Some(&target.playback_url));
+        assert_eq!(changes.vlc.get(old), Some(&target.playback_url));
     }
 
     #[test]
