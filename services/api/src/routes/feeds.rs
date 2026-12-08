@@ -295,16 +295,20 @@ struct ObsFeedDraft {
     looks_like_publish_url: bool,
 }
 
-fn obs_feed_draft(input: PlaybackInput, saved: &HashSet<Url>) -> Option<ObsFeedDraft> {
+/// Pass received-share playback URLs as `excluded` once sharing is available.
+fn obs_feed_draft(
+    input: PlaybackInput,
+    saved: &HashSet<Url>,
+    excluded: &HashSet<Url>,
+) -> Option<ObsFeedDraft> {
     let mut playback_url = input.url;
     let mut passphrase = None;
     let mut latency_ms = None;
-    let parsed = parse_playback_url(&playback_url).ok()?;
-    let matches_original = saved.contains(&parsed);
-    if parsed.scheme() == "srt"
+    let original = parse_playback_url(&playback_url).ok()?;
+    if original.scheme() == "srt"
         && let Some((endpoint, query)) = playback_url.split_once('?')
     {
-        let mut media_passphrase = parsed
+        let mut media_passphrase = original
             .query_pairs()
             .find(|(key, _)| key.eq_ignore_ascii_case("passphrase"))
             .map(|(_, value)| value.into_owned());
@@ -346,6 +350,10 @@ fn obs_feed_draft(input: PlaybackInput, saved: &HashSet<Url>) -> Option<ObsFeedD
         };
     }
     let parsed = save_url(&playback_url).ok()?;
+    let matches = |urls: &HashSet<Url>| urls.contains(&original) || urls.contains(&parsed);
+    if matches(excluded) {
+        return None;
+    }
     Some(ObsFeedDraft {
         name: input.name,
         kind: input.kind,
@@ -353,7 +361,7 @@ fn obs_feed_draft(input: PlaybackInput, saved: &HashSet<Url>) -> Option<ObsFeedD
         playback_url,
         passphrase,
         latency_ms,
-        already_saved: matches_original || saved.contains(&parsed),
+        already_saved: matches(saved),
         looks_like_publish_url: publish_url(&parsed),
     })
 }
@@ -386,12 +394,13 @@ async fn import_from_obs(
         .into_iter()
         .filter_map(|feed| save_url(&feed.playback_url).ok())
         .collect();
+    let excluded = HashSet::new();
     Ok((
         [(header::CACHE_CONTROL, "no-store")],
         Json(
             inputs
                 .into_iter()
-                .filter_map(|input| obs_feed_draft(input, &saved))
+                .filter_map(|input| obs_feed_draft(input, &saved, &excluded))
                 .collect(),
         ),
     ))
@@ -607,6 +616,7 @@ mod tests {
                     url: format!("{expected}&latency={latency}&passphrase={password}"),
                 },
                 &saved,
+                &HashSet::new(),
             )
             .unwrap();
             assert_eq!(draft.name, "Camera");
@@ -627,9 +637,36 @@ mod tests {
                     url: raw,
                 },
                 &saved,
+                &HashSet::new(),
             )
             .unwrap()
             .already_saved
+        );
+    }
+
+    #[test]
+    fn obs_import_excludes_received_share_urls_before_marking_saved_feeds() {
+        let url = "srt://example.com:8890?streamid=read:camera";
+        let attached = format!("{url}&latency=120000&passphrase=watch%2Bsecret");
+        let input = || PlaybackInput {
+            name: "Camera".into(),
+            kind: EditableKind::Media,
+            playlist_position: None,
+            url: attached.clone(),
+        };
+        let saved = HashSet::from([save_url(url).unwrap()]);
+        for exclusion in [url, &attached] {
+            let excluded = HashSet::from([parse_playback_url(exclusion).unwrap()]);
+            assert!(obs_feed_draft(input(), &saved, &excluded).is_none());
+        }
+        let unrelated =
+            HashSet::from([
+                save_url("srt://example.com:8890?streamid=read:another-camera").unwrap(),
+            ]);
+        assert!(
+            obs_feed_draft(input(), &saved, &unrelated)
+                .unwrap()
+                .already_saved
         );
     }
 
