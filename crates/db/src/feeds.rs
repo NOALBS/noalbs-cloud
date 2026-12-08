@@ -1,0 +1,123 @@
+use chrono::{DateTime, Utc};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::error::Result;
+
+#[derive(sqlx::FromRow)]
+pub struct Feed {
+    pub id: Uuid,
+    pub name: String,
+    pub protocol: String,
+    pub playback_url: String,
+    pub encrypted_passphrase: Option<String>,
+    pub latency_ms: Option<i32>,
+    pub stream_server_id: Option<Uuid>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+pub struct Settings<'a> {
+    pub name: &'a str,
+    pub protocol: &'a str,
+    pub playback_url: &'a str,
+    pub encrypted_passphrase: Option<&'a str>,
+    pub clear_passphrase: bool,
+    pub latency_ms: Option<i32>,
+    pub stream_server_id: Option<Uuid>,
+}
+
+pub async fn list(pool: &PgPool, workspace: Uuid) -> Result<Vec<Feed>> {
+    Ok(
+        sqlx::query_as("SELECT * FROM feeds WHERE workspace_id = $1 ORDER BY name, id")
+            .bind(workspace)
+            .fetch_all(pool)
+            .await?,
+    )
+}
+
+pub async fn get(pool: &PgPool, workspace: Uuid, id: Uuid) -> Result<Option<Feed>> {
+    Ok(
+        sqlx::query_as("SELECT * FROM feeds WHERE workspace_id = $1 AND id = $2")
+            .bind(workspace)
+            .bind(id)
+            .fetch_optional(pool)
+            .await?,
+    )
+}
+
+pub async fn stream_server(
+    pool: &PgPool,
+    workspace: Uuid,
+    id: Uuid,
+) -> Result<Option<crate::stream_servers::StreamServer>> {
+    Ok(sqlx::query_as(
+        "SELECT stream_servers.* FROM stream_servers JOIN switchers ON switchers.id = switcher_id
+         WHERE switchers.workspace_id = $1 AND stream_servers.id = $2",
+    )
+    .bind(workspace)
+    .bind(id)
+    .fetch_optional(pool)
+    .await?)
+}
+
+pub async fn create(pool: &PgPool, workspace: Uuid, s: Settings<'_>) -> Result<Option<Feed>> {
+    Ok(sqlx::query_as(
+        "INSERT INTO feeds (workspace_id, name, protocol, playback_url, encrypted_passphrase,
+                            latency_ms, stream_server_id)
+         SELECT $1, $2, $3, $4, $5, $6, $7 WHERE $7 IS NULL OR EXISTS (
+             SELECT 1 FROM stream_servers JOIN switchers ON switchers.id = switcher_id
+             WHERE switchers.workspace_id = $1 AND stream_servers.id = $7
+         ) RETURNING *",
+    )
+    .bind(workspace)
+    .bind(s.name)
+    .bind(s.protocol)
+    .bind(s.playback_url)
+    .bind(s.encrypted_passphrase)
+    .bind(s.latency_ms)
+    .bind(s.stream_server_id)
+    .fetch_optional(pool)
+    .await?)
+}
+
+pub async fn update(
+    pool: &PgPool,
+    workspace: Uuid,
+    id: Uuid,
+    s: Settings<'_>,
+) -> Result<Option<Feed>> {
+    Ok(sqlx::query_as(
+        "UPDATE feeds SET name = $3, protocol = $4, playback_url = $5,
+            encrypted_passphrase = CASE WHEN $6 THEN NULL
+                                   ELSE COALESCE($7, encrypted_passphrase) END,
+            latency_ms = $8, stream_server_id = $9
+         WHERE workspace_id = $1 AND id = $2 AND ($9 IS NULL OR EXISTS (
+             SELECT 1 FROM stream_servers JOIN switchers ON switchers.id = switcher_id
+             WHERE switchers.workspace_id = $1 AND stream_servers.id = $9
+         )) RETURNING *",
+    )
+    .bind(workspace)
+    .bind(id)
+    .bind(s.name)
+    .bind(s.protocol)
+    .bind(s.playback_url)
+    .bind(s.clear_passphrase)
+    .bind(s.encrypted_passphrase)
+    .bind(s.latency_ms)
+    .bind(s.stream_server_id)
+    .fetch_optional(pool)
+    .await?)
+}
+
+pub async fn delete(pool: &PgPool, workspace: Uuid, id: Uuid) -> Result<bool> {
+    Ok(
+        sqlx::query("DELETE FROM feeds WHERE workspace_id = $1 AND id = $2")
+            .bind(workspace)
+            .bind(id)
+            .execute(pool)
+            .await?
+            .rows_affected()
+            > 0,
+    )
+}

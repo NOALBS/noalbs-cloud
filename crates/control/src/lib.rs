@@ -775,6 +775,23 @@ impl Control {
         Ok(name.to_owned())
     }
 
+    pub async fn create_feed_source(
+        &self,
+        switcher_id: Uuid,
+        scene: &str,
+        name: &str,
+        settings: &SourceSettings,
+        by: &str,
+    ) -> Result<String> {
+        let claim = self.action_claim(switcher_id, "feed-source").await?;
+        let renewal = claim.renewing();
+        let result = self
+            .create_source(switcher_id, scene, name, settings, true, by)
+            .await;
+        renewal.stop().await.release().await;
+        result
+    }
+
     /// Changes a media, VLC, browser or text source's settings (a `None` URL keeps
     /// what it plays) and renames it to `new_name` if that differs, then logs it.
     /// Returns its name now.

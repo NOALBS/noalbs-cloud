@@ -20,6 +20,7 @@ import {
   Moon,
   Newspaper,
   Plus,
+  Radio,
   Settings,
   ShieldCheck,
   Sun,
@@ -199,6 +200,11 @@ export function AppShell({
           <span className={SECTION_LABEL}>
             <Trans>WORKSPACE</Trans>
           </span>
+          {!isSupport(actor) && (
+            <Link to="/$workspace/feeds" params={params} className={NAV_LINK}>
+              <Trans>Feeds</Trans>
+            </Link>
+          )}
           <Link to="/$workspace/settings/members" params={params} className={NAV_LINK}>
             <Trans>Members &amp; invites</Trans>
           </Link>
@@ -347,6 +353,12 @@ export function AppShell({
                 <House className="size-5.5" />
                 <Trans>Home</Trans>
               </Link>
+              {!isSupport(actor) && (
+                <Link to="/$workspace/feeds" params={params} className={TAB_CLASS}>
+                  <Radio className="size-5.5" />
+                  <Trans>Feeds</Trans>
+                </Link>
+              )}
               <Link to="/$workspace/settings/members" params={params} className={TAB_CLASS}>
                 <Users className="size-5.5" />
                 <Trans>Members</Trans>

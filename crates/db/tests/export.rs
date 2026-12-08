@@ -18,6 +18,7 @@ const EXPORTED: &[&str] = &[
     "connect_devices",
     "connect_logs",
     "connect_pairings",
+    "feeds",
     "noalbs_chat_command_aliases",
     "noalbs_chat_command_overrides",
     "notices",
@@ -348,6 +349,18 @@ async fn fixture(pool: &PgPool) -> Fixture {
     .fetch_one(pool)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO feeds (workspace_id, name, protocol, playback_url, encrypted_passphrase)
+         VALUES ($1, 'Backpack feed', 'srt', 'srt://play.example:9002', $3),
+                ((SELECT workspace_id FROM switchers WHERE id = $2),
+                 'Crew feed', 'srt', 'srt://crew.example:9002', NULL)",
+    )
+    .bind(own.id)
+    .bind(sams)
+    .bind(SECRET)
+    .execute(pool)
+    .await
+    .unwrap();
     add_stream(pool, sams, sams_server).await;
 
     // An organization Kate is on, which manages a client workspace for her.
@@ -505,6 +518,9 @@ async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
     let own = workspace(&export, "Kate");
     assert_eq!(own["role"], "owner");
     assert_eq!(own["created_by_you"], true);
+    assert_eq!(own["feeds"][0]["name"], "Backpack feed");
+    assert_eq!(own["feeds"][0]["playback_url"], "srt://play.example:9002");
+    assert_eq!(own["feeds"][0]["has_passphrase"], true);
     assert_eq!(own["billing"]["stripe_customer_id"], "cus_1");
     assert_eq!(
         own["billing"]["subscriptions"][0]["items"][0]["code"],
@@ -538,6 +554,7 @@ async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
     let crew = workspace(&export, "Crew");
     assert_eq!(crew["role"], "admin");
     assert_eq!(crew["switchers"], json!([]));
+    assert_eq!(crew["feeds"], json!([]));
     assert_eq!(crew["billing"], Value::Null);
 
     // The organization manages this one for her: its switchers are hers.

@@ -1,0 +1,633 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { type SubmitEvent, useState } from "react";
+import { toast } from "sonner";
+import { api, unwrap } from "@/api/client";
+import { obsScenesQuery, queryKeys, streamServersQuery, switchersQuery } from "@/api/queries";
+import type { components } from "@/api/schema";
+import { Page, Section } from "@/components/page";
+import { SecretUrlInput } from "@/components/secret-url-input";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useWorkspace } from "@/hooks/use-workspace";
+import { errorMessage } from "@/lib/errors";
+import { can, isSupport } from "@/lib/permissions";
+
+export const Route = createFileRoute("/_app/$workspace/feeds")({ component: FeedsPage });
+
+type Feed = components["schemas"]["FeedDto"];
+type SaveFeed = components["schemas"]["SaveFeed"];
+type Mode = { kind: "edit"; feed?: Feed } | { kind: "attach" | "delete"; feed: Feed };
+
+const feedPath = "/workspaces/{workspace_id}/feeds";
+const feedItemPath = "/workspaces/{workspace_id}/feeds/{feed_id}";
+const selectClass = "h-9 w-full rounded-md border bg-background px-3 text-sm";
+const feedsKey = (workspace: string) => ["workspaces", workspace, "feeds"] as const;
+
+function FeedsPage() {
+  const { workspace, actor } = useWorkspace();
+  const manages = !isSupport(actor) && can(actor, "switcher.manage");
+  const controls = !isSupport(actor) && can(actor, "switcher.control");
+  const apiPath = { workspace_id: workspace.id };
+  const [mode, setMode] = useState<Mode | null>(null);
+  const query = useQuery({
+    queryKey: feedsKey(workspace.id),
+    queryFn: () => unwrap(api.GET(feedPath, { params: { path: apiPath } })),
+    enabled: !isSupport(actor) && can(actor, "switcher.view"),
+  });
+  const close = () => setMode(null);
+  return (
+    <Page title={t`Feeds`} description={t`Save playback addresses and add them to scenes in OBS.`}>
+      <Section
+        title={t`Playback feeds`}
+        actions={
+          manages && (
+            <Button size="sm" onClick={() => setMode({ kind: "edit" })}>
+              <Plus />
+              <Trans>Add feed</Trans>
+            </Button>
+          )
+        }
+      >
+        {isSupport(actor) ? (
+          <p className="px-5 pb-5 text-sm text-muted-foreground">
+            <Trans>Only workspace members can access feeds.</Trans>
+          </p>
+        ) : (
+          <>
+            {query.isLoading && (
+              <p className="px-5 pb-5 text-sm">
+                <Trans>Loading feeds…</Trans>
+              </p>
+            )}
+            {query.error && (
+              <p role="alert" className="px-5 pb-5 text-sm text-destructive">
+                {errorMessage(query.error)}
+              </p>
+            )}
+            {query.data?.length === 0 && (
+              <p className="px-5 pb-5 text-sm text-muted-foreground">
+                <Trans>
+                  No feeds yet. Add a playback URL or start from a stream server in this workspace.
+                </Trans>
+              </p>
+            )}
+            {!!query.data?.length && (
+              <ul className="divide-y divide-divider border-t border-divider">
+                {query.data.map((feed) => (
+                  <li
+                    key={feed.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+                  >
+                    <div>
+                      <p className="font-semibold">{feed.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {feed.protocol.toUpperCase()}
+                        {" · "}
+                        {feed.stream_server_id ? t`Linked to a stream server` : t`Video only`}
+                      </p>
+                      {feed.looks_like_publish_url && (
+                        <p className="text-sm text-destructive">
+                          <Trans>This URL looks like it contains a publish key.</Trans>
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {controls && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setMode({ kind: "attach", feed })}
+                        >
+                          <Trans>Add to scene</Trans>
+                        </Button>
+                      )}
+                      {manages && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setMode({ kind: "edit", feed })}
+                          >
+                            <Trans>Edit</Trans>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setMode({ kind: "delete", feed })}
+                          >
+                            <Trans>Delete</Trans>
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Section>
+      {mode?.kind === "edit" && (
+        <FeedEditor workspace={workspace.id} feed={mode.feed} close={close} />
+      )}
+      {mode?.kind === "attach" && (
+        <AttachDialog workspace={workspace.id} feed={mode.feed} close={close} />
+      )}
+      {mode?.kind === "delete" && (
+        <DeleteDialog workspace={workspace.id} feed={mode.feed} close={close} />
+      )}
+    </Page>
+  );
+}
+
+function FeedEditor({
+  workspace,
+  feed,
+  close,
+}: {
+  workspace: string;
+  feed?: Feed;
+  close: () => void;
+}) {
+  const client = useQueryClient();
+  const [name, setName] = useState(feed?.name ?? "");
+  const [url, setUrl] = useState(feed?.playback_url ?? "");
+  const [passphrase, setPassphrase] = useState("");
+  const [clear, setClear] = useState(false);
+  const [latency, setLatency] = useState(feed?.latency_ms?.toString() ?? "");
+  const [linked, setLinked] = useState(feed?.stream_server_id ?? null);
+  const [switcher, setSwitcher] = useState("");
+  const isSrt = /^srt:\/\//i.test(url.trim());
+  const switchers = useQuery(switchersQuery(workspace));
+  const servers = useQuery({ ...streamServersQuery(workspace, switcher), enabled: !!switcher });
+  const adopt = useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.GET("/workspaces/{workspace_id}/feeds/adopt/{stream_server_id}", {
+          params: { path: { workspace_id: workspace, stream_server_id: id } },
+        }),
+      ),
+    onSuccess: (draft) => {
+      setLinked(draft.stream_server_id);
+      if (!name.trim()) setName(draft.name);
+      if (!url.trim() && draft.playback_url) setUrl(draft.playback_url);
+    },
+  });
+  const save = useMutation({
+    mutationFn: (body: SaveFeed) =>
+      feed
+        ? unwrap(
+            api.PUT(feedItemPath, {
+              params: { path: { workspace_id: workspace, feed_id: feed.id } },
+              body,
+            }),
+          )
+        : unwrap(api.POST(feedPath, { params: { path: { workspace_id: workspace } }, body })),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: feedsKey(workspace) });
+      close();
+    },
+  });
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    save.mutate({
+      name,
+      playback_url: url,
+      passphrase: isSrt && passphrase ? passphrase : null,
+      clear_passphrase: isSrt && clear,
+      latency_ms: isSrt && latency ? Number(latency) : null,
+      stream_server_id: linked,
+    });
+  };
+  return (
+    <Dialog open onOpenChange={(open) => !open && close()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{feed ? t`Edit feed` : t`Add feed`}</DialogTitle>
+          <DialogDescription>
+            <Trans>
+              Use the address you would open in OBS to watch the feed, not the address your encoder
+              publishes to.
+            </Trans>
+          </DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-4" onSubmit={submit}>
+          <fieldset className="grid gap-2 rounded-md border p-3">
+            <legend className="px-1 text-sm font-medium">
+              <Trans>Start from a stream server (optional)</Trans>
+            </legend>
+            <SwitcherSelect value={switcher} onChange={setSwitcher} switchers={switchers.data} />
+            <select
+              className={selectClass}
+              aria-label={t`Stream server`}
+              disabled={!servers.data?.length || adopt.isPending}
+              value={servers.data?.some((server) => server.id === linked) ? (linked ?? "") : ""}
+              onChange={(event) => event.target.value && adopt.mutate(event.target.value)}
+            >
+              <option value="">
+                <Trans>Choose a stream server</Trans>
+              </option>
+              {servers.data?.map((server) => (
+                <option key={server.id} value={server.id}>
+                  {server.name}
+                </option>
+              ))}
+            </select>
+            {linked && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="justify-self-start"
+                onClick={() => setLinked(null)}
+              >
+                <Trans>Unlink stream server</Trans>
+              </Button>
+            )}
+            {(adopt.error || servers.error) && (
+              <p role="alert" className="text-sm text-destructive">
+                {errorMessage(adopt.error ?? servers.error)}
+              </p>
+            )}
+            {adopt.data && linked === adopt.data.stream_server_id && (
+              <p className="text-sm text-muted-foreground">
+                {adopt.data.playback_url
+                  ? t`Check the suggested address and port against your provider's settings.`
+                  : t`This provider doesn't identify a playback address. Enter it below.`}
+              </p>
+            )}
+          </fieldset>
+          <div className="grid gap-1.5">
+            <Label htmlFor="feed-name">
+              <Trans>Name</Trans>
+            </Label>
+            <Input
+              id="feed-name"
+              required
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="feed-playback">
+              <Trans>Playback URL</Trans>
+            </Label>
+            <SecretUrlInput
+              id="feed-playback"
+              label={t`playback URL`}
+              value={url}
+              onChange={setUrl}
+              placeholder="srt://…"
+              startRevealed={!feed}
+            />
+            {feed?.looks_like_publish_url && feed.playback_url === url && (
+              <p className="text-sm text-destructive">
+                <Trans>This URL looks like it contains a publish key.</Trans>
+              </p>
+            )}
+          </div>
+          {isSrt && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="feed-passphrase">
+                  <Trans>SRT passphrase</Trans>
+                </Label>
+                <Input
+                  id="feed-passphrase"
+                  type="password"
+                  autoComplete="new-password"
+                  value={passphrase}
+                  onChange={(event) => setPassphrase(event.target.value)}
+                  placeholder={
+                    feed?.has_passphrase && !clear ? t`Keep saved passphrase` : t`Optional`
+                  }
+                />
+                {feed?.has_passphrase && !passphrase && (
+                  <label className="flex items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={clear}
+                      onChange={(event) => setClear(event.target.checked)}
+                    />
+                    <Trans>Remove saved passphrase</Trans>
+                  </label>
+                )}
+              </div>
+              <div className="grid content-start gap-1.5">
+                <Label htmlFor="feed-latency">
+                  <Trans>SRT latency (ms)</Trans>
+                </Label>
+                <Input
+                  id="feed-latency"
+                  type="number"
+                  min={20}
+                  max={10000}
+                  value={latency}
+                  onChange={(event) => setLatency(event.target.value)}
+                  placeholder={t`Optional`}
+                />
+              </div>
+            </div>
+          )}
+          {save.error && (
+            <p role="alert" className="text-sm text-destructive">
+              {errorMessage(save.error)}
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={close}>
+              <Trans>Cancel</Trans>
+            </Button>
+            <Button disabled={save.isPending || adopt.isPending || !url.trim()}>
+              <Trans>Save feed</Trans>
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SwitcherSelect({
+  value,
+  onChange,
+  switchers,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  switchers: { id: string; name: string }[] | undefined;
+}) {
+  return (
+    <select
+      className={selectClass}
+      aria-label={t`Switcher`}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">
+        <Trans>Choose a switcher</Trans>
+      </option>
+      {switchers?.map((switcher) => (
+        <option key={switcher.id} value={switcher.id}>
+          {switcher.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function AttachDialog({
+  workspace,
+  feed,
+  close,
+}: {
+  workspace: string;
+  feed: Feed;
+  close: () => void;
+}) {
+  const client = useQueryClient();
+  const [switcher, setSwitcher] = useState("");
+  const [scene, setScene] = useState("");
+  const [name, setName] = useState(feed.name);
+  const [vlc, setVlc] = useState(false);
+  const [buffering, setBuffering] = useState(2);
+  const [reconnect, setReconnect] = useState(2);
+  const [cache, setCache] = useState(400);
+  const [hwDecode, setHwDecode] = useState(false);
+  const switchers = useQuery(switchersQuery(workspace));
+  const scenes = useQuery({ ...obsScenesQuery(workspace, switcher), enabled: !!switcher });
+  const attach = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene", {
+          params: { path: { workspace_id: workspace, switcher_id: switcher, feed_id: feed.id } },
+          body: {
+            scene,
+            name,
+            vlc,
+            buffering_mb: buffering,
+            reconnect_delay_sec: reconnect,
+            hw_decode: hwDecode,
+            network_caching_ms: cache,
+          },
+        }),
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.obsSources(workspace, switcher) });
+      toast.success(t`Feed added to OBS`);
+      close();
+    },
+  });
+  return (
+    <Dialog open onOpenChange={(open) => !open && close()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            <Trans>Add to scene</Trans>
+          </DialogTitle>
+          <DialogDescription>
+            <Trans>Create a new OBS source that plays {feed.name}.</Trans>
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            attach.mutate();
+          }}
+        >
+          <SwitcherSelect
+            value={switcher}
+            onChange={(value) => {
+              setSwitcher(value);
+              setScene("");
+            }}
+            switchers={switchers.data}
+          />
+          <select
+            className={selectClass}
+            aria-label={t`Scene`}
+            required
+            value={scene}
+            onChange={(event) => setScene(event.target.value)}
+            disabled={!scenes.data?.scenes.length}
+          >
+            <option value="">
+              <Trans>Choose a scene</Trans>
+            </option>
+            {scenes.data?.scenes.map((item) => (
+              <option key={item.uuid ?? item.name} value={item.name}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <div className="grid gap-1.5">
+            <Label htmlFor="feed-source-name">
+              <Trans>Source name</Trans>
+            </Label>
+            <Input
+              id="feed-source-name"
+              required
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="feed-source-kind">
+              <Trans>Source type</Trans>
+            </Label>
+            <select
+              id="feed-source-kind"
+              className={selectClass}
+              value={vlc ? "vlc" : "media"}
+              onChange={(event) => setVlc(event.target.value === "vlc")}
+            >
+              <option value="media">
+                <Trans>Media Source</Trans>
+              </option>
+              <option value="vlc">
+                <Trans>VLC Video Source</Trans>
+              </option>
+            </select>
+          </div>
+          {vlc ? (
+            <div className="grid gap-1.5">
+              <Label htmlFor="feed-cache">
+                <Trans>Network caching (ms)</Trans>
+              </Label>
+              <Input
+                id="feed-cache"
+                type="number"
+                required
+                min={100}
+                max={60000}
+                value={cache}
+                onChange={(event) => setCache(event.target.valueAsNumber)}
+              />
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="feed-buffer">
+                    <Trans>Buffering (MB)</Trans>
+                  </Label>
+                  <Input
+                    id="feed-buffer"
+                    type="number"
+                    required
+                    min={0}
+                    max={16}
+                    value={buffering}
+                    onChange={(event) => setBuffering(event.target.valueAsNumber)}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="feed-reconnect">
+                    <Trans>Reconnect delay (s)</Trans>
+                  </Label>
+                  <Input
+                    id="feed-reconnect"
+                    type="number"
+                    required
+                    min={1}
+                    max={60}
+                    value={reconnect}
+                    onChange={(event) => setReconnect(event.target.valueAsNumber)}
+                  />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={hwDecode}
+                  onChange={(event) => setHwDecode(event.target.checked)}
+                />
+                <Trans>Use hardware decoding</Trans>
+              </label>
+            </>
+          )}
+          {(attach.error || scenes.error || switchers.error) && (
+            <p role="alert" className="text-sm text-destructive">
+              {errorMessage(attach.error ?? scenes.error ?? switchers.error)}
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={close}>
+              <Trans>Cancel</Trans>
+            </Button>
+            <Button disabled={!scene || !name.trim() || attach.isPending}>
+              <Trans>Add source</Trans>
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteDialog({
+  workspace,
+  feed,
+  close,
+}: {
+  workspace: string;
+  feed: Feed;
+  close: () => void;
+}) {
+  const client = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.DELETE(feedItemPath, {
+          params: { path: { workspace_id: workspace, feed_id: feed.id } },
+        }),
+      ),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: feedsKey(workspace) });
+      close();
+    },
+  });
+  return (
+    <Dialog open onOpenChange={(open) => !open && close()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            <Trans>Delete {feed.name}?</Trans>
+          </DialogTitle>
+          <DialogDescription>
+            <Trans>
+              This removes the saved feed. Sources already added to OBS stay in their scenes.
+            </Trans>
+          </DialogDescription>
+        </DialogHeader>
+        {remove.error && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(remove.error)}
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={close}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>
+            <Trans>Delete feed</Trans>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

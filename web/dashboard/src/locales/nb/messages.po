@@ -1360,6 +1360,10 @@ msgstr "Legg til ved siden av {0}"
 msgid "Add combination"
 msgstr "Legg til kombinasjon"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Add feed"
+msgstr ""
+
 #: src/components/live/quick-actions.tsx
 msgid "Add marker"
 msgstr "Legg til markør"
@@ -1395,6 +1399,7 @@ msgstr "Legg til serverkombinasjon"
 
 #: src/components/live/source-editor.tsx
 #: src/components/live/source-list.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Add source"
 msgstr "Legg til kilde"
 
@@ -1411,6 +1416,10 @@ msgstr "Legg til serveren enkoderen din strømmer til, som BELABOX Cloud eller d
 #: src/routes/integrate-stream-server.tsx
 msgid "Add to NOALBS Cloud"
 msgstr "Legg til i NOALBS Cloud"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Add to scene"
+msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "Add URL"
@@ -2194,6 +2203,10 @@ msgstr "Lenke til nettleserkilde"
 msgid "Browsers signed in to your account. Sign out any you don’t recognise."
 msgstr "Nettlesere som er logget inn på kontoen din. Logg ut dem du ikke kjenner igjen."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Buffering (MB)"
+msgstr ""
+
 #. placeholder {0}: countUnits(quantity, addon.unit)
 #: src/components/billing/addon-card.tsx
 msgid "Buy {0}"
@@ -2243,6 +2256,7 @@ msgstr "Kan ikke fjerne: {blockedBy}"
 #: src/components/support/break-glass-dialog.tsx
 #: src/components/type-to-confirm.tsx
 #: src/routes/_app/$workspace/account.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
@@ -2469,6 +2483,10 @@ msgstr "Sjekk grensene"
 msgid "Check the link, or ask for a new invite."
 msgstr "Sjekk lenken, eller be om en ny invitasjon."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Check the suggested address and port against your provider's settings."
+msgstr ""
+
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
 msgstr "Sjekker denne paringskoden…"
@@ -2495,6 +2513,15 @@ msgstr "Sjekker statistikk-URL-en fra NOALBS Cloud."
 msgid "Choose a plan or an add-on."
 msgstr "Velg et abonnement eller et tillegg."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose a scene"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Choose a stream server"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/connect.tsx
 msgid "Choose a switcher"
 msgstr "Velg en switcher"
@@ -2994,6 +3021,11 @@ msgstr "Opprette en ny lenke til nettleserkilde?"
 msgid "Create a new link"
 msgstr "Opprett en ny lenke"
 
+#. placeholder {0}: feed.name
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Create a new OBS source that plays {0}."
+msgstr ""
+
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/welcome.tsx
 msgid "Create a workspace"
@@ -3212,6 +3244,7 @@ msgid "Decline"
 msgstr "Avslå"
 
 #: src/components/connect-settings.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/admin/notices.tsx
@@ -3234,8 +3267,9 @@ msgid "Delete {0}"
 msgstr "Slett {0}"
 
 #. placeholder {0}: client.name
+#. placeholder {0}: feed.name
 #. placeholder {0}: organization.name
-#. placeholder {0}: workspace.name
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
 #: src/routes/_app/orgs/$organization/clients.tsx
@@ -3253,6 +3287,10 @@ msgstr "Slett kunde"
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete clients"
 msgstr "Slett kunder"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Delete feed"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Delete log"
@@ -3512,6 +3550,7 @@ msgstr "Hver server kan overstyre LIVE-, LOW- og BRB-scenene, f.eks. et annet ov
 
 #: src/components/connect-settings.tsx
 #: src/components/live/source-list.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/admin/notices.tsx
 msgid "Edit"
 msgstr "Rediger"
@@ -3532,6 +3571,10 @@ msgstr "Rediger {label}"
 #: src/components/live/source-editor.tsx
 msgid "Edit {name}"
 msgstr "Rediger {name}"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Edit feed"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
@@ -3873,9 +3916,18 @@ msgstr "Funksjoner sjekker det med denne koden; kan ikke endres senere."
 msgid "Feed"
 msgstr "Signal"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Feed added to OBS"
+msgstr ""
+
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
 msgstr "Signal offline"
+
+#: src/components/app-shell.tsx
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Feeds"
+msgstr ""
 
 #: src/components/billing/addon-card.tsx
 msgid "Fewer"
@@ -4624,6 +4676,10 @@ msgstr "Fortsett avspillingen"
 msgid "Keep recording"
 msgstr "Fortsett opptak"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Keep saved passphrase"
+msgstr ""
+
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
 #: src/components/live/quick-actions.tsx
@@ -4857,6 +4913,10 @@ msgstr "Lenkeformat"
 msgid "Link price"
 msgstr "Koble til pris"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Linked to a stream server"
+msgstr ""
+
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Links copied"
 msgstr "Lenker kopiert"
@@ -4936,6 +4996,10 @@ msgstr "Last inn eldre strømmer"
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
 msgstr "Laster inn enheter…"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Loading feeds…"
+msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "Loading its settings from OBS…"
@@ -5232,6 +5296,10 @@ msgstr "Måler…"
 #: src/components/live/source-editor.tsx
 msgid "Media source"
 msgstr "Mediekilde"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Media Source"
+msgstr ""
 
 #: src/lib/obs-preview.ts
 msgid "Medium"
@@ -5600,6 +5668,7 @@ msgstr "Dempet eller opphevet demping av lyd"
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-editor.tsx
 #: src/components/orgs/client-dialog.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
@@ -5678,6 +5747,7 @@ msgid "Network buffering is 0 to 16 MB."
 msgstr "Nettverksbufferen er 0 til 16 MB."
 
 #: src/components/live/source-editor.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Network caching (ms)"
 msgstr "Nettverksbufring (ms)"
 
@@ -5902,6 +5972,10 @@ msgstr "Ingen signal på {0} min på BRB, så strømmen ble stoppet"
 #: src/components/history/state-bar.tsx
 msgid "No feed recorded"
 msgstr "Ingen signal registrert"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "No feeds yet. Add a playback URL or start from a stream server in this workspace."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "No free URL was found for this name"
@@ -6965,6 +7039,10 @@ msgstr "Brukes bare når du eller en mod ber om dem."
 msgid "Only while streaming"
 msgstr "Bare under strømming"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Only workspace members can access feeds."
+msgstr ""
+
 #. placeholder {0}: organization.name
 #. placeholder {0}: preview.data.organization_name
 #. placeholder {0}: preview.data.workspace_name
@@ -7069,6 +7147,7 @@ msgstr "Operatør {saved}"
 msgid "Operator shortcuts"
 msgstr "Operatørhurtigtaster"
 
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Optional"
 msgstr "Valgfritt"
@@ -7409,6 +7488,18 @@ msgstr "Abonnementer er ikke tilgjengelige akkurat nå"
 msgid "Platform"
 msgstr "Plattform"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Playback feeds"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "playback URL"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Playback URL"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Playlist"
 msgstr "Spilleliste"
@@ -7681,6 +7772,7 @@ msgid "Reconnect"
 msgstr "Koble til igjen"
 
 #: src/components/live/source-editor.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Reconnect delay (s)"
 msgstr "Ventetid før ny tilkobling (s)"
 
@@ -7889,6 +7981,10 @@ msgstr "Fjerne programmet?"
 #: src/components/live/pane-layout.tsx
 msgid "Remove row {0}"
 msgstr "Fjern rad {0}"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Remove saved passphrase"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
@@ -8304,6 +8400,10 @@ msgstr "spar {saving} %"
 msgid "Save combination"
 msgstr "Lagre kombinasjon"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Save feed"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Save hotspot"
 msgstr "Lagre hotspot"
@@ -8315,6 +8415,10 @@ msgstr "Lagre grenser"
 #: src/components/belabox/modem-panel.tsx
 msgid "Save modem"
 msgstr "Lagre modem"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Save playback addresses and add them to scenes in OBS."
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Save server"
@@ -8413,6 +8517,7 @@ msgstr "Skanner…"
 
 #: src/components/live/moblin-card.tsx
 #: src/components/live/source-editor.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Scene"
 
@@ -9023,6 +9128,14 @@ msgstr "Sorter"
 msgid "Source"
 msgstr "Kilde"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Source name"
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Source type"
+msgstr ""
+
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/source-list.tsx
 msgid "Sources"
@@ -9049,6 +9162,7 @@ msgid "SRT latency"
 msgstr "SRT-forsinkelse"
 
 #: src/components/belabox/stream-panel.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "SRT latency (ms)"
 msgstr "SRT-forsinkelse (ms)"
 
@@ -9059,6 +9173,10 @@ msgstr "SRT-lytter-ID"
 #: src/lib/stream-server-kinds.ts
 msgid "SRT or RTMP"
 msgstr "SRT eller RTMP"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "SRT passphrase"
+msgstr ""
 
 #: src/components/belabox/stream-panel.tsx
 msgid "SRTLA address"
@@ -9124,6 +9242,10 @@ msgstr "Start og stopp opptak sammen med strømmen."
 #: src/components/belabox-settings.tsx
 msgid "Start BELABOX with the OBS stream"
 msgstr "Start BELABOX med OBS-strømmen"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Start from a stream server (optional)"
+msgstr ""
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Start hotspot"
@@ -9395,6 +9517,7 @@ msgid "Stream not found"
 msgstr "Fant ikke strømmen"
 
 #: src/components/history/raw-explorer.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 msgid "Stream server"
 msgstr "Strømserver"
 
@@ -9674,6 +9797,7 @@ msgid "Switched to yearly billing"
 msgstr "Byttet til årlig fakturering"
 
 #: src/components/app-shell.tsx
+#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
@@ -10524,6 +10648,14 @@ msgstr "Denne pipelinen har ingen lydinnstillinger."
 msgid "This program will be removed from the paired Connect computer."
 msgstr "Dette programmet fjernes fra den parede Connect-datamaskinen."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This provider doesn't identify a playback address. Enter it below."
+msgstr ""
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This removes the saved feed. Sources already added to OBS stay in their scenes."
+msgstr ""
+
 #: src/components/live/source-list.tsx
 msgid "This scene has no sources."
 msgstr "Denne scenen har ingen kilder."
@@ -10560,6 +10692,10 @@ msgstr "Denne URL-en er allerede tatt"
 #: src/lib/api-messages.ts
 msgid "This URL is not available"
 msgstr "Denne URL-en er ikke tilgjengelig"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "This URL looks like it contains a publish key."
+msgstr ""
 
 #: src/routes/_app/connect.tsx
 msgid "This verification link is incomplete"
@@ -10795,6 +10931,10 @@ msgstr "Koble fra {0} overalt?"
 msgid "Unlink everywhere"
 msgstr "Koble fra overalt"
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Unlink stream server"
+msgstr ""
+
 #: src/lib/support.ts
 msgid "Unlinked a chat channel"
 msgstr "Koblet fra en chatkanal"
@@ -10912,6 +11052,10 @@ msgstr "Bruk standard"
 msgid "Use different scenes while this server is the one in use."
 msgstr "Bruk andre scener mens denne serveren er den som er i bruk."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Use hardware decoding"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Use hardware decoding when available"
 msgstr "Bruk maskinvaredekoding når det er mulig"
@@ -10923,6 +11067,10 @@ msgstr "Bruk mitt eget passord"
 #: src/components/scene-rules-section.tsx
 msgid "Use other scenes while certain servers are live together, like a two-camera layout while both cameras stream. If more than one matches, the highest one wins."
 msgstr "Bruk andre scener mens bestemte servere er live samtidig, f.eks. et oppsett med to kameraer mens begge kameraene strømmer. Passer flere, vinner den øverste."
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."
@@ -10991,6 +11139,10 @@ msgstr "Bruker du BELABOX? Se modemene på Live-siden, styr den fra dashbordet o
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Bruker du din egen bot? Logg inn som botkontoen når du blir spurt, ikke som deg selv."
 
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "Video only"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -11012,6 +11164,10 @@ msgstr "VIP-er"
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
 msgstr "VLC-videokilde"
+
+#: src/routes/_app/$workspace/feeds.tsx
+msgid "VLC Video Source"
+msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "VLC video sources need OBS’s VLC plugin and VLC installed."

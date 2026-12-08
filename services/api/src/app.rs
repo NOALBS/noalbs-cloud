@@ -11,8 +11,8 @@ use crate::{
     oauth::OAuthProviders,
     routes::{
         ErrorBody, admin, admin_actions, admin_organizations, admin_status, aitum, auth, belabox,
-        billing, chat, chat_bots, connect, feed, history, invites, markers, me, members, moblin,
-        my_workspaces, notices, organization_audit, organization_ops, organizations, plans,
+        billing, chat, chat_bots, connect, feed, feeds, history, invites, markers, me, members,
+        moblin, my_workspaces, notices, organization_audit, organization_ops, organizations, plans,
         scene_rules, stream_servers, support, switchers, workspaces,
     },
 };
@@ -219,6 +219,7 @@ fn api_router() -> OpenApiRouter<ApiState> {
         .merge(chat::router())
         .merge(chat_bots::router())
         .merge(feed::router())
+        .merge(feeds::router())
         .merge(belabox::router())
         .merge(moblin::router())
         .merge(aitum::router())

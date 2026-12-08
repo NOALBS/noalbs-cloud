@@ -21,6 +21,7 @@ import { Route as AppWelcomeRouteImport } from './routes/_app/welcome'
 import { Route as AppWorkspacesRouteImport } from './routes/_app/workspaces'
 import { Route as AppWorkspaceIndexRouteImport } from './routes/_app/$workspace/index'
 import { Route as AppWorkspaceAccountRouteImport } from './routes/_app/$workspace/account'
+import { Route as AppWorkspaceFeedsRouteImport } from './routes/_app/$workspace/feeds'
 import { Route as AppWorkspaceOverviewRouteImport } from './routes/_app/$workspace/overview'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminAuditRouteImport } from './routes/_app/admin/audit'
@@ -118,6 +119,11 @@ const AppWorkspaceIndexRoute = AppWorkspaceIndexRouteImport.update({
 const AppWorkspaceAccountRoute = AppWorkspaceAccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => AppWorkspaceRoute,
+} as any)
+const AppWorkspaceFeedsRoute = AppWorkspaceFeedsRouteImport.update({
+  id: '/feeds',
+  path: '/feeds',
   getParentRoute: () => AppWorkspaceRoute,
 } as any)
 const AppWorkspaceOverviewRoute = AppWorkspaceOverviewRouteImport.update({
@@ -347,6 +353,7 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof AppWelcomeRoute
   '/workspaces': typeof AppWorkspacesRouteWithChildren
   '/$workspace/account': typeof AppWorkspaceAccountRoute
+  '/$workspace/feeds': typeof AppWorkspaceFeedsRoute
   '/$workspace/overview': typeof AppWorkspaceOverviewRoute
   '/admin/audit': typeof AppAdminAuditRoute
   '/admin/chat-bots': typeof AppAdminChatBotsRoute
@@ -396,6 +403,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof AppWelcomeRoute
   '/': typeof AppIndexRoute
   '/$workspace/account': typeof AppWorkspaceAccountRoute
+  '/$workspace/feeds': typeof AppWorkspaceFeedsRoute
   '/$workspace/overview': typeof AppWorkspaceOverviewRoute
   '/admin/audit': typeof AppAdminAuditRoute
   '/admin/chat-bots': typeof AppAdminChatBotsRoute
@@ -448,6 +456,7 @@ export interface FileRoutesById {
   '/_app/workspaces': typeof AppWorkspacesRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/$workspace/account': typeof AppWorkspaceAccountRoute
+  '/_app/$workspace/feeds': typeof AppWorkspaceFeedsRoute
   '/_app/$workspace/overview': typeof AppWorkspaceOverviewRoute
   '/_app/admin/audit': typeof AppAdminAuditRoute
   '/_app/admin/chat-bots': typeof AppAdminChatBotsRoute
@@ -502,6 +511,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/workspaces'
     | '/$workspace/account'
+    | '/$workspace/feeds'
     | '/$workspace/overview'
     | '/admin/audit'
     | '/admin/chat-bots'
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/'
     | '/$workspace/account'
+    | '/$workspace/feeds'
     | '/$workspace/overview'
     | '/admin/audit'
     | '/admin/chat-bots'
@@ -602,6 +613,7 @@ export interface FileRouteTypes {
     | '/_app/workspaces'
     | '/_app/'
     | '/_app/$workspace/account'
+    | '/_app/$workspace/feeds'
     | '/_app/$workspace/overview'
     | '/_app/admin/audit'
     | '/_app/admin/chat-bots'
@@ -734,6 +746,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/$workspace/account'
       preLoaderRoute: typeof AppWorkspaceAccountRouteImport
+      parentRoute: typeof AppWorkspaceRoute
+    }
+    '/_app/$workspace/feeds': {
+      id: '/_app/$workspace/feeds'
+      path: '/feeds'
+      fullPath: '/$workspace/feeds'
+      preLoaderRoute: typeof AppWorkspaceFeedsRouteImport
       parentRoute: typeof AppWorkspaceRoute
     }
     '/_app/$workspace/overview': {
@@ -1082,6 +1101,7 @@ const AppWorkspaceSSwitcherRouteWithChildren =
 
 interface AppWorkspaceRouteChildren {
   AppWorkspaceAccountRoute: typeof AppWorkspaceAccountRoute
+  AppWorkspaceFeedsRoute: typeof AppWorkspaceFeedsRoute
   AppWorkspaceOverviewRoute: typeof AppWorkspaceOverviewRoute
   AppWorkspaceIndexRoute: typeof AppWorkspaceIndexRoute
   AppWorkspaceSSwitcherRoute: typeof AppWorkspaceSSwitcherRouteWithChildren
@@ -1093,6 +1113,7 @@ interface AppWorkspaceRouteChildren {
 
 const AppWorkspaceRouteChildren: AppWorkspaceRouteChildren = {
   AppWorkspaceAccountRoute: AppWorkspaceAccountRoute,
+  AppWorkspaceFeedsRoute: AppWorkspaceFeedsRoute,
   AppWorkspaceOverviewRoute: AppWorkspaceOverviewRoute,
   AppWorkspaceIndexRoute: AppWorkspaceIndexRoute,
   AppWorkspaceSSwitcherRoute: AppWorkspaceSSwitcherRouteWithChildren,

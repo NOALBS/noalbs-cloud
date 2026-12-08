@@ -1,0 +1,83 @@
+use db::{feeds, stream_servers, switchers, users, workspaces};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+async fn workspace(pool: &PgPool, name: &str) -> Uuid {
+    let owner = users::create(pool).await.unwrap();
+    workspaces::create(pool, owner.id, name, name)
+        .await
+        .unwrap()
+        .id
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn feeds_are_workspace_scoped_and_links_clear_on_server_removal(pool: PgPool) {
+    let owner = workspace(&pool, "owner").await;
+    let other = workspace(&pool, "other").await;
+    let switcher = switchers::create(&pool, owner, "Main", b"token")
+        .await
+        .unwrap();
+    let server = stream_servers::create_within_plan(
+        &pool,
+        switcher.id,
+        "Provider",
+        stream_servers::StreamServerKind::Belabox,
+        "https://example.com/stats",
+        &stream_servers::Details::default(),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    let settings = || feeds::Settings {
+        name: "Feed",
+        protocol: "srt",
+        playback_url: "srt://example.com:9002?streamid=watch",
+        encrypted_passphrase: Some("ciphertext"),
+        clear_passphrase: false,
+        latency_ms: Some(120),
+        stream_server_id: Some(server.id),
+    };
+    assert!(
+        feeds::create(&pool, other, settings())
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let feed = feeds::create(&pool, owner, settings())
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(feeds::get(&pool, other, feed.id).await.unwrap().is_none());
+    assert!(feeds::list(&pool, other).await.unwrap().is_empty());
+    assert!(
+        feeds::update(&pool, other, feed.id, settings())
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(!feeds::delete(&pool, other, feed.id).await.unwrap());
+
+    let mut clear = settings();
+    clear.clear_passphrase = true;
+    clear.encrypted_passphrase = None;
+    let updated = feeds::update(&pool, owner, feed.id, clear)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(updated.encrypted_passphrase.is_none());
+
+    assert!(
+        stream_servers::delete(&pool, switcher.id, server.id)
+            .await
+            .unwrap()
+    );
+    assert!(
+        feeds::get(&pool, owner, feed.id)
+            .await
+            .unwrap()
+            .unwrap()
+            .stream_server_id
+            .is_none()
+    );
+    assert!(feeds::delete(&pool, owner, feed.id).await.unwrap());
+}

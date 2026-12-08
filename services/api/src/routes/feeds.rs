@@ -1,0 +1,490 @@
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::StatusCode,
+};
+use chrono::{DateTime, Utc};
+use db::{feeds, stream_servers::StreamServerKind};
+use obs_actions::inputs::{MediaSettings, SourceSettings, VlcPlayback, VlcSettings};
+use reqwest::Url;
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+use uuid::Uuid;
+
+use crate::{
+    app::ApiState,
+    permissions::{
+        SwitcherAuthorized, SwitcherControl, SwitcherManage, SwitcherView, WorkspaceAuthorized,
+    },
+    routes::{ApiError, ApiResult, feed::control_error},
+    validate,
+};
+
+pub fn router() -> OpenApiRouter<ApiState> {
+    OpenApiRouter::new()
+        .routes(routes!(list, create))
+        .routes(routes!(update, delete))
+        .routes(routes!(adopt))
+        .routes(routes!(add_to_scene))
+}
+
+#[derive(Serialize, ToSchema)]
+struct FeedDto {
+    id: Uuid,
+    name: String,
+    protocol: String,
+    playback_url: Option<String>,
+    has_passphrase: bool,
+    latency_ms: Option<i32>,
+    stream_server_id: Option<Uuid>,
+    looks_like_publish_url: bool,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl FeedDto {
+    fn new(feed: feeds::Feed, show_url: bool) -> Self {
+        let warn = show_url && Url::parse(&feed.playback_url).is_ok_and(|url| publish_url(&url));
+        Self {
+            id: feed.id,
+            name: feed.name,
+            protocol: feed.protocol,
+            playback_url: show_url.then_some(feed.playback_url),
+            has_passphrase: feed.encrypted_passphrase.is_some(),
+            latency_ms: feed.latency_ms,
+            stream_server_id: feed.stream_server_id,
+            looks_like_publish_url: warn,
+            created_at: feed.created_at,
+            updated_at: feed.updated_at,
+        }
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
+struct SaveFeed {
+    name: String,
+    playback_url: String,
+    passphrase: Option<String>,
+    #[serde(default)]
+    clear_passphrase: bool,
+    latency_ms: Option<i32>,
+    stream_server_id: Option<Uuid>,
+}
+
+fn publish_url(url: &Url) -> bool {
+    let looks_like_key = |value: &str| value.starts_with("ik_") || value.starts_with("publish/");
+    url.query_pairs().any(|(key, value)| {
+        (key.eq_ignore_ascii_case("streamid") || key.eq_ignore_ascii_case("stream_id"))
+            && (looks_like_key(&value) || value.split(',').any(|part| part == "m=publish"))
+    }) || url
+        .path_segments()
+        .is_some_and(|mut parts| parts.any(|part| part == "publish" || part.starts_with("ik_")))
+}
+
+fn media(url: String, reconnect: u32, buffering: u32, hw_decode: bool) -> SourceSettings {
+    SourceSettings::Media(MediaSettings {
+        url: Some(url),
+        input_format: String::new(),
+        buffering_mb: buffering,
+        reconnect_delay_sec: reconnect,
+        hw_decode,
+        restart_on_activate: true,
+        close_when_inactive: false,
+        clear_on_media_end: true,
+    })
+}
+
+fn invalid_url() -> ApiError {
+    ApiError::bad_request(
+        "invalid_playback_url",
+        "Enter a supported network playback URL.",
+    )
+}
+
+fn save_url(raw: &str) -> ApiResult<Url> {
+    let url = Url::parse(raw).map_err(|_| invalid_url())?;
+    if url.host().is_none() || url.fragment().is_some() {
+        return Err(invalid_url());
+    }
+    media(raw.to_owned(), 2, 2, false)
+        .check(true)
+        .map_err(|_| invalid_url())?;
+    if url.scheme() == "srt"
+        && url
+            .query_pairs()
+            .any(|(k, _)| k.eq_ignore_ascii_case("passphrase"))
+    {
+        return Err(ApiError::bad_request(
+            "embedded_passphrase",
+            "Enter the SRT passphrase separately.",
+        ));
+    }
+    Ok(url)
+}
+
+fn conflict(error: db::Error) -> ApiError {
+    if error.is_unique_violation() {
+        ApiError::conflict("name_taken", "A feed with this name already exists.")
+    } else {
+        error.into()
+    }
+}
+
+async fn save(
+    state: &ApiState,
+    workspace_id: Uuid,
+    id: Option<Uuid>,
+    input: SaveFeed,
+) -> ApiResult<FeedDto> {
+    let name = validate::name(&input.name)?;
+    let raw = input.playback_url.trim();
+    let url = save_url(raw)?;
+    if input.passphrase.as_ref().is_some_and(|value| {
+        !(10..=79).contains(&value.len()) || value.chars().any(char::is_control)
+    }) {
+        return Err(ApiError::bad_request(
+            "invalid_passphrase",
+            "Use an SRT passphrase of 10 to 79 bytes.",
+        ));
+    }
+    if input
+        .latency_ms
+        .is_some_and(|value| !(20..=10000).contains(&value))
+    {
+        return Err(ApiError::bad_request(
+            "invalid_latency",
+            "Use an SRT latency from 20 to 10000 ms.",
+        ));
+    }
+    if url.scheme() != "srt" && (input.passphrase.is_some() || input.latency_ms.is_some()) {
+        return Err(ApiError::bad_request(
+            "invalid_transport_options",
+            "Passphrase and latency are only supported for SRT.",
+        ));
+    }
+    let encrypted = input
+        .passphrase
+        .as_deref()
+        .map(|secret| state.data_key.encrypt_to_string(secret));
+    let settings = feeds::Settings {
+        name,
+        protocol: url.scheme(),
+        playback_url: raw,
+        encrypted_passphrase: encrypted.as_deref(),
+        clear_passphrase: encrypted.is_none() && (input.clear_passphrase || url.scheme() != "srt"),
+        latency_ms: input.latency_ms,
+        stream_server_id: input.stream_server_id,
+    };
+    let saved = match id {
+        Some(id) => feeds::update(&state.db, workspace_id, id, settings).await,
+        None => feeds::create(&state.db, workspace_id, settings).await,
+    }
+    .map_err(conflict)?;
+    saved
+        .map(|feed| FeedDto::new(feed, true))
+        .ok_or_else(|| ApiError::not_found("Feed or linked stream server not found"))
+}
+
+#[utoipa::path(get, path = "/workspaces/{workspace_id}/feeds",
+    params(("workspace_id" = Uuid, Path)), responses((status = OK, body = Vec<FeedDto>)))]
+async fn list(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherView>,
+) -> ApiResult<Json<Vec<FeedDto>>> {
+    let access = access.into_access();
+    access.members_only()?;
+    let show_url = access
+        .can(&state, db::workspaces::WorkspacePermission::SWITCHER_MANAGE)
+        .await?;
+    Ok(Json(
+        feeds::list(&state.db, access.workspace_id)
+            .await?
+            .into_iter()
+            .map(|feed| FeedDto::new(feed, show_url))
+            .collect(),
+    ))
+}
+
+#[utoipa::path(post, path = "/workspaces/{workspace_id}/feeds", request_body = SaveFeed,
+    params(("workspace_id" = Uuid, Path)), responses((status = CREATED, body = FeedDto)))]
+async fn create(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Json(input): Json<SaveFeed>,
+) -> ApiResult<(StatusCode, Json<FeedDto>)> {
+    let access = access.into_access();
+    access.members_only()?;
+    Ok((
+        StatusCode::CREATED,
+        Json(save(&state, access.workspace_id, None, input).await?),
+    ))
+}
+
+#[utoipa::path(put, path = "/workspaces/{workspace_id}/feeds/{feed_id}", request_body = SaveFeed,
+    params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
+    responses((status = OK, body = FeedDto)))]
+async fn update(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid)>,
+    Json(input): Json<SaveFeed>,
+) -> ApiResult<Json<FeedDto>> {
+    let access = access.into_access();
+    access.members_only()?;
+    Ok(Json(
+        save(&state, access.workspace_id, Some(path.1), input).await?,
+    ))
+}
+
+#[utoipa::path(delete, path = "/workspaces/{workspace_id}/feeds/{feed_id}",
+    params(("workspace_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
+    responses((status = NO_CONTENT)))]
+async fn delete(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid)>,
+) -> ApiResult<StatusCode> {
+    let access = access.into_access();
+    access.members_only()?;
+    if !feeds::delete(&state.db, access.workspace_id, path.1).await? {
+        return Err(ApiError::not_found("Feed not found"));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize, ToSchema)]
+struct Adoption {
+    name: String,
+    playback_url: Option<String>,
+    stream_server_id: Uuid,
+}
+
+fn suggested_url(kind: StreamServerKind, stats: &str, publisher: Option<&str>) -> Option<String> {
+    let stats = Url::parse(stats).ok()?;
+    let mut url = Url::parse("srt://localhost").ok()?;
+    url.set_host(Some(stats.host_str()?)).ok()?;
+    let (port, stream_id) = match kind {
+        StreamServerKind::Sls => {
+            let publisher = publisher?;
+            let path = publisher.strip_prefix("publish/")?;
+            if path.is_empty() {
+                return None;
+            }
+            (8080, format!("play/{path}"))
+        }
+        StreamServerKind::Mediamtx => {
+            let path = stats.path().strip_prefix("/v3/paths/get/")?;
+            if path.is_empty() || path.contains('%') {
+                return None;
+            }
+            (8890, format!("read:{path}"))
+        }
+        _ => return None,
+    };
+    url.set_port(Some(port)).ok()?;
+    url.query_pairs_mut().append_pair("streamid", &stream_id);
+    Some(url.into())
+}
+
+#[utoipa::path(get, path = "/workspaces/{workspace_id}/feeds/adopt/{stream_server_id}",
+    params(("workspace_id" = Uuid, Path), ("stream_server_id" = Uuid, Path)),
+    responses((status = OK, body = Adoption)))]
+async fn adopt(
+    State(state): State<ApiState>,
+    access: WorkspaceAuthorized<SwitcherManage>,
+    Path(path): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<Adoption>> {
+    let access = access.into_access();
+    access.members_only()?;
+    let server = feeds::stream_server(&state.db, access.workspace_id, path.1)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Stream server not found"))?;
+    let playback_url = suggested_url(
+        server.kind,
+        &server.stats_url,
+        server.details().publisher.as_deref(),
+    );
+    Ok(Json(Adoption {
+        name: server.name,
+        playback_url,
+        stream_server_id: server.id,
+    }))
+}
+
+#[derive(Deserialize, ToSchema)]
+struct AttachFeed {
+    scene: String,
+    name: String,
+    #[serde(default)]
+    vlc: bool,
+    reconnect_delay_sec: u32,
+    buffering_mb: u32,
+    hw_decode: bool,
+    network_caching_ms: u32,
+}
+
+fn input_url(feed: &feeds::Feed, passphrase: Option<&str>) -> ApiResult<String> {
+    if passphrase.is_none() && feed.latency_ms.is_none() {
+        return Ok(feed.playback_url.clone());
+    }
+    let mut url = save_url(&feed.playback_url)?;
+    let pairs: Vec<_> = url
+        .query_pairs()
+        .filter(|(key, _)| feed.latency_ms.is_none() || !key.eq_ignore_ascii_case("latency"))
+        .map(|(k, v)| (k.into_owned(), v.into_owned()))
+        .collect();
+    url.query_pairs_mut().clear().extend_pairs(pairs);
+    if let Some(latency) = feed.latency_ms {
+        url.query_pairs_mut()
+            .append_pair("latency", &(latency * 1000).to_string());
+    }
+    if let Some(passphrase) = passphrase {
+        url.query_pairs_mut().append_pair("passphrase", passphrase);
+    }
+    Ok(url.into())
+}
+
+#[utoipa::path(post, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene", request_body = AttachFeed,
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
+    responses((status = NO_CONTENT)))]
+async fn add_to_scene(
+    State(state): State<ApiState>,
+    access: SwitcherAuthorized<SwitcherControl>,
+    Path(path): Path<(Uuid, Uuid, Uuid)>,
+    Json(input): Json<AttachFeed>,
+) -> ApiResult<StatusCode> {
+    let access = access.into_access();
+    access.workspace.members_only()?;
+    let feed = feeds::get(&state.db, access.workspace.workspace_id, path.2)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Feed not found"))?;
+    let passphrase = feed
+        .encrypted_passphrase
+        .as_deref()
+        .map(|secret| {
+            state
+                .data_key
+                .decrypt_string(secret)
+                .map_err(|_| ApiError::internal())
+        })
+        .transpose()?;
+    let url = input_url(&feed, passphrase.as_deref())?;
+    let settings = if input.vlc {
+        SourceSettings::Vlc(VlcSettings {
+            playlist: Some(vec![url]),
+            loop_playlist: true,
+            shuffle: false,
+            playback: VlcPlayback::StopRestart,
+            network_caching_ms: input.network_caching_ms,
+        })
+    } else {
+        media(
+            url,
+            input.reconnect_delay_sec,
+            input.buffering_mb,
+            input.hw_decode,
+        )
+    };
+    let by = access.workspace.display_name(&state).await?;
+    state
+        .control()
+        .create_feed_source(
+            access.switcher.id,
+            &input.scene,
+            &input.name,
+            &settings,
+            &by,
+        )
+        .await
+        .map_err(|error| match error {
+            control::Error::ObsRefused { code, .. } => control_error(control::Error::ObsRefused {
+                code,
+                comment: None,
+            }),
+            other => control_error(other),
+        })?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_feed_for_an_operator_does_not_expose_playback_credentials() {
+        let feed = feeds::Feed {
+            id: Uuid::nil(),
+            name: "Signal".into(),
+            protocol: "srt".into(),
+            playback_url: "srt://example.com:9002?streamid=ek_demo&latency=999".into(),
+            encrypted_passphrase: Some("ciphertext".into()),
+            latency_ms: Some(120),
+            stream_server_id: None,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        };
+        let url = Url::parse(&input_url(&feed, Some("key with &")).unwrap()).unwrap();
+        assert_eq!(
+            url.query_pairs().collect::<Vec<_>>(),
+            [
+                ("streamid".into(), "ek_demo".into()),
+                ("latency".into(), "120000".into()),
+                ("passphrase".into(), "key with &".into()),
+            ]
+        );
+        let payload = serde_json::to_value(FeedDto::new(feed, false)).unwrap();
+        assert!(payload["playback_url"].is_null());
+        assert!(payload["has_passphrase"].as_bool().unwrap());
+        assert!(!payload.to_string().contains("ciphertext"));
+    }
+
+    #[test]
+    fn playback_presets_do_not_copy_stats_credentials() {
+        assert_eq!(
+            suggested_url(
+                StreamServerKind::Sls,
+                "https://example.com/stats?token=secret",
+                Some("publish/live/feed")
+            )
+            .as_deref(),
+            Some("srt://example.com:8080?streamid=play%2Flive%2Ffeed")
+        );
+        assert_eq!(
+            suggested_url(
+                StreamServerKind::Mediamtx,
+                "https://example.com/v3/paths/get/live/feed",
+                None
+            )
+            .as_deref(),
+            Some("srt://example.com:8890?streamid=read%3Alive%2Ffeed")
+        );
+        assert!(
+            suggested_url(StreamServerKind::Belabox, "https://example.com/stats", None).is_none()
+        );
+        assert!(
+            suggested_url(
+                StreamServerKind::Sls,
+                "https://example.com/stats",
+                Some("ik_demo")
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn publish_urls_are_flagged_not_rejected() {
+        for raw in [
+            "srt://example.com:9000?streamid=ik_demo",
+            "srt://example.com:8080?streamid=publish%2Flive%2Ffeed",
+            "rtmp://example.com/live/ik_demo",
+        ] {
+            assert!(publish_url(&save_url(raw).unwrap()));
+        }
+        assert!(!publish_url(
+            &save_url("srt://example.com:9002?streamid=ek_demo").unwrap()
+        ));
+        assert!(save_url("srt://example.com?passphrase=hidden").is_err());
+        assert!(save_url("file:///private/media").is_err());
+    }
+}
