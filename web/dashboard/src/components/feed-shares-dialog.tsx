@@ -41,7 +41,7 @@ export function FeedSharesDialog({
   const [expiry, setExpiry] = useState("day");
   const [custom, setCustom] = useState("");
   const [label, setLabel] = useState("");
-  const [maxUses, setMaxUses] = useState("");
+  const [maxUses, setMaxUses] = useState("1");
   const [createdShare, setCreatedShare] = useState<{ id: string; code: string } | null>(null);
   const code = createdShare?.code;
   const path = { workspace_id: workspace, feed_id: feed.id };
