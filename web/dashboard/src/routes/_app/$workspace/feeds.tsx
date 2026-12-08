@@ -164,7 +164,8 @@ function FeedEditor({
 }) {
   const client = useQueryClient();
   const [name, setName] = useState(feed?.name ?? "");
-  const [url, setUrl] = useState(feed?.playback_url ?? "");
+  const [playback, setPlayback] = useState({ url: feed?.playback_url ?? "", suggestion: "" });
+  const { url } = playback;
   const [passphrase, setPassphrase] = useState("");
   const [clear, setClear] = useState(false);
   const [latency, setLatency] = useState(feed?.latency_ms?.toString() ?? "");
@@ -183,7 +184,11 @@ function FeedEditor({
     onSuccess: (draft) => {
       setLinked(draft.stream_server_id);
       if (!name.trim()) setName(draft.name);
-      if (!url.trim() && draft.playback_url) setUrl(draft.playback_url);
+      setPlayback((current) => {
+        if (current.url.trim() && current.url !== current.suggestion) return current;
+        const suggestion = draft.playback_url ?? "";
+        return { url: suggestion, suggestion };
+      });
     },
   });
   const save = useMutation({
@@ -289,7 +294,7 @@ function FeedEditor({
               id="feed-playback"
               label={t`playback URL`}
               value={url}
-              onChange={setUrl}
+              onChange={(url) => setPlayback((current) => ({ ...current, url }))}
               placeholder="srt://…"
               startRevealed={!feed}
             />
