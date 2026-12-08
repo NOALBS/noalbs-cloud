@@ -896,31 +896,33 @@ async fn clean_switcher(
             Err(_) => retry.extend(updates.into_iter().map(|job| job.id)),
         }
     }
-    if !pending.is_empty() {
-        if state.leadership.epoch() != Some(epoch) {
-            return;
-        }
-        match state
+    if state.leadership.epoch() != Some(epoch) {
+        return;
+    }
+    let applied = if changes.has_actions() {
+        state
             .control()
             .change_playback_inputs(switcher_id, &changes)
             .await
-        {
-            Ok(()) => {
-                for (id, is_update) in pending {
-                    if is_update {
-                        if feed_shares::finish_playback_update(&state.db, id)
-                            .await
-                            .is_err()
-                        {
-                            tracing::warn!(%id, "Could not complete OBS feed update");
-                        }
-                    } else {
-                        finish_cleanup(state, id).await;
+    } else {
+        Ok(())
+    };
+    match applied {
+        Ok(()) => {
+            for (id, is_update) in pending {
+                if is_update {
+                    if feed_shares::finish_playback_update(&state.db, id)
+                        .await
+                        .is_err()
+                    {
+                        tracing::warn!(%id, "Could not complete OBS feed update");
                     }
+                } else {
+                    finish_cleanup(state, id).await;
                 }
             }
-            Err(_) => retry.extend(pending.into_iter().map(|(id, _)| id)),
         }
+        Err(_) => retry.extend(pending.into_iter().map(|(id, _)| id)),
     }
     if !retry.is_empty() && feed_shares::retry_cleanup(&state.db, &retry).await.is_err() {
         tracing::warn!(%switcher_id, "Could not reschedule OBS feed jobs");
@@ -955,19 +957,25 @@ fn add_playback_replacements(
             let destination = playback_match_key(&url);
             let blocked = changes.blocked.contains(destination.as_ref())
                 || changes.remove.contains(destination.as_ref());
-            if let Ok(old_url) = input_url_with_options(
+            let rendered = input_url_with_options(
                 &job.playback_url,
                 srt,
                 job.latency_ms,
                 old_secret.as_deref(),
                 vlc,
-            ) {
-                let old_url = playback_match_key(&old_url);
-                complete &= !blocked || old_url == destination;
-                replacements.insert(old_url.into_owned(), url.clone());
+            )
+            .ok();
+            for old_url in
+                std::iter::once(raw.clone()).chain(rendered.as_deref().map(playback_match_key))
+            {
+                if old_url != destination {
+                    if blocked {
+                        complete = false;
+                    } else {
+                        replacements.insert(old_url.into_owned(), url.clone());
+                    }
+                }
             }
-            complete &= !blocked || raw == destination;
-            replacements.insert(raw.to_string(), url);
         } else {
             complete = false;
         }
@@ -1220,6 +1228,7 @@ mod tests {
         ));
         assert!(changes.media.contains_key(old));
         assert!(changes.vlc.is_empty());
+        assert!(changes.has_actions());
 
         let compatible = playback_target("srt://example.com:9000?streamid=latest");
         let mut changes = PlaybackChanges::default();
@@ -1248,6 +1257,7 @@ mod tests {
             &job,
             &target
         ));
+        assert!(!changes.has_actions());
 
         let mut changes = PlaybackChanges::default();
         assert!(add_playback_replacements(&key, &mut changes, &job, &target));

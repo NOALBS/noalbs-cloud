@@ -40,6 +40,10 @@ pub struct PlaybackChanges {
 }
 
 impl PlaybackChanges {
+    pub fn has_actions(&self) -> bool {
+        !self.remove.is_empty() || !self.media.is_empty() || !self.vlc.is_empty()
+    }
+
     fn replacement<'a>(
         &self,
         url: &str,
