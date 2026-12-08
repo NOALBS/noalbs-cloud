@@ -304,11 +304,17 @@ it("shows the received address beside the labels and can copy it while masked", 
   });
   const field = code.parentElement;
   const fieldColumn = field?.parentElement;
+  const attachmentRow = fieldColumn?.parentElement;
+  const row = attachmentRow?.parentElement;
   expect(field?.classList.contains("border")).toBe(true);
-  expect(fieldColumn?.previousElementSibling?.textContent).toContain(
+  expect(attachmentRow?.previousElementSibling?.textContent).toContain(
     "SRT · Shared by Guest workspace",
   );
   expect(fieldColumn?.nextElementSibling?.textContent).toContain("Add to scene");
+  expect(attachmentRow?.classList.contains("order-2")).toBe(true);
+  expect(attachmentRow?.classList.contains("lg:order-none")).toBe(true);
+  expect(row?.querySelector('button[aria-label="Actions for Received camera"]')).not.toBeNull();
+  expect(attachmentRow?.querySelector('button[aria-haspopup="menu"]')).toBeNull();
   expect(code.textContent).toBe("srt://••••••••");
   expect(code.getAttribute("tabindex")).toBeNull();
   const copy = Array.from(field?.querySelectorAll("button") ?? []).find(

@@ -39,7 +39,6 @@ import {
 import { useWorkspace } from "@/hooks/use-workspace";
 import { errorMessage } from "@/lib/errors";
 import { can, isSupport } from "@/lib/permissions";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/$workspace/feeds")({ component: FeedsPage });
 
@@ -174,13 +173,8 @@ function FeedList({
       {feeds.map((feed) => {
         const sharedAddress = feed.shared_by != null ? feed.playback_url : null;
         return (
-          <li key={feed.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-            <div
-              className={cn(
-                "min-w-0 max-w-full wrap-anywhere",
-                sharedAddress && "flex-1 basis-full sm:basis-32",
-              )}
-            >
+          <li key={feed.id} className="flex flex-wrap items-start gap-3 px-5 py-3 lg:items-center">
+            <div className="min-w-0 flex-1 wrap-anywhere">
               <p className="font-semibold">{feed.name}</p>
               <p className="text-sm text-muted-foreground">
                 {feed.protocol.toUpperCase()}
@@ -199,15 +193,16 @@ function FeedList({
                 </p>
               )}
             </div>
-            {sharedAddress && (
-              <div className="w-full min-w-0 sm:w-64 sm:max-w-md sm:has-[[data-revealed]]:grow">
-                <CopyField value={sharedAddress} label={t`Playback URL`} secret />
-              </div>
-            )}
-            {(controls || manages) && (
-              <div className="ml-auto flex items-center gap-2">
+            {(sharedAddress || controls) && (
+              <div className="order-2 flex min-w-0 basis-full flex-wrap items-center gap-2 lg:order-none lg:basis-auto lg:flex-nowrap lg:has-[[data-revealed]]:grow">
+                {sharedAddress && (
+                  <div className="min-w-0 grow-10 basis-44 lg:max-w-md lg:grow-0 lg:basis-64 lg:has-[[data-revealed]]:grow">
+                    <CopyField value={sharedAddress} label={t`Playback URL`} secret />
+                  </div>
+                )}
                 {controls && (
                   <Button
+                    className="grow lg:ml-auto lg:grow-0"
                     size="sm"
                     variant="outline"
                     onClick={() => onAction({ kind: "attach", feed })}
@@ -215,45 +210,41 @@ function FeedList({
                     <Trans>Add to scene</Trans>
                   </Button>
                 )}
-                {manages && (
-                  <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t`Actions for ${feed.name}`}
-                      >
-                        <Ellipsis />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {feed.shared_by != null ? (
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onSelect={() => onAction({ kind: "leave", feed })}
-                        >
-                          <Trans>Leave feed</Trans>
-                        </DropdownMenuItem>
-                      ) : (
-                        <>
-                          <DropdownMenuItem onSelect={() => onAction({ kind: "share", feed })}>
-                            <Trans>Share</Trans>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => onAction({ kind: "edit", feed })}>
-                            <Trans>Edit</Trans>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onSelect={() => onAction({ kind: "delete", feed })}
-                          >
-                            <Trans>Delete</Trans>
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
               </div>
+            )}
+            {manages && (
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label={t`Actions for ${feed.name}`}>
+                    <Ellipsis />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {feed.shared_by != null ? (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onSelect={() => onAction({ kind: "leave", feed })}
+                    >
+                      <Trans>Leave feed</Trans>
+                    </DropdownMenuItem>
+                  ) : (
+                    <>
+                      <DropdownMenuItem onSelect={() => onAction({ kind: "share", feed })}>
+                        <Trans>Share</Trans>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => onAction({ kind: "edit", feed })}>
+                        <Trans>Edit</Trans>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => onAction({ kind: "delete", feed })}
+                      >
+                        <Trans>Delete</Trans>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </li>
         );
