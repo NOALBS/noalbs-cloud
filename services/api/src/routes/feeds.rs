@@ -283,8 +283,14 @@ fn suggested_url(kind: StreamServerKind, stats: &str, publisher: Option<&str>) -
         _ => return None,
     };
     url.set_port(Some(port)).ok()?;
-    url.query_pairs_mut().append_pair("streamid", &stream_id);
-    Some(url.into())
+    // VLC and older FFmpeg builds pass percent escapes to SRT unchanged.
+    if stream_id
+        .chars()
+        .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '&' | '#' | '%' | '+'))
+    {
+        return None;
+    }
+    Some(format!("{url}?streamid={stream_id}"))
 }
 
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/feeds/adopt/{stream_server_id}",
@@ -324,25 +330,49 @@ struct AttachFeed {
     network_caching_ms: u32,
 }
 
-fn input_url(feed: &feeds::Feed, passphrase: Option<&str>) -> ApiResult<String> {
+fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResult<String> {
     if passphrase.is_none() && feed.latency_ms.is_none() {
         return Ok(feed.playback_url.clone());
     }
-    let mut url = save_url(&feed.playback_url)?;
-    let pairs: Vec<_> = url
-        .query_pairs()
-        .filter(|(key, _)| feed.latency_ms.is_none() || !key.eq_ignore_ascii_case("latency"))
-        .map(|(k, v)| (k.into_owned(), v.into_owned()))
+    let (endpoint, query) = feed
+        .playback_url
+        .split_once('?')
+        .unwrap_or((&feed.playback_url, ""));
+    let mut options: Vec<_> = query
+        .split('&')
+        .filter(|option| {
+            !option.is_empty()
+                && (feed.latency_ms.is_none()
+                    || !option
+                        .split('=')
+                        .next()
+                        .unwrap_or_default()
+                        .eq_ignore_ascii_case("latency"))
+        })
+        .map(str::to_owned)
         .collect();
-    url.query_pairs_mut().clear().extend_pairs(pairs);
     if let Some(latency) = feed.latency_ms {
-        url.query_pairs_mut()
-            .append_pair("latency", &(latency * 1000).to_string());
+        let latency = if vlc { latency } else { latency * 1000 };
+        options.push(format!("latency={latency}"));
     }
     if let Some(passphrase) = passphrase {
-        url.query_pairs_mut().append_pair("passphrase", passphrase);
+        if vlc {
+            if passphrase.contains('&') || passphrase.chars().any(char::is_whitespace) {
+                return Err(ApiError::bad_request(
+                    "vlc_passphrase",
+                    "Use Media Source for an SRT passphrase containing spaces or an ampersand.",
+                ));
+            }
+            options.push(format!("passphrase={passphrase}"));
+        } else {
+            let mut option = Url::parse("srt://localhost").expect("constant URL");
+            option
+                .query_pairs_mut()
+                .append_pair("passphrase", passphrase);
+            options.push(option.query().expect("passphrase query").to_owned());
+        }
     }
-    Ok(url.into())
+    Ok(format!("{endpoint}?{}", options.join("&")))
 }
 
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene", request_body = AttachFeed,
@@ -369,7 +399,7 @@ async fn add_to_scene(
                 .map_err(|_| ApiError::internal())
         })
         .transpose()?;
-    let url = input_url(&feed, passphrase.as_deref())?;
+    let url = input_url(&feed, passphrase.as_deref(), input.vlc)?;
     let settings = if input.vlc {
         SourceSettings::Vlc(VlcSettings {
             playlist: Some(vec![url]),
@@ -424,7 +454,7 @@ mod tests {
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
-        let url = Url::parse(&input_url(&feed, Some("key with &")).unwrap()).unwrap();
+        let url = Url::parse(&input_url(&feed, Some("key with &"), false).unwrap()).unwrap();
         assert_eq!(
             url.query_pairs().collect::<Vec<_>>(),
             [
@@ -440,6 +470,31 @@ mod tests {
     }
 
     #[test]
+    fn attaching_preserves_existing_srt_options_and_uses_player_specific_units() {
+        let feed = feeds::Feed {
+            id: Uuid::nil(),
+            name: "Signal".into(),
+            protocol: "srt".into(),
+            playback_url: "srt://example.com:8890?streamid=read:live/feed&other=%2f&latency=9"
+                .into(),
+            encrypted_passphrase: None,
+            latency_ms: Some(120),
+            stream_server_id: None,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        };
+        assert_eq!(
+            input_url(&feed, Some("watch+secret"), false).unwrap(),
+            "srt://example.com:8890?streamid=read:live/feed&other=%2f&latency=120000&passphrase=watch%2Bsecret"
+        );
+        assert_eq!(
+            input_url(&feed, Some("watch+secret"), true).unwrap(),
+            "srt://example.com:8890?streamid=read:live/feed&other=%2f&latency=120&passphrase=watch+secret"
+        );
+        assert!(input_url(&feed, Some("watch&secret"), true).is_err());
+    }
+
+    #[test]
     fn playback_presets_do_not_copy_stats_credentials() {
         assert_eq!(
             suggested_url(
@@ -448,7 +503,7 @@ mod tests {
                 Some("publish/live/feed")
             )
             .as_deref(),
-            Some("srt://example.com:8080?streamid=play%2Flive%2Ffeed")
+            Some("srt://example.com:8080?streamid=play/live/feed")
         );
         assert_eq!(
             suggested_url(
@@ -457,7 +512,7 @@ mod tests {
                 None
             )
             .as_deref(),
-            Some("srt://example.com:8890?streamid=read%3Alive%2Ffeed")
+            Some("srt://example.com:8890?streamid=read:live/feed")
         );
         assert!(
             suggested_url(StreamServerKind::Belabox, "https://example.com/stats", None).is_none()
