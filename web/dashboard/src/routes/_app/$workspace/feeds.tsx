@@ -10,7 +10,7 @@ import { obsScenesQuery, queryKeys, streamServersQuery, switchersQuery } from "@
 import type { components } from "@/api/schema";
 import { CopyField } from "@/components/copy-field";
 import { FeedSharesDialog } from "@/components/feed-shares-dialog";
-import { Page } from "@/components/page";
+import { Page, Section } from "@/components/page";
 import { SecretUrlInput } from "@/components/secret-url-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -105,10 +105,7 @@ function FeedsPage() {
           )}
           {query.data && (
             <>
-              <section aria-labelledby="own-feeds-heading" className="flex flex-col gap-3">
-                <h2 id="own-feeds-heading" className="text-base font-semibold">
-                  <Trans>Your feeds</Trans>
-                </h2>
+              <Section title={t`Your feeds`}>
                 {owned.length ? (
                   <FeedList
                     feeds={owned}
@@ -117,26 +114,23 @@ function FeedsPage() {
                     onAction={setMode}
                   />
                 ) : (
-                  <p className="rounded-2xl border bg-card px-5 py-4 text-sm text-muted-foreground">
+                  <p className="px-5 pb-5 text-sm text-muted-foreground">
                     <Trans>
                       No feeds yet. Add a playback URL or start from a stream server in this
                       workspace.
                     </Trans>
                   </p>
                 )}
-              </section>
+              </Section>
               {received.length > 0 && (
-                <section aria-labelledby="shared-feeds-heading" className="flex flex-col gap-3">
-                  <h2 id="shared-feeds-heading" className="text-base font-semibold">
-                    <Trans>Shared with you</Trans>
-                  </h2>
+                <Section title={t`Shared with you`}>
                   <FeedList
                     feeds={received}
                     manages={manages}
                     controls={controls}
                     onAction={setMode}
                   />
-                </section>
+                </Section>
               )}
             </>
           )}
@@ -175,7 +169,7 @@ function FeedList({
   onAction: (mode: Mode) => void;
 }) {
   return (
-    <ul className="divide-y divide-divider rounded-2xl border bg-card">
+    <ul className="divide-y divide-divider border-t border-divider">
       {feeds.map((feed) => (
         <li key={feed.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
           <div className="min-w-0 max-w-full wrap-anywhere">

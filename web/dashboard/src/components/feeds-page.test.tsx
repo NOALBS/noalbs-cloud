@@ -247,7 +247,7 @@ async function openShareDialog() {
   await act(() => share.click());
 }
 
-it("puts the accept and add actions in the page header and separates own and received feeds", async () => {
+it("keeps page actions above separate feed cards with their own headers", async () => {
   const host = await renderFeeds();
   const accept = host.querySelector('a[href="/feeds/accept"]');
   expect(accept?.textContent).toBe("Accept a shared feed");
@@ -255,12 +255,14 @@ it("puts the accept and add actions in the page header and separates own and rec
   expect(actions?.querySelector("button")?.textContent).toBe("Add feed");
   expect(actions?.closest("header")?.querySelector("h1")?.textContent).toBe("Feeds");
   await vi.waitFor(() => {
-    const owned = host.querySelector('section[aria-labelledby="own-feeds-heading"]');
-    const shared = host.querySelector('section[aria-labelledby="shared-feeds-heading"]');
-    expect(owned?.querySelector("h2")?.textContent).toBe("Your feeds");
+    const card = (title: string) =>
+      Array.from(host.querySelectorAll("section.bg-card")).find(
+        (section) => section.querySelector("h2")?.textContent === title,
+      );
+    const owned = card("Your feeds");
+    const shared = card("Shared with you");
     expect(owned?.querySelectorAll("li")).toHaveLength(2);
     expect(owned?.textContent).not.toContain("Received camera");
-    expect(shared?.querySelector("h2")?.textContent).toBe("Shared with you");
     expect(shared?.querySelectorAll("li")).toHaveLength(1);
     expect(shared?.textContent).toContain("Received camera");
   });
