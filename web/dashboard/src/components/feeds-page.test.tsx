@@ -38,11 +38,26 @@ vi.mock("@/api/client", async (importOriginal) => ({
 let cleanup: (() => void) | undefined;
 afterEach(() => cleanup?.());
 
-function select(label: string, value: string) {
-  const input = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`);
-  if (!input) throw new Error(`Missing ${label}`);
-  input.value = value;
-  act(() => input.dispatchEvent(new Event("change", { bubbles: true })));
+function selectTrigger(label: string) {
+  return document.querySelector<HTMLButtonElement>(`[role="combobox"][aria-label="${label}"]`);
+}
+
+async function select(label: string, value: string) {
+  const trigger = await vi.waitFor(() => {
+    const button = selectTrigger(label);
+    if (!button || button.disabled) throw new Error(`Missing enabled ${label}`);
+    return button;
+  });
+  await act(() => {
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  });
+  const option = Array.from(document.querySelectorAll('[role="option"]')).find(
+    (item) => item.textContent === value,
+  );
+  if (!option) throw new Error(`Missing ${value}`);
+  await act(() => {
+    option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
 }
 
 function playbackInput() {
@@ -58,12 +73,22 @@ async function revealSuggestion() {
 it("replaces untouched playback suggestions but keeps a manually entered URL", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const client = new QueryClient();
+  const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   cleanup = () => {
     act(() => root.unmount());
     client.clear();
     host.remove();
+    if (scrollIntoView) {
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scrollIntoView);
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
     vi.unstubAllGlobals();
   };
   const Page = Route.options.component;
@@ -87,16 +112,14 @@ it("replaces untouched playback suggestions but keeps a manually entered URL", a
     return button;
   });
   await act(() => add.click());
-  await vi.waitFor(() => expect(document.querySelector('option[value="studio"]')).not.toBeNull());
-  select("Switcher", "studio");
-  await vi.waitFor(() => expect(document.querySelector('option[value="first"]')).not.toBeNull());
-  select("Stream server", "first");
+  await select("Switcher", "Studio");
+  await select("Stream server", "first");
   await revealSuggestion();
   await vi.waitFor(() => expect(playbackInput()?.value).toBe("srt://first.example:9000"));
-  select("Stream server", "second");
+  await select("Stream server", "second");
   await revealSuggestion();
   await vi.waitFor(() => expect(playbackInput()?.value).toBe("srt://second.example:9000"));
-  select("Stream server", "manual");
+  await select("Stream server", "manual");
   await vi.waitFor(() => expect(playbackInput()?.value).toBe(""));
 
   const input = playbackInput();
@@ -106,11 +129,7 @@ it("replaces untouched playback suggestions but keeps a manually entered URL", a
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, manual);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  select("Stream server", "first");
-  await vi.waitFor(() =>
-    expect(
-      document.querySelector<HTMLSelectElement>('select[aria-label="Stream server"]')?.value,
-    ).toBe("first"),
-  );
+  await select("Stream server", "first");
+  await vi.waitFor(() => expect(selectTrigger("Stream server")?.textContent).toBe("first"));
   expect(playbackInput()?.value).toBe(manual);
 });

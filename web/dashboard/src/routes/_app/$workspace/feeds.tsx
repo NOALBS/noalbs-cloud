@@ -21,6 +21,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { errorMessage } from "@/lib/errors";
 import { can, isSupport } from "@/lib/permissions";
@@ -33,7 +40,6 @@ type Mode = { kind: "edit"; feed?: Feed } | { kind: "attach" | "delete"; feed: F
 
 const feedPath = "/workspaces/{workspace_id}/feeds";
 const feedItemPath = "/workspaces/{workspace_id}/feeds/{feed_id}";
-const selectClass = "h-9 w-full rounded-md border bg-background px-3 text-sm";
 const feedsKey = (workspace: string) => ["workspaces", workspace, "feeds"] as const;
 
 function FeedsPage() {
@@ -235,22 +241,22 @@ function FeedEditor({
               <Trans>Start from a stream server (optional)</Trans>
             </legend>
             <SwitcherSelect value={switcher} onChange={setSwitcher} switchers={switchers.data} />
-            <select
-              className={selectClass}
-              aria-label={t`Stream server`}
+            <Select
               disabled={!servers.data?.length || adopt.isPending}
               value={servers.data?.some((server) => server.id === linked) ? (linked ?? "") : ""}
-              onChange={(event) => event.target.value && adopt.mutate(event.target.value)}
+              onValueChange={(value) => value && adopt.mutate(value)}
             >
-              <option value="">
-                <Trans>Choose a stream server</Trans>
-              </option>
-              {servers.data?.map((server) => (
-                <option key={server.id} value={server.id}>
-                  {server.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger aria-label={t`Stream server`} className="w-full">
+                <SelectValue placeholder={t`Choose a stream server`} />
+              </SelectTrigger>
+              <SelectContent>
+                {servers.data?.map((server) => (
+                  <SelectItem key={server.id} value={server.id}>
+                    {server.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {linked && (
               <Button
                 type="button"
@@ -377,21 +383,18 @@ function SwitcherSelect({
   switchers: { id: string; name: string }[] | undefined;
 }) {
   return (
-    <select
-      className={selectClass}
-      aria-label={t`Switcher`}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      <option value="">
-        <Trans>Choose a switcher</Trans>
-      </option>
-      {switchers?.map((switcher) => (
-        <option key={switcher.id} value={switcher.id}>
-          {switcher.name}
-        </option>
-      ))}
-    </select>
+    <Select value={value} onValueChange={onChange} disabled={!switchers?.length}>
+      <SelectTrigger aria-label={t`Switcher`} className="w-full">
+        <SelectValue placeholder={t`Choose a switcher`} />
+      </SelectTrigger>
+      <SelectContent>
+        {switchers?.map((switcher) => (
+          <SelectItem key={switcher.id} value={switcher.id}>
+            {switcher.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -463,23 +466,23 @@ function AttachDialog({
             }}
             switchers={switchers.data}
           />
-          <select
-            className={selectClass}
-            aria-label={t`Scene`}
+          <Select
             required
             value={scene}
-            onChange={(event) => setScene(event.target.value)}
+            onValueChange={setScene}
             disabled={!scenes.data?.scenes.length}
           >
-            <option value="">
-              <Trans>Choose a scene</Trans>
-            </option>
-            {scenes.data?.scenes.map((item) => (
-              <option key={item.uuid ?? item.name} value={item.name}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label={t`Scene`} className="w-full">
+              <SelectValue placeholder={t`Choose a scene`} />
+            </SelectTrigger>
+            <SelectContent>
+              {scenes.data?.scenes.map((item) => (
+                <SelectItem key={item.uuid ?? item.name} value={item.name}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <div className="grid gap-1.5">
             <Label htmlFor="feed-source-name">
               <Trans>Source name</Trans>
@@ -495,19 +498,22 @@ function AttachDialog({
             <Label htmlFor="feed-source-kind">
               <Trans>Source type</Trans>
             </Label>
-            <select
-              id="feed-source-kind"
-              className={selectClass}
+            <Select
               value={vlc ? "vlc" : "media"}
-              onChange={(event) => setVlc(event.target.value === "vlc")}
+              onValueChange={(value) => setVlc(value === "vlc")}
             >
-              <option value="media">
-                <Trans>Media Source</Trans>
-              </option>
-              <option value="vlc">
-                <Trans>VLC Video Source</Trans>
-              </option>
-            </select>
+              <SelectTrigger id="feed-source-kind" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="media">
+                  <Trans>Media Source</Trans>
+                </SelectItem>
+                <SelectItem value="vlc">
+                  <Trans>VLC Video Source</Trans>
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           {vlc ? (
             <div className="grid gap-1.5">
