@@ -10,6 +10,7 @@ use axum::{
     http::{StatusCode, header},
 };
 use chrono::{DateTime, Utc};
+use common::crypto::DataKey;
 use db::{feed_shares, feeds, stream_servers::StreamServerKind};
 use futures_util::{StreamExt, stream};
 use obs_actions::inputs::{
@@ -868,7 +869,7 @@ async fn clean_switcher(
                 for job in updates {
                     match feed_shares::playback_update_target(&state.db, job.id).await {
                         Ok(Some(target)) => {
-                            add_playback_replacements(state, &mut changes, &job, &target);
+                            add_playback_replacements(&state.data_key, &mut changes, &job, &target);
                             pending.push((job.id, true));
                         }
                         Ok(None) => {}
@@ -911,29 +912,38 @@ async fn clean_switcher(
 }
 
 fn add_playback_replacements(
-    state: &ApiState,
+    data_key: &DataKey,
     changes: &mut PlaybackChanges,
     job: &feed_shares::Cleanup,
     target: &feeds::Feed,
 ) {
-    let old = playback_matches(
-        state,
-        &job.playback_url,
-        job.latency_ms,
-        job.encrypted_passphrase.as_deref(),
-    );
+    let old_secret = job
+        .encrypted_passphrase
+        .as_deref()
+        .and_then(|secret| data_key.decrypt_string(secret).ok());
+    let srt = job
+        .playback_url
+        .get(..6)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("srt://"));
     let secret = target
         .encrypted_passphrase
         .as_deref()
-        .map(|secret| state.data_key.decrypt_string(secret));
+        .map(|secret| data_key.decrypt_string(secret));
     let Ok(secret) = secret.transpose() else {
         return;
     };
     for (vlc, replacements) in [(false, &mut changes.media), (true, &mut changes.vlc)] {
         if let Ok(url) = input_url(target, secret.as_deref(), vlc) {
-            for old_url in &old {
-                replacements.insert(old_url.clone(), url.clone());
+            if let Ok(old_url) = input_url_with_options(
+                &job.playback_url,
+                srt,
+                job.latency_ms,
+                old_secret.as_deref(),
+                vlc,
+            ) {
+                replacements.insert(old_url, url.clone());
             }
+            replacements.insert(job.playback_url.clone(), url);
         }
     }
 }
@@ -1124,6 +1134,48 @@ async fn add_to_scene(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn playback_update(url: &str, latency_ms: Option<i32>) -> feed_shares::Cleanup {
+        feed_shares::Cleanup {
+            id: Uuid::nil(),
+            switcher_id: Uuid::nil(),
+            playback_url: url.into(),
+            encrypted_passphrase: None,
+            latency_ms,
+            is_update: true,
+        }
+    }
+
+    fn playback_target(url: &str) -> feeds::Feed {
+        feeds::Feed {
+            id: Uuid::nil(),
+            name: "Camera".into(),
+            protocol: "srt".into(),
+            playback_url: url.into(),
+            encrypted_passphrase: None,
+            latency_ms: None,
+            stream_server_id: None,
+            stream_server_name: None,
+            switcher_name: None,
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        }
+    }
+
+    #[test]
+    fn playback_updates_only_match_latency_in_the_players_units() {
+        let key = DataKey::from_hex(&"00".repeat(32)).unwrap();
+        let job = playback_update("srt://example.com:9000", Some(1000));
+        let target = playback_target("srt://new.example.com:9000");
+        let mut changes = PlaybackChanges::default();
+        add_playback_replacements(&key, &mut changes, &job, &target);
+        let media = "srt://example.com:9000?latency=1000000";
+        let vlc = "srt://example.com:9000?latency=1000";
+        assert_eq!(changes.media.get(media), Some(&target.playback_url));
+        assert_eq!(changes.vlc.get(vlc), Some(&target.playback_url));
+        assert!(!changes.media.contains_key(vlc));
+        assert!(!changes.vlc.contains_key(media));
+    }
 
     #[test]
     fn cleanup_wakes_on_obs_connect_but_not_on_heartbeats() {
