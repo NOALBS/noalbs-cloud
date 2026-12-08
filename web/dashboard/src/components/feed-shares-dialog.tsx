@@ -42,7 +42,8 @@ export function FeedSharesDialog({
   const [custom, setCustom] = useState("");
   const [label, setLabel] = useState("");
   const [maxUses, setMaxUses] = useState("");
-  const [code, setCode] = useState("");
+  const [createdShare, setCreatedShare] = useState<{ id: string; code: string } | null>(null);
+  const code = createdShare?.code;
   const path = { workspace_id: workspace, feed_id: feed.id };
   const queryKey = ["workspaces", workspace, "feeds", feed.id, "shares"];
   const shares = useQuery({
@@ -53,7 +54,7 @@ export function FeedSharesDialog({
     mutationFn: (body: components["schemas"]["CreateFeedShare"]) =>
       unwrap(api.POST(sharesPath, { params: { path }, body })),
     onSuccess: async (created) => {
-      setCode(created.code);
+      setCreatedShare({ id: created.share.id, code: created.code });
       await client.invalidateQueries({ queryKey });
     },
   });
@@ -64,8 +65,8 @@ export function FeedSharesDialog({
           params: { path: { ...path, share_id } },
         }),
       ),
-    onSuccess: async () => {
-      setCode("");
+    onSuccess: async (_, shareId) => {
+      setCreatedShare((current) => (current?.id === shareId ? null : current));
       await client.invalidateQueries({ queryKey });
     },
   });

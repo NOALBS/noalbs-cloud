@@ -7,7 +7,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Route } from "@/routes/_app/$workspace/feeds";
 
 const { saveFeed } = vi.hoisted(() => ({
-  saveFeed: vi.fn(async () => ({ response: { ok: true }, data: {} })),
+  saveFeed: vi.fn(async (_path: string, _input: unknown) => ({ response: { ok: true }, data: {} })),
 }));
 
 vi.mock("@/hooks/use-workspace", () => ({
@@ -24,12 +24,27 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 vi.mock("@/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/client")>()),
   api: {
-    POST: saveFeed,
+    POST: (path: string, input: unknown) =>
+      path.endsWith("/shares")
+        ? Promise.resolve({
+            response: { ok: true },
+            data: { share: { id: "new-share" }, code: "DemoShareCode123" },
+          })
+        : saveFeed(path, input),
+    DELETE: async () => ({ response: { ok: true }, data: undefined }),
     GET: async (
       path: string,
       options: { params: { path: { stream_server_id?: string; switcher_id?: string } } },
     ) => {
       const response = { ok: true };
+      if (path.endsWith("/shares"))
+        return {
+          response,
+          data: [
+            { id: "old-share", label: "Older share", uses: 0 },
+            { id: "new-share", label: "Newer share", uses: 0 },
+          ],
+        };
       if (path.endsWith("/switchers"))
         return {
           response,
@@ -218,6 +233,39 @@ it("shows received feeds with attachment and leave actions but no editing or sha
   expect(buttons).not.toContain("Delete");
   expect(buttons).not.toContain("Share");
   expect(row.textContent).not.toContain("streamid=watch");
+});
+
+it("only clears the displayed code when its own share is revoked", async () => {
+  const host = await renderFeeds();
+  const button = async (parent: ParentNode, text: string) =>
+    vi.waitFor(() => {
+      const match = Array.from(parent.querySelectorAll("button")).find(
+        (element) => element.textContent === text && !element.disabled,
+      );
+      if (!match) throw new Error(`Missing enabled ${text} button`);
+      return match;
+    });
+  const share = await button(host, "Share");
+  await act(() => share.click());
+  const create = await button(document, "Create share");
+  await act(() => create.click());
+  const code = "DemoShareCode123";
+  const displayedCode = () =>
+    Array.from(document.querySelectorAll("code")).some((element) => element.textContent === code);
+  await vi.waitFor(() => expect(displayedCode()).toBe(true));
+  const revoke = async (label: string) => {
+    const row = Array.from(document.querySelectorAll('[role="dialog"] li')).find((item) =>
+      item.textContent?.includes(label),
+    );
+    if (!row) throw new Error(`Missing ${label}`);
+    const control = await button(row, "Revoke");
+    await act(() => control.click());
+    await vi.waitFor(() => expect(control.disabled).toBe(false));
+  };
+  await revoke("Older share");
+  expect(displayedCode()).toBe(true);
+  await revoke("Newer share");
+  expect(displayedCode()).toBe(false);
 });
 
 it("replaces untouched playback suggestions but keeps a manually entered URL", async () => {
