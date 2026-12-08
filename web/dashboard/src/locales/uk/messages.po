@@ -362,7 +362,7 @@ msgstr "{0} – {1}"
 #. placeholder {1}: linked.switcherName
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "{0} · {1}"
-msgstr ""
+msgstr "{0} · {1}"
 
 #. placeholder {0}: providerLabel(session.provider)
 #. placeholder {1}: session.current ? t`Active now` : t`Active ${formatRelative(session.last_used_at)}`
@@ -542,7 +542,7 @@ msgstr "{0} із {1} на {2}"
 #. placeholder {1}: share.max_uses
 #: src/components/feed-shares-dialog.tsx
 msgid "{0} of {1} redeemed"
-msgstr ""
+msgstr "Використано: {0} із {1}"
 
 #. placeholder {0}: progress.done
 #. placeholder {1}: progress.total
@@ -596,7 +596,7 @@ msgstr "Тариф {0}"
 #. placeholder {0}: share.uses
 #: src/components/feed-shares-dialog.tsx
 msgid "{0} redeemed"
-msgstr ""
+msgstr "Використано: {0}"
 
 #. placeholder {0}: channel.display_name
 #: src/components/chat/chat-links.tsx
@@ -838,7 +838,7 @@ msgstr "{label} · {0}"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "{label} (already saved)"
-msgstr ""
+msgstr "{label} (уже збережено)"
 
 #: src/components/orgs/chat-bot-section.tsx
 msgid "{label} bot disconnected"
@@ -904,11 +904,11 @@ msgstr "{n, plural, one {# стовпець} few {# стовпці} many {# ст
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "{name} — Media Source"
-msgstr ""
+msgstr "{name} — Медіаджерело"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "{name} — VLC playlist item {position}"
-msgstr ""
+msgstr "{name} — Елемент {position} списку відтворення VLC"
 
 #: src/components/admin/products.tsx
 msgid "{name} is no longer sold: {label}"
@@ -1114,7 +1114,7 @@ msgstr "1 кожні {0} с"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "1 hour"
-msgstr ""
+msgstr "1 година"
 
 #: src/lib/belabox.ts
 msgid "1 to {NAME_MAX_BYTES} characters"
@@ -1267,7 +1267,7 @@ msgstr "понад {0}"
 #: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/feeds.accept.tsx
 msgid "Accept a shared feed"
-msgstr ""
+msgstr "Прийняти спільний потік"
 
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
@@ -1276,7 +1276,7 @@ msgstr "Прийняти й приєднатися"
 
 #: src/routes/_app/feeds.accept.tsx
 msgid "Accept feed"
-msgstr ""
+msgstr "Прийняти потік"
 
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"
@@ -1411,7 +1411,7 @@ msgstr "Додати комбінацію"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Add feed"
-msgstr ""
+msgstr "Додати потік"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Add from a shared feed"
@@ -1472,7 +1472,7 @@ msgstr "Додати до NOALBS Cloud"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Add to scene"
-msgstr ""
+msgstr "Додати до сцени"
 
 #: src/components/live/source-editor.tsx
 msgid "Add URL"
@@ -2258,7 +2258,7 @@ msgstr "Браузери, у яких виконано вхід у твій об
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Buffering (MB)"
-msgstr ""
+msgstr "Буферизація (МБ)"
 
 #. placeholder {0}: countUnits(quantity, addon.unit)
 #: src/components/billing/addon-card.tsx
@@ -2538,7 +2538,7 @@ msgstr "Перевір посилання або попроси нове зап�
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Check the suggested address and port against your provider's settings."
-msgstr ""
+msgstr "Звірте запропоновані адресу й порт із налаштуваннями вашого провайдера."
 
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
@@ -2568,7 +2568,7 @@ msgstr "Вибери тариф або доповнення."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a scene"
-msgstr ""
+msgstr "Виберіть сцену"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Choose a shared feed"
@@ -2576,7 +2576,7 @@ msgstr "Виберіть спільний потік"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose a stream server"
-msgstr ""
+msgstr "Виберіть стрім-сервер"
 
 #: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/connect.tsx
@@ -2589,7 +2589,7 @@ msgstr "Вибери робочий простір"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Choose an OBS playback source"
-msgstr ""
+msgstr "Виберіть джерело відтворення з OBS"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Choose network…"
@@ -2977,7 +2977,7 @@ msgstr "Скопіюй <0>секретний URL BELABOX remote</0> зі сво�
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Copy the code or link now. It won’t be shown again."
-msgstr ""
+msgstr "Скопіюйте код або посилання зараз. Їх більше не буде показано."
 
 #. placeholder {0}: formatRelative(created.invite.expires_at)
 #: src/components/orgs/customer-invite-dialog.tsx
@@ -3089,7 +3089,7 @@ msgstr "Створити нове посилання"
 #. placeholder {0}: feed.name
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Create a new OBS source that plays {0}."
-msgstr ""
+msgstr "Створіть нове джерело OBS, яке відтворює {0}."
 
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/welcome.tsx
@@ -3133,7 +3133,7 @@ msgstr "Створити тариф"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Create share"
-msgstr ""
+msgstr "Створити запрошення до потоку"
 
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
@@ -3244,7 +3244,7 @@ msgstr "Свій CSS — не більше 20 000 символів."
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Custom date"
-msgstr ""
+msgstr "Власна дата"
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
@@ -3363,7 +3363,7 @@ msgstr "Видалити клієнтів"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Delete feed"
-msgstr ""
+msgstr "Видалити потік"
 
 #: src/components/connect-settings.tsx
 msgid "Delete log"
@@ -3647,7 +3647,7 @@ msgstr "Редагувати {name}"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Edit feed"
-msgstr ""
+msgstr "Редагувати потік"
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
@@ -3984,7 +3984,7 @@ msgstr "Спливає"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Expiry date and time"
-msgstr ""
+msgstr "Дата й час завершення дії"
 
 #: src/components/admin/products.tsx
 msgid "Features check it by this code; can't be changed later."
@@ -3996,7 +3996,7 @@ msgstr "Сигнал"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feed added to OBS"
-msgstr ""
+msgstr "Потік додано до OBS"
 
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
@@ -4005,7 +4005,7 @@ msgstr "Сигнал офлайн"
 #: src/components/app-shell.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feeds"
-msgstr ""
+msgstr "Потоки"
 
 #: src/components/billing/addon-card.tsx
 msgid "Fewer"
@@ -4373,7 +4373,7 @@ msgstr "Імпортувати клієнтів"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Import from OBS"
-msgstr ""
+msgstr "Імпортувати з OBS"
 
 #. placeholder {0}: section.parent
 #: src/components/live/source-list.tsx
@@ -4761,7 +4761,7 @@ msgstr "Продовжити запис"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Keep saved passphrase"
-msgstr ""
+msgstr "Залишити збережену парольну фразу"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
@@ -4815,7 +4815,7 @@ msgstr "Типи:"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Label (optional)"
-msgstr ""
+msgstr "Мітка (необов’язково)"
 
 #: src/components/language-menu.tsx
 msgid "Language"
@@ -4871,7 +4871,7 @@ msgstr "Вийти з {0}"
 #. placeholder {0}: feed.name
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Leave {0}?"
-msgstr ""
+msgstr "Відмовитися від потоку {0}?"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Leave empty for an open network."
@@ -4887,7 +4887,7 @@ msgstr "Залиш порожнім, щоб зберегти той, що є н�
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Leave feed"
-msgstr ""
+msgstr "Відмовитися від потоку"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Leave OBS alone when you aren’t live."
@@ -4991,7 +4991,7 @@ msgstr "Посилання"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Link a stream server (optional)"
-msgstr ""
+msgstr "Прив’язати стрім-сервер (необов’язково)"
 
 #: src/components/admin/products.tsx
 msgid "Link a Stripe price"
@@ -5017,11 +5017,11 @@ msgstr "Прив’язати ціну"
 #. placeholder {1}: feed.switcher_name
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Linked to {0} · {1}"
-msgstr ""
+msgstr "Прив’язано до {0} · {1}"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Linked to a stream server"
-msgstr ""
+msgstr "Прив’язано до стрім-сервера"
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Links copied"
@@ -5105,7 +5105,7 @@ msgstr "Завантаження пристроїв…"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Loading feeds…"
-msgstr ""
+msgstr "Завантаження потоків…"
 
 #: src/components/live/source-editor.tsx
 msgid "Loading its settings from OBS…"
@@ -5393,7 +5393,7 @@ msgstr "Максимум на робочий простір"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Maximum uses (optional)"
-msgstr ""
+msgstr "Максимальна кількість використань (необов’язково)"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Measured on the highest-priority server that is receiving video. Set LOW where your picture starts to fall apart (the default 800 kbps suits most streams); with BRB off, NOALBS goes to BRB only when the feed is gone."
@@ -5409,7 +5409,7 @@ msgstr "Джерело медіа"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Media Source"
-msgstr ""
+msgstr "Медіаджерело"
 
 #: src/lib/obs-preview.ts
 msgid "Medium"
@@ -6063,7 +6063,7 @@ msgstr "В Aitum Multistream не налаштовано жодного напр
 
 #: src/components/feed-shares-dialog.tsx
 msgid "No expiry"
-msgstr ""
+msgstr "Безстроково"
 
 #: src/lib/triggers.ts
 msgid "no feed"
@@ -6089,7 +6089,7 @@ msgstr "Сигнал не записано"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "No feeds yet. Add a playback URL or start from a stream server in this workspace."
-msgstr ""
+msgstr "Потоків поки немає. Додайте URL відтворення або виберіть стрім-сервер у цьому робочому просторі."
 
 #: src/lib/api-messages.ts
 msgid "No free URL was found for this name"
@@ -6129,7 +6129,7 @@ msgstr "Мережеві інтерфейси не повідомлено."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "No network playback sources found in OBS."
-msgstr ""
+msgstr "В OBS не знайдено мережевих джерел відтворення."
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "No networks found. Scan again, or add one below."
@@ -6803,7 +6803,7 @@ msgstr "OBS ще не повідомив свою сцену."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "OBS import switcher"
-msgstr ""
+msgstr "Світчер для імпорту з OBS"
 
 #: src/lib/connect.ts
 msgid "OBS is in safe mode"
@@ -6847,7 +6847,7 @@ msgstr "OBS не запущено"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "OBS playback source"
-msgstr ""
+msgstr "Джерело відтворення з OBS"
 
 #. placeholder {0}: switcher.obs.port
 #: src/components/settings-hub.tsx
@@ -7171,7 +7171,7 @@ msgstr "Лише в ефірі"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Only workspace members can access feeds."
-msgstr ""
+msgstr "Лише учасники робочого простору мають доступ до потоків."
 
 #. placeholder {0}: organization.name
 #. placeholder {0}: preview.data.organization_name
@@ -7620,11 +7620,11 @@ msgstr "Платформа"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "playback URL"
-msgstr ""
+msgstr "URL відтворення"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Playback URL"
-msgstr ""
+msgstr "URL відтворення"
 
 #: src/components/live/source-editor.tsx
 msgid "Playlist"
@@ -7853,7 +7853,7 @@ msgstr "Докладніше"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Reading playback sources from OBS…"
-msgstr ""
+msgstr "Отримання джерел відтворення з OBS…"
 
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
@@ -7894,7 +7894,7 @@ msgstr "Нещодавно активні"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Recipients can see the playback address. Only share it with people you trust."
-msgstr ""
+msgstr "Одержувачі можуть бачити адресу відтворення. Діліться нею лише з тими, кому довіряєте."
 
 #: src/components/app-shell.tsx
 #: src/components/chat/chat-links.tsx
@@ -8118,7 +8118,7 @@ msgstr "Видалити рядок {0}"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Remove saved passphrase"
-msgstr ""
+msgstr "Вилучити збережену парольну фразу"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
@@ -8270,7 +8270,7 @@ msgstr "Змінено порядок стрім-серверів"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
-msgstr ""
+msgstr "Замініть <region> на регіон з адреси приймання потоку BELABOX Cloud (наприклад, usw)."
 
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
@@ -8541,7 +8541,7 @@ msgstr "Зберегти комбінацію"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Save feed"
-msgstr ""
+msgstr "Зберегти потік"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Save hotspot"
@@ -8557,7 +8557,7 @@ msgstr "Зберегти модем"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Save playback addresses and add them to scenes in OBS."
-msgstr ""
+msgstr "Зберігайте адреси відтворення й додавайте їх до сцен OBS."
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Save server"
@@ -8816,7 +8816,7 @@ msgstr "Вибрані клієнти"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
-msgstr ""
+msgstr "Вибір сервера прив’язує його до цього потоку без змін правил перемикання. Якщо адресу відтворення не вказано, ми запропонуємо її, якщо вона відома."
 
 #: src/components/admin/products.tsx
 msgid "Sell {name} monthly at a price you made in the Stripe Dashboard. It must be a flat-rate recurring price billed every month."
@@ -8984,21 +8984,21 @@ msgstr "шарди {0}"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Share"
-msgstr ""
+msgstr "Поділитися"
 
 #. placeholder {0}: feed.name
 #: src/components/feed-shares-dialog.tsx
 msgid "Share {0}"
-msgstr ""
+msgstr "Поділитися: {0}"
 
 #: src/components/feed-shares-dialog.tsx
 #: src/routes/_app/feeds.accept.tsx
 msgid "Share code"
-msgstr ""
+msgstr "Код доступу до потоку"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Share link"
-msgstr ""
+msgstr "Посилання для доступу до потоку"
 
 #: src/routes/_app/admin/chat-bots.tsx
 msgid "Shared {label} bot disconnected"
@@ -9015,7 +9015,7 @@ msgstr "Спільні боти"
 #. placeholder {0}: feed.shared_by
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Shared by {0}"
-msgstr ""
+msgstr "Поділилися: {0}"
 
 #: src/components/orgs/limits-card.tsx
 msgid "Shared by all your clients. A client can be given a share of it."
@@ -9309,11 +9309,11 @@ msgstr "Джерело"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Source name"
-msgstr ""
+msgstr "Назва джерела"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Source type"
-msgstr ""
+msgstr "Тип джерела"
 
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/source-list.tsx
@@ -9355,7 +9355,7 @@ msgstr "SRT або RTMP"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "SRT passphrase"
-msgstr ""
+msgstr "Парольна фраза SRT"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "SRTLA address"
@@ -10833,15 +10833,15 @@ msgstr "Цю програму буде вилучено зі сполучено�
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This provider doesn't identify a playback address. Enter it below."
-msgstr ""
+msgstr "Адреса відтворення для цього провайдера невідома. Введіть її нижче."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This removes the received feed and queues removal of matching OBS sources in this workspace."
-msgstr ""
+msgstr "Отриманий потік буде вилучено, а видалення відповідних джерел OBS у цьому робочому просторі стане в чергу."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This removes the saved feed and revokes its shares. Matching sources are removed from recipients’ OBS, but stay in your own scenes."
-msgstr ""
+msgstr "Збережений потік буде видалено, а доступ до нього відкликано. Відповідні джерела буде вилучено з OBS одержувачів, але вони залишаться у ваших сценах."
 
 #: src/components/live/source-list.tsx
 msgid "This scene has no sources."
@@ -10886,7 +10886,7 @@ msgstr "Цей URL недоступний"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This URL looks like it contains a publish key."
-msgstr ""
+msgstr "Схоже, цей URL містить ключ публікації."
 
 #: src/routes/_app/connect.tsx
 msgid "This verification link is incomplete"
@@ -11004,7 +11004,7 @@ msgstr "Обрізано"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Try again"
-msgstr ""
+msgstr "Спробувати ще раз"
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Try it"
@@ -11119,7 +11119,7 @@ msgstr "Невідомий користувач"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Unlabelled share"
-msgstr ""
+msgstr "Запрошення без мітки"
 
 #. placeholder {0}: channel.display_name
 #: src/routes/_app/admin/workspaces/$workspace.tsx
@@ -11132,7 +11132,7 @@ msgstr "Від’єднати всюди"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Unlink stream server"
-msgstr ""
+msgstr "Відв’язати стрім-сервер"
 
 #: src/lib/support.ts
 msgid "Unlinked a chat channel"
@@ -11257,7 +11257,7 @@ msgstr "Використовувати інші сцени, поки цей се
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Use hardware decoding"
-msgstr ""
+msgstr "Використовувати апаратне декодування"
 
 #: src/components/live/source-editor.tsx
 msgid "Use hardware decoding when available"
@@ -11273,7 +11273,7 @@ msgstr "Використовуйте інші сцени, доки певні с
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
-msgstr ""
+msgstr "Використовуйте адресу, яку відкрили б в OBS для перегляду потоку, а не адресу, на яку надсилає потік ваш кодувальник."
 
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."
@@ -11344,7 +11344,7 @@ msgstr "Використовуєш власного бота? Коли попр�
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Video only"
-msgstr ""
+msgstr "Лише відео"
 
 #: src/components/connect-settings.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
@@ -11370,7 +11370,7 @@ msgstr "Джерело відео VLC"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "VLC Video Source"
-msgstr ""
+msgstr "Джерело відео VLC"
 
 #: src/components/live/source-editor.tsx
 msgid "VLC video sources need OBS’s VLC plugin and VLC installed."
@@ -11835,7 +11835,7 @@ msgstr "Щоб сполучити цей комп’ютер, потрібен �
 
 #: src/routes/_app/feeds.accept.tsx
 msgid "You need to be an admin or owner of a workspace to accept a shared feed."
-msgstr ""
+msgstr "Щоб прийняти спільний потік, потрібно бути адміністратором або власником робочого простору."
 
 #: src/components/orgs/managed-notice.tsx
 msgid "You run it with them as an admin. You can leave any time, and you can still create workspaces of your own."
