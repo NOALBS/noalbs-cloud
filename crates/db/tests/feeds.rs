@@ -185,6 +185,109 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn cleanup_retries_back_off_and_expire_from_creation(pool: PgPool) {
+    let owner = workspace(&pool, "owner").await;
+    let switcher = switchers::create(&pool, owner, "OBS", b"token")
+        .await
+        .unwrap();
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO feed_obs_cleanup (switcher_id, feed_id, playback_url)
+         VALUES ($1, gen_random_uuid(), 'srt://example.com:4001') RETURNING id",
+    )
+    .bind(switcher.id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(feed_shares::due_cleanup(&pool).await.unwrap()[0].id, job);
+    assert!(feed_shares::due_cleanup(&pool).await.unwrap().is_empty());
+
+    for (attempt, delay) in [120, 240, 480, 960, 1920, 3600, 3600]
+        .into_iter()
+        .enumerate()
+    {
+        let before = chrono::Utc::now();
+        feed_shares::retry_cleanup(&pool, &[job]).await.unwrap();
+        let (attempts, in_range): (i32, bool) = sqlx::query_as(
+            "SELECT attempts, next_attempt_at BETWEEN
+                         $2::timestamptz + make_interval(secs => $3::float8)
+                     AND now() + make_interval(secs => $3::float8)
+             FROM feed_obs_cleanup WHERE id = $1",
+        )
+        .bind(job)
+        .bind(before)
+        .bind(f64::from(delay))
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(attempts, attempt as i32 + 1);
+        assert!(in_range, "expected {delay} seconds of backoff");
+        assert!(feed_shares::due_cleanup(&pool).await.unwrap().is_empty());
+    }
+
+    assert_eq!(feed_shares::expire_cleanup(&pool).await.unwrap(), 0);
+    sqlx::query(
+        "UPDATE feed_obs_cleanup SET created_at = now() - interval '30 days' WHERE id = $1",
+    )
+    .bind(job)
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert!(
+        feed_shares::reconnect_cleanup(&pool, switcher.id)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(feed_shares::expire_cleanup(&pool).await.unwrap(), 1);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn reconnect_claims_only_its_switchers_jobs_in_bounded_due_order(pool: PgPool) {
+    let owner = workspace(&pool, "owner").await;
+    let studio = switchers::create(&pool, owner, "Studio", b"studio")
+        .await
+        .unwrap();
+    let mobile = switchers::create(&pool, owner, "Mobile", b"mobile")
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO feed_obs_cleanup (switcher_id, feed_id, playback_url, next_attempt_at)
+         SELECT $1::uuid, gen_random_uuid(), 'srt://example.com:4001',
+                CASE WHEN n = 0 THEN now() - interval '2 minutes'
+                     ELSE now() + interval '30 minutes' END
+         FROM generate_series(0, 51) AS n
+         UNION ALL SELECT $2, gen_random_uuid(), 'srt://example.com:4001', now() - interval '5 minutes'",
+    )
+    .bind(studio.id)
+    .bind(mobile.id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let oldest: Uuid = sqlx::query_scalar(
+        "SELECT id FROM feed_obs_cleanup WHERE switcher_id = $1 ORDER BY next_attempt_at LIMIT 1",
+    )
+    .bind(studio.id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+
+    let jobs = feed_shares::reconnect_cleanup(&pool, studio.id)
+        .await
+        .unwrap();
+    assert_eq!(jobs.len(), 50);
+    assert!(jobs.iter().all(|job| job.switcher_id == studio.id));
+    assert!(jobs.iter().any(|job| job.id == oldest));
+    let jobs = feed_shares::due_cleanup(&pool).await.unwrap();
+    assert_eq!(jobs.len(), 3);
+    assert_eq!(
+        jobs.iter()
+            .filter(|job| job.switcher_id == mobile.id)
+            .count(),
+        1
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn active_share_cap_is_per_feed_and_serializes_concurrent_creates(pool: PgPool) {
     let owner = workspace(&pool, "owner").await;
     let recipient = workspace(&pool, "recipient").await;

@@ -1,5 +1,9 @@
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    time::Duration,
+};
 
+use async_nats::jetstream::kv::{Operation, Watch};
 use axum::{
     Json,
     extract::{Path, State},
@@ -7,11 +11,13 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use db::{feed_shares, feeds, stream_servers::StreamServerKind};
+use futures_util::{StreamExt, stream};
 use obs_actions::inputs::{
     EditableKind, MediaSettings, PlaybackInput, SourceSettings, VlcPlayback, VlcSettings,
 };
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
+use tokio::time::Instant;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
@@ -812,9 +818,15 @@ fn group_cleanup(jobs: Vec<feed_shares::Cleanup>) -> HashMap<Uuid, Vec<feed_shar
     by_switcher
 }
 
-async fn clean_switcher(state: &ApiState, switcher_id: Uuid, jobs: Vec<feed_shares::Cleanup>) {
+async fn clean_switcher(
+    state: &ApiState,
+    epoch: Uuid,
+    switcher_id: Uuid,
+    jobs: Vec<feed_shares::Cleanup>,
+) {
     let mut urls = Vec::new();
     let mut pending = Vec::new();
+    let mut retry = Vec::new();
     for job in jobs {
         match feed_shares::cleanup_needed(&state.db, job.id).await {
             Ok(true) => {
@@ -827,19 +839,28 @@ async fn clean_switcher(state: &ApiState, switcher_id: Uuid, jobs: Vec<feed_shar
                 pending.push(job.id);
             }
             Ok(false) => finish_cleanup(state, job.id).await,
-            Err(_) => {}
+            Err(_) => retry.push(job.id),
         }
     }
-    if !pending.is_empty()
-        && state
+    if !pending.is_empty() {
+        if state.leadership.epoch() != Some(epoch) {
+            return;
+        }
+        match state
             .control()
             .remove_playback_inputs(switcher_id, &urls)
             .await
-            .is_ok()
-    {
-        for id in pending {
-            finish_cleanup(state, id).await;
+        {
+            Ok(()) => {
+                for id in pending {
+                    finish_cleanup(state, id).await;
+                }
+            }
+            Err(_) => retry.extend(pending),
         }
+    }
+    if !retry.is_empty() && feed_shares::retry_cleanup(&state.db, &retry).await.is_err() {
+        tracing::warn!(%switcher_id, "Could not reschedule feed share cleanup");
     }
 }
 
@@ -852,24 +873,107 @@ async fn finish_cleanup(state: &ApiState, job_id: Uuid) {
     }
 }
 
-pub fn spawn_upkeep(state: ApiState, shutdown: common::shutdown::ShutdownHandler) {
-    let leadership = state.leadership.clone();
-    leadership.spawn_job(std::time::Duration::from_secs(30), shutdown, move || {
-        let state = state.clone();
-        async move {
-            if db::feed_shares::queue_expired(&state.db).await.is_err() {
-                tracing::warn!("Could not queue expired feed share cleanup");
+fn cleanup_reconnected(
+    online: &mut HashSet<Uuid>,
+    key: &str,
+    operation: Operation,
+    value: &[u8],
+) -> Option<Uuid> {
+    #[derive(Deserialize)]
+    struct ObsPresence {
+        obs_connected: bool,
+    }
+
+    let switcher = key.parse().ok()?;
+    if operation == Operation::Put
+        && serde_json::from_slice::<ObsPresence>(value)
+            .ok()?
+            .obs_connected
+    {
+        return online.insert(switcher).then_some(switcher);
+    }
+    online.remove(&switcher);
+    None
+}
+
+async fn sweep_cleanup(state: &ApiState, epoch: Uuid) {
+    if feed_shares::queue_expired(&state.db).await.is_err() {
+        tracing::warn!("Could not queue expired feed share cleanup");
+    }
+    match feed_shares::expire_cleanup(&state.db).await {
+        Ok(0) => {}
+        Ok(expired) => tracing::info!(expired, "Discarded expired feed share cleanup jobs"),
+        Err(_) => tracing::warn!("Could not discard expired feed share cleanup jobs"),
+    }
+    let Ok(jobs) = feed_shares::due_cleanup(&state.db).await else {
+        tracing::warn!("Could not load feed share cleanup jobs");
+        return;
+    };
+    stream::iter(group_cleanup(jobs))
+        .for_each_concurrent(8, |(switcher_id, jobs)| async move {
+            if state.leadership.epoch() == Some(epoch) {
+                clean_switcher(state, epoch, switcher_id, jobs).await;
             }
-            let Ok(jobs) = db::feed_shares::due_cleanup(&state.db).await else {
-                tracing::warn!("Could not load feed share cleanup jobs");
-                return;
-            };
-            use futures_util::{StreamExt, stream};
-            stream::iter(group_cleanup(jobs))
-                .for_each_concurrent(8, |(switcher_id, jobs)| {
-                    clean_switcher(&state, switcher_id, jobs)
-                })
-                .await;
+        })
+        .await;
+}
+
+pub fn spawn_upkeep(state: ApiState, mut shutdown: common::shutdown::ShutdownHandler) {
+    // Sweeps and reconnects must not rewrite the same VLC playlist concurrently.
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(1));
+        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        let mut watcher: Option<Watch> = None;
+        let mut online = HashSet::new();
+        let mut leader_epoch = None;
+        let mut swept_at: Option<Instant> = None;
+        loop {
+            tokio::select! {
+                biased;
+                _ = shutdown.changed() => return,
+                _ = tick.tick() => {
+                    let epoch = state.leadership.epoch();
+                    if epoch != leader_epoch {
+                        leader_epoch = epoch;
+                        watcher = None;
+                        online.clear();
+                        swept_at = None;
+                    }
+                    let Some(epoch) = epoch else { continue; };
+                    if swept_at.is_some_and(|at| at.elapsed() < Duration::from_secs(30)) {
+                        continue;
+                    }
+                    if watcher.is_none() {
+                        match state.stores.status.watch_all().await {
+                            Ok(statuses) => watcher = Some(statuses),
+                            Err(error) => tracing::warn!(%error, "Could not watch OBS status for feed share cleanup"),
+                        }
+                    }
+                    if state.leadership.epoch() == Some(epoch) {
+                        sweep_cleanup(&state, epoch).await;
+                        swept_at = Some(Instant::now());
+                    }
+                }
+                entry = async { watcher.as_mut().unwrap().next().await }, if watcher.is_some() => {
+                    let Some(epoch) = leader_epoch.filter(|epoch| state.leadership.epoch() == Some(*epoch))
+                    else { continue; };
+                    let Some(Ok(entry)) = entry else {
+                        watcher = None;
+                        online.clear();
+                        tracing::warn!("Lost OBS status watch for feed share cleanup");
+                        continue;
+                    };
+                    let Some(switcher_id) = cleanup_reconnected(&mut online, &entry.key, entry.operation, &entry.value)
+                    else { continue; };
+                    match feed_shares::reconnect_cleanup(&state.db, switcher_id).await {
+                        Ok(jobs) if !jobs.is_empty() && state.leadership.epoch() == Some(epoch) => {
+                            clean_switcher(&state, epoch, switcher_id, jobs).await;
+                        }
+                        Ok(_) => {}
+                        Err(_) => tracing::warn!(%switcher_id, "Could not load feed share cleanup on OBS reconnect"),
+                    }
+                }
+            }
         }
     });
 }
@@ -946,6 +1050,26 @@ async fn add_to_scene(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cleanup_wakes_on_obs_connect_but_not_on_heartbeats() {
+        let id = Uuid::new_v4();
+        let key = id.to_string();
+        let mut online = HashSet::new();
+        let mut update =
+            |operation, value| cleanup_reconnected(&mut online, &key, operation, value);
+        let connected = br#"{"obs_connected":true}"#.as_slice();
+        let disconnected = br#"{"obs_connected":false}"#.as_slice();
+        assert_eq!(update(Operation::Put, disconnected), None);
+        assert_eq!(update(Operation::Put, connected), Some(id));
+        assert_eq!(update(Operation::Put, connected), None);
+        assert_eq!(update(Operation::Put, disconnected), None);
+        assert_eq!(update(Operation::Put, connected), Some(id));
+        assert_eq!(update(Operation::Delete, b""), None);
+        assert_eq!(update(Operation::Put, connected), Some(id));
+        assert_eq!(update(Operation::Purge, b""), None);
+        assert_eq!(update(Operation::Put, connected), Some(id));
+    }
 
     #[test]
     fn share_cap_returns_a_specific_forbidden_error() {

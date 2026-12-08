@@ -223,17 +223,60 @@ pub struct Cleanup {
 }
 
 pub async fn due_cleanup(pool: &PgPool) -> Result<Vec<Cleanup>> {
+    claim_cleanup(pool, None).await
+}
+
+pub async fn reconnect_cleanup(pool: &PgPool, switcher: Uuid) -> Result<Vec<Cleanup>> {
+    sqlx::query(
+        "UPDATE feed_obs_cleanup SET next_attempt_at = now()
+         WHERE switcher_id = $1 AND next_attempt_at > now()
+           AND created_at > now() - interval '30 days'",
+    )
+    .bind(switcher)
+    .execute(pool)
+    .await?;
+    claim_cleanup(pool, Some(switcher)).await
+}
+
+async fn claim_cleanup(pool: &PgPool, switcher: Option<Uuid>) -> Result<Vec<Cleanup>> {
     Ok(sqlx::query_as(
         "WITH due AS (
              SELECT c.id FROM feed_obs_cleanup c
-             WHERE c.next_attempt_at <= now() ORDER BY c.next_attempt_at LIMIT 50
+             WHERE c.next_attempt_at <= now()
+               AND c.created_at > now() - interval '30 days'
+               AND ($1::uuid IS NULL OR c.switcher_id = $1)
+             ORDER BY c.next_attempt_at, c.id LIMIT 50
              FOR UPDATE SKIP LOCKED
          )
          UPDATE feed_obs_cleanup c SET next_attempt_at = now() + interval '2 minutes'
          FROM due WHERE c.id = due.id RETURNING c.*",
     )
+    .bind(switcher)
     .fetch_all(pool)
     .await?)
+}
+
+pub async fn retry_cleanup(pool: &PgPool, ids: &[Uuid]) -> Result<()> {
+    sqlx::query(
+        "UPDATE feed_obs_cleanup
+         SET next_attempt_at = now() + LEAST(interval '2 minutes' * (1 << LEAST(attempts, 5)),
+                                             interval '1 hour'),
+             attempts = attempts + 1
+         WHERE id = ANY($1)",
+    )
+    .bind(ids)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+pub async fn expire_cleanup(pool: &PgPool) -> Result<u64> {
+    Ok(
+        sqlx::query("DELETE FROM feed_obs_cleanup WHERE created_at <= now() - interval '30 days'")
+            .execute(pool)
+            .await?
+            .rows_affected(),
+    )
 }
 
 pub async fn cleanup_needed(pool: &PgPool, id: Uuid) -> Result<bool> {
