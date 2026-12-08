@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use axum::{
     Json,
@@ -788,6 +788,54 @@ fn playback_matches(
         .collect()
 }
 
+fn group_cleanup(jobs: Vec<feed_shares::Cleanup>) -> HashMap<Uuid, Vec<feed_shares::Cleanup>> {
+    let mut by_switcher = HashMap::<_, Vec<_>>::new();
+    for job in jobs {
+        by_switcher.entry(job.switcher_id).or_default().push(job);
+    }
+    by_switcher
+}
+
+async fn clean_switcher(state: &ApiState, switcher_id: Uuid, jobs: Vec<feed_shares::Cleanup>) {
+    let mut urls = Vec::new();
+    let mut pending = Vec::new();
+    for job in jobs {
+        match feed_shares::cleanup_needed(&state.db, job.id).await {
+            Ok(true) => {
+                urls.extend(playback_matches(
+                    state,
+                    &job.playback_url,
+                    job.latency_ms,
+                    job.encrypted_passphrase.as_deref(),
+                ));
+                pending.push(job.id);
+            }
+            Ok(false) => finish_cleanup(state, job.id).await,
+            Err(_) => {}
+        }
+    }
+    if !pending.is_empty()
+        && state
+            .control()
+            .remove_playback_inputs(switcher_id, &urls)
+            .await
+            .is_ok()
+    {
+        for id in pending {
+            finish_cleanup(state, id).await;
+        }
+    }
+}
+
+async fn finish_cleanup(state: &ApiState, job_id: Uuid) {
+    if feed_shares::finish_cleanup(&state.db, job_id)
+        .await
+        .is_err()
+    {
+        tracing::warn!(%job_id, "Could not complete feed share cleanup");
+    }
+}
+
 pub fn spawn_upkeep(state: ApiState, shutdown: common::shutdown::ShutdownHandler) {
     let leadership = state.leadership.clone();
     leadership.spawn_job(std::time::Duration::from_secs(30), shutdown, move || {
@@ -801,21 +849,11 @@ pub fn spawn_upkeep(state: ApiState, shutdown: common::shutdown::ShutdownHandler
                 return;
             };
             use futures_util::{StreamExt, stream};
-            stream::iter(jobs).for_each_concurrent(8, |job| {
-                let state = &state;
-                async move {
-                    let Ok(needed) = feed_shares::cleanup_needed(&state.db, job.id).await else { return; };
-                    if needed {
-                        let urls = playback_matches(state, &job.playback_url, job.latency_ms, job.encrypted_passphrase.as_deref());
-                        if state.control().remove_playback_inputs(job.switcher_id, &urls).await.is_err() {
-                            return;
-                        }
-                    }
-                    if feed_shares::finish_cleanup(&state.db, job.id).await.is_err() {
-                        tracing::warn!(job_id = %job.id, "Could not complete feed share cleanup");
-                    }
-                }
-            }).await;
+            stream::iter(group_cleanup(jobs))
+                .for_each_concurrent(8, |(switcher_id, jobs)| {
+                    clean_switcher(&state, switcher_id, jobs)
+                })
+                .await;
         }
     });
 }
@@ -892,6 +930,36 @@ async fn add_to_scene(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cleanup_batches_all_due_jobs_for_each_switcher() {
+        let studio = Uuid::new_v4();
+        let mobile = Uuid::new_v4();
+        let job = |switcher_id, playback_url: &str| feed_shares::Cleanup {
+            id: Uuid::new_v4(),
+            switcher_id,
+            playback_url: playback_url.to_owned(),
+            encrypted_passphrase: None,
+            latency_ms: None,
+        };
+        let batches = group_cleanup(vec![
+            job(studio, "srt://example.com:4001?streamid=first"),
+            job(mobile, "srt://example.com:4001?streamid=third"),
+            job(studio, "srt://example.com:4001?streamid=second"),
+        ]);
+        assert_eq!(batches.len(), 2);
+        assert_eq!(
+            batches[&studio]
+                .iter()
+                .map(|job| job.playback_url.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "srt://example.com:4001?streamid=first",
+                "srt://example.com:4001?streamid=second",
+            ],
+        );
+        assert_eq!(batches[&mobile].len(), 1);
+    }
 
     #[test]
     fn obs_import_preserves_stream_id_and_extracts_player_transport_options() {
