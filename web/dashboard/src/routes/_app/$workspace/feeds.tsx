@@ -291,12 +291,13 @@ function FeedEditor({
               <Trans>Playback URL</Trans>
             </Label>
             <SecretUrlInput
+              key={playback.suggestion}
               id="feed-playback"
               label={t`playback URL`}
               value={url}
               onChange={(url) => setPlayback((current) => ({ ...current, url }))}
               placeholder="srt://…"
-              startRevealed={!feed}
+              startRevealed={!feed && !playback.suggestion}
             />
             {feed?.looks_like_publish_url && feed.playback_url === url && (
               <p className="text-sm text-destructive">
