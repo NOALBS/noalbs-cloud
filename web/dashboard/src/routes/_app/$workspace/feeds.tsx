@@ -200,7 +200,7 @@ function FeedList({
               )}
             </div>
             {sharedAddress && (
-              <div className="w-full min-w-0 sm:w-64">
+              <div className="w-full min-w-0 sm:w-64 sm:max-w-md sm:has-[[data-revealed]]:grow">
                 <CopyField value={sharedAddress} label={t`Playback URL`} secret />
               </div>
             )}

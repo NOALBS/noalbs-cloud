@@ -310,6 +310,7 @@ it("shows the received address beside the labels and can copy it while masked", 
   );
   expect(fieldColumn?.nextElementSibling?.textContent).toContain("Add to scene");
   expect(code.textContent).toBe("srt://••••••••");
+  expect(code.getAttribute("tabindex")).toBeNull();
   const copy = Array.from(field?.querySelectorAll("button") ?? []).find(
     (button) => button.textContent === "Copy",
   );
@@ -329,8 +330,14 @@ it("shows the received address beside the labels and can copy it while masked", 
   }
   await act(() => reveal.click());
   expect(code.textContent).toBe(url);
+  expect(code.classList.contains("overflow-x-auto")).toBe(true);
+  expect(code.classList.contains("truncate")).toBe(false);
+  expect(code.tabIndex).toBe(0);
+  expect(field?.hasAttribute("data-revealed")).toBe(true);
   await act(() => reveal.click());
   expect(code.textContent).toBe("srt://••••••••");
+  expect(code.classList.contains("overflow-x-auto")).toBe(false);
+  expect(field?.hasAttribute("data-revealed")).toBe(false);
 });
 
 it("only clears the displayed code when its own share is revoked", async () => {
@@ -381,6 +388,10 @@ it("only clears the displayed code when its own share is revoked", async () => {
   await act(() => revealLink.click());
   await vi.waitFor(() => expect(displayedCode()).toBe(true));
   expect(document.body.textContent).toContain(link);
+  const revealedLink = Array.from(document.querySelectorAll("code")).find(
+    (element) => element.textContent === link,
+  );
+  expect(revealedLink?.classList.contains("overflow-x-auto")).toBe(true);
   const revoke = async (label: string) => {
     const row = Array.from(document.querySelectorAll('[role="dialog"] li')).find((item) =>
       item.textContent?.includes(label),
