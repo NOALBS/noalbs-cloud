@@ -8,6 +8,7 @@ use crate::{ClientTransport, Error, ObsClient, RequestKind, Result, types::Vendo
 pub const VENDOR: &str = "aitum-multistream";
 pub const OUTPUT_PREFIX: &str = "aitum_multi_output_";
 const VERTICAL_OUTPUT: &str = "vertical_canvas_stream";
+const SUITE_VENDOR: &str = "aitum-stream-suite";
 const SUITE_OUTPUT_PREFIX: &str = "Aitum Stream Suite Output ";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,26 +21,60 @@ impl Plugin {
     fn vendor(self) -> &'static str {
         match self {
             Self::Multistream => VENDOR,
-            Self::Suite => "aitum-stream-suite",
+            Self::Suite => SUITE_VENDOR,
         }
     }
 }
 
-pub fn output_event(event: &VendorEvent) -> Option<(&str, bool)> {
-    if event.vendor_name != VENDOR {
-        return None;
+pub struct OutputEvent<'a> {
+    pub name: &'a str,
+    pub active: bool,
+    pub confirmed: bool,
+    plugin: Plugin,
+}
+
+impl OutputEvent<'_> {
+    pub fn output_name(&self) -> String {
+        let prefix = match self.plugin {
+            Plugin::Multistream => OUTPUT_PREFIX,
+            Plugin::Suite => SUITE_OUTPUT_PREFIX,
+        };
+        format!("{prefix}{}", self.name)
     }
-    let active = match event.event_type.as_str() {
-        "output_started" => true,
-        "output_stopped" => false,
+}
+
+pub fn output_event(event: &VendorEvent) -> Option<OutputEvent<'_>> {
+    let (name, active, plugin) = match (event.vendor_name.as_str(), event.event_type.as_str()) {
+        (VENDOR, kind @ ("output_started" | "output_stopped")) => (
+            event
+                .event_data
+                .get("name")?
+                .as_str()?
+                .strip_prefix(OUTPUT_PREFIX)?,
+            kind == "output_started",
+            Plugin::Multistream,
+        ),
+        (SUITE_VENDOR, kind @ ("start_output" | "stop_output")) => (
+            event
+                .event_data
+                .get("output")?
+                .as_str()
+                .filter(|name| !name.is_empty())?,
+            kind == "start_output",
+            Plugin::Suite,
+        ),
         _ => return None,
     };
-    let name = event
-        .event_data
-        .get("name")?
-        .as_str()?
-        .strip_prefix(OUTPUT_PREFIX)?;
-    Some((name, active))
+    Some(OutputEvent {
+        name,
+        active,
+        confirmed: plugin == Plugin::Multistream,
+        plugin,
+    })
+}
+
+pub fn is_suite_output(name: &str) -> bool {
+    name.starts_with(SUITE_OUTPUT_PREFIX)
 }
 
 #[derive(Debug, Clone)]
@@ -109,6 +144,27 @@ fn is_aitum_output(name: &str) -> bool {
 mod tests {
     use super::*;
     use crate::fake::{client, failure};
+
+    #[test]
+    fn maps_suite_output_events_without_claiming_a_confirmed_state() {
+        let mut event = VendorEvent {
+            vendor_name: SUITE_VENDOR.into(),
+            event_type: "start_output".into(),
+            event_data: json!({"output": "My Channel"}),
+        };
+        let started = output_event(&event).unwrap();
+        assert!(started.active);
+        assert!(!started.confirmed);
+        assert_eq!(started.name, "My Channel");
+        assert_eq!(
+            started.output_name(),
+            "Aitum Stream Suite Output My Channel"
+        );
+        event.event_type = "stop_output".into();
+        assert!(!output_event(&event).unwrap().active);
+        event.event_data = json!({"output": ""});
+        assert!(output_event(&event).is_none());
+    }
 
     #[test]
     fn matches_the_full_destination_name_and_rejects_ambiguous_names() {
@@ -424,9 +480,11 @@ impl<CT: ClientTransport> ObsClient<CT> {
 
     pub async fn active_aitum_outputs(&self) -> Result<Vec<String>> {
         let outputs: OutputList = self.send_request(RequestKind::GetOutputList).await?;
-        let suite = if outputs.outputs.iter().any(|output| {
-            output.output_active && output.output_name.starts_with(SUITE_OUTPUT_PREFIX)
-        }) {
+        let suite = if outputs
+            .outputs
+            .iter()
+            .any(|output| output.output_active && is_suite_output(&output.output_name))
+        {
             self.aitum_request(Plugin::Suite, "get_outputs", None)
                 .await?
                 .destinations(Plugin::Suite)?

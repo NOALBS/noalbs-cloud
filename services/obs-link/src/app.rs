@@ -905,10 +905,13 @@ impl Connection {
                 if let Event::VendorEvent(event) = &event
                     && let Some(session) = self.session.as_ref()
                     && session.aitum_enabled
-                    && let Some((name, active)) = obs_actions::aitum::output_event(event)
+                    && let Some(output) = obs_actions::aitum::output_event(event)
+                    && output.confirmed
                 {
                     session.status.update(|status| {
-                        status.aitum_outputs.insert(name.to_owned(), active);
+                        status
+                            .aitum_outputs
+                            .insert(output.name.to_owned(), output.active);
                     });
                 }
                 if matches!(event, Event::InputVolumeMeters(_)) {
