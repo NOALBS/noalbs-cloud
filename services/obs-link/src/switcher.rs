@@ -303,6 +303,11 @@ async fn run_until_config_change(
                     } else {
                         runtime.sync_aitum(MainStream::observed(runtime.streaming)).await;
                     }
+                } else if !runtime.streaming && runtime.settings.aitum_enabled {
+                    let mut follow = runtime.deps.aitum_follow.lock().await;
+                    if follow.has_late_suite_start() {
+                        follow.sync(MainStream::Idle, true, &[], &runtime.obs).await;
+                    }
                 }
                 runtime.on_tick().await;
             }
@@ -960,22 +965,25 @@ impl Runtime {
             Event::CurrentProgramSceneChanged(change) => {
                 self.on_scene(change.scene_uuid, change.scene_name).await;
             }
-            Event::VendorEvent(ref event)
-                if let Some((name, true)) = obs_actions::aitum::output_event(event) =>
-            {
-                let output = format!("{}{name}", obs_actions::aitum::OUTPUT_PREFIX);
-                let mut follow = self.deps.aitum_follow.lock().await;
-                if self.streaming {
-                    follow.pending.remove(&output);
-                } else if self.settings.aitum_enabled {
-                    follow.stop_late(&output, &self.obs).await;
+            Event::VendorEvent(event) => {
+                if let Some(output) =
+                    obs_actions::aitum::output_event(&event).filter(|output| output.active)
+                {
+                    let mut follow = self.deps.aitum_follow.lock().await;
+                    follow
+                        .on_output_started(
+                            output,
+                            self.streaming,
+                            self.settings.aitum_enabled,
+                            &self.obs,
+                        )
+                        .await;
                 }
             }
             // Audio is relayed by the connection (`audio.rs`).
             Event::InputMuteStateChanged(_)
             | Event::InputVolumeChanged(_)
             | Event::InputVolumeMeters(_)
-            | Event::VendorEvent(_)
             | Event::Unknown => {}
         }
     }
@@ -1052,6 +1060,33 @@ impl Runtime {
 impl AitumFollow {
     fn reconnect(&self, active: bool, open_history: bool) -> MainStream {
         MainStream::transition(self.main_active.unwrap_or(open_history), active)
+    }
+
+    fn has_late_suite_start(&mut self) -> bool {
+        self.expire_starts(Instant::now());
+        self.late
+            .keys()
+            .any(|name| obs_actions::aitum::is_suite_output(name))
+    }
+
+    async fn on_output_started(
+        &mut self,
+        event: obs_actions::aitum::OutputEvent<'_>,
+        streaming: bool,
+        enabled: bool,
+        obs: &ObsClient<InnerCommSender>,
+    ) {
+        let output = event.output_name();
+        if event.confirmed {
+            if streaming {
+                self.pending.remove(&output);
+            } else if enabled {
+                self.stop_late(&output, obs).await;
+            }
+        } else if enabled && !streaming && self.late.contains_key(&output) {
+            // Suite emits after requesting a start, not when the output becomes active.
+            self.sync(MainStream::Idle, true, &[], obs).await;
+        }
     }
 
     async fn stop_late(&mut self, output: &str, obs: &ObsClient<InnerCommSender>) {
@@ -1544,6 +1579,84 @@ async fn aitum_stops_only_outstanding_follow_starts_after_the_main_stop_sweep() 
                     .await;
                 follow.sync(MainStream::Idle, true, &[], &obs).await;
                 follow.stop_late("aitum_multi_output_Event", &obs).await;
+                assert!(follow.late.is_empty());
+            },
+            receiver
+        );
+    })
+    .await
+    .unwrap();
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn aitum_suite_start_event_keeps_a_connecting_output_eligible_for_late_cleanup() {
+    use serde_json::{Value, json};
+
+    let (tx, mut requests) = mpsc::unbounded_channel::<app::InnerCommMessage>();
+    let obs = ObsClient::new(InnerCommSender(tx), Uuid::nil());
+    let output_name = "Aitum Stream Suite Output Late";
+    let mut follow = AitumFollow {
+        pending: HashMap::from([(
+            output_name.into(),
+            Instant::now() + AITUM_START_CONFIRMATION_WINDOW,
+        )]),
+        ..AitumFollow::default()
+    };
+    let event = serde_json::from_value(json!({
+        "vendorName": "aitum-stream-suite",
+        "eventType": "start_output",
+        "eventData": {"output": "Late"}
+    }))
+    .unwrap();
+    let receiver = async {
+        for (kind, data) in [
+            ("GetOutputList", json!({"outputs": []})),
+            (
+                "GetOutputList",
+                json!({"outputs": [
+                    {"outputName": output_name, "outputActive": false}
+                ]}),
+            ),
+            (
+                "GetOutputList",
+                json!({"outputs": [
+                    {"outputName": output_name, "outputActive": true}
+                ]}),
+            ),
+            (
+                "CallVendorRequest",
+                json!({"responseData": {
+                    "success": true, "outputs": [{"name": "Late", "type": "stream"}]
+                }}),
+            ),
+            ("StopOutput", Value::Null),
+        ] {
+            let request = requests.recv().await.unwrap();
+            let payload: Value = serde_json::from_str(&request.message).unwrap();
+            assert_eq!(payload["d"]["requestType"], kind);
+            if kind == "StopOutput" {
+                assert_eq!(payload["d"]["requestData"]["outputName"], output_name);
+            }
+            let app::InnerReply::Chan(reply) = request.reply else {
+                panic!("expected an OBS reply channel");
+            };
+            reply
+                .send(json!({"op": 7, "d": {
+                    "requestType": kind, "requestId": payload["d"]["requestId"],
+                    "requestStatus": {"code": 100, "result": true}, "responseData": data
+                }}))
+                .unwrap();
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(1), async {
+        tokio::join!(
+            async {
+                follow.sync(MainStream::Stopped, true, &[], &obs).await;
+                let started = obs_actions::aitum::output_event(&event).unwrap();
+                follow.on_output_started(started, false, true, &obs).await;
+                assert!(follow.has_late_suite_start());
+                follow.sync(MainStream::Idle, true, &[], &obs).await;
                 assert!(follow.late.is_empty());
             },
             receiver
