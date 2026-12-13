@@ -5,9 +5,10 @@ image: images/2026-12-04-aitum-multistream.webp
 image_alt: The Aitum Multistream card on the Live page with two destinations live and a backup destination off
 ---
 
-If you use **Aitum Multistream** in OBS, NOALBS Cloud can now start and stop your destinations with your main
-stream. It's off by default. To turn it on, open a switcher's **Settings**, find **Aitum Multistream**, and turn
-on **Enable Aitum Multistream controls**. You'll need Aitum Multistream **1.0.9 or newer** in OBS.
+If you use **Aitum Multistream** or **Aitum Stream Suite** in OBS, NOALBS Cloud can start and stop your
+destinations with your main stream. It's off by default. To turn it on, open a switcher's **Settings**, find
+**Aitum Multistream**, and turn on **Enable Aitum Multistream controls**. You'll need Aitum Multistream
+**1.0.9 or newer**, or Aitum Stream Suite, in OBS.
 
 On the **Live** page, turn on the toggle next to each destination you want to start with the main stream. Only
 the destinations you pick start automatically, including when you use `!start` in chat. When the main stream

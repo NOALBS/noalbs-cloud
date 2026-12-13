@@ -1559,10 +1559,6 @@ msgstr "管理員"
 msgid "Admins and operators see it off air too."
 msgstr "管理員和操作員在未開台時也看得到。"
 
-#: src/components/live/aitum-card.tsx
-msgid "Aitum Multistream 1.0.9 or newer is required on this OBS."
-msgstr "此 OBS 需要 Aitum Multistream 1.0.9 或更新版本。"
-
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
 msgstr "通知已關閉"
@@ -7283,16 +7279,16 @@ msgid "Optional"
 msgstr "選填"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
-msgid "Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream."
-msgstr "此功能為選用，適用於安裝 Aitum Multistream 1.0.9 或更新版本的 OBS。只有在實況頁面啟用的推流目的地才會隨主要實況開始和停止。"
-
-#: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect Moblin's remote control to see its bitrate, bonding and battery on the Live page and control it from here and chat (!mstart, !mstop, !mbitrate, !mscene, !mstats)."
 msgstr "選填。連接 Moblin 的遠端控制後，可在實況頁面查看它的位元率、Bonding 和電池，並從這裡和聊天室控制它（!mstart、!mstop、!mbitrate、!mscene、!mstats）。"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect your BELABOX to see its modems on the Live page and control it from here and chat (!bbstart, !bbstop, !bbb, !bbt, !bbs)."
 msgstr "選填。連接 BELABOX 後，可在實況頁面查看它的數據機，並從這裡和聊天室控制它（!bbstart、!bbstop、!bbb、!bbt、!bbs）。"
+
+#: src/routes/_app/$workspace/s/$switcher/obs.tsx
+msgid "Optional. Requires Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite, in OBS. Only destinations you enable on the Live page follow the main stream."
+msgstr "此功能為選用。OBS 需安裝 Aitum Multistream 1.0.9 或更新版本，或安裝 Aitum Stream Suite。只有在實況頁面啟用的推流目的地才會跟隨主要實況。"
 
 #: src/components/admin/products.tsx
 msgid "Order"
@@ -10802,6 +10798,10 @@ msgstr "這個 OBS 沒有"
 #: src/lib/api-messages.ts
 msgid "This OBS doesn't have that kind of source."
 msgstr "這個 OBS 沒有這類來源。"
+
+#: src/components/live/aitum-card.tsx
+msgid "This OBS needs Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite."
+msgstr "此 OBS 需要 Aitum Multistream 1.0.9 或更新版本，或 Aitum Stream Suite。"
 
 #: src/lib/api-messages.ts
 msgid "This OBS version doesn't report scene IDs. Update OBS to do this from here."

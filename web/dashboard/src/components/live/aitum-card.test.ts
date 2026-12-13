@@ -39,6 +39,35 @@ it("labels the follow switch with its destination and explains when it starts an
   );
 });
 
+it("lists both supported plugins when OBS does not report an Aitum version", () => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(["aitum-destinations", "workspace", "switcher"], {
+    version: null,
+    outputs: [],
+  });
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(
+    createElement(
+      I18nProvider,
+      { i18n },
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(AitumCard, {
+          path: { workspace_id: "workspace", switcher_id: "switcher" },
+          connected: true,
+          streaming: false,
+          canControl: true,
+          canManage: true,
+        }),
+      ),
+    ),
+  );
+  expect(host.textContent).toContain(
+    "This OBS needs Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite.",
+  );
+});
+
 describe("Aitum output bitrate", () => {
   const start = {
     outputActive: true,

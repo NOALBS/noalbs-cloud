@@ -1559,10 +1559,6 @@ msgstr "管理员"
 msgid "Admins and operators see it off air too."
 msgstr "管理员和操作员在未开播时也能看到。"
 
-#: src/components/live/aitum-card.tsx
-msgid "Aitum Multistream 1.0.9 or newer is required on this OBS."
-msgstr "此 OBS 需要 Aitum Multistream 1.0.9 或更高版本。"
-
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
 msgstr "提醒已关"
@@ -7283,16 +7279,16 @@ msgid "Optional"
 msgstr "可选"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
-msgid "Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream."
-msgstr "可选功能，适用于装有 Aitum Multistream 1.0.9 或更高版本的 OBS。只有在直播页面启用的推流目标才会随主直播开始和停止。"
-
-#: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect Moblin's remote control to see its bitrate, bonding and battery on the Live page and control it from here and chat (!mstart, !mstop, !mbitrate, !mscene, !mstats)."
 msgstr "可选。连接 Moblin 的远程控制，即可在“直播”页面查看其码率、聚合和电量，并在此处和聊天中控制它（!mstart、!mstop、!mbitrate、!mscene、!mstats）。"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect your BELABOX to see its modems on the Live page and control it from here and chat (!bbstart, !bbstop, !bbb, !bbt, !bbs)."
 msgstr "可选。连接你的 BELABOX，即可在“直播”页面查看其调制解调器，并在此处和聊天中控制它（!bbstart、!bbstop、!bbb、!bbt、!bbs）。"
+
+#: src/routes/_app/$workspace/s/$switcher/obs.tsx
+msgid "Optional. Requires Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite, in OBS. Only destinations you enable on the Live page follow the main stream."
+msgstr "可选功能。OBS 需要安装 Aitum Multistream 1.0.9 或更高版本，或者安装 Aitum Stream Suite。只有在直播页面启用的推流目标才会跟随主直播。"
 
 #: src/components/admin/products.tsx
 msgid "Order"
@@ -10802,6 +10798,10 @@ msgstr "此 OBS 没有"
 #: src/lib/api-messages.ts
 msgid "This OBS doesn't have that kind of source."
 msgstr "此 OBS 没有这类来源。"
+
+#: src/components/live/aitum-card.tsx
+msgid "This OBS needs Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite."
+msgstr "此 OBS 需要 Aitum Multistream 1.0.9 或更高版本，或 Aitum Stream Suite。"
 
 #: src/lib/api-messages.ts
 msgid "This OBS version doesn't report scene IDs. Update OBS to do this from here."

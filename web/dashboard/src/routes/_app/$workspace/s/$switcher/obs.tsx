@@ -175,7 +175,7 @@ function AitumSettings() {
   return (
     <Section
       title="Aitum Multistream"
-      description={t`Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream.`}
+      description={t`Optional. Requires Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite, in OBS. Only destinations you enable on the Live page follow the main stream.`}
     >
       <div className="flex items-center gap-3 px-5 pb-5">
         <Switch
