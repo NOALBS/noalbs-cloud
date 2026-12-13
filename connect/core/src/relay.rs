@@ -555,16 +555,17 @@ fn extract_request_id(value: &Value) -> Option<&str> {
 fn changes_obs(request: &Value) -> bool {
     let changes = |request: &Value| match request.get("requestType").and_then(Value::as_str) {
         Some("CallVendorRequest") => {
-            request
-                .pointer("/requestData/vendorName")
-                .and_then(Value::as_str)
-                != Some("aitum-multistream")
-                || !matches!(
-                    request
-                        .pointer("/requestData/requestType")
-                        .and_then(Value::as_str),
-                    Some("version" | "get_outputs")
-                )
+            !matches!(
+                request
+                    .pointer("/requestData/vendorName")
+                    .and_then(Value::as_str),
+                Some("aitum-multistream" | "aitum-stream-suite")
+            ) || !matches!(
+                request
+                    .pointer("/requestData/requestType")
+                    .and_then(Value::as_str),
+                Some("version" | "get_outputs")
+            )
         }
         Some(request_type) => !request_type.starts_with("Get"),
         None => true,
@@ -762,6 +763,14 @@ mod tests {
         ));
         assert!(changes_obs(
             &json!({"op": 6, "d": vendor("aitum-multistream", "start_output")})
+        ));
+        for method in ["version", "get_outputs"] {
+            assert!(!changes_obs(
+                &json!({"op": 6, "d": vendor("aitum-stream-suite", method)})
+            ));
+        }
+        assert!(changes_obs(
+            &json!({"op": 6, "d": vendor("aitum-stream-suite", "start_output")})
         ));
     }
 
