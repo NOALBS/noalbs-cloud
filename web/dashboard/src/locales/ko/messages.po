@@ -1559,10 +1559,6 @@ msgstr "관리자"
 msgid "Admins and operators see it off air too."
 msgstr "관리자와 운영자도 방송 중이 아닐 때 볼 수 있어요."
 
-#: src/components/live/aitum-card.tsx
-msgid "Aitum Multistream 1.0.9 or newer is required on this OBS."
-msgstr "이 OBS에는 Aitum Multistream 1.0.9 이상이 필요합니다."
-
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
 msgstr "알림 꺼짐"
@@ -7283,16 +7279,16 @@ msgid "Optional"
 msgstr "선택 사항"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
-msgid "Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream."
-msgstr "선택 사항입니다. OBS에 Aitum Multistream 1.0.9 이상이 필요합니다. 라이브 페이지에서 활성화한 송출 대상만 메인 방송에 연동됩니다."
-
-#: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect Moblin's remote control to see its bitrate, bonding and battery on the Live page and control it from here and chat (!mstart, !mstop, !mbitrate, !mscene, !mstats)."
 msgstr "선택 사항이에요. Moblin 원격 제어를 연결하면 라이브 페이지에서 비트레이트, 본딩, 배터리를 보고 여기와 채팅에서 제어할 수 있어요(!mstart, !mstop, !mbitrate, !mscene, !mstats)."
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect your BELABOX to see its modems on the Live page and control it from here and chat (!bbstart, !bbstop, !bbb, !bbt, !bbs)."
 msgstr "선택 사항이에요. BELABOX를 연결하면 라이브 페이지에서 모뎀을 보고 여기와 채팅에서 제어할 수 있어요(!bbstart, !bbstop, !bbb, !bbt, !bbs)."
+
+#: src/routes/_app/$workspace/s/$switcher/obs.tsx
+msgid "Optional. Requires Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite, in OBS. Only destinations you enable on the Live page follow the main stream."
+msgstr "선택 사항입니다. OBS에 Aitum Multistream 1.0.9 이상 또는 Aitum Stream Suite가 필요합니다. 라이브 페이지에서 활성화한 송출 대상만 메인 방송에 연동됩니다."
 
 #: src/components/admin/products.tsx
 msgid "Order"
@@ -10802,6 +10798,10 @@ msgstr "이 OBS에는 없어요"
 #: src/lib/api-messages.ts
 msgid "This OBS doesn't have that kind of source."
 msgstr "이 OBS에는 그런 종류의 소스가 없어요."
+
+#: src/components/live/aitum-card.tsx
+msgid "This OBS needs Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite."
+msgstr "이 OBS에는 Aitum Multistream 1.0.9 이상 또는 Aitum Stream Suite가 필요합니다."
 
 #: src/lib/api-messages.ts
 msgid "This OBS version doesn't report scene IDs. Update OBS to do this from here."

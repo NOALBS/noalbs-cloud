@@ -86,7 +86,7 @@ export function AitumCard({
         </p>
       ) : !data.version ? (
         <p className="text-sm text-muted-foreground">
-          <Trans>Aitum Multistream 1.0.9 or newer is required on this OBS.</Trans>
+          <Trans>This OBS needs Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite.</Trans>
         </p>
       ) : data.outputs.length === 0 ? (
         <p className="text-sm text-muted-foreground">

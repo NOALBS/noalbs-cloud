@@ -1559,10 +1559,6 @@ msgstr "Admins"
 msgid "Admins and operators see it off air too."
 msgstr "Admins och operatörer ser den även utanför sändning."
 
-#: src/components/live/aitum-card.tsx
-msgid "Aitum Multistream 1.0.9 or newer is required on this OBS."
-msgstr "Den här OBS-installationen kräver Aitum Multistream 1.0.9 eller senare."
-
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
 msgstr "Aviseringar av"
@@ -7283,16 +7279,16 @@ msgid "Optional"
 msgstr "Valfritt"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
-msgid "Optional, for OBS with Aitum Multistream 1.0.9 or newer. Only destinations you enable on the Live page follow the main stream."
-msgstr "Valfritt, för OBS med Aitum Multistream 1.0.9 eller senare. Endast destinationerna som du aktiverar på Live-sidan följer huvudsändningen."
-
-#: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect Moblin's remote control to see its bitrate, bonding and battery on the Live page and control it from here and chat (!mstart, !mstop, !mbitrate, !mscene, !mstats)."
 msgstr "Valfritt. Anslut Moblins fjärrstyrning för att se dess bitrate, bonding och batteri på sidan Live och styra den härifrån och från chatten (!mstart, !mstop, !mbitrate, !mscene, !mstats)."
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Connect your BELABOX to see its modems on the Live page and control it from here and chat (!bbstart, !bbstop, !bbb, !bbt, !bbs)."
 msgstr "Valfritt. Anslut din BELABOX för att se dess modem på sidan Live och styra den härifrån och från chatten (!bbstart, !bbstop, !bbb, !bbt, !bbs)."
+
+#: src/routes/_app/$workspace/s/$switcher/obs.tsx
+msgid "Optional. Requires Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite, in OBS. Only destinations you enable on the Live page follow the main stream."
+msgstr "Valfritt, för OBS med Aitum Multistream 1.0.9 eller senare, eller Aitum Stream Suite. Endast destinationerna som du aktiverar på Live-sidan följer huvudsändningen."
 
 #: src/components/admin/products.tsx
 msgid "Order"
@@ -10802,6 +10798,10 @@ msgstr "Den här OBS:en har den inte"
 #: src/lib/api-messages.ts
 msgid "This OBS doesn't have that kind of source."
 msgstr "Den här OBS:en har inte den sortens källa."
+
+#: src/components/live/aitum-card.tsx
+msgid "This OBS needs Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite."
+msgstr "Den här OBS-installationen kräver Aitum Multistream 1.0.9 eller senare, eller Aitum Stream Suite."
 
 #: src/lib/api-messages.ts
 msgid "This OBS version doesn't report scene IDs. Update OBS to do this from here."
