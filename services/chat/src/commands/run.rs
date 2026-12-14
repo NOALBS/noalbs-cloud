@@ -762,21 +762,12 @@ async fn noalbs(ctx: &Ctx<'_>, args: &[String]) -> Reply {
 }
 
 async fn set_auto_switch(ctx: &Ctx<'_>, enabled: bool) -> Reply {
-    if ctx.switcher.bitrate_switcher_enabled != enabled {
-        let switcher =
-            db::switchers::set_auto_switch(&ctx.state.db, ctx.switcher.id, enabled).await?;
-        notify_config(ctx.state, &switcher).await;
-        live::record_event(
-            &ctx.state.db,
-            &ctx.state.nats,
-            switcher.id,
-            live::EventDetail::AutoSwitchChanged {
-                enabled,
-                by: Some(ctx.by.clone()),
-            },
-        )
+    ctx.state
+        .control
+        .set_auto_switch(&ctx.switcher, enabled, async {
+            Ok::<_, control::Error>(ctx.by.clone())
+        })
         .await?;
-    }
     Ok(Msg::AutoSwitchSet(enabled))
 }
 

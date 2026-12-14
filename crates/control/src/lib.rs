@@ -483,6 +483,39 @@ impl Control {
         Ok(())
     }
 
+    /// Saves automatic switching and tells obs-link to reload it. Resolves
+    /// `by` only when there's a change to log.
+    pub async fn set_auto_switch<E>(
+        &self,
+        switcher: &db::switchers::Switcher,
+        enabled: bool,
+        by: impl Future<Output = std::result::Result<String, E>>,
+    ) -> std::result::Result<(), E>
+    where
+        E: From<db::Error>,
+    {
+        if switcher.bitrate_switcher_enabled == enabled {
+            return Ok(());
+        }
+
+        let switcher_id = switcher.id;
+        db::switchers::set_auto_switch(&self.db, switcher_id, enabled).await?;
+        if let Err(error) = self
+            .nats
+            .publish(live::config_subject(switcher_id), "{}".into())
+            .await
+        {
+            tracing::warn!(%error, %switcher_id, "Failed to notify obs-link of a config change");
+        }
+
+        let detail = EventDetail::AutoSwitchChanged {
+            enabled,
+            by: Some(by.await?),
+        };
+        live::record_event(&self.db, &self.nats, switcher_id, detail).await?;
+        Ok(())
+    }
+
     /// Starts (`active`) or stops recording, claimed like
     /// [`stream`](Self::stream).
     pub async fn record(&self, switcher_id: Uuid, active: bool, by: &str) -> Result<()> {

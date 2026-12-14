@@ -2210,24 +2210,14 @@ async fn set_auto_switch(
     Json(request): Json<SetAutoSwitch>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
-    let switcher_id = access.switcher.id;
-    if access.switcher.bitrate_switcher_enabled == request.enabled {
-        return Ok(StatusCode::NO_CONTENT);
-    }
-
-    db::switchers::set_auto_switch(&state.db, switcher_id, request.enabled).await?;
-    state.notify_config(switcher_id).await;
-    let by = access.workspace.display_name(&state).await?;
-    live::record_event(
-        &state.db,
-        &state.nats,
-        switcher_id,
-        EventDetail::AutoSwitchChanged {
-            enabled: request.enabled,
-            by: Some(by),
-        },
-    )
-    .await?;
+    state
+        .control()
+        .set_auto_switch(
+            &access.switcher,
+            request.enabled,
+            access.workspace.display_name(&state),
+        )
+        .await?;
 
     Ok(StatusCode::NO_CONTENT)
 }
