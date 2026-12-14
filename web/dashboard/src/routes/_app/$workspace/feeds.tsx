@@ -46,8 +46,7 @@ type Feed = components["schemas"]["FeedDto"];
 type SaveFeed = components["schemas"]["SaveFeed"];
 type ObsFeedDraft = components["schemas"]["ObsFeedDraft"];
 type Mode =
-  | { kind: "edit"; feed?: Feed }
-  | { kind: "attach" | "delete" | "share" | "leave"; feed: Feed };
+  { kind: "edit"; feed?: Feed } | { kind: "attach" | "delete" | "share" | "leave"; feed: Feed };
 
 const feedPath = "/workspaces/{workspace_id}/feeds";
 const feedItemPath = "/workspaces/{workspace_id}/feeds/{feed_id}";

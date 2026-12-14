@@ -23,8 +23,7 @@ export type Row = { slots: Slot[]; minHeight?: number };
 export type Saved = { desktop: Row[]; phone: PaneId[] };
 export type Address = { row: number; slot: number };
 export type Target =
-  | { kind: "row"; row: number }
-  | { kind: "center" | "left" | "right"; row: number; slot: number };
+  { kind: "row"; row: number } | { kind: "center" | "left" | "right"; row: number; slot: number };
 export type Action =
   | { type: "add-row"; at: number; columns: number }
   | { type: "remove-row"; row: number }
