@@ -206,8 +206,8 @@ msgstr "用法：{prefix}{command} <ms|off>"
 msgid "Usage: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
 msgstr "用法：{prefix}alias <別名> <指令> | {prefix}alias rem <別名>"
 
-msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code>"
-msgstr "用法：{prefix}noalbs version | prefix <新前綴> | lang <語言代碼>"
+msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>"
+msgstr "用法：{prefix}noalbs version | prefix <新前綴> | lang <語言代碼> | start | stop | ignore <名稱> | unignore <名稱>"
 
 msgid "Still connecting to BELABOX Cloud. Try again in a moment."
 msgstr "仍在連線至 BELABOX Cloud。請稍後再試。"
@@ -382,6 +382,12 @@ msgstr "指令現在以 {prefix} 開頭"
 
 msgid "Language set to {language}"
 msgstr "語言已設為 {language}"
+
+msgid "Automatic switching on"
+msgstr "自動切換已開啟"
+
+msgid "Automatic switching off"
+msgstr "自動切換已關閉"
 
 msgid "{command} isn't available in NOALBS Cloud yet."
 msgstr "NOALBS Cloud 尚未提供 {command}。"

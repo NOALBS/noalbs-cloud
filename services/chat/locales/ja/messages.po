@@ -205,8 +205,8 @@ msgstr "使い方：{prefix}{command} <ms|off>"
 msgid "Usage: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
 msgstr "使い方：{prefix}alias <エイリアス> <コマンド> | {prefix}alias rem <エイリアス>"
 
-msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code>"
-msgstr "使い方：{prefix}noalbs version | prefix <新しいプレフィックス> | lang <言語コード>"
+msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>"
+msgstr "使い方：{prefix}noalbs version | prefix <新しいプレフィックス> | lang <言語コード> | start | stop | ignore <名前> | unignore <名前>"
 
 msgid "Still connecting to BELABOX Cloud. Try again in a moment."
 msgstr "BELABOX Cloudに接続中です。少ししてからもう一度お試しください。"
@@ -381,6 +381,12 @@ msgstr "コマンドの先頭は {prefix} になりました"
 
 msgid "Language set to {language}"
 msgstr "言語を {language} に設定しました"
+
+msgid "Automatic switching on"
+msgstr "自動切り替えオン"
+
+msgid "Automatic switching off"
+msgstr "自動切り替えオフ"
 
 msgid "{command} isn't available in NOALBS Cloud yet."
 msgstr "{command} はNOALBS Cloudではまだ利用できません。"

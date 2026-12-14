@@ -406,6 +406,23 @@ async fn stream_servers_append_and_reorder(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn set_auto_switch_persists_both_states(pool: PgPool) {
+    let workspace_id = workspace(&pool).await;
+    let switcher = switchers::create(&pool, workspace_id, "Main", b"a")
+        .await
+        .unwrap();
+
+    for enabled in [false, true] {
+        let updated = switchers::set_auto_switch(&pool, switcher.id, enabled)
+            .await
+            .unwrap();
+        assert_eq!(updated.bitrate_switcher_enabled, enabled);
+        let stored = switchers::get(&pool, switcher.id).await.unwrap().unwrap();
+        assert_eq!(stored.bitrate_switcher_enabled, enabled);
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn commands_merge_overrides_and_aliases(pool: PgPool) {
     let workspace_id = workspace(&pool).await;
     let switcher = switchers::create(&pool, workspace_id, "Main", b"a")
@@ -458,6 +475,12 @@ async fn commands_merge_overrides_and_aliases(pool: PgPool) {
     assert_eq!(commands.len(), 40);
     assert_eq!(find("aitumstart").default_role, ChatCommandRole::Admin);
     assert_eq!(find("aitumstop").default_role, ChatCommandRole::Admin);
+    assert_eq!(find("noalbs").default_role, ChatCommandRole::Admin);
+    assert!(
+        find("noalbs")
+            .description
+            .contains("start/stop automatic switching")
+    );
     assert_eq!(find("start").enabled, Some(false));
     assert_eq!(find("privacy").min_role, Some(ChatCommandRole::Moderator));
     assert_eq!(find("privacy").default_role, ChatCommandRole::Admin);

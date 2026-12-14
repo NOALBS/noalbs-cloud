@@ -205,8 +205,8 @@ msgstr "사용법: {prefix}{command} <ms|off>"
 msgid "Usage: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
 msgstr "사용법: {prefix}alias <별칭> <명령어> | {prefix}alias rem <별칭>"
 
-msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code>"
-msgstr "사용법: {prefix}noalbs version | prefix <새 접두사> | lang <언어 코드>"
+msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>"
+msgstr "사용법: {prefix}noalbs version | prefix <새 접두사> | lang <언어 코드> | start | stop | ignore <이름> | unignore <이름>"
 
 msgid "Still connecting to BELABOX Cloud. Try again in a moment."
 msgstr "아직 BELABOX Cloud에 연결 중이에요. 잠시 후 다시 시도하세요."
@@ -381,6 +381,12 @@ msgstr "명령어 접두사가 변경됨: {prefix}"
 
 msgid "Language set to {language}"
 msgstr "언어 설정: {language}"
+
+msgid "Automatic switching on"
+msgstr "자동 전환 켜짐"
+
+msgid "Automatic switching off"
+msgstr "자동 전환 꺼짐"
 
 msgid "{command} isn't available in NOALBS Cloud yet."
 msgstr "NOALBS Cloud에서 아직 사용할 수 없어요: {command}"

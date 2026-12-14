@@ -206,8 +206,8 @@ msgstr "Uso: {prefix}{command} <ms|off>"
 msgid "Usage: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
 msgstr "Uso: {prefix}alias <alias> <comando> | {prefix}alias rem <alias>"
 
-msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code>"
-msgstr "Uso: {prefix}noalbs version | prefix <nuevo> | lang <código>"
+msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>"
+msgstr "Uso: {prefix}noalbs version | prefix <nuevo> | lang <código> | start | stop | ignore <nombre> | unignore <nombre>"
 
 msgid "Still connecting to BELABOX Cloud. Try again in a moment."
 msgstr "Todavía conectando con BELABOX Cloud. Inténtalo de nuevo en un momento."
@@ -382,6 +382,12 @@ msgstr "Los comandos ahora empiezan por {prefix}"
 
 msgid "Language set to {language}"
 msgstr "Idioma cambiado a {language}"
+
+msgid "Automatic switching on"
+msgstr "Cambio automático activado"
+
+msgid "Automatic switching off"
+msgstr "Cambio automático desactivado"
 
 msgid "{command} isn't available in NOALBS Cloud yet."
 msgstr "{command} aún no está disponible en NOALBS Cloud."
