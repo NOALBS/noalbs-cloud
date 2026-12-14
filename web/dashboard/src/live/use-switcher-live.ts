@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useReducer } from "react";
+import { useEffect, useState } from "react";
 import { queryKeys } from "@/api/queries";
 import type {
   BelaboxStatus,
@@ -9,7 +9,7 @@ import type {
   SwitcherStatus,
   SwitcherSummary,
 } from "@/api/types";
-import { initialLiveState, liveReducer } from "./reducer";
+import { initialLiveState, type LiveAction, liveReducer } from "./reducer";
 
 /**
  * How long the feed may stay silent while a browser source is connected. obs-link
@@ -25,10 +25,26 @@ const SILENT_FEED_MS = 25_000;
  * silent is reopened, since a dead connection doesn't always raise an error.
  */
 export function useSwitcherLive(workspaceId: string, switcherId: string) {
-  const [state, dispatch] = useReducer(liveReducer, initialLiveState);
+  const [session, setSession] = useState(() => ({
+    scope: { workspaceId, switcherId },
+    live: initialLiveState,
+  }));
+  const { scope } = session;
+  const sameSwitcher = scope.workspaceId === workspaceId && scope.switcherId === switcherId;
+  if (!sameSwitcher) {
+    setSession({ scope: { workspaceId, switcherId }, live: initialLiveState });
+  }
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    const { workspaceId, switcherId } = scope;
+    const dispatch = (action: LiveAction) => {
+      setSession((current) => {
+        if (current.scope !== scope) return current;
+        const live = liveReducer(current.live, action);
+        return live === current.live ? current : { scope, live };
+      });
+    };
     let source: EventSource;
     let heardAt = Date.now();
     // Only a connected browser source keeps the feed busy; without one it can be quiet.
@@ -106,7 +122,7 @@ export function useSwitcherLive(workspaceId: string, switcherId: string) {
       clearInterval(watchdog);
       source.close();
     };
-  }, [workspaceId, switcherId, queryClient]);
+  }, [scope, queryClient]);
 
-  return state;
+  return sameSwitcher ? session.live : initialLiveState;
 }
