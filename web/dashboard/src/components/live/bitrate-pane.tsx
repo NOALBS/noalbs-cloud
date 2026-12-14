@@ -6,7 +6,7 @@ import { formatKbps } from "@/lib/live-format";
 import type { Point } from "@/live/reducer";
 import { BitrateChart } from "./bitrate-chart";
 import { lookFor } from "./feed-state";
-import { hasFeed, streamState } from "./live-status";
+import { hasBitrateReading, streamState } from "./live-status";
 import { Pane } from "./pane";
 import type { ObsControls } from "./quick-actions";
 
@@ -37,9 +37,8 @@ export function BitratePane({
 }) {
   const on = status ? status.auto_switch : enabled;
   const waiting = on && onlyWhileStreaming && status?.obs_connected && !status.streaming;
-  const available =
-    streamState(status, now) !== "unknown" && hasFeed(sample, now) && status?.state !== "offline";
-  const current = available ? sample : undefined;
+  const current =
+    streamState(status, now) !== "unknown" && hasBitrateReading(sample, now) ? sample : undefined;
   return (
     <Pane
       title={t`Bitrate`}
@@ -62,7 +61,7 @@ export function BitratePane({
         </label>
       }
     >
-      {!available && (
+      {!current && (
         <p role="status" className="mb-3 font-semibold text-offline">
           <Trans>
             No feed <span className="text-xs font-normal">· bitrate unavailable</span>
@@ -93,7 +92,7 @@ export function BitratePane({
           now={now}
           low={triggers.low}
           offline={triggers.offline}
-          tone={available ? lookFor(status).text : "text-offline"}
+          tone={current && current.state !== "offline" ? lookFor(status).text : "text-offline"}
           className="absolute inset-0"
         />
       </div>
