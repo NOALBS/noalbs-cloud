@@ -9,14 +9,14 @@ repository = "https://github.com/NOALBS/noalbs-cloud"
 publish = false
 
 [workspace.dependencies]
-aws-lc-rs = "1.19.0"
+aws-lc-rs = "1.20.0"
 bytes = "1.12.2"
 http = "1.6.0"
 polib = "0.3.0"
 prost = "0.14.6"
-rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs"] }
-tonic = { version = "0.14.9", default-features = false }
-tonic-prost = "0.14.9"
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs"] }
+tonic = { version = "0.14.10", default-features = false }
+tonic-prost = "0.14.10"
 async-nats = "0.53.0"
 async-trait = "0.1.92"
 base64 = "0.23.1"
@@ -31,14 +31,14 @@ nanoid = "0.5.0"
 obs-actions = { version = "0.1.0", path = "crates/obs-actions" }
 obs-protocol = { version = "0.1.0", path = "crates/obs-protocol" }
 reqwest = "0.13.5"
-serde = "1.0.229"
+serde = "1.0.230"
 serde_json = "1.0.157"
 serde_repr = "0.1.21"
 sha2 = "0.11.3"
 hmac = "0.13.0"
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "postgres", "chrono", "migrate", "uuid"] }
 thiserror = "2.0.21"
-tokio = "1.54.1"
+tokio = "1.54.2"
 tokio-tungstenite = "0.30.0"
 tracing = "0.1.44"
 tracing-subscriber = "0.3.23"
@@ -54,7 +54,7 @@ time = "0.3.55"
 uuid = "1.29.3"
 axum = "0.8.9"
 axum-extra = { version = "0.12.6", features = ["cookie-private", "cookie-key-expansion"] }
-chrono = "0.4.45"
+chrono = "0.4.46"
 flate2 = "1.1.11"
 utoipa = { version = "6.0.0", features = ["axum_extras", "chrono", "uuid"] }
 utoipa-axum = "0.3.0"

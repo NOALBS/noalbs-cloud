@@ -26,8 +26,11 @@ mod crypto_provider_tests {
         super::install_crypto_provider();
         super::install_crypto_provider();
 
-        assert!(rustls::crypto::CryptoProvider::get_default().is_some());
-        let _ = rustls::ClientConfig::builder();
+        let provider = rustls::crypto::CryptoProvider::get_default()
+            .expect("default crypto provider installed");
+        let _ = rustls::ClientConfig::builder_with_provider(provider.clone())
+            .with_safe_default_protocol_versions()
+            .expect("default TLS protocol versions supported");
     }
 
     #[tokio::test]
