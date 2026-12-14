@@ -13,8 +13,15 @@ export function streamState(status: SwitcherStatus | null | undefined, now = Dat
   return status.streaming ? "live" : "idle";
 }
 
-export function hasFeed(sample: Point | undefined, now: number) {
-  return Boolean(
-    sample && Number.isFinite(sample.at) && now - sample.at <= 45_000 && sample.state !== "offline",
-  );
+export function hasBitrateReading(sample: Point | undefined, now: number): sample is Point {
+  if (
+    !sample ||
+    !Number.isFinite(sample.at) ||
+    now - sample.at > 45_000 ||
+    !Number.isFinite(sample.bitrate)
+  )
+    return false;
+  const noReading =
+    sample.state === "offline" && sample.bitrate === 0 && !Number.isFinite(sample.rtt);
+  return !noReading;
 }

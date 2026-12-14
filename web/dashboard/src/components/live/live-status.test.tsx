@@ -3,9 +3,10 @@ import { I18nProvider } from "@lingui/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { SwitcherStatus } from "@/api/types";
+import type { Point } from "@/live/reducer";
 import { BitratePane } from "./bitrate-pane";
 import { LiveTimer, RecordingStatus } from "./live-header";
-import { hasFeed, streamState } from "./live-status";
+import { hasBitrateReading, streamState } from "./live-status";
 import { OnAirPane } from "./on-air-pane";
 import type { ObsControls } from "./quick-actions";
 
@@ -25,6 +26,24 @@ const controls = {
   fix: { isPending: false, mutate: vi.fn() },
   marker: { isPending: false, mutate: vi.fn() },
 } as unknown as ObsControls;
+
+const renderBitrate = (sample: Point | undefined, currentStatus: SwitcherStatus | null = status) =>
+  renderToStaticMarkup(
+    <I18nProvider i18n={i18n}>
+      <BitratePane
+        controls={controls}
+        status={currentStatus}
+        enabled
+        onlyWhileStreaming
+        canControl={false}
+        triggers={{ low: 2500, offline: 300, rtt: null, rtt_offline: null }}
+        server="Main"
+        sample={sample}
+        points={sample ? [{ ...sample, at: sample.at - 1000 }, sample] : []}
+        now={now}
+      />
+    </I18nProvider>,
+  );
 
 describe("Live status truth", () => {
   it("shows the recording chip only while OBS is known to be recording", () => {
@@ -68,14 +87,15 @@ describe("Live status truth", () => {
     ).toContain("Off air");
   });
 
-  it("distinguishes a healthy zero sample from missing, offline and stale samples", () => {
+  it("distinguishes measurements from missing, unavailable and stale samples", () => {
     const sample = { at: now, bitrate: 0, rtt: null, state: "live" as const };
-    expect(hasFeed(sample, now)).toBe(true);
-    expect(hasFeed({ ...sample, bitrate: 6200 }, now)).toBe(true);
-    expect(hasFeed(undefined, now)).toBe(false);
-    expect(hasFeed({ ...sample, state: "offline" }, now)).toBe(false);
-    expect(hasFeed({ ...sample, at: now - 46_000 }, now)).toBe(false);
-    expect(hasFeed({ ...sample, at: Number.NaN }, now)).toBe(false);
+    expect(hasBitrateReading(sample, now)).toBe(true);
+    expect(hasBitrateReading({ ...sample, bitrate: 6200 }, now)).toBe(true);
+    expect(hasBitrateReading(undefined, now)).toBe(false);
+    expect(hasBitrateReading({ ...sample, state: "offline" }, now)).toBe(false);
+    expect(hasBitrateReading({ ...sample, state: "offline", rtt: 34 }, now)).toBe(true);
+    expect(hasBitrateReading({ ...sample, at: now - 46_000 }, now)).toBe(false);
+    expect(hasBitrateReading({ ...sample, at: Number.NaN }, now)).toBe(false);
   });
 
   it("marks the last known scene instead of calling disconnected OBS off air", () => {
@@ -98,37 +118,34 @@ describe("Live status truth", () => {
     expect(markup).not.toContain("Off air");
   });
 
+  it("shows fresh bitrate and RTT without losing the red chart when a feed is classified offline", () => {
+    const sample = { at: now, bitrate: 292, rtt: 34, state: "offline" as const };
+    for (const markup of [
+      renderBitrate(sample, { ...status, streaming: false, state: "idle" }),
+      renderBitrate({ ...sample, state: "low" }, { ...status, state: "offline" }),
+    ]) {
+      expect(markup).toContain(">292</span>");
+      expect(markup).toContain(">34</span>");
+      expect(markup).toContain('class="fill-none stroke-current text-offline"');
+      expect(markup).not.toContain("No feed");
+      expect(markup).not.toContain("bitrate unavailable");
+    }
+  });
+
   it("renders a red No feed state, not a healthy zero, for unavailable samples", () => {
     const sample = { at: now, bitrate: 0, rtt: null, state: "live" as const };
-    const render = (
-      current: typeof sample | undefined,
-      currentStatus: SwitcherStatus | null = status,
-    ) =>
-      renderToStaticMarkup(
-        <I18nProvider i18n={i18n}>
-          <BitratePane
-            controls={controls}
-            status={currentStatus}
-            enabled
-            onlyWhileStreaming
-            canControl={false}
-            triggers={{ low: 2500, offline: 500, rtt: null, rtt_offline: null }}
-            server="Main"
-            sample={current}
-            points={[]}
-            now={now}
-          />
-        </I18nProvider>,
-      );
-    expect(render(sample)).not.toContain("No feed");
+    expect(renderBitrate(sample)).not.toContain("No feed");
     for (const markup of [
-      render(undefined),
-      render({ ...sample, at: now - 46_000 }),
-      render(sample, null),
+      renderBitrate(undefined),
+      renderBitrate({ ...sample, at: now - 46_000 }),
+      renderBitrate({ ...sample, bitrate: Number.NaN, rtt: 34 }),
+      renderBitrate({ ...sample, state: "offline" }),
+      renderBitrate(sample, null),
     ]) {
       expect(markup).toContain("No feed");
       expect(markup).toContain("text-offline");
       expect(markup).toContain("bitrate unavailable");
+      expect(markup.match(/>—<\/span>/g)).toHaveLength(2);
     }
   });
 });
