@@ -206,8 +206,8 @@ msgstr "Verwendung: {prefix}{command} <ms|off>"
 msgid "Usage: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
 msgstr "Verwendung: {prefix}alias <Alias> <Befehl> | {prefix}alias rem <Alias>"
 
-msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code>"
-msgstr "Verwendung: {prefix}noalbs version | prefix <neu> | lang <Code>"
+msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>"
+msgstr "Verwendung: {prefix}noalbs version | prefix <neu> | lang <Code> | start | stop | ignore <Name> | unignore <Name>"
 
 msgid "Still connecting to BELABOX Cloud. Try again in a moment."
 msgstr "Verbindung zu BELABOX Cloud wird noch aufgebaut. Versuch es gleich noch einmal."
@@ -382,6 +382,12 @@ msgstr "Befehle beginnen jetzt mit {prefix}"
 
 msgid "Language set to {language}"
 msgstr "Sprache auf {language} gesetzt"
+
+msgid "Automatic switching on"
+msgstr "Automatischer Szenenwechsel an"
+
+msgid "Automatic switching off"
+msgstr "Automatischer Szenenwechsel aus"
 
 msgid "{command} isn't available in NOALBS Cloud yet."
 msgstr "{command} ist in NOALBS Cloud noch nicht verfügbar."

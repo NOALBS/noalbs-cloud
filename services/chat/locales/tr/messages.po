@@ -206,8 +206,8 @@ msgstr "Kullanım: {prefix}{command} <ms|off>"
 msgid "Usage: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
 msgstr "Kullanım: {prefix}alias <takma ad> <komut> | {prefix}alias rem <takma ad>"
 
-msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code>"
-msgstr "Kullanım: {prefix}noalbs version | prefix <yeni> | lang <kod>"
+msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>"
+msgstr "Kullanım: {prefix}noalbs version | prefix <yeni> | lang <kod> | start | stop | ignore <ad> | unignore <ad>"
 
 msgid "Still connecting to BELABOX Cloud. Try again in a moment."
 msgstr "BELABOX Cloud'a hâlâ bağlanılıyor. Birazdan tekrar dene."
@@ -382,6 +382,12 @@ msgstr "Komut öneki artık: {prefix}"
 
 msgid "Language set to {language}"
 msgstr "Dil ayarlandı: {language}"
+
+msgid "Automatic switching on"
+msgstr "Otomatik geçiş açık"
+
+msgid "Automatic switching off"
+msgstr "Otomatik geçiş kapalı"
 
 msgid "{command} isn't available in NOALBS Cloud yet."
 msgstr "{command} henüz NOALBS Cloud'da yok."

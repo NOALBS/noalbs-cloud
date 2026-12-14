@@ -720,6 +720,8 @@ async fn noalbs(ctx: &Ctx<'_>, args: &[String]) -> Reply {
     };
     match args {
         [action] if action == "version" => Ok(Msg::Version),
+        [action] if action == "start" => set_auto_switch(ctx, true).await,
+        [action] if action == "stop" => set_auto_switch(ctx, false).await,
         [action, new] if action == "prefix" => {
             if new.chars().count() > 3 {
                 return Ok(Msg::PrefixTooLong);
@@ -757,6 +759,25 @@ async fn noalbs(ctx: &Ctx<'_>, args: &[String]) -> Reply {
         }
         _ => Ok(usage(ctx, Usage::Noalbs)),
     }
+}
+
+async fn set_auto_switch(ctx: &Ctx<'_>, enabled: bool) -> Reply {
+    if ctx.switcher.bitrate_switcher_enabled != enabled {
+        let switcher =
+            db::switchers::set_auto_switch(&ctx.state.db, ctx.switcher.id, enabled).await?;
+        notify_config(ctx.state, &switcher).await;
+        live::record_event(
+            &ctx.state.db,
+            &ctx.state.nats,
+            switcher.id,
+            live::EventDetail::AutoSwitchChanged {
+                enabled,
+                by: Some(ctx.by.clone()),
+            },
+        )
+        .await?;
+    }
+    Ok(Msg::AutoSwitchSet(enabled))
 }
 
 /// Looks the name up on the platform, so the chatter stays ignored if they rename.

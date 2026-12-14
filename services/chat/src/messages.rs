@@ -104,6 +104,7 @@ pub enum Msg {
     PrefixSet(String),
     LanguageSet(String),
     Version,
+    AutoSwitchSet(bool),
     NotAvailable(String),
     /// The switcher changed scenes on its own (`auto_switch_notification`).
     AutoSwitched {
@@ -518,7 +519,7 @@ fn usage(lang: &str, prefix: &str, usage: &Usage) -> String {
         ),
         Usage::Noalbs => tr!(
             lang,
-            "Usage: {prefix}noalbs version | prefix <new> | lang <code>",
+            "Usage: {prefix}noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>",
             prefix = prefix
         ),
     }
@@ -798,6 +799,8 @@ fn render(lang: &str, msg: &Msg) -> String {
             tr!(lang, "Language set to {language}", language = language)
         }
         Msg::Version => format!("NOALBS Cloud {}", env!("CARGO_PKG_VERSION")),
+        Msg::AutoSwitchSet(true) => tr!(lang, "Automatic switching on"),
+        Msg::AutoSwitchSet(false) => tr!(lang, "Automatic switching off"),
         Msg::NotAvailable(command) => {
             tr!(
                 lang,
@@ -1026,6 +1029,26 @@ mod tests {
 
     use super::{Msg, SceneKind, ServerReading, TriggerKind, Usage, text};
     use live::{BelaboxInterface, BelaboxModem, BelaboxRefusal};
+
+    #[test]
+    fn noalbs_usage_and_auto_switch_replies() {
+        let usage = Msg::Usage {
+            prefix: "??".into(),
+            usage: Usage::Noalbs,
+        };
+        assert_eq!(
+            text("en", &usage),
+            "Usage: ??noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>"
+        );
+        assert_eq!(
+            text("en", &Msg::AutoSwitchSet(true)),
+            "Automatic switching on"
+        );
+        assert_eq!(
+            text("en", &Msg::AutoSwitchSet(false)),
+            "Automatic switching off"
+        );
+    }
 
     #[test]
     fn server_info_reads_like_noalbs() {
