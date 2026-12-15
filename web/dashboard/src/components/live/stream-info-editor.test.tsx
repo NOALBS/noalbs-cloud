@@ -8,7 +8,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { streamInfoBroadcastsPath, streamInfoPath, streamInfoPresetsPath } from "@/lib/stream-info";
 import { StreamInfoEditor } from "./stream-info-editor";
 
-const { patch, get } = vi.hoisted(() => ({ patch: vi.fn(), get: vi.fn() }));
+const { patch, get, post } = vi.hoisted(() => ({ patch: vi.fn(), get: vi.fn(), post: vi.fn() }));
 
 vi.mock("@/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/client")>()),
@@ -50,10 +50,13 @@ vi.mock("@/api/client", async (importOriginal) => ({
         ],
       };
     },
-    POST: async () => ({
-      response: new Response(),
-      data: [{ channel_id: "yt", categories: [{ id: "20", name: "Gaming" }] }],
-    }),
+    POST: async (path: string, options: unknown) =>
+      path === streamInfoPresetsPath
+        ? post(path, options)
+        : {
+            response: new Response(),
+            data: [{ channel_id: "yt", categories: [{ id: "20", name: "Gaming" }] }],
+          },
   },
   apiWithTimeout: () => ({ PATCH: patch }),
 }));
@@ -107,6 +110,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   get.mockReset();
+  post.mockReset();
 });
 
 function setupEditor() {
@@ -424,4 +428,33 @@ it("allows the first Twitch channel's values to be explicitly applied when chann
     "100",
     "100",
   ]);
+});
+
+it("saves Twitch classifications shown as Off in a preset", async () => {
+  get.mockImplementation((path) => {
+    if (path === streamInfoPath) return result([channel("tw", "twitch")]);
+    if (path === `${streamInfoPath}/{channel_id}`)
+      return result({
+        twitch: { content_classification_labels: [{ id: "Gambling", is_enabled: true }] },
+      });
+  });
+  post.mockResolvedValue(result({ id: "preset", name: "Preset" }));
+  await openEditor();
+  await vi.waitFor(() => expect(document.body.textContent).not.toContain("Loading…"));
+  await act(async () => {
+    const name = field("preset");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(name, "Preset");
+    name?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const save = [...document.querySelectorAll("button")].find(
+    (button) => button.textContent === "Save preset",
+  );
+  await act(async () => save?.click());
+  await vi.waitFor(() => expect(post).toHaveBeenCalled());
+  expect(post.mock.calls[0]?.[1].body.values.fields.twitch.content_classification_labels).toEqual(
+    expect.arrayContaining([
+      { id: "Gambling", is_enabled: true },
+      { id: "SexualThemes", is_enabled: false },
+    ]),
+  );
 });

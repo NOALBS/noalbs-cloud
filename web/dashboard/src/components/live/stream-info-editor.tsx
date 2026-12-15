@@ -86,6 +86,14 @@ const emptyDraft: Draft = {
 };
 const unchanged = "_unchanged";
 const platforms = ["twitch", "kick", "youtube"] as const;
+const twitchClassificationIds = [
+  "DrugsIntoxication",
+  "Gambling",
+  "ProfanityVulgarity",
+  "SexualThemes",
+  "ViolentGraphic",
+  "DebatedSocialIssuesAndPolitics",
+] as const;
 const writeApi = apiWithTimeout(90_000);
 
 function issueMessage(code: string) {
@@ -282,8 +290,15 @@ function Editor() {
     ),
   );
   const currentLabels = presetLoaded ? undefined : currentTwitch?.content_classification_labels;
+  const inactiveLabels = currentLabels
+    ? twitchClassificationIds
+        .filter((id) => !currentLabels.some((label) => label.id === id))
+        .map((id) => ({ id, is_enabled: false }))
+    : [];
   const labels = [
-    ...(currentLabels ?? []).filter(({ id }) => !(id in labelEdits) && !mixedLabels.has(id)),
+    ...[...(currentLabels ?? []), ...inactiveLabels].filter(
+      ({ id }) => !(id in labelEdits) && !mixedLabels.has(id),
+    ),
     ...Object.entries(labelEdits).flatMap(([id, value]) =>
       value === undefined ? [] : [{ id, is_enabled: value }],
     ),
@@ -801,9 +816,6 @@ function Editor() {
           <TwitchEditor
             fields={draft.twitch}
             disabled={busy || !twitchSelected}
-            currentLabels={currentLabels != null}
-            labelEdits={labelEdits}
-            mixedLabels={mixedLabels}
             onChange={(twitch) => setEdits({ ...edits, twitch: { ...edits.twitch, ...twitch } })}
             onLabelChange={(id, value) => setLabelEdits({ ...labelEdits, [id]: value })}
           />
@@ -1090,29 +1102,23 @@ function BroadcastPicker({
 function TwitchEditor({
   fields,
   disabled,
-  currentLabels,
-  labelEdits,
-  mixedLabels,
   onChange,
   onLabelChange,
 }: {
   fields: NonNullable<StreamFields["twitch"]>;
   disabled: boolean;
-  currentLabels: boolean;
-  labelEdits: Record<string, boolean | undefined>;
-  mixedLabels: Set<string>;
   onChange: (fields: NonNullable<StreamFields["twitch"]>) => void;
   onLabelChange: (id: string, value: boolean | undefined) => void;
 }) {
   const id = useId();
-  const labels = [
-    ["DrugsIntoxication", t`Drugs or intoxication`],
-    ["Gambling", t`Gambling`],
-    ["ProfanityVulgarity", t`Profanity or vulgarity`],
-    ["SexualThemes", t`Sexual themes`],
-    ["ViolentGraphic", t`Violent or graphic content`],
-    ["DebatedSocialIssuesAndPolitics", t`Politics or sensitive social issues`],
-  ] as const;
+  const labels = {
+    DrugsIntoxication: t`Drugs or intoxication`,
+    Gambling: t`Gambling`,
+    ProfanityVulgarity: t`Profanity or vulgarity`,
+    SexualThemes: t`Sexual themes`,
+    ViolentGraphic: t`Violent or graphic content`,
+    DebatedSocialIssuesAndPolitics: t`Politics or sensitive social issues`,
+  };
   return (
     <fieldset
       disabled={disabled}
@@ -1160,16 +1166,13 @@ function TwitchEditor({
           <Trans>Content classification labels</Trans>
         </summary>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {labels.map(([id, label]) => {
+          {twitchClassificationIds.map((id) => {
             const current = fields.content_classification_labels?.find((label) => label.id === id);
-            const enabled =
-              current?.is_enabled ??
-              (currentLabels && !mixedLabels.has(id) && !(id in labelEdits) ? false : undefined);
             return (
               <Picker
                 key={id}
-                label={label}
-                value={enabled === undefined ? unchanged : String(enabled)}
+                label={labels[id]}
+                value={current ? String(current.is_enabled) : unchanged}
                 disabled={disabled}
                 onChange={(value) =>
                   onLabelChange(id, value === unchanged ? undefined : value === "true")
