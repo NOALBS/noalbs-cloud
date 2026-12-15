@@ -143,7 +143,12 @@ function AddServerForm({ request }: { request: AddServerRequest }) {
           if (canAddFeed && addFeed) {
             setFeedStep({
               workspace: workspace.id,
-              server: { id: server.id, name: server.name, switcherName: switcher.name },
+              server: {
+                id: server.id,
+                name: server.name,
+                switcherId: switcher.id,
+                switcherName: switcher.name,
+              },
               close: () => void finish(),
             });
           } else {

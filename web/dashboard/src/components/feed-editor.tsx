@@ -31,7 +31,12 @@ type Feed = components["schemas"]["FeedDto"];
 type SaveFeed = components["schemas"]["SaveFeed"];
 type ObsFeedDraft = components["schemas"]["ObsFeedDraft"];
 
-export type FeedServer = { id: string; name: string; switcherName: string | null };
+export type FeedServer = {
+  id: string;
+  name: string;
+  switcherId: string;
+  switcherName: string | null;
+};
 
 function adoptServer(workspace: string, id: string) {
   return unwrap(
@@ -131,7 +136,7 @@ function FeedForm({
       : (server ?? null),
   );
   const [importWarning, setImportWarning] = useState(false);
-  const [switcher, setSwitcher] = useState("");
+  const [switcher, setSwitcher] = useState(server?.switcherId ?? "");
   const isSrt = /^srt:\/\//i.test(url.trim());
   const switchers = useQuery(switchersQuery(workspace));
   const servers = useQuery({ ...streamServersQuery(workspace, switcher), enabled: !!switcher });

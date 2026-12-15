@@ -61,7 +61,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function renderServers(server: StreamServer, connected: boolean) {
+async function renderServers(servers: StreamServer[], connected: boolean) {
   get.mockImplementation(async (path) => {
     if (path.includes("/feeds/adopt/")) {
       return {
@@ -78,13 +78,15 @@ async function renderServers(server: StreamServer, connected: boolean) {
         ? { response: { ok: true }, data: { scenes: [{ name: "Camera live", uuid: "scene" }] } }
         : { response: { ok: false, status: 503 }, error: { error: { code: "obs_offline" } } };
     }
+    if (path.endsWith("/switchers")) {
+      return { response: { ok: true }, data: [{ id: "studio", name: "Studio" }] };
+    }
+    if (path.endsWith("/stream-servers")) {
+      return { response: { ok: true }, data: [...servers] };
+    }
     return {
       response: { ok: true },
-      data: path.endsWith("/stream-servers")
-        ? [server]
-        : path.endsWith("/plan")
-          ? { plan: { max_stream_servers: 10 } }
-          : [],
+      data: path.endsWith("/plan") ? { plan: { max_stream_servers: 10 } } : [],
     };
   });
   i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -138,11 +140,14 @@ it.each([true, false])(
     const serverPath = "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers";
     const feedPath = "/workspaces/{workspace_id}/feeds";
     const adoptPath = "/workspaces/{workspace_id}/feeds/adopt/{stream_server_id}";
-    post.mockImplementation(async (path) => ({
-      response: { ok: true },
-      data: path === serverPath ? { ...props, id: "new-server", name: "New camera" } : {},
-    }));
-    const host = await renderServers(linkedServer, false);
+    const servers: StreamServer[] = [linkedServer];
+    post.mockImplementation(async (path) => {
+      if (path !== serverPath) return { response: { ok: true }, data: {} };
+      const created = { ...props, id: "new-server", name: "New camera" };
+      servers.push(created);
+      return { response: { ok: true }, data: created };
+    });
+    const host = await renderServers(servers, false);
     const add = await vi.waitFor(() => {
       const button = Array.from(host.querySelectorAll("button")).find(
         (button) => button.textContent === "Add server",
@@ -183,6 +188,16 @@ it.each([true, false])(
     await vi.waitFor(() => {
       expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("New camera");
       expect(document.querySelector("button#feed-playback")).not.toBeNull();
+      const switcher = document.querySelector<HTMLButtonElement>(
+        '[role="dialog"] [aria-label="Switcher"]',
+      );
+      const server = document.querySelector<HTMLButtonElement>(
+        '[role="dialog"] [aria-label="Stream server"]',
+      );
+      expect(switcher?.textContent).toBe("Studio");
+      expect(switcher?.disabled).toBe(false);
+      expect(server?.textContent).toBe("New camera");
+      expect(server?.disabled).toBe(false);
     });
     expect(get).toHaveBeenCalledWith(adoptPath, {
       params: { path: { workspace_id: "workspace", stream_server_id: "new-server" } },
@@ -211,7 +226,7 @@ it.each([true, false])(
 );
 
 it("saves the recipient's scene overrides without editing the linked connection", async () => {
-  const host = await renderServers(linkedServer, true);
+  const host = await renderServers([linkedServer], true);
   const picker = await vi.waitFor(() => {
     const button = host.querySelector<HTMLButtonElement>('[aria-label="Scene for LIVE override"]');
     if (!button || button.disabled) throw new Error("Missing enabled LIVE scene picker");
@@ -253,7 +268,7 @@ it("saves the recipient's scene overrides without editing the linked connection"
 it.each([linkedServer, { ...props, stats_url: "https://stats.example" }])(
   "disables the scene picker without OBS: $shared_from_feed_id",
   async (server) => {
-    const host = await renderServers(server, false);
+    const host = await renderServers([server], false);
     await vi.waitFor(() => {
       expect(host.textContent).toContain("Connect OBS to choose scenes for this server.");
       expect(

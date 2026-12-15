@@ -324,7 +324,12 @@ function ServersPage() {
           onAdded={(server, addFeed) => {
             setSelectedId(server.id);
             if (addFeed) {
-              setFeedServer({ id: server.id, name: server.name, switcherName: switcher.name });
+              setFeedServer({
+                id: server.id,
+                name: server.name,
+                switcherId: switcher.id,
+                switcherName: switcher.name,
+              });
             }
           }}
         />
