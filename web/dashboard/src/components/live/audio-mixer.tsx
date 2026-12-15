@@ -50,6 +50,8 @@ const FADER_STEP = 0.01;
 /** Like the Scenes and Sources cards' header buttons. */
 const HEADER_BUTTON =
   "flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium hover:bg-surface-2";
+const INPUT_LIST =
+  "-mx-1 flex max-h-96 flex-col divide-y divide-divider overflow-y-auto overscroll-contain px-1 *:shrink-0";
 
 const warning = meterFraction(WARNING_DB) * 100;
 const error = meterFraction(ERROR_DB) * 100;
@@ -400,7 +402,7 @@ export function AudioMixer({
       )}
 
       {editing && inputs.length > 0 && (
-        <div className="flex flex-col divide-y divide-divider">
+        <div className={INPUT_LIST}>
           {inputs.map((input) => {
             const key = sceneKey(input);
             const shown = !hiddenSet.has(key);
@@ -453,7 +455,7 @@ export function AudioMixer({
       )}
 
       {!editing && listed.length > 0 && (
-        <div className="flex flex-col divide-y divide-divider">
+        <div className={INPUT_LIST}>
           {listed.map((input) => (
             <AudioStrip
               key={input.name}
