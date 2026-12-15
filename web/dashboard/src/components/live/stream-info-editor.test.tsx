@@ -83,7 +83,12 @@ vi.mock("@/components/ui/select", async () => {
     SelectContent: ({ children }: { children: ReactNode }) => {
       const { value, onValueChange } = useContext(Context);
       return (
-        <select value={value} onChange={(event) => onValueChange(event.target.value)}>
+        <select
+          value={value}
+          onChange={(event) => {
+            if (value !== event.target.value) onValueChange(event.target.value);
+          }}
+        >
           {children}
         </select>
       );
@@ -182,10 +187,10 @@ async function choose(value: string) {
   });
 }
 
-async function submit() {
+async function submit(count = 1) {
   const update = await vi.waitFor(() => {
     const button = [...document.querySelectorAll("button")].find((item) =>
-      item.textContent?.startsWith("Update 1 destination"),
+      item.textContent?.startsWith(`Update ${count} destination`),
     );
     if (!button || button.disabled) throw new Error("Update button is not ready");
     return button;
@@ -378,4 +383,45 @@ it("unchecking clear tags doesn't turn prefilled tags into an edit", async () =>
   });
   await submit();
   expect(patch.mock.calls[0]?.[1].body.fields.tags).toBeUndefined();
+});
+
+it("allows the first Twitch channel's values to be explicitly applied when channels differ", async () => {
+  get.mockImplementation((path, id) => {
+    if (path === streamInfoPath)
+      return result([channel("first", "twitch"), channel("second", "twitch")]);
+    if (path === `${streamInfoPath}/{channel_id}`) {
+      const first = id === "first";
+      return result({
+        category: { id: first ? "100" : "200", name: id },
+        twitch: {
+          is_branded_content: first,
+          content_classification_labels: first ? [{ id: "Gambling", is_enabled: true }] : [],
+        },
+      });
+    }
+  });
+  await openEditor();
+  await vi.waitFor(() => expect(selectWithOption("100")?.value).toBe("_unchanged"));
+  for (const label of ["Branded content", "Gambling"]) {
+    const select = [...document.querySelectorAll("label")]
+      .find((item) => item.textContent === label)
+      ?.parentElement?.querySelector("select");
+    expect(select?.value).toBe("_unchanged");
+    await act(async () => {
+      if (!select) throw new Error(`Missing ${label}`);
+      select.value = "true";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+  await choose("100");
+  await submit(2);
+  const { fields, targets } = patch.mock.calls[0]?.[1].body;
+  expect(fields.twitch).toEqual({
+    is_branded_content: true,
+    content_classification_labels: [{ id: "Gambling", is_enabled: true }],
+  });
+  expect(targets.map(({ category_id }: { category_id: string }) => category_id)).toEqual([
+    "100",
+    "100",
+  ]);
 });

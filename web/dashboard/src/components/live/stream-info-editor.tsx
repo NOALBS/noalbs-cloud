@@ -266,9 +266,24 @@ function Editor() {
   const currentDescription = metadata.find(({ info }) => info.description != null)?.info
     .description;
   const currentTwitch = metadata.find(({ info }) => info.twitch != null)?.info.twitch;
+  const twitchMetadata = metadata.flatMap(({ info }) => (info.twitch ? [info.twitch] : []));
+  const brandedValues = new Set(twitchMetadata.map(({ is_branded_content }) => is_branded_content));
+  const mixedLabels = new Set(
+    twitchMetadata.flatMap(({ content_classification_labels }) =>
+      (content_classification_labels ?? []).flatMap(({ id }) =>
+        twitchMetadata.some(
+          (row) =>
+            row.content_classification_labels &&
+            !row.content_classification_labels.some((label) => label.id === id && label.is_enabled),
+        )
+          ? [id]
+          : [],
+      ),
+    ),
+  );
   const currentLabels = presetLoaded ? undefined : currentTwitch?.content_classification_labels;
   const labels = [
-    ...(currentLabels ?? []).filter(({ id }) => !(id in labelEdits)),
+    ...(currentLabels ?? []).filter(({ id }) => !(id in labelEdits) && !mixedLabels.has(id)),
     ...Object.entries(labelEdits).flatMap(([id, value]) =>
       value === undefined ? [] : [{ id, is_enabled: value }],
     ),
@@ -281,6 +296,7 @@ function Editor() {
     ...edits,
     twitch: {
       ...(presetLoaded ? {} : currentTwitch),
+      ...(!presetLoaded && brandedValues.size > 1 ? { is_branded_content: undefined } : {}),
       ...edits.twitch,
       content_classification_labels: labels,
     },
@@ -332,6 +348,10 @@ function Editor() {
   };
   const currentCategory = (platform: Platform) =>
     metadata.find((row) => row.platform === platform && row.info.category)?.info.category;
+  const mixedCategories = (platform: Platform) =>
+    new Set(
+      metadata.filter((row) => row.platform === platform).map(({ info }) => info.category?.id),
+    ).size > 1;
   const targetCategory = (platform: Platform) => {
     if (categories[platform] !== undefined || !currentCategory(platform))
       return streamCategory(
@@ -349,7 +369,9 @@ function Editor() {
   };
   const categoryId = (platform: Platform) =>
     targetCategory(platform) ??
-    (categories[platform] === undefined ? currentCategory(platform)?.id : undefined);
+    (categories[platform] === undefined && !mixedCategories(platform)
+      ? currentCategory(platform)?.id
+      : undefined);
   const targetFor = (destination: Destination): StreamTarget => ({
     channel_id: destination.channel_id,
     category_id: targetCategory(destination.platform),
@@ -708,7 +730,16 @@ function Editor() {
                 )
                 .map((platform) => {
                   const label = platformLabel(platform);
-                  const options = categoryOptions(platform);
+                  const options = [
+                    ...new Map(
+                      [
+                        ...metadata.flatMap(({ platform: source, info }) =>
+                          source === platform && info.category ? [info.category] : [],
+                        ),
+                        ...categoryOptions(platform),
+                      ].map((category) => [category.id, category] as const),
+                    ).values(),
+                  ];
                   const value = categoryId(platform);
                   const categoryError = categoryResults.data?.find(
                     (row) =>
@@ -753,7 +784,7 @@ function Editor() {
                         )}
                         {options.map(({ id, name }) => (
                           <SelectItem key={id} value={id}>
-                            {name}
+                            {name || t`Category #${id}`}
                           </SelectItem>
                         ))}
                       </Picker>
@@ -772,6 +803,7 @@ function Editor() {
             disabled={busy || !twitchSelected}
             currentLabels={currentLabels != null}
             labelEdits={labelEdits}
+            mixedLabels={mixedLabels}
             onChange={(twitch) => setEdits({ ...edits, twitch: { ...edits.twitch, ...twitch } })}
             onLabelChange={(id, value) => setLabelEdits({ ...labelEdits, [id]: value })}
           />
@@ -1060,6 +1092,7 @@ function TwitchEditor({
   disabled,
   currentLabels,
   labelEdits,
+  mixedLabels,
   onChange,
   onLabelChange,
 }: {
@@ -1067,6 +1100,7 @@ function TwitchEditor({
   disabled: boolean;
   currentLabels: boolean;
   labelEdits: Record<string, boolean | undefined>;
+  mixedLabels: Set<string>;
   onChange: (fields: NonNullable<StreamFields["twitch"]>) => void;
   onLabelChange: (id: string, value: boolean | undefined) => void;
 }) {
@@ -1129,7 +1163,8 @@ function TwitchEditor({
           {labels.map(([id, label]) => {
             const current = fields.content_classification_labels?.find((label) => label.id === id);
             const enabled =
-              current?.is_enabled ?? (currentLabels && !(id in labelEdits) ? false : undefined);
+              current?.is_enabled ??
+              (currentLabels && !mixedLabels.has(id) && !(id in labelEdits) ? false : undefined);
             return (
               <Picker
                 key={id}
