@@ -465,7 +465,7 @@ fn metadata_payload(
             insert(&mut body, "title", &fields.title);
             insert(&mut body, "tags", &fields.tags);
             if let Some(description) = &fields.description
-                && (description.len() > 5000 || description.contains(['<', '>']))
+                && (description.chars().count() > 5000 || description.contains(['<', '>']))
             {
                 return Err(Error::Invalid("Invalid YouTube description"));
             }
@@ -1082,6 +1082,25 @@ mod tests {
             Err(Error::Invalid(_))
         ));
         assert!(metadata_payload(ChatPlatform::YouTube, &fields, &target).is_ok());
+    }
+
+    #[test]
+    fn youtube_description_limit_counts_characters_not_utf8_bytes() {
+        let target = Target {
+            channel_id: Uuid::nil(),
+            category_id: None,
+            broadcast_id: None,
+        };
+        let mut fields = Fields {
+            description: Some("界".repeat(5000)),
+            ..Fields::default()
+        };
+        assert!(metadata_payload(ChatPlatform::YouTube, &fields, &target).is_ok());
+        fields.description = Some("界".repeat(5001));
+        assert!(matches!(
+            metadata_payload(ChatPlatform::YouTube, &fields, &target),
+            Err(Error::Invalid(_))
+        ));
     }
 
     #[test]
