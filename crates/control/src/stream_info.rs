@@ -53,6 +53,10 @@ pub struct Classification {
     pub is_enabled: bool,
 }
 
+fn editable_twitch_classification(id: &str) -> bool {
+    id != "MatureGame"
+}
+
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Target {
@@ -421,6 +425,10 @@ fn metadata_payload(
                     return Err(Error::Invalid("Invalid Twitch language code"));
                 }
                 if let Some(labels) = &twitch.content_classification_labels {
+                    let labels: Vec<_> = labels
+                        .iter()
+                        .filter(|label| editable_twitch_classification(&label.id))
+                        .collect();
                     let mut ids = std::collections::HashSet::new();
                     if labels.len() > 20
                         || labels.iter().any(|label| {
@@ -429,16 +437,14 @@ fn metadata_payload(
                     {
                         return Err(Error::Invalid("Invalid Twitch classification labels"));
                     }
+                    if !labels.is_empty() {
+                        body.insert("content_classification_labels".into(), json!(labels));
+                    }
                 }
                 insert(
                     &mut body,
                     "broadcaster_language",
                     &twitch.broadcaster_language,
-                );
-                insert(
-                    &mut body,
-                    "content_classification_labels",
-                    &twitch.content_classification_labels,
                 );
                 insert(&mut body, "is_branded_content", &twitch.is_branded_content);
             }
@@ -853,6 +859,7 @@ impl Control {
                         content_classification_labels: Some(
                             row.content_classification_labels
                                 .into_iter()
+                                .filter(|id| editable_twitch_classification(id))
                                 .map(|id| Classification {
                                     id,
                                     is_enabled: true,
@@ -1027,6 +1034,35 @@ mod tests {
         assert_eq!(
             json!(metadata_payload(ChatPlatform::YouTube, &fields, &target).unwrap()),
             json!({"tags":[], "categoryId":"20"})
+        );
+    }
+
+    #[test]
+    fn twitch_does_not_send_mature_game_with_other_classifications() {
+        let fields = Fields {
+            twitch: Some(TwitchFields {
+                content_classification_labels: Some(vec![
+                    Classification {
+                        id: "MatureGame".into(),
+                        is_enabled: true,
+                    },
+                    Classification {
+                        id: "Gambling".into(),
+                        is_enabled: false,
+                    },
+                ]),
+                ..TwitchFields::default()
+            }),
+            ..Fields::default()
+        };
+        let target = Target {
+            channel_id: Uuid::nil(),
+            category_id: None,
+            broadcast_id: None,
+        };
+        assert_eq!(
+            json!(metadata_payload(ChatPlatform::Twitch, &fields, &target).unwrap()),
+            json!({"content_classification_labels":[{"id":"Gambling","is_enabled":false}]})
         );
     }
 
