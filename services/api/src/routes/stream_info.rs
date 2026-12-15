@@ -54,6 +54,7 @@ fn providers(state: &ApiState) -> Providers {
     Providers {
         http: state.http.clone(),
         key: state.data_key.clone(),
+        youtube_categories: state.youtube_categories.clone(),
         twitch: provider(
             LoginPlatform::Twitch,
             "https://id.twitch.tv",
@@ -190,12 +191,14 @@ async fn update(
     access: SwitcherAuthorized<SwitcherControl>,
     Json(update): Json<Update>,
 ) -> ApiResult<Json<Vec<Outcome>>> {
+    let access = access.into_access();
+    state.limits.outbound(access.workspace.user.id()).await?;
     Ok(Json(
         state
             .control()
             .update_stream_info(
                 &providers(&state),
-                access.into_access().switcher.id,
+                access.switcher.id,
                 update.fields,
                 update.targets,
             )
@@ -220,8 +223,10 @@ async fn current(
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Query(query): Query<Current>,
 ) -> ApiResult<Json<Metadata>> {
+    let access = access.into_access();
+    state.limits.outbound(access.workspace.user.id()).await?;
     let (_, _, channel) = path;
-    let channel = destination(&state, access.into_access().switcher.id, channel).await?;
+    let channel = destination(&state, access.switcher.id, channel).await?;
     Ok(Json(
         state
             .control()
@@ -254,6 +259,8 @@ async fn categories(
     access: SwitcherAuthorized<SwitcherControl>,
     Json(search): Json<CategorySearch>,
 ) -> ApiResult<Json<Vec<CategoryResult>>> {
+    let access = access.into_access();
+    state.limits.outbound(access.workspace.user.id()).await?;
     let query = search.query.trim();
     if query.chars().count() > 100 {
         return Err(api_error(Error::Invalid(
@@ -267,8 +274,7 @@ async fn categories(
     {
         return Err(api_error(Error::TooMany));
     }
-    let channels =
-        db::stream_info::destinations(&state.db, access.into_access().switcher.id).await?;
+    let channels = db::stream_info::destinations(&state.db, access.switcher.id).await?;
     let control = state.control();
     let providers = providers(&state);
     Ok(Json(
@@ -318,8 +324,10 @@ async fn broadcasts(
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Query(query): Query<BroadcastQuery>,
 ) -> ApiResult<Json<BroadcastPage>> {
+    let access = access.into_access();
+    state.limits.outbound(access.workspace.user.id()).await?;
     let (_, _, channel) = path;
-    let channel = destination(&state, access.into_access().switcher.id, channel).await?;
+    let channel = destination(&state, access.switcher.id, channel).await?;
     Ok(Json(
         state
             .control()

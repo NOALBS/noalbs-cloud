@@ -27,6 +27,7 @@ pub struct ApiState {
     pub nats_connections: live::Connections,
     pub http: reqwest::Client,
     pub oauth: OAuthProviders,
+    pub youtube_categories: std::sync::Arc<control::stream_info::YouTubeCategoryCache>,
     /// Whether `POST /auth/dev-login` is enabled.
     pub dev_login: bool,
     /// Whether stream server tests may reach private addresses.
@@ -311,6 +312,7 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
         preview_watchers: std::sync::Arc::default(),
         auth: std::sync::Arc::new(crate::auth_cache::AuthCache::new()),
         limits: std::sync::Arc::new(crate::rate_limit::RateLimits::shared(rate_bucket)),
+        youtube_categories: std::sync::Arc::default(),
         client_ip_header: client_ip_header(&config)?,
         cookie_key: private_cookie_key(&config.cookie_secret)?,
         stopping: shutdown_handle.subscribe(),
