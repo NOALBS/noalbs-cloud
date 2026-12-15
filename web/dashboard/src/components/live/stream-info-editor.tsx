@@ -96,6 +96,10 @@ const twitchClassificationIds = [
 ] as const;
 const writeApi = apiWithTimeout(90_000);
 
+function categoryLabel(value: string) {
+  return t`Category #${value}`;
+}
+
 function issueMessage(code: string) {
   switch (code) {
     case "updated":
@@ -794,12 +798,12 @@ function Editor() {
                             {knownCategories[`${platform}:${value}`] ||
                               (currentCategory(platform)?.id === value &&
                                 currentCategory(platform)?.name) ||
-                              t`Category #${value}`}
+                              categoryLabel(value)}
                           </SelectItem>
                         )}
                         {options.map(({ id, name }) => (
                           <SelectItem key={id} value={id}>
-                            {name || t`Category #${id}`}
+                            {name || categoryLabel(id)}
                           </SelectItem>
                         ))}
                       </Picker>
