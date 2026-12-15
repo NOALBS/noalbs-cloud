@@ -10236,8 +10236,8 @@ msgid "Synced from OBS {0}"
 msgstr "已于 {0} 从 OBS 同步"
 
 #: src/components/live/stream-info-editor.tsx
-msgid "Tags (comma-separated)"
-msgstr "标签（用逗号分隔）"
+msgid "Tags (Twitch and Kick only, comma-separated)"
+msgstr "标签（仅适用于 Twitch 和 Kick，用逗号分隔）"
 
 #: src/components/live/live-header.tsx
 #: src/components/live/monitors.tsx
@@ -12294,10 +12294,6 @@ msgstr "你在工作区中的角色无法通过 Connect 控制 OBS，因此无�
 #: src/routes/_app/admin/status.tsx
 msgid "YouTube"
 msgstr "YouTube"
-
-#: src/components/live/stream-info-editor.tsx
-msgid "YouTube accepts up to 500 characters across all tags and 100 per tag."
-msgstr "YouTube 标签合计最多 500 个字符，每个标签最多 100 个字符。"
 
 #: src/lib/api-messages.ts
 msgid "YouTube channel lookup failed"

@@ -179,6 +179,7 @@ async function submit() {
 it("keeps a YouTube event and its list together when the destination is reselected", async () => {
   await openEditor();
   await choose("active");
+  expect(document.querySelector<HTMLInputElement>('input[id$="-tags"]')?.disabled).toBe(true);
   await choose("active-id");
   const all = document.querySelector<HTMLInputElement>('input[type="checkbox"]');
   expect(all).not.toBeNull();

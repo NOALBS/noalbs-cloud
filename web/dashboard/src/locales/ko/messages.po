@@ -10236,8 +10236,8 @@ msgid "Synced from OBS {0}"
 msgstr "OBS에서 동기화됨 {0}"
 
 #: src/components/live/stream-info-editor.tsx
-msgid "Tags (comma-separated)"
-msgstr "태그(쉼표로 구분)"
+msgid "Tags (Twitch and Kick only, comma-separated)"
+msgstr "태그(Twitch와 Kick만 해당, 쉼표로 구분)"
 
 #: src/components/live/live-header.tsx
 #: src/components/live/monitors.tsx
@@ -12294,10 +12294,6 @@ msgstr "워크스페이스 역할로는 Connect로 OBS를 제어할 수 없어�
 #: src/routes/_app/admin/status.tsx
 msgid "YouTube"
 msgstr "YouTube"
-
-#: src/components/live/stream-info-editor.tsx
-msgid "YouTube accepts up to 500 characters across all tags and 100 per tag."
-msgstr "YouTube 태그는 전체 500자까지, 태그당 100자까지 허용됩니다."
 
 #: src/lib/api-messages.ts
 msgid "YouTube channel lookup failed"

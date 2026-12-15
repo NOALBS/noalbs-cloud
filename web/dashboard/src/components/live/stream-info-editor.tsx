@@ -93,8 +93,6 @@ function issueMessage(code: string) {
       return t`Twitch accepts up to 10 tags of 25 letters or numbers each.`;
     case "kick_tags":
       return t`Kick accepts up to 10 tags.`;
-    case "youtube_tags":
-      return t`YouTube accepts up to 500 characters across all tags and 100 per tag.`;
     case "description":
       return t`Use at most 5,000 characters and no < or > in the YouTube description.`;
     case "language":
@@ -217,6 +215,7 @@ function Editor() {
       ),
   });
   const twitchSelected = selected.some(({ platform }) => platform === "twitch");
+  const tagsEnabled = selected.some(({ platform }) => platform !== "youtube");
   const tags = parseStreamTags(draft.tags);
   const fields: StreamFields = {
     title: draft.title === "" ? undefined : draft.title,
@@ -254,17 +253,24 @@ function Editor() {
       };
       const valid: StreamTarget[] = [];
       const received: StreamOutcome[] = [];
+      let hasTagTarget = false;
       for (const destination of targets) {
         const target = targetFor(destination);
         const status = streamTargetIssue(destination, changes, target);
         if (status) received.push({ channel_id: target.channel_id, status });
-        else valid.push(target);
+        else {
+          valid.push(target);
+          hasTagTarget ||= destination.platform !== "youtube";
+        }
       }
       if (valid.length) {
         const outcomes = await unwrap(
           writeApi.PATCH(streamInfoPath, {
             params: { path },
-            body: { fields: changes, targets: valid },
+            body: {
+              fields: { ...changes, tags: hasTagTarget ? changes.tags : undefined },
+              targets: valid,
+            },
           }),
         );
         received.push(...outcomes);
@@ -483,11 +489,11 @@ function Editor() {
                 />
               </label>
               <label htmlFor={`${fieldId}-tags`} className="grid gap-1.5 text-sm font-medium">
-                <Trans>Tags (comma-separated)</Trans>
+                <Trans>Tags (Twitch and Kick only, comma-separated)</Trans>
                 <Input
                   id={`${fieldId}-tags`}
                   value={draft.tags}
-                  disabled={draft.clearTags}
+                  disabled={!tagsEnabled || draft.clearTags}
                   placeholder={t`Leave unchanged`}
                   onChange={(event) => setDraft({ ...draft, tags: event.target.value })}
                 />
@@ -498,6 +504,7 @@ function Editor() {
                 type="checkbox"
                 className="accent-primary"
                 checked={draft.clearTags}
+                disabled={!tagsEnabled}
                 onChange={(event) => setDraft({ ...draft, clearTags: event.target.checked })}
               />
               <Trans>Clear tags</Trans>

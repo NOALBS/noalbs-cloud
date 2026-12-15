@@ -35,7 +35,8 @@ export function streamTargetIssue(
   if (!destination.configured) return "not_configured";
   if (!destination.editing_enabled) return "needs_consent";
   const { platform } = destination;
-  const { title, tags, description, twitch } = fields;
+  const { title, description, twitch } = fields;
+  const tags = platform === "youtube" ? undefined : fields.tags;
   const length = (value: string) => [...value].length;
   if (
     title != null &&
@@ -51,13 +52,6 @@ export function streamTargetIssue(
     )
       return "twitch_tags";
     if (platform === "kick" && tags.length > 10) return "kick_tags";
-    if (
-      platform === "youtube" &&
-      (tags.some((tag) => length(tag) > 100) ||
-        tags.reduce((n, tag) => n + length(tag) + (tag.includes(" ") ? 2 : 0), tags.length - 1) >
-          500)
-    )
-      return "youtube_tags";
   }
   if (
     platform === "youtube" &&

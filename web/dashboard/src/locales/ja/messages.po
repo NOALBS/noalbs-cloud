@@ -10236,8 +10236,8 @@ msgid "Synced from OBS {0}"
 msgstr "{0}にOBSと同期"
 
 #: src/components/live/stream-info-editor.tsx
-msgid "Tags (comma-separated)"
-msgstr "タグ（カンマ区切り）"
+msgid "Tags (Twitch and Kick only, comma-separated)"
+msgstr "タグ（Twitch と Kick のみ、カンマ区切り）"
 
 #: src/components/live/live-header.tsx
 #: src/components/live/monitors.tsx
@@ -12294,10 +12294,6 @@ msgstr "ワークスペースでのあなたのロールはConnect経由でOBS�
 #: src/routes/_app/admin/status.tsx
 msgid "YouTube"
 msgstr "YouTube"
-
-#: src/components/live/stream-info-editor.tsx
-msgid "YouTube accepts up to 500 characters across all tags and 100 per tag."
-msgstr "YouTube のタグは合計500文字まで、1個あたり100文字までです。"
 
 #: src/lib/api-messages.ts
 msgid "YouTube channel lookup failed"

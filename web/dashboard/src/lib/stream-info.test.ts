@@ -19,9 +19,11 @@ describe("stream info", () => {
   it("validates the same edit separately for each provider", () => {
     const fields = { tags: parseStreamTags("Cozy games, RPG, ") };
     expect(streamTargetIssue(twitch, fields, { channel_id: "twitch" })).toBe("twitch_tags");
-    expect(
-      streamTargetIssue({ ...twitch, platform: "youtube" }, fields, { channel_id: "youtube" }),
-    ).toBeUndefined();
+    const youtube = { ...twitch, platform: "youtube" as const };
+    const target = { channel_id: "youtube" };
+    expect(streamTargetIssue(youtube, fields, target)).toBe("no_changes");
+    expect(streamTargetIssue(youtube, { ...fields, title: "New title" }, target)).toBeUndefined();
+    expect(streamTargetIssue(youtube, { tags: [] }, target)).toBe("no_changes");
     expect(streamTargetIssue(twitch, { tags: [] }, { channel_id: "twitch" })).toBeUndefined();
   });
 

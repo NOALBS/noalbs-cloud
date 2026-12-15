@@ -10236,8 +10236,8 @@ msgid "Synced from OBS {0}"
 msgstr "Синхронизировано из OBS {0}"
 
 #: src/components/live/stream-info-editor.tsx
-msgid "Tags (comma-separated)"
-msgstr "Теги (через запятую)"
+msgid "Tags (Twitch and Kick only, comma-separated)"
+msgstr "Теги (только Twitch и Kick, через запятую)"
 
 #: src/components/live/live-header.tsx
 #: src/components/live/monitors.tsx
@@ -12294,10 +12294,6 @@ msgstr "Твоя роль в рабочем пространстве не поз
 #: src/routes/_app/admin/status.tsx
 msgid "YouTube"
 msgstr "YouTube"
-
-#: src/components/live/stream-info-editor.tsx
-msgid "YouTube accepts up to 500 characters across all tags and 100 per tag."
-msgstr "YouTube принимает до 500 символов во всех тегах и до 100 в каждом теге."
 
 #: src/lib/api-messages.ts
 msgid "YouTube channel lookup failed"

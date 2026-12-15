@@ -10236,8 +10236,8 @@ msgid "Synced from OBS {0}"
 msgstr "Sincronizzato da OBS {0}"
 
 #: src/components/live/stream-info-editor.tsx
-msgid "Tags (comma-separated)"
-msgstr "Tag (separati da virgole)"
+msgid "Tags (Twitch and Kick only, comma-separated)"
+msgstr "Tag (solo Twitch e Kick, separati da virgole)"
 
 #: src/components/live/live-header.tsx
 #: src/components/live/monitors.tsx
@@ -12294,10 +12294,6 @@ msgstr "Il tuo ruolo nel workspace non può controllare OBS tramite Connect, qui
 #: src/routes/_app/admin/status.tsx
 msgid "YouTube"
 msgstr "YouTube"
-
-#: src/components/live/stream-info-editor.tsx
-msgid "YouTube accepts up to 500 characters across all tags and 100 per tag."
-msgstr "YouTube accetta fino a 500 caratteri in totale e 100 per tag."
 
 #: src/lib/api-messages.ts
 msgid "YouTube channel lookup failed"
