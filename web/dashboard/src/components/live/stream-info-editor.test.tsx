@@ -1,0 +1,156 @@
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, expect, it, vi } from "vitest";
+import { streamInfoBroadcastsPath, streamInfoPresetsPath } from "@/lib/stream-info";
+import { StreamInfoEditor } from "./stream-info-editor";
+
+const { patch } = vi.hoisted(() => ({ patch: vi.fn() }));
+
+vi.mock("@/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/client")>()),
+  api: {
+    GET: async (path: string, options: { params: { query?: { status: string } } }) => {
+      const response = new Response();
+      if (path === streamInfoBroadcastsPath) {
+        const status = options.params.query?.status;
+        return { response, data: { broadcasts: [{ id: `${status}-id`, title: status }] } };
+      }
+      if (path === streamInfoPresetsPath) return { response, data: [] };
+      return {
+        response,
+        data: [
+          {
+            channel_id: "yt",
+            platform: "youtube",
+            display_name: "YouTube",
+            configured: true,
+            editing_enabled: true,
+          },
+        ],
+      };
+    },
+    POST: async () => ({
+      response: new Response(),
+      data: [{ channel_id: "yt", categories: [{ id: "20", name: "Gaming" }] }],
+    }),
+  },
+  apiWithTimeout: () => ({ PATCH: patch }),
+}));
+
+vi.mock("@/hooks/use-switcher", () => ({
+  useSwitcher: () => ({
+    path: { workspace_id: "workspace", switcher_id: "switcher" },
+    workspace: { id: "workspace" },
+    switcher: { id: "switcher" },
+    actor: { kind: "member" },
+  }),
+}));
+
+vi.mock("@/components/ui/select", async () => {
+  const { createContext, useContext } = await import("react");
+  const Context = createContext({ value: "", onValueChange: (_: string) => {} });
+  return {
+    Select: ({
+      children,
+      ...props
+    }: {
+      children: ReactNode;
+      value: string;
+      onValueChange: (value: string) => void;
+    }) => <Context.Provider value={props}>{children}</Context.Provider>,
+    SelectTrigger: () => null,
+    SelectContent: ({ children }: { children: ReactNode }) => {
+      const { value, onValueChange } = useContext(Context);
+      return (
+        <select value={value} onChange={(event) => onValueChange(event.target.value)}>
+          {children}
+        </select>
+      );
+    },
+    SelectItem: ({ value, children }: { value: string; children: ReactNode }) => (
+      <option value={value}>{children}</option>
+    ),
+    SelectValue: () => null,
+  };
+});
+
+let cleanup: (() => void) | undefined;
+
+afterEach(() => {
+  cleanup?.();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+async function openEditor() {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  patch.mockReset();
+  patch.mockResolvedValue({
+    response: new Response(),
+    data: [{ channel_id: "yt", status: "updated" }],
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  cleanup = () => {
+    act(() => root.unmount());
+    client.clear();
+    host.remove();
+  };
+  await act(async () =>
+    root.render(
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={client}>
+          <StreamInfoEditor onReturn={() => {}} />
+        </QueryClientProvider>
+      </I18nProvider>,
+    ),
+  );
+  await act(async () => host.querySelector("button")?.click());
+}
+
+function selectWithOption(value: string) {
+  return document.querySelector(`option[value="${value}"]`)?.closest("select");
+}
+
+async function choose(value: string) {
+  const select = await vi.waitFor(() => {
+    const select = selectWithOption(value);
+    if (!select) throw new Error(`Missing option ${value}`);
+    return select;
+  });
+  await act(async () => {
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+it("keeps a YouTube event and its list together when the destination is reselected", async () => {
+  await openEditor();
+  await choose("active");
+  await choose("active-id");
+  const all = document.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  expect(all).not.toBeNull();
+  await act(async () => all?.click());
+  expect(selectWithOption("active")).toBeUndefined();
+  await act(async () => all?.click());
+  expect(selectWithOption("active")?.value).toBe("active");
+  await vi.waitFor(() => expect(selectWithOption("active-id")?.value).toBe("active-id"));
+  await vi.waitFor(() => expect(selectWithOption("20")?.value).toBe("20"));
+  const update = [...document.querySelectorAll("button")].find((button) =>
+    button.textContent?.startsWith("Update 1 destination"),
+  );
+  expect(update).toBeDefined();
+  await act(async () => update?.click());
+  expect(patch).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      body: expect.objectContaining({
+        targets: [expect.objectContaining({ channel_id: "yt", broadcast_id: "active-id" })],
+      }),
+    }),
+  );
+});

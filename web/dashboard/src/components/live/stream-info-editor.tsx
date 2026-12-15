@@ -50,6 +50,8 @@ import {
 type Preset = components["schemas"]["PresetDto"];
 type Path = ReturnType<typeof useSwitcher>["path"];
 type Platform = Destination["platform"];
+type BroadcastSelection = { status: string; id?: string };
+const defaultBroadcast: BroadcastSelection = { status: "upcoming" };
 type Draft = {
   title: string;
   tags: string;
@@ -173,7 +175,7 @@ function Editor() {
   const [query, setQuery] = useState("");
   const [categories, setCategories] = useState<StreamCategories>({});
   const [knownCategories, setKnownCategories] = useState<Record<string, string>>({});
-  const [broadcasts, setBroadcasts] = useState<Record<string, string>>({});
+  const [broadcasts, setBroadcasts] = useState<Record<string, BroadcastSelection>>({});
   const [outcomes, setOutcomes] = useState<StreamOutcome[]>([]);
   const [attempted, setAttempted] = useState<Destination[]>([]);
   const [presetId, setPresetId] = useState("");
@@ -230,7 +232,7 @@ function Editor() {
   const targetFor = (destination: Destination): StreamTarget => ({
     channel_id: destination.channel_id,
     category_id: categoryId(destination.platform),
-    broadcast_id: broadcasts[destination.channel_id] || undefined,
+    broadcast_id: broadcasts[destination.channel_id]?.id,
   });
   const updates = useMutation({
     mutationFn: async ({ targets, retry }: { targets: Destination[]; retry: boolean }) => {
@@ -424,9 +426,9 @@ function Editor() {
                         <BroadcastPicker
                           path={path}
                           channel={channel_id}
-                          value={broadcasts[channel_id] ?? ""}
-                          onChange={(value) =>
-                            setBroadcasts({ ...broadcasts, [channel_id]: value })
+                          selection={broadcasts[channel_id] ?? defaultBroadcast}
+                          onChange={(selection) =>
+                            setBroadcasts((current) => ({ ...current, [channel_id]: selection }))
                           }
                           disabled={busy}
                         />
@@ -783,18 +785,18 @@ function Picker({
 function BroadcastPicker({
   path,
   channel,
-  value,
+  selection,
   onChange,
   disabled,
 }: {
   path: Path;
   channel: string;
-  value: string;
-  onChange: (value: string) => void;
+  selection: BroadcastSelection;
+  onChange: (selection: BroadcastSelection) => void;
   disabled: boolean;
 }) {
   const { i18n } = useLingui();
-  const [status, setStatus] = useState("upcoming");
+  const { status, id } = selection;
   const events = useInfiniteQuery({
     queryKey: ["stream-info", path, "broadcasts", channel, status],
     queryFn: ({ pageParam, signal }) =>
@@ -816,10 +818,7 @@ function BroadcastPicker({
       <Picker
         label={t`Event list`}
         value={status}
-        onChange={(value) => {
-          setStatus(value);
-          onChange("");
-        }}
+        onChange={(status) => onChange({ status })}
         disabled={disabled}
       >
         <SelectItem value="upcoming">
@@ -831,8 +830,8 @@ function BroadcastPicker({
       </Picker>
       <Picker
         label={t`YouTube event`}
-        value={value || unchanged}
-        onChange={(value) => onChange(value === unchanged ? "" : value)}
+        value={id ?? unchanged}
+        onChange={(value) => onChange({ status, id: value === unchanged ? undefined : value })}
         disabled={disabled}
       >
         <SelectItem value={unchanged}>
