@@ -226,13 +226,7 @@ function Editor() {
     ];
   };
   const categoryId = (platform: Platform) =>
-    streamCategory(
-      platform,
-      categories[platform],
-      categoryOptions(platform),
-      lastYoutube,
-      Boolean(query),
-    );
+    streamCategory(platform, categories[platform], categoryOptions(platform), lastYoutube, query);
   const targetFor = (destination: Destination): StreamTarget => ({
     channel_id: destination.channel_id,
     category_id: categoryId(destination.platform),

@@ -99,13 +99,16 @@ export function streamCategory(
   override: string | null | undefined,
   matches: Schema["Category"][],
   lastYoutube: string | null,
-  hasSearch: boolean,
+  query: string,
 ) {
   if (override !== undefined) return override || undefined;
   if (platform === "youtube") {
+    const search = query.toLowerCase();
     return (
-      matches.find(({ id }) => id === lastYoutube)?.id ?? matches.find(({ id }) => id === "20")?.id
+      (search ? matches.find(({ name }) => name.toLowerCase().includes(search))?.id : undefined) ??
+      matches.find(({ id }) => id === lastYoutube)?.id ??
+      matches.find(({ id }) => id === "20")?.id
     );
   }
-  return hasSearch ? matches[0]?.id : undefined;
+  return query ? matches[0]?.id : undefined;
 }

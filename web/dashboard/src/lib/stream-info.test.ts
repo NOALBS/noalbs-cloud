@@ -30,11 +30,13 @@ describe("stream info", () => {
       { id: "14", name: "Pets" },
       { id: "20", name: "Gaming" },
     ];
-    expect(streamCategory("twitch", undefined, options, null, true)).toBe("14");
-    expect(streamCategory("youtube", undefined, options, null, true)).toBe("20");
-    expect(streamCategory("youtube", undefined, options, "14", false)).toBe("14");
-    expect(streamCategory("youtube", null, options, "14", false)).toBeUndefined();
-    expect(streamCategory("youtube", "29", options, "14", true)).toBe("29");
+    expect(streamCategory("twitch", undefined, options, null, "pets")).toBe("14");
+    expect(streamCategory("youtube", undefined, options, "20", "PET")).toBe("14");
+    expect(streamCategory("youtube", undefined, options, null, "unmatched")).toBe("20");
+    expect(streamCategory("youtube", undefined, options, "14", "unmatched")).toBe("14");
+    expect(streamCategory("youtube", undefined, options, "14", "")).toBe("14");
+    expect(streamCategory("youtube", null, options, "14", "")).toBeUndefined();
+    expect(streamCategory("youtube", "29", options, "14", "pets")).toBe("29");
   });
 
   it("uses characters rather than UTF-8 bytes for a YouTube description", () => {
