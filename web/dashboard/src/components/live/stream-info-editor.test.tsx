@@ -1,8 +1,9 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, type ReactNode } from "react";
+import { act, type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { streamInfoBroadcastsPath, streamInfoPresetsPath } from "@/lib/stream-info";
 import { StreamInfoEditor } from "./stream-info-editor";
@@ -85,7 +86,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openEditor() {
+function setupEditor() {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   patch.mockReset();
   patch.mockResolvedValue({
@@ -100,6 +101,11 @@ async function openEditor() {
     client.clear();
     host.remove();
   };
+  return { host, root, client };
+}
+
+async function openEditor() {
+  const { host, root, client } = setupEditor();
   await act(async () =>
     root.render(
       <I18nProvider i18n={i18n}>
@@ -111,6 +117,36 @@ async function openEditor() {
   );
   await act(async () => host.querySelector("button")?.click());
 }
+
+it("handles an OAuth return once while the Live page rerenders before clearing it", async () => {
+  const success = vi.spyOn(toast, "success");
+  const clearSearch = vi.fn();
+  const { root, client } = setupEditor();
+  const render = (connected?: string) =>
+    act(async () =>
+      root.render(
+        <StrictMode>
+          <I18nProvider i18n={i18n}>
+            <QueryClientProvider client={client}>
+              <StreamInfoEditor connected={connected} onReturn={() => clearSearch()} />
+            </QueryClientProvider>
+          </I18nProvider>
+        </StrictMode>,
+      ),
+    );
+
+  await render("kick");
+  await render("kick");
+  expect(success).toHaveBeenCalledTimes(1);
+  expect(success).toHaveBeenCalledWith("Stream editing enabled for Kick.");
+  expect(clearSearch).toHaveBeenCalledTimes(1);
+
+  await render();
+  expect(success).toHaveBeenCalledTimes(1);
+  await render("kick");
+  expect(success).toHaveBeenCalledTimes(2);
+  expect(clearSearch).toHaveBeenCalledTimes(2);
+});
 
 function selectWithOption(value: string) {
   return document.querySelector(`option[value="${value}"]`)?.closest("select");

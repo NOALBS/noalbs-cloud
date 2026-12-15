@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ListVideo } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ApiRequestError, api, apiWithTimeout, unwrap } from "@/api/client";
 import type { components } from "@/api/schema";
@@ -118,8 +118,14 @@ export function StreamInfoEditor({
   onReturn: () => void;
 }) {
   const [open, setOpen] = useState(Boolean(connected || grantError));
+  const handledReturn = useRef(false);
   useEffect(() => {
-    if (!connected && !grantError) return;
+    if (!connected && !grantError) {
+      handledReturn.current = false;
+      return;
+    }
+    if (handledReturn.current) return;
+    handledReturn.current = true;
     const platform = platformLabel(connected ?? "");
     if (connected) toast.success(t`Stream editing enabled for ${platform}.`);
     if (grantError) {
