@@ -419,7 +419,9 @@ it("allows the first Twitch channel's values to be explicitly applied when chann
   }
   await choose("100");
   await submit(2);
-  const { fields, targets } = patch.mock.calls[0]?.[1].body;
+  const call = patch.mock.calls[0];
+  if (!call) throw new Error("Missing update request");
+  const { fields, targets } = call[1].body;
   expect(fields.twitch).toEqual({
     is_branded_content: true,
     content_classification_labels: [{ id: "Gambling", is_enabled: true }],
