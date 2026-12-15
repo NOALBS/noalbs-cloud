@@ -333,9 +333,7 @@ fn channel_request(
         ChatPlatform::Kick => {
             http.request(method, format!("{}/public/v1/channels", provider.api_base))
         }
-        ChatPlatform::YouTube => {
-            http.request(method, format!("{}/youtube/v3/videos", provider.api_base))
-        }
+        ChatPlatform::YouTube => unreachable!("YouTube stream info uses live broadcasts"),
     }
     .bearer_auth(token)
 }
@@ -369,7 +367,9 @@ fn metadata_payload(
             return Err(Error::Invalid("Invalid title for this provider"));
         }
     }
-    if let Some(tags) = &fields.tags {
+    if let Some(tags) = &fields.tags
+        && platform != ChatPlatform::YouTube
+    {
         if tags.iter().any(|tag| tag.trim().is_empty()) {
             return Err(Error::Invalid("Tags cannot be empty"));
         }
@@ -386,19 +386,6 @@ fn metadata_payload(
             }
             ChatPlatform::Kick if tags.len() > 10 => {
                 return Err(Error::Invalid("Kick accepts up to 10 tags"));
-            }
-            ChatPlatform::YouTube
-                if tags.iter().any(|tag| tag.chars().count() > 100)
-                    || tags
-                        .iter()
-                        .map(|tag| tag.chars().count() + if tag.contains(' ') { 2 } else { 0 })
-                        .sum::<usize>()
-                        + tags.len().saturating_sub(1)
-                        > 500 =>
-            {
-                return Err(Error::Invalid(
-                    "YouTube accepts up to 500 characters across all tags",
-                ));
             }
             _ => {}
         }
@@ -463,7 +450,6 @@ fn metadata_payload(
         }
         ChatPlatform::YouTube => {
             insert(&mut body, "title", &fields.title);
-            insert(&mut body, "tags", &fields.tags);
             if let Some(description) = &fields.description
                 && (description.chars().count() > 5000 || description.contains(['<', '>']))
             {
@@ -506,7 +492,10 @@ struct GoogleBroadcast {
 struct BroadcastSnippet {
     title: String,
     channel_id: String,
+    description: Option<String>,
+    category_id: Option<String>,
     scheduled_start_time: Option<String>,
+    scheduled_end_time: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -554,12 +543,6 @@ struct KickStream {
 struct TwitchCategory {
     id: String,
     name: String,
-}
-
-#[derive(Deserialize)]
-struct Video {
-    id: String,
-    snippet: serde_json::Map<String, Value>,
 }
 
 #[derive(Deserialize)]
@@ -613,7 +596,7 @@ impl Providers {
         pool: &DbPool,
         channel: &Destination,
         id: Option<&str>,
-    ) -> Result<String, Error> {
+    ) -> Result<GoogleBroadcast, Error> {
         if let Some(id) = id {
             if id.len() != 11
                 || !id
@@ -640,7 +623,6 @@ impl Providers {
                             )
                         })
                 })
-                .map(|item| item.id)
                 .ok_or(Error::NoBroadcast);
         }
         let mut result = self
@@ -649,37 +631,7 @@ impl Providers {
         if result.items.len() > 1 || result.next_page_token.is_some() {
             return Err(Error::ChooseBroadcast);
         }
-        result
-            .items
-            .pop()
-            .map(|item| item.id)
-            .ok_or(Error::NoBroadcast)
-    }
-
-    async fn video(&self, pool: &DbPool, channel: &Destination, id: &str) -> Result<Video, Error> {
-        let response = self
-            .with_channel(pool, channel, |provider, token| {
-                channel_request(
-                    &self.http,
-                    provider,
-                    reqwest::Method::GET,
-                    channel.platform,
-                    "",
-                    token,
-                )
-                .query(&[("part", "snippet"), ("id", id)])
-            })
-            .await?;
-        let result: Items<Video> = decode(response).await?;
-        result
-            .items
-            .into_iter()
-            .find(|video| {
-                video.id == id
-                    && video.snippet.get("channelId").and_then(Value::as_str)
-                        == Some(channel.platform_id.as_str())
-            })
-            .ok_or(Error::NoBroadcast)
+        result.items.pop().ok_or(Error::NoBroadcast)
     }
 
     async fn update(
@@ -694,23 +646,17 @@ impl Providers {
             return Err(Error::Invalid("No fields to update for this provider"));
         }
         if channel.platform == ChatPlatform::YouTube {
-            let id = self
+            let broadcast = self
                 .resolve_broadcast(pool, channel, target.broadcast_id.as_deref())
                 .await?;
-            let video = self.video(pool, channel, &id).await?;
-            let snippet = merge_video_snippet(video.snippet, changes)?;
-            let body = json!({ "id": id, "snippet": snippet });
+            let snippet = broadcast_update_snippet(broadcast.snippet, changes)?;
+            let body = json!({ "id": broadcast.id, "snippet": snippet });
             self.with_channel(pool, channel, |provider, token| {
-                channel_request(
-                    &self.http,
-                    provider,
-                    reqwest::Method::PUT,
-                    channel.platform,
-                    "",
-                    token,
-                )
-                .query(&[("part", "snippet")])
-                .json(&body)
+                self.http
+                    .put(format!("{}/youtube/v3/liveBroadcasts", provider.api_base))
+                    .bearer_auth(token)
+                    .query(&[("part", "snippet")])
+                    .json(&body)
             })
             .await?;
         } else {
@@ -731,26 +677,24 @@ impl Providers {
     }
 }
 
-fn merge_video_snippet(
-    mut current: serde_json::Map<String, Value>,
+fn broadcast_update_snippet(
+    current: BroadcastSnippet,
     changes: serde_json::Map<String, Value>,
 ) -> Result<serde_json::Map<String, Value>, Error> {
-    current.retain(|field, _| {
-        matches!(
-            field.as_str(),
-            "title"
-                | "categoryId"
-                | "description"
-                | "tags"
-                | "defaultLanguage"
-                | "defaultAudioLanguage"
-        )
-    });
-    current.extend(changes);
-    if !current.contains_key("title") || !current.contains_key("categoryId") {
-        return Err(Error::Upstream);
-    }
-    Ok(current)
+    let scheduled_start = current.scheduled_start_time.ok_or(Error::Upstream)?;
+    let mut snippet = serde_json::Map::from_iter([
+        ("title".into(), json!(current.title)),
+        ("scheduledStartTime".into(), json!(scheduled_start)),
+    ]);
+    insert(&mut snippet, "categoryId", &current.category_id);
+    insert(&mut snippet, "description", &current.description);
+    insert(
+        &mut snippet,
+        "scheduledEndTime",
+        &current.scheduled_end_time,
+    );
+    snippet.extend(changes);
+    Ok(snippet)
 }
 
 impl Control {
@@ -897,29 +841,17 @@ impl Control {
                 })
             }
             ChatPlatform::YouTube => {
-                let id = providers
+                let broadcast = providers
                     .resolve_broadcast(&self.db, channel, broadcast_id)
                     .await?;
-                let video = providers.video(&self.db, channel, &id).await?;
-                let text = |key| {
-                    video
-                        .snippet
-                        .get(key)
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                };
                 Ok(Metadata {
-                    title: text("title"),
-                    tags: video
-                        .snippet
-                        .get("tags")
-                        .and_then(|tags| serde_json::from_value(tags.clone()).ok()),
-                    description: text("description"),
-                    category: text("categoryId").map(|id| Category {
+                    title: Some(broadcast.snippet.title),
+                    description: broadcast.snippet.description,
+                    category: broadcast.snippet.category_id.map(|id| Category {
                         id,
                         name: String::new(),
                     }),
-                    broadcast_id: Some(id),
+                    broadcast_id: Some(broadcast.id),
                     ..Metadata::default()
                 })
             }
@@ -1033,7 +965,7 @@ mod tests {
         );
         assert_eq!(
             json!(metadata_payload(ChatPlatform::YouTube, &fields, &target).unwrap()),
-            json!({"tags":[], "categoryId":"20"})
+            json!({"categoryId":"20"})
         );
     }
 
@@ -1067,8 +999,8 @@ mod tests {
     }
 
     #[test]
-    fn twitch_rejects_tags_that_youtube_accepts() {
-        let fields = Fields {
+    fn twitch_rejects_invalid_tags_and_youtube_ignores_shared_tags() {
+        let mut fields = Fields {
             tags: Some(vec!["two words".into()]),
             ..Fields::default()
         };
@@ -1081,7 +1013,12 @@ mod tests {
             metadata_payload(ChatPlatform::Twitch, &fields, &target),
             Err(Error::Invalid(_))
         ));
-        assert!(metadata_payload(ChatPlatform::YouTube, &fields, &target).is_ok());
+        fields.tags = Some(vec!["".into(), "x".repeat(501)]);
+        assert!(
+            metadata_payload(ChatPlatform::YouTube, &fields, &target)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -1105,17 +1042,26 @@ mod tests {
 
     #[test]
     fn youtube_merge_preserves_untouched_writable_fields() {
-        let current = json!({"title":"Old", "categoryId":"20", "description":"Keep", "tags":["keep"], "defaultAudioLanguage":"fr", "channelId":"channel"});
+        let current = json!({"title":"Old", "categoryId":"20", "description":"Keep", "liveChatId":"read-only", "channelId":"channel", "scheduledStartTime":"2030-01-01T00:00:00Z", "scheduledEndTime":"2030-01-01T02:00:00Z"});
         let patch = json!({"title":"New"});
         assert_eq!(
             json!(
-                merge_video_snippet(
-                    current.as_object().unwrap().clone(),
+                broadcast_update_snippet(
+                    serde_json::from_value(current).unwrap(),
                     patch.as_object().unwrap().clone()
                 )
                 .unwrap()
             ),
-            json!({"title":"New", "categoryId":"20", "description":"Keep", "tags":["keep"], "defaultAudioLanguage":"fr"})
+            json!({"title":"New", "categoryId":"20", "description":"Keep", "scheduledStartTime":"2030-01-01T00:00:00Z", "scheduledEndTime":"2030-01-01T02:00:00Z"})
         );
+    }
+
+    #[test]
+    fn youtube_update_requires_the_existing_scheduled_start_time() {
+        let current = json!({"title":"Old", "channelId":"channel"});
+        assert!(matches!(
+            broadcast_update_snippet(serde_json::from_value(current).unwrap(), Default::default()),
+            Err(Error::Upstream)
+        ));
     }
 }

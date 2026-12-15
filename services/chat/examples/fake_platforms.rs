@@ -198,8 +198,10 @@ async fn main() {
         .route("/control/kick/chat", post(control_kick_chat))
         .route("/control/kick/raid", post(control_kick_raid))
         .route("/youtube/v3/channels", get(youtube_channels))
-        .route("/youtube/v3/liveBroadcasts", get(youtube_broadcasts))
-        .route("/youtube/v3/videos", get(youtube_video).put(youtube_edit))
+        .route(
+            "/youtube/v3/liveBroadcasts",
+            get(youtube_broadcasts).put(youtube_edit),
+        )
         .route("/youtube/v3/videoCategories", get(youtube_categories))
         .route("/youtube/v3/liveChat/messages", post(youtube_send))
         .route(proto::STREAM_LIST, post(youtube_stream_list))
@@ -1225,6 +1227,7 @@ async fn control_state(State(fake): State<AppState>) -> Json<Value> {
         "youtube": {
             "live": youtube.live,
             "lookups": youtube.lookups,
+            "updates": youtube.updates,
             "sent": youtube.sent,
         },
     }))
@@ -1244,8 +1247,9 @@ struct YouTube {
     chats: HashMap<String, LiveChat>,
     /// `liveBroadcasts.list` calls (1 quota unit each).
     lookups: u64,
+    updates: u64,
     sent: Vec<Value>,
-    videos: HashMap<String, Value>,
+    broadcasts: HashMap<String, Value>,
 }
 
 struct LiveChat {
@@ -1299,17 +1303,33 @@ async fn youtube_broadcasts(
     };
     let mut youtube = fake.youtube.lock().unwrap();
     youtube.lookups += 1;
-    let items: Vec<Value> = broadcast_ids(&youtube, &channel).into_iter()
+    let items: Vec<Value> = broadcast_ids(&youtube, &channel)
+        .into_iter()
         .filter(|(id, live)| match query.get("id") {
             Some(wanted) => id == wanted,
-            None => *live == (query.get("broadcastStatus").is_none_or(|value| value != "upcoming")),
+            None => {
+                *live
+                    == (query
+                        .get("broadcastStatus")
+                        .is_none_or(|value| value != "upcoming"))
+            }
         })
         .map(|(id, live)| {
-            let metadata = youtube.videos.get(&id);
-            json!({ "id": id, "snippet": { "channelId": channel, "title": metadata.and_then(|row| row["title"].as_str()).unwrap_or("YouTube stream"),
-                "liveChatId": if live { youtube.live.get(&channel) } else { None }, "scheduledStartTime": "2030-01-01T00:00:00Z" },
+            let mut snippet = youtube
+                .broadcasts
+                .get(&id)
+                .cloned()
+                .unwrap_or_else(default_broadcast_snippet);
+            snippet["channelId"] = json!(channel);
+            snippet["liveChatId"] = json!(if live {
+                youtube.live.get(&channel)
+            } else {
+                None
+            });
+            json!({ "id": id, "snippet": snippet,
                 "status": { "lifeCycleStatus": if live { "live" } else { "ready" } } })
-        }).collect();
+        })
+        .collect();
     (StatusCode::OK, Json(json!({ "items": items })))
 }
 
@@ -1327,30 +1347,20 @@ fn broadcast_ids(youtube: &YouTube, channel: &str) -> Vec<(String, bool)> {
     ids
 }
 
-async fn youtube_video(
-    State(fake): State<AppState>,
-    headers: axum::http::HeaderMap,
-    Query(query): Query<HashMap<String, String>>,
-) -> (StatusCode, Json<Value>) {
-    let Some(channel) = token_channel(&fake, &headers) else {
-        return (StatusCode::UNAUTHORIZED, Json(json!({})));
-    };
-    let youtube = fake.youtube.lock().unwrap();
-    let items: Vec<_> = broadcast_ids(&youtube, &channel).into_iter()
-        .filter(|(id, _)| query.get("id") == Some(id))
-        .map(|(id, _)| {
-            let mut snippet = youtube.videos.get(&id).cloned().unwrap_or_else(|| {
-                json!({"title":"YouTube stream", "description":"Default description", "tags":["first tag"], "categoryId":"20"})
-            });
-            snippet["channelId"] = json!(channel);
-            json!({"id":id, "snippet":snippet})
-        }).collect();
-    (StatusCode::OK, Json(json!({"items":items})))
+fn default_broadcast_snippet() -> Value {
+    json!({
+        "title": "YouTube stream",
+        "description": "Default description",
+        "categoryId": "20",
+        "scheduledStartTime": "2030-01-01T00:00:00Z",
+        "scheduledEndTime": "2030-01-01T02:00:00Z"
+    })
 }
 
 async fn youtube_edit(
     State(fake): State<AppState>,
     headers: axum::http::HeaderMap,
+    Query(query): Query<HashMap<String, String>>,
     Json(body): Json<Value>,
 ) -> (StatusCode, Json<Value>) {
     let Some(channel) = token_channel(&fake, &headers) else {
@@ -1364,11 +1374,30 @@ async fn youtube_edit(
     {
         return (StatusCode::NOT_FOUND, Json(json!({})));
     }
-    if !body["snippet"]["title"].is_string() || !body["snippet"]["categoryId"].is_string() {
+    let Some(changes) = body["snippet"].as_object() else {
+        return (StatusCode::BAD_REQUEST, Json(json!({})));
+    };
+    if query.get("part").is_none_or(|part| part != "snippet")
+        || !body["snippet"]["scheduledStartTime"].is_string()
+        || changes.keys().any(|key| {
+            !matches!(
+                key.as_str(),
+                "title" | "description" | "categoryId" | "scheduledStartTime" | "scheduledEndTime"
+            )
+        })
+    {
         return (StatusCode::BAD_REQUEST, Json(json!({})));
     }
-    youtube.videos.insert(id.into(), body["snippet"].clone());
-    (StatusCode::OK, Json(body))
+    let snippet = youtube
+        .broadcasts
+        .entry(id.into())
+        .or_insert_with(default_broadcast_snippet);
+    for (key, value) in changes {
+        snippet[key] = value.clone();
+    }
+    let result = json!({ "id": id, "snippet": snippet });
+    youtube.updates += 1;
+    (StatusCode::OK, Json(result))
 }
 
 async fn youtube_categories() -> Json<Value> {
