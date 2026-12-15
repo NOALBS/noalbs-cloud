@@ -3069,6 +3069,10 @@ msgstr "Kunne ikke koble til. Prøv igjen."
 msgid "Couldn’t load activity."
 msgstr "Kunne ikke laste inn aktiviteten."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "Kunne ikke laste inn gjeldende strømmeinformasjon."
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "Kunne ikke laste inn scenene."
@@ -8983,6 +8987,10 @@ msgstr "Velg dem i listen for å lage invitasjonslenkene deres."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "Velg denne siden"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "De valgte kanalene har forskjellige titler."
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"

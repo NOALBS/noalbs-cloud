@@ -3069,6 +3069,10 @@ msgstr "연결하지 못했어요. 다시 시도하세요."
 msgid "Couldn’t load activity."
 msgstr "활동을 불러오지 못했습니다."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "현재 방송 정보를 불러올 수 없습니다."
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "장면을 불러오지 못했습니다."
@@ -8983,6 +8987,10 @@ msgstr "목록에서 선택해 초대 링크를 만드세요."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "이 페이지 선택"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "선택한 채널의 제목이 서로 다릅니다."
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"

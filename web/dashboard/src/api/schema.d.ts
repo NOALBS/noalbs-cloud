@@ -4861,6 +4861,8 @@ export interface components {
             reason: string;
         };
         Broadcast: {
+            category_id?: string | null;
+            description?: string | null;
             id: string;
             scheduled_start_time?: string | null;
             title: string;

@@ -3069,6 +3069,10 @@ msgstr "Не вдалося підключитися. Спробуй ще раз
 msgid "Couldn’t load activity."
 msgstr "Не вдалося завантажити активність."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "Не вдалося завантажити поточні дані трансляції."
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "Не вдалося завантажити сцени."
@@ -8983,6 +8987,10 @@ msgstr "Вибери їх у списку, щоб створити посила�
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "Вибрати цю сторінку"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "Вибрані канали мають різні назви."
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"

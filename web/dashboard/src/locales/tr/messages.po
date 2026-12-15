@@ -3069,6 +3069,10 @@ msgstr "Bağlanılamadı. Lütfen tekrar dene."
 msgid "Couldn’t load activity."
 msgstr "Etkinlik yüklenemedi."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "Mevcut yayın bilgileri yüklenemedi."
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "Sahneler yüklenemedi."
@@ -8983,6 +8987,10 @@ msgstr "Davet bağlantılarını oluşturmak için listeden seç."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "Bu sayfayı seç"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "Seçili kanalların başlıkları farklı."
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"

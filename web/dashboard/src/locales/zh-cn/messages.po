@@ -3069,6 +3069,10 @@ msgstr "无法连接。请重试。"
 msgid "Couldn’t load activity."
 msgstr "无法加载活动。"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "无法加载当前直播信息。"
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "无法加载场景。"
@@ -8983,6 +8987,10 @@ msgstr "在列表中选择它们以生成邀请链接。"
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "选择此页"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "所选频道的标题不同。"
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"

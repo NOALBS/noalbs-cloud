@@ -3069,6 +3069,10 @@ msgstr "Verbindung fehlgeschlagen. Bitte versuch es noch mal."
 msgid "Couldn’t load activity."
 msgstr "Aktivität konnte nicht geladen werden."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "Aktuelle Stream-Informationen konnten nicht geladen werden."
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "Szenen konnten nicht geladen werden."
@@ -8983,6 +8987,10 @@ msgstr "Wähle sie in der Liste aus, um ihre Einladungslinks zu erstellen."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "Diese Seite auswählen"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "Die ausgewählten Kanäle haben unterschiedliche Titel."
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"

@@ -82,6 +82,8 @@ pub struct Category {
 pub struct Broadcast {
     pub id: String,
     pub title: String,
+    pub description: Option<String>,
+    pub category_id: Option<String>,
     pub scheduled_start_time: Option<String>,
 }
 
@@ -498,6 +500,18 @@ struct BroadcastSnippet {
     scheduled_end_time: Option<String>,
 }
 
+impl From<GoogleBroadcast> for Broadcast {
+    fn from(item: GoogleBroadcast) -> Self {
+        Self {
+            id: item.id,
+            title: item.snippet.title,
+            description: item.snippet.description,
+            category_id: item.snippet.category_id,
+            scheduled_start_time: item.snippet.scheduled_start_time,
+        }
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BroadcastStatus {
@@ -756,15 +770,7 @@ impl Control {
             .broadcasts(&self.db, channel, ("broadcastStatus", status), page)
             .await?;
         Ok(BroadcastPage {
-            broadcasts: result
-                .items
-                .into_iter()
-                .map(|item| Broadcast {
-                    id: item.id,
-                    title: item.snippet.title,
-                    scheduled_start_time: item.snippet.scheduled_start_time,
-                })
-                .collect(),
+            broadcasts: result.items.into_iter().map(Broadcast::from).collect(),
             next_page_token: result.next_page_token,
         })
     }
@@ -1053,6 +1059,31 @@ mod tests {
                 .unwrap()
             ),
             json!({"title":"New", "categoryId":"20", "description":"Keep", "scheduledStartTime":"2030-01-01T00:00:00Z", "scheduledEndTime":"2030-01-01T02:00:00Z"})
+        );
+    }
+
+    #[test]
+    fn youtube_broadcast_list_exposes_the_existing_snippet_metadata() {
+        let item = serde_json::from_value::<GoogleBroadcast>(json!({
+            "id": "event",
+            "snippet": {
+                "title": "Current title",
+                "channelId": "channel",
+                "description": "Current description",
+                "categoryId": "20",
+                "scheduledStartTime": "2030-01-01T00:00:00Z"
+            }
+        }))
+        .unwrap();
+        assert_eq!(
+            json!(Broadcast::from(item)),
+            json!({
+                "id": "event",
+                "title": "Current title",
+                "description": "Current description",
+                "category_id": "20",
+                "scheduled_start_time": "2030-01-01T00:00:00Z"
+            })
         );
     }
 

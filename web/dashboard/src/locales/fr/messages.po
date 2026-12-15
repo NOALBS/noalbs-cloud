@@ -3069,6 +3069,10 @@ msgstr "Connexion impossible. Veuillez réessayer."
 msgid "Couldn’t load activity."
 msgstr "Impossible de charger l’activité."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "Impossible de charger les informations actuelles du stream."
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "Impossible de charger les scènes."
@@ -8983,6 +8987,10 @@ msgstr "Sélectionnez-les dans la liste pour créer leurs liens d’invitation."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "Sélectionner cette page"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "Les chaînes sélectionnées ont des titres différents."
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"

@@ -3069,6 +3069,10 @@ msgstr "Kunne ikke forbinde. Prøv igen."
 msgid "Couldn’t load activity."
 msgstr "Aktiviteten kunne ikke indlæses."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "Kunne ikke indlæse de aktuelle streamoplysninger."
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "Scenerne kunne ikke indlæses."
@@ -8983,6 +8987,10 @@ msgstr "Vælg dem på listen for at lave deres invitationslinks."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "Vælg denne side"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "De valgte kanaler har forskellige titler."
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"
