@@ -360,7 +360,7 @@ msgstr "{0} – {1}"
 
 #. placeholder {0}: linked.name
 #. placeholder {1}: linked.switcherName
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
@@ -836,7 +836,7 @@ msgstr "{inUse} 个正在使用：请先删除一些，或至少保留这么多�
 msgid "{label} · {0}"
 msgstr "{label} · {0}"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "{label} (already saved)"
 msgstr "{label}（已保存）"
 
@@ -902,11 +902,11 @@ msgstr "本次直播 {markerCount} 个"
 msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, other {# 列}}"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "{name} — Media Source"
 msgstr "{name} — 媒体源"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "{name} — VLC playlist item {position}"
 msgstr "{name} — VLC 播放列表第 {position} 项"
 
@@ -1374,6 +1374,10 @@ msgstr "添加 {0} 频道"
 msgid "Add a <0>Browser</0> source to a scene you always have open (it doesn’t have to be visible), paste the link below as its URL, and keep it enabled. Leave <1>Shutdown source when not visible</1> off, or NOALBS stops whenever that scene isn’t on air."
 msgstr "在你始终打开的场景中添加一个 <0>Browser</0> 来源（不必可见），将下面的链接粘贴为其 URL，并保持启用。请勿开启 <1>Shutdown source when not visible</1>，否则只要该场景未播出，NOALBS 就会停止运行。"
 
+#: src/components/add-feed-option.tsx
+msgid "Add a feed after creating the server"
+msgstr "创建服务器后添加源"
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Add a network by name…"
 msgstr "按名称添加网络……"
@@ -1409,6 +1413,7 @@ msgstr "在 {0} 旁添加"
 msgid "Add combination"
 msgstr "添加组合"
 
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Add feed"
 msgstr "添加源"
@@ -2294,6 +2299,7 @@ msgstr "无法移除：{blockedBy}"
 #: src/components/change-workspace-url.tsx
 #: src/components/connect-controls.tsx
 #: src/components/connect-settings.tsx
+#: src/components/feed-editor.tsx
 #: src/components/live/pane-layout.tsx
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-list.tsx
@@ -2532,7 +2538,7 @@ msgstr "请检查限制"
 msgid "Check the link, or ask for a new invite."
 msgstr "请检查链接，或索取新的邀请。"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Check the suggested address and port against your provider's settings."
 msgstr "请对照服务提供商的设置，核对建议的地址和端口。"
 
@@ -2570,11 +2576,11 @@ msgstr "选择场景"
 msgid "Choose a shared feed"
 msgstr "选择共享源"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Choose a stream server"
 msgstr "选择推流服务器"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 #: src/routes/_app/connect.tsx
 msgid "Choose a switcher"
 msgstr "选择切换器"
@@ -2583,7 +2589,7 @@ msgstr "选择切换器"
 msgid "Choose a workspace"
 msgstr "选择工作区"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Choose an OBS playback source"
 msgstr "选择 OBS 播放源"
 
@@ -3641,7 +3647,7 @@ msgstr "编辑 {label}"
 msgid "Edit {name}"
 msgstr "编辑 {name}"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Edit feed"
 msgstr "编辑源"
 
@@ -4367,7 +4373,7 @@ msgstr "导入"
 msgid "Import clients"
 msgstr "导入客户"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Import from OBS"
 msgstr "从 OBS 导入"
 
@@ -4755,7 +4761,7 @@ msgstr "继续播放"
 msgid "Keep recording"
 msgstr "继续录制"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Keep saved passphrase"
 msgstr "保留已保存的密码短语"
 
@@ -4985,7 +4991,7 @@ msgstr "限制由 {0} 设置"
 msgid "Link"
 msgstr "链接"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Link a stream server (optional)"
 msgstr "关联推流服务器（可选）"
 
@@ -5015,6 +5021,7 @@ msgstr "关联价格"
 msgid "Linked to {0} · {1}"
 msgstr "已关联到 {0} · {1}"
 
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Linked to a stream server"
 msgstr "已关联到推流服务器"
@@ -5124,6 +5131,7 @@ msgstr "正在加载程序…"
 msgid "Loading transitions…"
 msgstr "正在加载转场…"
 
+#: src/components/feed-editor.tsx
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/moblin-settings.tsx
@@ -5771,10 +5779,10 @@ msgstr "静音或取消静音了音频"
 #: src/components/belabox/wifi-panel.tsx
 #: src/components/connect-settings.tsx
 #: src/components/create-switcher-dialog.tsx
+#: src/components/feed-editor.tsx
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-editor.tsx
 #: src/components/orgs/client-dialog.tsx
-#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
@@ -6123,7 +6131,7 @@ msgstr "这场直播没有标记。"
 msgid "No network interfaces reported."
 msgstr "未报告任何网络接口。"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "No network playback sources found in OBS."
 msgstr "在 OBS 中未找到网络播放源。"
 
@@ -6797,7 +6805,7 @@ msgstr "OBS 中已没有该名称的音频来源。请重新加载列表。"
 msgid "OBS hasn't reported its scene yet."
 msgstr "OBS 尚未报告其场景。"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "OBS import switcher"
 msgstr "用于从 OBS 导入的切换器"
 
@@ -6841,7 +6849,7 @@ msgstr "OBS 无响应"
 msgid "OBS not running"
 msgstr "OBS 未运行"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "OBS playback source"
 msgstr "OBS 播放源"
 
@@ -7273,7 +7281,7 @@ msgstr "运营商 {saved}"
 msgid "Operator shortcuts"
 msgstr "操作员快捷键"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Optional"
 msgstr "可选"
@@ -7614,10 +7622,11 @@ msgstr "套餐暂不可用"
 msgid "Platform"
 msgstr "平台"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "playback URL"
 msgstr "播放 URL"
 
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Playback URL"
 msgstr "播放 URL"
@@ -7847,7 +7856,7 @@ msgstr "可访问"
 msgid "Read more"
 msgstr "阅读全文"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Reading playback sources from OBS…"
 msgstr "正在从 OBS 读取播放源…"
 
@@ -8112,7 +8121,7 @@ msgstr "移除程序？"
 msgid "Remove row {0}"
 msgstr "移除第 {0} 行"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Remove saved passphrase"
 msgstr "移除已保存的密码短语"
 
@@ -8264,7 +8273,7 @@ msgstr "{0} 续费"
 msgid "Reordered the stream servers"
 msgstr "重新排序了推流服务器"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
 msgstr "请将 <region> 替换为 BELABOX Cloud 推流地址中的地区代码（例如 usw）。"
 
@@ -8535,7 +8544,7 @@ msgstr "省 {saving}%"
 msgid "Save combination"
 msgstr "保存组合"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Save feed"
 msgstr "保存源"
 
@@ -8810,7 +8819,7 @@ msgstr "选择此页"
 msgid "Selected clients"
 msgstr "已选客户"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
 msgstr "选择服务器会将其关联到此源，不会更改切换规则。如果播放地址为空，我们会在有可用地址时提供建议。"
 
@@ -9337,7 +9346,7 @@ msgid "SRT latency"
 msgstr "SRT 延迟"
 
 #: src/components/belabox/stream-panel.tsx
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "SRT latency (ms)"
 msgstr "SRT 延迟（ms）"
 
@@ -9349,7 +9358,7 @@ msgstr "SRT 监听器 ID"
 msgid "SRT or RTMP"
 msgstr "SRT 或 RTMP"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "SRT passphrase"
 msgstr "SRT 密码短语"
 
@@ -9687,8 +9696,8 @@ msgstr "推流码"
 msgid "Stream not found"
 msgstr "未找到直播"
 
+#: src/components/feed-editor.tsx
 #: src/components/history/raw-explorer.tsx
-#: src/routes/_app/$workspace/feeds.tsx
 msgid "Stream server"
 msgstr "推流服务器"
 
@@ -9968,7 +9977,7 @@ msgid "Switched to yearly billing"
 msgstr "已切换为按年计费"
 
 #: src/components/app-shell.tsx
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
@@ -10831,7 +10840,7 @@ msgstr "此管线没有音频设置。"
 msgid "This program will be removed from the paired Connect computer."
 msgstr "此程序将从已配对的 Connect 电脑中移除。"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "This provider doesn't identify a playback address. Enter it below."
 msgstr "无法确定此服务提供商的播放地址，请在下方输入。"
 
@@ -10884,6 +10893,7 @@ msgstr "此 URL 已被占用"
 msgid "This URL is not available"
 msgstr "此 URL 不可用"
 
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This URL looks like it contains a publish key."
 msgstr "此 URL 似乎包含推流密钥。"
@@ -11002,7 +11012,7 @@ msgstr "尝试查看 Moblin 密码"
 msgid "Truncated"
 msgstr "已截断"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Try again"
 msgstr "重试"
 
@@ -11130,7 +11140,7 @@ msgstr "在所有地方解除 {0} 的关联？"
 msgid "Unlink everywhere"
 msgstr "全部解除关联"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Unlink stream server"
 msgstr "取消关联推流服务器"
 
@@ -11271,7 +11281,7 @@ msgstr "使用我自己的密码"
 msgid "Use other scenes while certain servers are live together, like a two-camera layout while both cameras stream. If more than one matches, the highest one wins."
 msgstr "当特定服务器同时在直播时改用其他场景，例如两台摄像机都在推流时使用双机位布局。若有多个组合匹配，以排在最上面的为准。"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
 msgstr "请使用你在 OBS 中打开以观看此源的地址，而不是编码器推流到的地址。"
 

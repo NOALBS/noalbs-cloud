@@ -360,7 +360,7 @@ msgstr "{0} – {1}"
 
 #. placeholder {0}: linked.name
 #. placeholder {1}: linked.switcherName
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
@@ -836,7 +836,7 @@ msgstr "{inUse}개 사용 중: 먼저 일부를 삭제하거나, 최소 그 수�
 msgid "{label} · {0}"
 msgstr "{label} · {0}"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "{label} (already saved)"
 msgstr "{label}(이미 저장됨)"
 
@@ -902,11 +902,11 @@ msgstr "이번 방송에서 {markerCount}개"
 msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, other {#열}}"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "{name} — Media Source"
 msgstr "{name} — 미디어 소스"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "{name} — VLC playlist item {position}"
 msgstr "{name} — VLC 재생 목록 항목 {position}"
 
@@ -1374,6 +1374,10 @@ msgstr "{0} 채널 추가"
 msgid "Add a <0>Browser</0> source to a scene you always have open (it doesn’t have to be visible), paste the link below as its URL, and keep it enabled. Leave <1>Shutdown source when not visible</1> off, or NOALBS stops whenever that scene isn’t on air."
 msgstr "항상 열어 두는 장면에 <0>Browser</0> 소스를 추가하고(보이지 않아도 돼요) 아래 링크를 URL로 붙여 넣은 뒤 활성화해 두세요. <1>Shutdown source when not visible</1>은 꺼 두세요. 켜 두면 그 장면이 송출되지 않을 때마다 NOALBS가 멈춰요."
 
+#: src/components/add-feed-option.tsx
+msgid "Add a feed after creating the server"
+msgstr "서버를 만든 후 피드 추가"
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Add a network by name…"
 msgstr "이름으로 네트워크 추가…"
@@ -1409,6 +1413,7 @@ msgstr "{0} 옆에 추가"
 msgid "Add combination"
 msgstr "조합 추가"
 
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Add feed"
 msgstr "피드 추가"
@@ -2294,6 +2299,7 @@ msgstr "제거할 수 없어요: {blockedBy}"
 #: src/components/change-workspace-url.tsx
 #: src/components/connect-controls.tsx
 #: src/components/connect-settings.tsx
+#: src/components/feed-editor.tsx
 #: src/components/live/pane-layout.tsx
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-list.tsx
@@ -2532,7 +2538,7 @@ msgstr "한도 확인"
 msgid "Check the link, or ask for a new invite."
 msgstr "링크를 확인하거나 새 초대를 요청하세요."
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Check the suggested address and port against your provider's settings."
 msgstr "제안된 주소와 포트가 제공업체의 설정과 일치하는지 확인하세요."
 
@@ -2570,11 +2576,11 @@ msgstr "장면 선택"
 msgid "Choose a shared feed"
 msgstr "공유 피드 선택"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Choose a stream server"
 msgstr "스트림 서버 선택"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 #: src/routes/_app/connect.tsx
 msgid "Choose a switcher"
 msgstr "스위처 선택"
@@ -2583,7 +2589,7 @@ msgstr "스위처 선택"
 msgid "Choose a workspace"
 msgstr "워크스페이스 선택"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Choose an OBS playback source"
 msgstr "OBS 재생 소스 선택"
 
@@ -3641,7 +3647,7 @@ msgstr "{label} 편집"
 msgid "Edit {name}"
 msgstr "{name} 편집"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Edit feed"
 msgstr "피드 편집"
 
@@ -4367,7 +4373,7 @@ msgstr "가져오기"
 msgid "Import clients"
 msgstr "클라이언트 가져오기"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Import from OBS"
 msgstr "OBS에서 가져오기"
 
@@ -4755,7 +4761,7 @@ msgstr "계속 재생"
 msgid "Keep recording"
 msgstr "녹화 계속"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Keep saved passphrase"
 msgstr "저장된 암호 구문 유지"
 
@@ -4985,7 +4991,7 @@ msgstr "{0}에서 설정한 한도"
 msgid "Link"
 msgstr "링크"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Link a stream server (optional)"
 msgstr "스트림 서버 연결(선택 사항)"
 
@@ -5015,6 +5021,7 @@ msgstr "가격 연결"
 msgid "Linked to {0} · {1}"
 msgstr "{0} · {1}에 연결됨"
 
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Linked to a stream server"
 msgstr "스트림 서버에 연결됨"
@@ -5124,6 +5131,7 @@ msgstr "프로그램을 불러오는 중…"
 msgid "Loading transitions…"
 msgstr "전환 효과 불러오는 중…"
 
+#: src/components/feed-editor.tsx
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/moblin-settings.tsx
@@ -5771,10 +5779,10 @@ msgstr "오디오 음소거 또는 해제"
 #: src/components/belabox/wifi-panel.tsx
 #: src/components/connect-settings.tsx
 #: src/components/create-switcher-dialog.tsx
+#: src/components/feed-editor.tsx
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-editor.tsx
 #: src/components/orgs/client-dialog.tsx
-#: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
@@ -6123,7 +6131,7 @@ msgstr "이 방송에 마커가 없어요."
 msgid "No network interfaces reported."
 msgstr "보고된 네트워크 인터페이스가 없어요."
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "No network playback sources found in OBS."
 msgstr "OBS에서 네트워크 재생 소스를 찾을 수 없습니다."
 
@@ -6797,7 +6805,7 @@ msgstr "OBS에 해당 이름의 오디오 소스가 더 이상 없어요. 목록
 msgid "OBS hasn't reported its scene yet."
 msgstr "OBS가 아직 장면을 보고하지 않았어요."
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "OBS import switcher"
 msgstr "OBS 가져오기용 스위처"
 
@@ -6841,7 +6849,7 @@ msgstr "OBS가 응답하지 않음"
 msgid "OBS not running"
 msgstr "OBS가 실행 중이 아님"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "OBS playback source"
 msgstr "OBS 재생 소스"
 
@@ -7273,7 +7281,7 @@ msgstr "통신사 {saved}"
 msgid "Operator shortcuts"
 msgstr "오퍼레이터 단축키"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Optional"
 msgstr "선택 사항"
@@ -7614,10 +7622,11 @@ msgstr "플랜을 현재 이용할 수 없어요"
 msgid "Platform"
 msgstr "플랫폼"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "playback URL"
 msgstr "재생 URL"
 
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Playback URL"
 msgstr "재생 URL"
@@ -7847,7 +7856,7 @@ msgstr "연결 가능"
 msgid "Read more"
 msgstr "자세히 보기"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Reading playback sources from OBS…"
 msgstr "OBS에서 재생 소스를 불러오는 중…"
 
@@ -8112,7 +8121,7 @@ msgstr "프로그램을 제거할까요?"
 msgid "Remove row {0}"
 msgstr "{0}행 제거"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Remove saved passphrase"
 msgstr "저장된 암호 구문 삭제"
 
@@ -8264,7 +8273,7 @@ msgstr "{0} 갱신"
 msgid "Reordered the stream servers"
 msgstr "스트림 서버 순서 변경"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
 msgstr "<region>을 BELABOX Cloud 인제스트 주소에 있는 지역(예: usw)으로 바꾸세요."
 
@@ -8535,7 +8544,7 @@ msgstr "{saving}% 절약"
 msgid "Save combination"
 msgstr "조합 저장"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Save feed"
 msgstr "피드 저장"
 
@@ -8810,7 +8819,7 @@ msgstr "이 페이지 선택"
 msgid "Selected clients"
 msgstr "선택한 클라이언트"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
 msgstr "서버를 선택하면 전환 규칙을 바꾸지 않고 이 피드에 연결합니다. 재생 주소가 비어 있으면 가능한 경우 주소를 제안합니다."
 
@@ -9337,7 +9346,7 @@ msgid "SRT latency"
 msgstr "SRT 지연 시간"
 
 #: src/components/belabox/stream-panel.tsx
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "SRT latency (ms)"
 msgstr "SRT 지연 시간(ms)"
 
@@ -9349,7 +9358,7 @@ msgstr "SRT 리스너 ID"
 msgid "SRT or RTMP"
 msgstr "SRT 또는 RTMP"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "SRT passphrase"
 msgstr "SRT 암호 구문"
 
@@ -9687,8 +9696,8 @@ msgstr "스트림 키"
 msgid "Stream not found"
 msgstr "방송을 찾을 수 없어요"
 
+#: src/components/feed-editor.tsx
 #: src/components/history/raw-explorer.tsx
-#: src/routes/_app/$workspace/feeds.tsx
 msgid "Stream server"
 msgstr "스트림 서버"
 
@@ -9968,7 +9977,7 @@ msgid "Switched to yearly billing"
 msgstr "연간 결제로 전환"
 
 #: src/components/app-shell.tsx
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
@@ -10831,7 +10840,7 @@ msgstr "이 파이프라인에는 오디오 설정이 없어요."
 msgid "This program will be removed from the paired Connect computer."
 msgstr "이 프로그램은 페어링된 Connect 컴퓨터에서 제거돼요."
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "This provider doesn't identify a playback address. Enter it below."
 msgstr "이 제공업체의 재생 주소를 확인할 수 없습니다. 아래에 입력하세요."
 
@@ -10884,6 +10893,7 @@ msgstr "이미 사용 중인 URL이에요"
 msgid "This URL is not available"
 msgstr "사용할 수 없는 URL이에요"
 
+#: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "This URL looks like it contains a publish key."
 msgstr "이 URL에 송출 키가 포함된 것 같습니다."
@@ -11002,7 +11012,7 @@ msgstr "Moblin 비밀번호 조회 시도"
 msgid "Truncated"
 msgstr "잘림"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Try again"
 msgstr "다시 시도"
 
@@ -11130,7 +11140,7 @@ msgstr "{0} 연결을 모든 곳에서 해제할까요?"
 msgid "Unlink everywhere"
 msgstr "모든 곳에서 연결 해제"
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Unlink stream server"
 msgstr "스트림 서버 연결 해제"
 
@@ -11271,7 +11281,7 @@ msgstr "내 비밀번호 사용"
 msgid "Use other scenes while certain servers are live together, like a two-camera layout while both cameras stream. If more than one matches, the highest one wins."
 msgstr "특정 서버가 동시에 라이브인 동안 다른 장면을 씁니다. 예를 들어 두 카메라가 모두 송출 중일 때 2카메라 레이아웃을 쓸 수 있습니다. 여러 개가 일치하면 가장 위에 있는 것이 우선합니다."
 
-#: src/routes/_app/$workspace/feeds.tsx
+#: src/components/feed-editor.tsx
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
 msgstr "인코더가 송출하는 주소가 아니라 OBS에서 피드를 볼 때 여는 주소를 사용하세요."
 

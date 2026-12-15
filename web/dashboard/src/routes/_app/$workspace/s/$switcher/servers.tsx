@@ -30,7 +30,9 @@ import {
   workspacePlanQuery,
 } from "@/api/queries";
 import type { StreamServer, StreamServerKind } from "@/api/types";
+import { AddFeedOption } from "@/components/add-feed-option";
 import { DocsLink } from "@/components/docs-link";
+import { FeedEditor, type FeedServer } from "@/components/feed-editor";
 import { ScenePicker } from "@/components/scene-picker";
 import { SecretUrlInput } from "@/components/secret-url-input";
 import {
@@ -111,6 +113,7 @@ function ServersPage() {
   const live = useSwitcherLive(workspace.id, switcher.id);
   const desktop = useMediaQuery(DESKTOP);
   const [adding, setAdding] = useState(false);
+  const [feedServer, setFeedServer] = useState<FeedServer | null>(null);
   const [linking, setLinking] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // On phones the editor opens as a dialog instead of the side pane.
@@ -317,7 +320,20 @@ function ServersPage() {
           open={adding}
           onOpenChange={setAdding}
           path={path}
-          onAdded={(id) => setSelectedId(id)}
+          canAddFeed={!isSupport(actor)}
+          onAdded={(server, addFeed) => {
+            setSelectedId(server.id);
+            if (addFeed) {
+              setFeedServer({ id: server.id, name: server.name, switcherName: switcher.name });
+            }
+          }}
+        />
+      )}
+      {canManage && !isSupport(actor) && feedServer && (
+        <FeedEditor
+          workspace={workspace.id}
+          server={feedServer}
+          close={() => setFeedServer(null)}
         />
       )}
       {linking && (
@@ -993,18 +1009,21 @@ function AddServerDialog({
   open,
   onOpenChange,
   path,
+  canAddFeed,
   onAdded,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   path: Path;
-  onAdded: (id: string) => void;
+  canAddFeed: boolean;
+  onAdded: (server: StreamServer, addFeed: boolean) => void;
 }) {
   const [kind, setKind] = useState<StreamServerKind>("belabox");
   const [name, setName] = useState("BELABOX Cloud");
   const [nameTouched, setNameTouched] = useState(false);
   const [statsUrl, setStatsUrl] = useState("");
   const [details, setDetails] = useState(detailsForm());
+  const [addFeed, setAddFeed] = useState(false);
   const info = kindInfo(kind);
 
   const reset = () => {
@@ -1013,6 +1032,7 @@ function AddServerDialog({
     setNameTouched(false);
     setStatsUrl("");
     setDetails(detailsForm());
+    setAddFeed(false);
   };
 
   const create = useCreateStreamServer(path);
@@ -1023,7 +1043,7 @@ function AddServerDialog({
       { name, kind, stats_url: statsUrl, details: detailsInput(details) },
       {
         onSuccess: (server) => {
-          onAdded(server.id);
+          onAdded(server, canAddFeed && addFeed);
           onOpenChange(false);
           reset();
         },
@@ -1036,7 +1056,10 @@ function AddServerDialog({
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next);
-        if (!next) create.reset();
+        if (!next) {
+          create.reset();
+          setAddFeed(false);
+        }
       }}
     >
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
@@ -1121,6 +1144,8 @@ function AddServerDialog({
           <ConnectionTest kind={kind} statsUrl={statsUrl} details={details} path={path} />
 
           {create.error && <p className="text-sm text-destructive">{errorMessage(create.error)}</p>}
+
+          {canAddFeed && <AddFeedOption checked={addFeed} onChange={setAddFeed} />}
 
           <DialogFooter>
             <Button type="submit" disabled={!name.trim() || !statsUrl.trim() || create.isPending}>
