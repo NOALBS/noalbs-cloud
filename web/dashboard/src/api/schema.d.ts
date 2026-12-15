@@ -3651,6 +3651,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the linked broadcaster channels and their editing consent status. */
+        get: operations["capabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Apply stream metadata to the selected destinations; each result is independent. */
+        patch: operations["update_stream_info"];
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search categories across selected linked channels. */
+        post: operations["categories"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List saved presets without applying them. */
+        get: operations["list_presets"];
+        put?: never;
+        /** Save an editor preset for this switcher. */
+        post: operations["create_preset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/presets/{preset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a saved editor preset. */
+        put: operations["replace_preset"];
+        post?: never;
+        /** Delete a saved editor preset. */
+        delete: operations["delete_preset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load editable metadata for a linked channel or a selected YouTube broadcast. */
+        get: operations["current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/{channel_id}/broadcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List upcoming (default) or active broadcasts owned by the linked YouTube channel. */
+        get: operations["broadcasts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers": {
         parameters: {
             query?: never;
@@ -4755,6 +4860,15 @@ export interface components {
             /** @description Why, for the workspace's owners and admins: 10–500 characters. */
             reason: string;
         };
+        Broadcast: {
+            id: string;
+            scheduled_start_time?: string | null;
+            title: string;
+        };
+        BroadcastPage: {
+            broadcasts: components["schemas"]["Broadcast"][];
+            next_page_token?: string | null;
+        };
         BrowserSettings: {
             /** @description CSS added to the page. */
             css: string;
@@ -4845,6 +4959,28 @@ export interface components {
         BulkResult: {
             items: components["schemas"]["BulkClientResult"][];
         };
+        Capability: {
+            /** Format: uuid */
+            channel_id: string;
+            configured: boolean;
+            display_name: string;
+            editing_enabled: boolean;
+            platform: components["schemas"]["ChatPlatform"];
+        };
+        Category: {
+            id: string;
+            name: string;
+        };
+        CategoryResult: {
+            categories: components["schemas"]["Category"][];
+            /** Format: uuid */
+            channel_id: string;
+            error?: string | null;
+        };
+        CategorySearch: {
+            channel_ids: string[];
+            query: string;
+        };
         /**
          * @description dBFS (0 is full scale), after the fader, rounded to 0.1; [`SILENCE_DB`] at the least.
          *     A muted input has only its own peak (before mute and fader), like OBS's greyed-out
@@ -4884,6 +5020,7 @@ export interface components {
             channels_authorized: components["schemas"]["AuthorizedChannel"][];
             /** @description Channels you linked to switchers. */
             links: components["schemas"]["ChannelLink"][];
+            stream_info_grants: components["schemas"]["StreamInfoGrant"][];
         };
         /** @description A bot account the chat service speaks as. */
         ChatBotDto: {
@@ -4994,6 +5131,10 @@ export interface components {
             addons?: components["schemas"]["AddonQuantity"][];
             interval: components["schemas"]["BillingInterval"];
             plan_code?: string | null;
+        };
+        Classification: {
+            id: string;
+            is_enabled: boolean;
         };
         /** @description A client workspace as its organization sees it. */
         ClientDto: {
@@ -5971,6 +6112,12 @@ export interface components {
          * @enum {string}
          */
         FeedState: "live" | "low" | "offline" | "idle";
+        Fields: {
+            description?: string | null;
+            tags?: string[] | null;
+            title?: string | null;
+            twitch?: components["schemas"]["TwitchFields"] | null;
+        };
         /**
          * @description How a preset sizes the source.
          * @enum {string}
@@ -6151,6 +6298,7 @@ export interface components {
             platform: string;
             scopes: string[];
             status: string;
+            stream_info_status?: string | null;
         };
         /** @description What the organization's switchers are doing, in all. */
         LiveCountsDto: {
@@ -6281,6 +6429,14 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             username?: string | null;
+        };
+        Metadata: {
+            broadcast_id?: string | null;
+            category?: components["schemas"]["Category"] | null;
+            description?: string | null;
+            tags?: string[] | null;
+            title?: string | null;
+            twitch?: components["schemas"]["TwitchFields"] | null;
         };
         MoblinBitratePreset: {
             id: string;
@@ -6958,6 +7114,12 @@ export interface components {
             /** Format: int64 */
             team: number;
         };
+        Outcome: {
+            /** Format: uuid */
+            channel_id: string;
+            message?: string | null;
+            status: string;
+        };
         OutputStats: {
             outputActive: boolean;
             /** Format: int64 */
@@ -7111,6 +7273,25 @@ export interface components {
         };
         PollPairing: {
             device_code: string;
+        };
+        PresetCategories: {
+            kick?: string | null;
+            twitch?: string | null;
+            youtube?: string | null;
+        };
+        PresetDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            values: components["schemas"]["PresetFields"];
+        };
+        PresetFields: {
+            categories: components["schemas"]["PresetCategories"];
+            fields: components["schemas"]["Fields"];
+        };
+        PresetInput: {
+            name: string;
+            values: components["schemas"]["PresetFields"];
         };
         /**
          * @description Who may watch the OBS preview while the switcher isn't streaming. While it
@@ -7664,6 +7845,18 @@ export interface components {
             /** Format: date-time */
             to: string;
         };
+        StreamInfoGrant: {
+            login: string;
+            platform: string;
+            scopes: string[];
+            status: string;
+            switcher: string;
+            workspace: string;
+        };
+        StreamInfoPreset: {
+            fields: Record<string, never>;
+            name: string;
+        };
         StreamServerDto: {
             details?: components["schemas"]["DetailsDto"] | null;
             enabled: boolean;
@@ -7899,6 +8092,7 @@ export interface components {
              *     and Moblin options), without its secrets.
              */
             settings: Record<string, never>;
+            stream_info_presets: components["schemas"]["StreamInfoPreset"][];
             /**
              * @description Each stream server as stored, stats URL and stream key included, without
              *     its encrypted password and API key.
@@ -8035,6 +8229,12 @@ export interface components {
             /** Format: int64 */
             stream_server_count: number;
         };
+        Target: {
+            broadcast_id?: string | null;
+            category_id?: string | null;
+            /** Format: uuid */
+            channel_id: string;
+        };
         /** @description A team invite that can still be used. The token is only shown once. */
         TeamInviteDto: {
             /** Format: date-time */
@@ -8132,6 +8332,11 @@ export interface components {
              */
             rtt_offline?: number | null;
         };
+        TwitchFields: {
+            broadcaster_language?: string | null;
+            content_classification_labels?: components["schemas"]["Classification"][] | null;
+            is_branded_content?: boolean | null;
+        };
         TwitchStatusDto: {
             conduit_id?: string | null;
             /** @description Those delivered through our conduit, by type. */
@@ -8152,6 +8357,10 @@ export interface components {
              * @description Cost against Twitch's limit (subscriptions nobody authorised cost 1).
              */
             total_cost: number;
+        };
+        Update: {
+            fields: components["schemas"]["Fields"];
+            targets: components["schemas"]["Target"][];
         };
         UpdateClient: {
             name: string;
@@ -17151,6 +17360,299 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    capabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Capability"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_stream_info: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Update"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Outcome"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategorySearch"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryResult"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_presets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetDto"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_preset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresetInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    replace_preset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+                preset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresetInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_preset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+                preset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    current: {
+        parameters: {
+            query?: {
+                broadcast_id?: string;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Metadata"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    broadcasts: {
+        parameters: {
+            query?: {
+                status?: string;
+                page_token?: string;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BroadcastPage"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

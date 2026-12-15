@@ -594,15 +594,19 @@ version = "0.1.0"
 dependencies = [
  "async-nats",
  "chrono",
+ "common",
  "db",
+ "futures-util",
  "live",
  "obs-actions",
+ "reqwest",
  "serde",
  "serde_json",
  "telemetry",
  "thiserror",
  "tokio",
  "tracing",
+ "utoipa",
  "uuid",
 ]
 

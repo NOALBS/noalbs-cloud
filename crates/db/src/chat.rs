@@ -699,11 +699,12 @@ pub async fn replace_platform_state(
     Ok(current)
 }
 
-/// Whose stored tokens (Kick and YouTube; Twitch keeps its grants itself).
+/// Whose stored tokens. Twitch chat grants are kept by Twitch itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TokenOwner {
     Bot(Uuid),
     Channel(Uuid),
+    StreamInfo(Uuid),
 }
 
 /// A grant's tokens, still encrypted.
@@ -731,8 +732,12 @@ pub async fn lock_tokens(
             "SELECT platform, access_token, refresh_token, expires_at FROM chat_channels
              WHERE id = $1 FOR UPDATE"
         }
+        TokenOwner::StreamInfo(_) => {
+            "SELECT platform, access_token, refresh_token, expires_at FROM stream_info_grants
+             WHERE id = $1 AND status = 'active' FOR UPDATE"
+        }
     };
-    let (TokenOwner::Bot(id) | TokenOwner::Channel(id)) = owner;
+    let (TokenOwner::Bot(id) | TokenOwner::Channel(id) | TokenOwner::StreamInfo(id)) = owner;
     let tokens = sqlx::query_as::<_, StoredTokens>(query)
         .bind(id)
         .fetch_optional(tx)
@@ -755,8 +760,12 @@ pub async fn store_tokens(
             "UPDATE chat_channels SET access_token = $2, refresh_token = $3, expires_at = $4
              WHERE id = $1"
         }
+        TokenOwner::StreamInfo(_) => {
+            "UPDATE stream_info_grants SET access_token = $2, refresh_token = $3, expires_at = $4
+             WHERE id = $1"
+        }
     };
-    let (TokenOwner::Bot(id) | TokenOwner::Channel(id)) = owner;
+    let (TokenOwner::Bot(id) | TokenOwner::Channel(id) | TokenOwner::StreamInfo(id)) = owner;
     sqlx::query(query)
         .bind(id)
         .bind(&tokens.access_token)
@@ -777,14 +786,28 @@ macro_rules! revoked {
 /// Marks a grant revoked: the platform refused it and someone has to connect it again.
 #[tracing::instrument(skip(pool))]
 pub async fn revoke(pool: &PgPool, owner: TokenOwner) -> Result<()> {
+    revoke_on(pool, owner).await
+}
+
+pub async fn revoke_on<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    owner: TokenOwner,
+) -> Result<()> {
     let query = match owner {
         TokenOwner::Bot(_) => concat!("UPDATE chat_bots SET ", revoked!(), " WHERE id = $1"),
         TokenOwner::Channel(_) => {
             concat!("UPDATE chat_channels SET ", revoked!(), " WHERE id = $1")
         }
+        TokenOwner::StreamInfo(_) => {
+            concat!(
+                "UPDATE stream_info_grants SET ",
+                revoked!(),
+                " WHERE id = $1"
+            )
+        }
     };
-    let (TokenOwner::Bot(id) | TokenOwner::Channel(id)) = owner;
-    sqlx::query(query).bind(id).execute(pool).await?;
+    let (TokenOwner::Bot(id) | TokenOwner::Channel(id) | TokenOwner::StreamInfo(id)) = owner;
+    sqlx::query(query).bind(id).execute(db).await?;
     Ok(())
 }
 
@@ -970,7 +993,17 @@ pub async fn revoke_account(
     .bind(platform_user_id)
     .execute(pool)
     .await?;
-    Ok(bots.rows_affected() + channels.rows_affected())
+    let editing = sqlx::query(concat!(
+        "UPDATE stream_info_grants SET ",
+        revoked!(),
+        " FROM chat_channels c WHERE chat_channel_id = c.id AND c.platform = $1
+          AND c.platform_channel_id = $2 AND stream_info_grants.status = 'active'"
+    ))
+    .bind(platform)
+    .bind(platform_user_id)
+    .execute(pool)
+    .await?;
+    Ok(bots.rows_affected() + channels.rows_affected() + editing.rows_affected())
 }
 
 /// A chatter a switcher ignores (e.g. another bot).

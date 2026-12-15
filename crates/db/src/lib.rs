@@ -20,6 +20,7 @@ pub mod prices;
 pub mod scene_rules;
 pub mod sessions;
 pub mod staff_actions;
+pub mod stream_info;
 pub mod stream_markers;
 pub mod stream_servers;
 pub mod streams;

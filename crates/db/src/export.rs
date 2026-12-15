@@ -264,6 +264,8 @@ pub struct Switcher {
     pub scene_rules: serde_json::Value,
     #[cfg_attr(feature = "openapi", schema(value_type = Vec<LinkedChannel>))]
     pub chat_channels: Json<Vec<LinkedChannel>>,
+    #[cfg_attr(feature = "openapi", schema(value_type = Vec<StreamInfoPreset>))]
+    pub stream_info_presets: Json<Vec<StreamInfoPreset>>,
     #[cfg_attr(feature = "openapi", schema(value_type = Vec<CommandOverride>))]
     pub command_overrides: Json<Vec<CommandOverride>>,
     #[cfg_attr(feature = "openapi", schema(value_type = Vec<CommandAlias>))]
@@ -283,6 +285,15 @@ pub struct LinkedChannel {
     pub scopes: Vec<String>,
     pub auto_switch_notification: bool,
     pub linked_at: DateTime<Utc>,
+    pub stream_info_status: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct StreamInfoPreset {
+    pub name: String,
+    #[cfg_attr(feature = "openapi", schema(value_type = Object))]
+    pub fields: serde_json::Value,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -365,8 +376,20 @@ pub struct Chat {
     pub channels_authorized: Vec<AuthorizedChannel>,
     /// Channels you linked to switchers.
     pub links: Vec<ChannelLink>,
+    pub stream_info_grants: Vec<StreamInfoGrant>,
     /// Bot accounts you connected.
     pub bots: Vec<ConnectedBot>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct StreamInfoGrant {
+    pub workspace: String,
+    pub switcher: String,
+    pub platform: String,
+    pub login: String,
+    pub status: String,
+    pub scopes: Vec<String>,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -657,6 +680,20 @@ pub async fn account(pool: &PgPool, user_id: Uuid) -> Result<Option<AccountExpor
                  ORDER BY links.created_at",
             )
             .await?,
+            stream_info_grants: all(
+                pool,
+                user_id,
+                "SELECT workspaces.name AS workspace, switchers.name AS switcher,
+                        grants.platform::text AS platform, channels.login,
+                        grants.status, grants.scopes
+                 FROM stream_info_grants AS grants
+                 JOIN switchers ON switchers.id = grants.switcher_id
+                 JOIN workspaces ON workspaces.id = switchers.workspace_id
+                 JOIN chat_channels AS channels ON channels.id = grants.chat_channel_id
+                 WHERE grants.authorized_by = $1
+                 ORDER BY grants.id",
+            )
+            .await?,
             bots: all(
                 pool,
                 user_id,
@@ -799,11 +836,18 @@ async fn switchers(pool: &PgPool, workspace_id: Uuid) -> Result<Vec<Switcher>> {
                         'status', channels.status,
                         'scopes', channels.scopes,
                         'auto_switch_notification', links.auto_switch_notification,
-                        'linked_at', links.created_at) ORDER BY links.created_at)
+                        'linked_at', links.created_at,
+                        'stream_info_status', grants.status) ORDER BY links.created_at)
                     FROM switcher_chat_channels AS links
                     JOIN chat_channels AS channels ON channels.id = links.chat_channel_id
+                    LEFT JOIN stream_info_grants AS grants
+                        ON grants.switcher_id = links.switcher_id AND grants.chat_channel_id = links.chat_channel_id
                     WHERE links.switcher_id = switchers.id
                 ), '[]') AS chat_channels,
+                COALESCE((
+                    SELECT jsonb_agg(jsonb_build_object('name', name, 'fields', fields) ORDER BY name)
+                    FROM stream_info_presets WHERE switcher_id = switchers.id
+                ), '[]') AS stream_info_presets,
                 COALESCE((
                     SELECT jsonb_agg(jsonb_build_object(
                         'command', command, 'enabled', enabled, 'min_role', min_role)

@@ -32,6 +32,8 @@ const EXPORTED: &[&str] = &[
     "scene_rule_servers",
     "scene_rules",
     "staff_actions",
+    "stream_info_grants",
+    "stream_info_presets",
     "stream_markers",
     "stream_servers",
     "stream_sources",
@@ -93,6 +95,7 @@ const USER_REFERENCES: &[&str] = &[
     "organizations.created_by",
     "staff_actions.staff_user_id",
     "staff_actions.target_user_id",
+    "stream_info_grants.authorized_by",
     "support_access_log.staff_user_id",
     "support_grants.granted_by",
     "support_grants.requested_by",
@@ -288,6 +291,26 @@ async fn fixture(pool: &PgPool) -> Fixture {
     .bind(backpack)
     .bind(channel)
     .bind(kate)
+    .execute(pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO stream_info_grants
+             (switcher_id, chat_channel_id, platform, access_token, refresh_token, scopes, authorized_by)
+         VALUES ($1, $2, 'KICK', $3, $3, ARRAY['channel:write'], $4)",
+    )
+    .bind(backpack)
+    .bind(channel)
+    .bind(secret)
+    .bind(kate)
+    .execute(pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO stream_info_presets (switcher_id, name, fields)
+         VALUES ($1, 'Gaming', '{\"fields\": {\"title\": \"Game night\"}}')",
+    )
+    .bind(backpack)
     .execute(pool)
     .await
     .unwrap();
@@ -565,6 +588,11 @@ async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
         json!({ "publisher": "live/kate" })
     );
     assert_eq!(backpack["chat_channels"][0]["login"], "kate");
+    assert_eq!(backpack["chat_channels"][0]["stream_info_status"], "active");
+    assert_eq!(
+        backpack["stream_info_presets"][0],
+        json!({"name": "Gaming", "fields": {"fields": {"title": "Game night"}}})
+    );
     assert_eq!(backpack["ignored_chatters"][0]["username"], "bob");
     assert_eq!(
         backpack["command_overrides"],
@@ -592,6 +620,10 @@ async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
         "200"
     );
     assert_eq!(export["chat"]["links"][0]["switcher"], "Backpack");
+    assert_eq!(
+        export["chat"]["stream_info_grants"][0]["scopes"],
+        json!(["channel:write"])
+    );
     assert_eq!(export["support_grants"][0]["granted_by_you"], true);
     assert_eq!(export["organization_audit"][0]["action"], "client_created");
     let action = &export["staff_actions"][0];

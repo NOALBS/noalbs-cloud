@@ -5,7 +5,8 @@
 //! instance waits and then uses the fresh token instead of spending the old one.
 
 use chrono::{Duration, Utc};
-use db::chat::{ChatPlatform, StoredTokens, TokenOwner};
+use control::tokens::{self, Renewed};
+use db::chat::{ChatPlatform, TokenOwner};
 use serde::Deserialize;
 
 use crate::{
@@ -25,13 +26,6 @@ pub async fn access_token(state: &State, owner: TokenOwner) -> Result<String> {
 /// before its time.
 pub async fn refreshed_token(state: &State, owner: TokenOwner) -> Result<String> {
     token_valid_for(state, owner, Duration::days(365)).await
-}
-
-/// New tokens from a platform's refresh endpoint.
-struct Renewed {
-    access_token: String,
-    refresh_token: Option<String>,
-    expires_in: Option<i64>,
 }
 
 async fn renew(state: &State, platform: ChatPlatform, refresh: &str) -> Result<Renewed> {
@@ -61,61 +55,22 @@ async fn renew(state: &State, platform: ChatPlatform, refresh: &str) -> Result<R
 
 /// An access token valid for at least `margin`, refreshed if needed.
 async fn token_valid_for(state: &State, owner: TokenOwner, margin: Duration) -> Result<String> {
-    let mut tx = state.db.begin().await.map_err(db::Error::from)?;
-    let stored = db::chat::lock_tokens(&mut *tx, owner)
-        .await?
-        .ok_or_else(|| Error::Other("no such grant".into()))?;
-    let access = stored
-        .access_token
-        .as_deref()
-        .ok_or_else(|| Error::Other("no token stored".into()))?;
-
-    let fresh = stored
-        .expires_at
-        .is_none_or(|expires_at| expires_at - Utc::now() > margin);
-    if fresh {
-        return Ok(decrypt(state, access)?);
-    }
-
-    let refresh = stored
-        .refresh_token
-        .as_deref()
-        .ok_or_else(|| Error::Other("the token expired and can't be refreshed".into()))?;
-    let refresh = decrypt(state, refresh)?;
-    let renewed = match renew(state, stored.platform, &refresh).await {
-        Ok(renewed) => renewed,
-        Err(error) => {
-            if grant_refused(stored.platform, &error) {
-                tracing::warn!(
-                    ?owner,
-                    platform = stored.platform.label(),
-                    "A refresh was refused; the grant is revoked"
-                );
-                drop(tx);
-                db::chat::revoke(&state.db, owner).await?;
-            }
-            return Err(error);
-        }
-    };
-    let tokens = StoredTokens {
-        platform: stored.platform,
-        access_token: Some(state.data_key.encrypt(renewed.access_token.as_bytes())),
-        refresh_token: Some(
-            state.data_key.encrypt(
-                renewed
-                    .refresh_token
-                    .as_deref()
-                    .unwrap_or(&refresh)
-                    .as_bytes(),
-            ),
-        ),
-        expires_at: renewed
-            .expires_in
-            .map(|seconds| Utc::now() + Duration::seconds(seconds)),
-    };
-    db::chat::store_tokens(&mut *tx, owner, &tokens).await?;
-    tx.commit().await.map_err(db::Error::from)?;
-    Ok(renewed.access_token)
+    tokens::access_token(
+        &state.db,
+        &state.data_key,
+        owner,
+        margin,
+        None,
+        |platform, refresh| async move { renew(state, platform, &refresh).await },
+        grant_refused,
+    )
+    .await
+    .map_err(|error| match error {
+        tokens::Error::Db(error) => error.into(),
+        tokens::Error::Missing => Error::Other("no usable stored grant".into()),
+        tokens::Error::Invalid => Error::Other("couldn't decrypt a stored token".into()),
+        tokens::Error::Refresh(error) => error,
+    })
 }
 
 /// Whether a refused refresh means the grant is gone (rather than, say, our app
@@ -139,11 +94,6 @@ fn oauth_error(body: &str) -> Option<String> {
     serde_json::from_str::<Answer>(body)
         .ok()
         .map(|answer| answer.error)
-}
-
-fn decrypt(state: &State, stored: &[u8]) -> Result<String> {
-    let plain = state.data_key.decrypt(stored)?;
-    String::from_utf8(plain).map_err(|_| Error::Other("a stored token isn't text".into()))
 }
 
 /// Refreshes stored tokens that expire within this, ahead of use.
