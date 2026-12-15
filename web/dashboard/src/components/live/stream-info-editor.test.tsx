@@ -353,3 +353,29 @@ it("does not fill omitted preset fields when current info arrives later", async 
   expect(field("title")?.value).toBe("Preset title");
   expect(field("tags")?.value).toBe("");
 });
+
+it("unchecking clear tags doesn't turn prefilled tags into an edit", async () => {
+  get.mockImplementation((path) => {
+    if (path === streamInfoPath) return result([channel("tw", "twitch")]);
+    if (path === `${streamInfoPath}/{channel_id}`)
+      return result({ title: "Current title", tags: ["CurrentTag"] });
+  });
+  await openEditor();
+  await vi.waitFor(() => expect(field("tags")?.value).toBe("CurrentTag"));
+  const clear = [...document.querySelectorAll("label")]
+    .find((label) => label.textContent === "Clear tags")
+    ?.querySelector("input");
+  expect(clear).toBeTruthy();
+  await act(async () => clear?.click());
+  await act(async () => clear?.click());
+  await act(async () => {
+    const title = field("title");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      title,
+      "New title",
+    );
+    title?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await submit();
+  expect(patch.mock.calls[0]?.[1].body.fields.tags).toBeUndefined();
+});

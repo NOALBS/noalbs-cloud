@@ -640,9 +640,7 @@ function Editor() {
                 className="accent-primary"
                 checked={draft.clearTags}
                 disabled={!tagsEnabled}
-                onChange={(event) =>
-                  setEdits({ ...edits, tags: draft.tags, clearTags: event.target.checked })
-                }
+                onChange={(event) => setEdits({ ...edits, clearTags: event.target.checked })}
               />
               <Trans>Clear tags</Trans>
             </label>
@@ -661,13 +659,7 @@ function Editor() {
                 type="checkbox"
                 className="accent-primary"
                 checked={draft.clearDescription}
-                onChange={(event) =>
-                  setEdits({
-                    ...edits,
-                    description: draft.description,
-                    clearDescription: event.target.checked,
-                  })
-                }
+                onChange={(event) => setEdits({ ...edits, clearDescription: event.target.checked })}
               />
               <Trans>Clear description</Trans>
             </label>
