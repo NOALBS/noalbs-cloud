@@ -56,6 +56,7 @@ msgid " (not found now)"
 msgstr " (ikke fundet nu)"
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid " (paused)"
 msgstr " (sat på pause)"
 
@@ -1499,6 +1500,7 @@ msgstr "Solgte tilføjelser"
 #. placeholder {0}: server.name
 #: src/hooks/use-create-stream-server.ts
 #: src/lib/live-format.ts
+#: src/routes/_app/feeds.accept.tsx
 msgid "Added {0}"
 msgstr "Tilføjede {0}"
 
@@ -1687,6 +1689,10 @@ msgstr "Tilladt {0}{1}. {2}"
 #: src/components/billing/addon-card.tsx
 msgid "Already paid for this period, so nothing is charged now."
 msgstr "Allerede betalt for denne periode, så der opkræves intet nu."
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Also add as a stream server"
+msgstr "Tilføj også som streamserver"
 
 #: src/lib/organizations.ts
 msgid "Also creates and deletes clients, and manages the team."
@@ -3989,6 +3995,10 @@ msgstr "Funktioner tjekker den via denne kode; kan ikke ændres senere."
 #: src/lib/stream-server-kinds.ts
 msgid "Feed"
 msgstr "Signal"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Feed accepted, but the stream server couldn’t be added."
+msgstr "Feedet er accepteret, men streamserveren kunne ikke tilføjes."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feed added to OBS"
@@ -9972,6 +9982,7 @@ msgstr "Skiftede til årlig betaling"
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "Switcher"
 msgstr "Switcher"
 
@@ -10909,6 +10920,7 @@ msgid "This workspace has no subscription yet. Start one with Checkout."
 msgstr "Dette arbejdsområde har endnu intet abonnement. Start et med Checkout."
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "This workspace has no switchers yet."
 msgstr "Dette arbejdsområde har ingen switchere endnu."
 

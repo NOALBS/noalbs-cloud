@@ -56,6 +56,7 @@ msgid " (not found now)"
 msgstr " (зараз не знайдено)"
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid " (paused)"
 msgstr " (призупинено)"
 
@@ -1499,6 +1500,7 @@ msgstr "Продані доповнення"
 #. placeholder {0}: server.name
 #: src/hooks/use-create-stream-server.ts
 #: src/lib/live-format.ts
+#: src/routes/_app/feeds.accept.tsx
 msgid "Added {0}"
 msgstr "Додано {0}"
 
@@ -1687,6 +1689,10 @@ msgstr "Дозволено {0}{1}. {2}"
 #: src/components/billing/addon-card.tsx
 msgid "Already paid for this period, so nothing is charged now."
 msgstr "За цей період уже сплачено, тож зараз нічого не списується."
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Also add as a stream server"
+msgstr "Також додати як сервер трансляції"
 
 #: src/lib/organizations.ts
 msgid "Also creates and deletes clients, and manages the team."
@@ -3989,6 +3995,10 @@ msgstr "Функції перевіряють його за цим кодом; �
 #: src/lib/stream-server-kinds.ts
 msgid "Feed"
 msgstr "Сигнал"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Feed accepted, but the stream server couldn’t be added."
+msgstr "Стрічку прийнято, але не вдалося додати сервер трансляції."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feed added to OBS"
@@ -9972,6 +9982,7 @@ msgstr "Перейдено на щорічну оплату"
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "Switcher"
 msgstr "Світчер"
 
@@ -10909,6 +10920,7 @@ msgid "This workspace has no subscription yet. Start one with Checkout."
 msgstr "Цей робочий простір ще не має підписки. Оформи її через Checkout."
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "This workspace has no switchers yet."
 msgstr "У цьому робочому просторі ще немає світчерів."
 

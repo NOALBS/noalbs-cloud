@@ -1,10 +1,11 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type SubmitEvent, useState } from "react";
+import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
-import { meQuery, workspacesQuery } from "@/api/queries";
+import { meQuery, queryKeys, switchersQuery, workspacesQuery } from "@/api/queries";
 import { MinimalHeader } from "@/components/minimal-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,8 +17,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { errorMessage } from "@/lib/errors";
 import { clearFeedShareCode, loadFeedShareCode } from "@/lib/feed-share-link";
+import { lastSwitcherId } from "@/lib/last-switcher";
 import { actorOf, can, isSupport } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_app/feeds/accept")({
@@ -30,6 +34,8 @@ function AcceptFeedPage() {
   const { data: workspaces } = useSuspenseQuery(workspacesQuery);
   const [code, setCode] = useState(loadFeedShareCode);
   const [choice, setChoice] = useState("");
+  const [addServer, setAddServer] = useState(false);
+  const [switcherChoice, setSwitcherChoice] = useState("");
   const navigate = useNavigate();
   const client = useQueryClient();
   const eligible = workspaces.filter((workspace) => {
@@ -37,24 +43,70 @@ function AcceptFeedPage() {
     return !isSupport(actor) && can(actor, "switcher.manage");
   });
   const workspace = eligible.find(({ id }) => id === choice) ?? eligible[0];
+  const switchers = useQuery({
+    ...switchersQuery(workspace?.id ?? ""),
+    enabled: Boolean(workspace && addServer),
+  });
+  const switcher =
+    switchers.data?.find(({ id }) => id === switcherChoice) ??
+    switchers.data?.find(({ id }) => id === lastSwitcherId(workspace?.id ?? "")) ??
+    switchers.data?.[0];
+
   const accept = useMutation({
-    mutationFn: ({ id, token }: { id: string; token: string }) =>
-      unwrap(
+    mutationFn: async ({
+      workspaceId,
+      token,
+      switcherId,
+    }: {
+      workspaceId: string;
+      workspaceSlug: string;
+      token: string;
+      switcherId?: string;
+    }) => {
+      const feed = await unwrap(
         api.POST("/workspaces/{workspace_id}/feeds/redeem", {
-          params: { path: { workspace_id: id } },
+          params: { path: { workspace_id: workspaceId } },
           body: { code: token },
         }),
-      ),
-    onSuccess: async () => {
-      if (!workspace) return;
+      );
+      if (!switcherId) return;
+      try {
+        return await unwrap(
+          api.POST("/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/link-feed", {
+            params: { path: { workspace_id: workspaceId, switcher_id: switcherId } },
+            body: { feed_id: feed.id, name: feed.name },
+          }),
+        );
+      } catch (error) {
+        toast.error(t`Feed accepted, but the stream server couldn’t be added.`, {
+          description: errorMessage(error),
+        });
+      }
+    },
+    onSuccess: async (server, { workspaceId, workspaceSlug, switcherId }) => {
       clearFeedShareCode();
-      await client.invalidateQueries({ queryKey: ["workspaces", workspace.id, "feeds"] });
-      await navigate({ to: "/$workspace/feeds", params: { workspace: workspace.url_slug } });
+      await client.invalidateQueries({ queryKey: ["workspaces", workspaceId, "feeds"] });
+      if (server && switcherId) {
+        await client.invalidateQueries({ queryKey: queryKeys.switchers(workspaceId) });
+        toast.success(t`Added ${server.name}`);
+        await navigate({
+          to: "/$workspace/s/$switcher/servers",
+          params: { workspace: workspaceSlug, switcher: switcherId },
+        });
+      } else {
+        await navigate({ to: "/$workspace/feeds", params: { workspace: workspaceSlug } });
+      }
     },
   });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (workspace && code.trim()) accept.mutate({ id: workspace.id, token: code.trim() });
+    if (!workspace || !code.trim() || (addServer && !switcher)) return;
+    accept.mutate({
+      workspaceId: workspace.id,
+      workspaceSlug: workspace.url_slug,
+      token: code.trim(),
+      switcherId: addServer ? switcher?.id : undefined,
+    });
   };
   return (
     <div className="flex min-h-dvh flex-col">
@@ -84,7 +136,14 @@ function AcceptFeedPage() {
                 <Label htmlFor="feed-share-workspace">
                   <Trans>Workspace</Trans>
                 </Label>
-                <Select value={workspace.id} onValueChange={setChoice} disabled={accept.isPending}>
+                <Select
+                  value={workspace.id}
+                  onValueChange={(id) => {
+                    setChoice(id);
+                    setSwitcherChoice("");
+                  }}
+                  disabled={accept.isPending}
+                >
                   <SelectTrigger id="feed-share-workspace" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -97,12 +156,60 @@ function AcceptFeedPage() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="feed-share-add-server"
+                  checked={addServer}
+                  onCheckedChange={setAddServer}
+                  disabled={accept.isPending}
+                />
+                <Label htmlFor="feed-share-add-server">
+                  <Trans>Also add as a stream server</Trans>
+                </Label>
+              </div>
+              {addServer && (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="feed-share-switcher">
+                    <Trans>Switcher</Trans>
+                  </Label>
+                  {switcher ? (
+                    <Select
+                      value={switcher.id}
+                      onValueChange={setSwitcherChoice}
+                      disabled={accept.isPending}
+                    >
+                      <SelectTrigger id="feed-share-switcher" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {switchers.data?.map(({ id, name, paused }) => (
+                          <SelectItem key={id} value={id}>
+                            {name}
+                            {paused && t` (paused)`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : switchers.isPending ? (
+                    <Skeleton className="h-9" />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {switchers.error
+                        ? errorMessage(switchers.error)
+                        : t`This workspace has no switchers yet.`}
+                    </p>
+                  )}
+                </div>
+              )}
               {accept.error && (
                 <p role="alert" className="text-sm text-destructive">
                   {errorMessage(accept.error)}
                 </p>
               )}
-              <Button type="submit" disabled={accept.isPending || !code.trim()}>
+              <Button
+                type="submit"
+                disabled={accept.isPending || !code.trim() || (addServer && !switcher)}
+              >
                 <Trans>Accept feed</Trans>
               </Button>
             </form>
