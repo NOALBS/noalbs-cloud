@@ -5440,7 +5440,15 @@
           "required": true
         },
         "responses": {
-          "204": {}
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedeemedFeed"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -24356,6 +24364,22 @@
         ],
         "properties": {
           "code": {
+            "type": "string"
+          }
+        }
+      },
+      "RedeemedFeed": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
             "type": "string"
           }
         }

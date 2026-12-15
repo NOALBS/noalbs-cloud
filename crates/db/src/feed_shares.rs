@@ -78,8 +78,18 @@ pub async fn create(
     Ok(CreateShare::Created(share))
 }
 
-pub async fn redeem(pool: &PgPool, workspace: Uuid, code_hash: &[u8]) -> Result<Option<Uuid>> {
-    Ok(sqlx::query_scalar(
+#[derive(Debug, PartialEq, Eq, sqlx::FromRow)]
+pub struct RedeemedFeed {
+    pub id: Uuid,
+    pub name: String,
+}
+
+pub async fn redeem(
+    pool: &PgPool,
+    workspace: Uuid,
+    code_hash: &[u8],
+) -> Result<Option<RedeemedFeed>> {
+    Ok(sqlx::query_as(
         "WITH eligible AS (
              SELECT s.id, s.feed_id FROM feed_shares s JOIN feeds f ON f.id = s.feed_id
              WHERE s.code_hash = $2 AND f.workspace_id <> $1
@@ -91,8 +101,10 @@ pub async fn redeem(pool: &PgPool, workspace: Uuid, code_hash: &[u8]) -> Result<
              SELECT $1, id, feed_id FROM eligible ON CONFLICT DO NOTHING
              RETURNING share_id, feed_id
          )
-         UPDATE feed_shares s SET uses = uses + 1 FROM accepted WHERE s.id = accepted.share_id
-         RETURNING accepted.feed_id",
+         UPDATE feed_shares s SET uses = uses + 1
+         FROM accepted JOIN feeds f ON f.id = accepted.feed_id
+         WHERE s.id = accepted.share_id
+         RETURNING f.id, f.name",
     )
     .bind(workspace)
     .bind(code_hash)

@@ -7175,6 +7175,11 @@ export interface components {
         RedeemFeedShare: {
             code: string;
         };
+        RedeemedFeed: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         /** @description Where to send the browser next. */
         RedirectDto: {
             url: string;
@@ -12076,11 +12081,13 @@ export interface operations {
             };
         };
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RedeemedFeed"];
+                };
             };
         };
     };

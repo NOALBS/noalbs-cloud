@@ -462,29 +462,39 @@ struct RedeemFeedShare {
     code: String,
 }
 
+#[derive(Serialize, ToSchema)]
+struct RedeemedFeed {
+    id: Uuid,
+    name: String,
+}
+
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/feeds/redeem",
     params(("workspace_id" = Uuid, Path)), request_body = RedeemFeedShare,
-    responses((status = NO_CONTENT)))]
+    responses((status = OK, body = RedeemedFeed)))]
 async fn redeem_share(
     State(state): State<ApiState>,
     access: WorkspaceAuthorized<SwitcherManage>,
     Json(input): Json<RedeemFeedShare>,
-) -> ApiResult<StatusCode> {
+) -> ApiResult<Json<RedeemedFeed>> {
     let access = access.into_access();
     access.members_only()?;
     let code = input.code.trim();
-    if code.len() != 16
-        || !code.bytes().all(|b| b.is_ascii_alphanumeric())
-        || feed_shares::redeem(&state.db, access.workspace_id, &common::tokens::hash(code))
-            .await?
-            .is_none()
-    {
-        return Err(ApiError::bad_request(
+    let unavailable = || {
+        ApiError::bad_request(
             "share_unavailable",
             "This code cannot be used in this workspace.",
-        ));
+        )
+    };
+    if code.len() != 16 || !code.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return Err(unavailable());
     }
-    Ok(StatusCode::NO_CONTENT)
+    let feed = feed_shares::redeem(&state.db, access.workspace_id, &common::tokens::hash(code))
+        .await?
+        .ok_or_else(unavailable)?;
+    Ok(Json(RedeemedFeed {
+        id: feed.id,
+        name: feed.name,
+    }))
 }
 
 #[utoipa::path(delete, path = "/workspaces/{workspace_id}/feeds/{feed_id}/received",

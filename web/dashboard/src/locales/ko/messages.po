@@ -56,6 +56,7 @@ msgid " (not found now)"
 msgstr " (현재 찾을 수 없음)"
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid " (paused)"
 msgstr " (일시 중지됨)"
 
@@ -1504,6 +1505,7 @@ msgstr "판매된 애드온"
 #. placeholder {0}: server.name
 #: src/hooks/use-create-stream-server.ts
 #: src/lib/live-format.ts
+#: src/routes/_app/feeds.accept.tsx
 msgid "Added {0}"
 msgstr "{0} 추가"
 
@@ -1692,6 +1694,10 @@ msgstr "{0} 허용{1}. {2}"
 #: src/components/billing/addon-card.tsx
 msgid "Already paid for this period, so nothing is charged now."
 msgstr "이번 기간은 이미 결제되어 지금 청구되는 금액은 없어요."
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Also add as a stream server"
+msgstr "스트림 서버로도 추가"
 
 #: src/lib/organizations.ts
 msgid "Also creates and deletes clients, and manages the team."
@@ -3995,6 +4001,10 @@ msgstr "기능에서 이 코드로 확인해요. 나중에 변경할 수 없어�
 #: src/lib/stream-server-kinds.ts
 msgid "Feed"
 msgstr "피드"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Feed accepted, but the stream server couldn’t be added."
+msgstr "피드는 수락했지만 스트림 서버를 추가하지 못했습니다."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feed added to OBS"
@@ -9981,6 +9991,7 @@ msgstr "연간 결제로 전환"
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "Switcher"
 msgstr "스위처"
 
@@ -10919,6 +10930,7 @@ msgid "This workspace has no subscription yet. Start one with Checkout."
 msgstr "이 워크스페이스에는 아직 구독이 없어요. Checkout으로 시작하세요."
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "This workspace has no switchers yet."
 msgstr "이 워크스페이스에는 아직 스위처가 없어요."
 

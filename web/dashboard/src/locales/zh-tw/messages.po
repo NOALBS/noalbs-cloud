@@ -56,6 +56,7 @@ msgid " (not found now)"
 msgstr " （目前找不到）"
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid " (paused)"
 msgstr " （已暫停）"
 
@@ -1504,6 +1505,7 @@ msgstr "已售出的加購項目"
 #. placeholder {0}: server.name
 #: src/hooks/use-create-stream-server.ts
 #: src/lib/live-format.ts
+#: src/routes/_app/feeds.accept.tsx
 msgid "Added {0}"
 msgstr "已新增 {0}"
 
@@ -1692,6 +1694,10 @@ msgstr "已允許：{0}{1}。{2}"
 #: src/components/billing/addon-card.tsx
 msgid "Already paid for this period, so nothing is charged now."
 msgstr "本週期已付款，因此現在不會收費。"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Also add as a stream server"
+msgstr "同時新增為串流伺服器"
 
 #: src/lib/organizations.ts
 msgid "Also creates and deletes clients, and manages the team."
@@ -3995,6 +4001,10 @@ msgstr "功能會依這個代碼判斷；之後無法變更。"
 #: src/lib/stream-server-kinds.ts
 msgid "Feed"
 msgstr "訊號"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Feed accepted, but the stream server couldn’t be added."
+msgstr "已接受來源，但無法新增串流伺服器。"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feed added to OBS"
@@ -9981,6 +9991,7 @@ msgstr "已改為年繳"
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "Switcher"
 msgstr "切換器"
 
@@ -10919,6 +10930,7 @@ msgid "This workspace has no subscription yet. Start one with Checkout."
 msgstr "這個工作區尚無訂閱。請使用 Checkout 開始訂閱。"
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "This workspace has no switchers yet."
 msgstr "這個工作區尚無切換器。"
 

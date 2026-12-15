@@ -56,6 +56,7 @@ msgid " (not found now)"
 msgstr " (şu anda bulunamadı)"
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid " (paused)"
 msgstr " (duraklatıldı)"
 
@@ -1504,6 +1505,7 @@ msgstr "Satılan eklentiler"
 #. placeholder {0}: server.name
 #: src/hooks/use-create-stream-server.ts
 #: src/lib/live-format.ts
+#: src/routes/_app/feeds.accept.tsx
 msgid "Added {0}"
 msgstr "Eklendi: {0}"
 
@@ -1692,6 +1694,10 @@ msgstr "İzin verildi: {0}{1}. {2}"
 #: src/components/billing/addon-card.tsx
 msgid "Already paid for this period, so nothing is charged now."
 msgstr "Bu dönem için zaten ödendi, şimdi ücret alınmaz."
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Also add as a stream server"
+msgstr "Yayın sunucusu olarak da ekle"
 
 #: src/lib/organizations.ts
 msgid "Also creates and deletes clients, and manages the team."
@@ -3995,6 +4001,10 @@ msgstr "Özellikler bunu bu kodla kontrol eder; sonradan değiştirilemez."
 #: src/lib/stream-server-kinds.ts
 msgid "Feed"
 msgstr "Yayın akışı"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Feed accepted, but the stream server couldn’t be added."
+msgstr "Akış kabul edildi, ancak yayın sunucusu eklenemedi."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feed added to OBS"
@@ -9981,6 +9991,7 @@ msgstr "Yıllık faturalandırmaya geçildi"
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "Switcher"
 msgstr "Switcher"
 
@@ -10919,6 +10930,7 @@ msgid "This workspace has no subscription yet. Start one with Checkout."
 msgstr "Bu çalışma alanının henüz aboneliği yok. Checkout ile başlat."
 
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/feeds.accept.tsx
 msgid "This workspace has no switchers yet."
 msgstr "Bu çalışma alanında henüz switcher yok."
 

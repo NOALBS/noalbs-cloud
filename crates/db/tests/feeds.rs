@@ -80,7 +80,10 @@ async fn received_switching_resolves_current_source_and_removes_combinations(poo
         feed_shares::redeem(&pool, recipient, b"switching")
             .await
             .unwrap(),
-        Some(feed)
+        Some(feed_shares::RedeemedFeed {
+            id: feed,
+            name: "Shared".into()
+        })
     );
     let LinkOutcome::Created(link) =
         servers::link_received(&pool, theirs.id, recipient, feed, "Guest")
@@ -248,7 +251,8 @@ async fn playback_edits_queue_old_settings_for_owner_and_recipients(pool: PgPool
     assert_eq!(
         feed_shares::redeem(&pool, recipient, b"update")
             .await
-            .unwrap(),
+            .unwrap()
+            .map(|feed| feed.id),
         Some(feed)
     );
     feeds::update(
@@ -359,7 +363,8 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
     assert_eq!(
         feed_shares::redeem(&pool, recipient, b"limited")
             .await
-            .unwrap(),
+            .unwrap()
+            .map(|feed| feed.id),
         Some(feed)
     );
     assert_eq!(
@@ -451,7 +456,8 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
     assert_eq!(
         feed_shares::redeem(&pool, recipient, b"expiring")
             .await
-            .unwrap(),
+            .unwrap()
+            .map(|feed| feed.id),
         Some(feed)
     );
     sqlx::query("UPDATE feed_shares SET expires_at = now() WHERE id = $1")
@@ -481,14 +487,16 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
     assert_eq!(
         feed_shares::redeem(&pool, recipient, b"indefinite")
             .await
-            .unwrap(),
+            .unwrap()
+            .map(|feed| feed.id),
         Some(feed)
     );
     assert!(feed_shares::leave(&pool, recipient, feed).await.unwrap());
     assert_eq!(
         feed_shares::redeem(&pool, recipient, b"indefinite")
             .await
-            .unwrap(),
+            .unwrap()
+            .map(|feed| feed.id),
         Some(feed)
     );
     let cleanup = feed_shares::due_cleanup(&pool).await.unwrap();
@@ -694,7 +702,8 @@ async fn active_share_cap_is_per_feed_and_serializes_concurrent_creates(pool: Pg
     assert_eq!(
         feed_shares::redeem(&pool, recipient, b"limited")
             .await
-            .unwrap(),
+            .unwrap()
+            .map(|feed| feed.id),
         Some(feed)
     );
     assert!(matches!(
