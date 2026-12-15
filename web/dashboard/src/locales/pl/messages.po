@@ -3069,6 +3069,10 @@ msgstr "Nie udało się połączyć. Spróbuj ponownie."
 msgid "Couldn’t load activity."
 msgstr "Nie udało się wczytać aktywności."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "Nie udało się wczytać bieżących informacji o transmisji."
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "Nie udało się wczytać scen."
@@ -8983,6 +8987,10 @@ msgstr "Wybierz ich na liście, aby utworzyć linki zaproszenia."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "Wybierz tę stronę"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "Wybrane kanały mają różne tytuły."
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"

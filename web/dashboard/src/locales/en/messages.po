@@ -3069,6 +3069,10 @@ msgstr "Couldn’t connect. Please try again."
 msgid "Couldn’t load activity."
 msgstr "Couldn’t load activity."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "Couldn’t load current stream info."
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "Couldn’t load scenes."
@@ -8983,6 +8987,10 @@ msgstr "Select them in the list to make their invite links."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "Select this page"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "Selected channels have different titles."
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"

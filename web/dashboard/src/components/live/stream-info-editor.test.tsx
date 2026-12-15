@@ -5,19 +5,36 @@ import { act, type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
-import { streamInfoBroadcastsPath, streamInfoPresetsPath } from "@/lib/stream-info";
+import { streamInfoBroadcastsPath, streamInfoPath, streamInfoPresetsPath } from "@/lib/stream-info";
 import { StreamInfoEditor } from "./stream-info-editor";
 
-const { patch } = vi.hoisted(() => ({ patch: vi.fn() }));
+const { patch, get } = vi.hoisted(() => ({ patch: vi.fn(), get: vi.fn() }));
 
 vi.mock("@/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/client")>()),
   api: {
-    GET: async (path: string, options: { params: { query?: { status: string } } }) => {
+    GET: async (
+      path: string,
+      options: { params: { path: { channel_id?: string }; query?: { status: string } } },
+    ) => {
       const response = new Response();
+      const override = get(path, options.params.path.channel_id);
+      if (override !== undefined) return override;
       if (path === streamInfoBroadcastsPath) {
         const status = options.params.query?.status;
-        return { response, data: { broadcasts: [{ id: `${status}-id`, title: status }] } };
+        return {
+          response,
+          data: {
+            broadcasts: [
+              {
+                id: `${status}-id`,
+                title: status,
+                description: `${status} description`,
+                category_id: status === "upcoming" ? "24" : undefined,
+              },
+            ],
+          },
+        };
       }
       if (path === streamInfoPresetsPath) return { response, data: [] };
       return {
@@ -84,6 +101,7 @@ afterEach(() => {
   cleanup?.();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  get.mockReset();
 });
 
 function setupEditor() {
@@ -220,4 +238,118 @@ it("shows successful updates even when last-used category storage is unavailable
   await submit();
   await vi.waitFor(() => expect(document.body.textContent).toContain("YouTube · YouTube: Updated"));
   expect(writes).toHaveBeenCalledWith(key, "20");
+});
+
+function field(name: string) {
+  return document.querySelector<HTMLInputElement>(`input[id$="-${name}"]`);
+}
+
+function channel(id: string, platform: string, editing_enabled = true) {
+  return { channel_id: id, platform, display_name: id, configured: true, editing_enabled };
+}
+
+function result(data: unknown) {
+  return { response: new Response(), data };
+}
+
+it("prefills selected channels by platform, without requesting YouTube current info", async () => {
+  get.mockImplementation((path, id) => {
+    if (path === streamInfoPath)
+      return result([
+        channel("kick", "kick"),
+        channel("tw", "twitch"),
+        channel("yt", "youtube"),
+        channel("locked", "kick", false),
+      ]);
+    if (path === `${streamInfoPath}/{channel_id}`)
+      return result(
+        id === "tw"
+          ? {
+              title: "Twitch title",
+              tags: ["TwitchTag"],
+              category: { id: "123", name: "Twitch game" },
+              twitch: { broadcaster_language: "en" },
+            }
+          : { title: "Kick title", tags: ["KickTag"], category: { id: "456", name: "Kick game" } },
+      );
+  });
+  await openEditor();
+  await vi.waitFor(() => expect(field("title")?.value).toBe("Twitch title"));
+  expect(field("tags")?.value).toBe("TwitchTag");
+  expect(document.querySelector("textarea")?.value).toBe("active description");
+  expect(
+    document.querySelector<HTMLInputElement>('input[placeholder="Leave unchanged"][maxlength="5"]')
+      ?.value,
+  ).toBe("en");
+  expect(selectWithOption("123")?.value).toBe("123");
+  expect(selectWithOption("456")?.value).toBe("456");
+  expect(document.body.textContent).toContain("Selected channels have different titles.");
+  expect(document.body.textContent).toContain("Enable stream editing");
+  expect(
+    get.mock.calls
+      .filter(([path]) => path === `${streamInfoPath}/{channel_id}`)
+      .map(([, id]) => id)
+      .sort(),
+  ).toEqual(["kick", "tw"]);
+  expect(get.mock.calls.filter(([path]) => path === streamInfoBroadcastsPath)).toEqual([
+    [streamInfoBroadcastsPath, "yt"],
+  ]);
+});
+
+it("updates untouched YouTube fields from the picked event, but only submits the edited title", async () => {
+  await openEditor();
+  await vi.waitFor(() => expect(field("title")?.value).toBe("active"));
+  await act(async () => {
+    const title = field("title");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      title,
+      "Edited title",
+    );
+    title?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await choose("upcoming");
+  await choose("upcoming-id");
+  await vi.waitFor(() => expect(selectWithOption("24")?.value).toBe("24"));
+  expect(field("title")?.value).toBe("Edited title");
+  expect(document.querySelector("textarea")?.value).toBe("upcoming description");
+  await submit();
+  expect(patch).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      body: {
+        fields: { title: "Edited title" },
+        targets: [{ channel_id: "yt", broadcast_id: "upcoming-id", category_id: undefined }],
+      },
+    }),
+  );
+});
+
+it("does not fill omitted preset fields when current info arrives later", async () => {
+  let resolve: (value: ReturnType<typeof result>) => void = () => {};
+  const pending = new Promise<ReturnType<typeof result>>((done) => {
+    resolve = done;
+  });
+  get.mockImplementation((path) => {
+    if (path === streamInfoPath) return result([channel("tw", "twitch")]);
+    if (path === `${streamInfoPath}/{channel_id}`) return pending;
+    if (path === streamInfoPresetsPath)
+      return result([
+        {
+          id: "preset",
+          name: "Preset",
+          values: { fields: { title: "Preset title" }, categories: {} },
+        },
+      ]);
+  });
+  await openEditor();
+  await choose("preset");
+  const load = [...document.querySelectorAll("button")].find(
+    (button) => button.textContent === "Load",
+  );
+  await act(async () => load?.click());
+  expect(field("title")?.value).toBe("Preset title");
+  await act(async () => resolve(result({ title: "Current title", tags: ["CurrentTag"] })));
+  await vi.waitFor(() => expect(document.body.textContent).not.toContain("Loading…"));
+  expect(field("title")?.value).toBe("Preset title");
+  expect(field("tags")?.value).toBe("");
 });

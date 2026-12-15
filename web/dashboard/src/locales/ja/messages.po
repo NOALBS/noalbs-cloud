@@ -3069,6 +3069,10 @@ msgstr "接続できませんでした。もう一度お試しください。"
 msgid "Couldn’t load activity."
 msgstr "アクティビティを読み込めませんでした。"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t load current stream info."
+msgstr "現在の配信情報を読み込めませんでした。"
+
 #: src/components/live/scene-grid.tsx
 msgid "Couldn’t load scenes."
 msgstr "シーンを読み込めませんでした。"
@@ -8983,6 +8987,10 @@ msgstr "リストで選択すると招待リンクを作成できます。"
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select this page"
 msgstr "このページを選択"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Selected channels have different titles."
+msgstr "選択したチャンネルのタイトルが異なります。"
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"
