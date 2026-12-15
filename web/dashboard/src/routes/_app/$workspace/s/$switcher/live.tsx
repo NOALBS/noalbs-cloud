@@ -43,6 +43,7 @@ import {
 import { SceneGrid } from "@/components/live/scene-grid";
 import { ServerCard } from "@/components/live/server-card";
 import { SourceList } from "@/components/live/source-list";
+import { StreamInfoEditor } from "@/components/live/stream-info-editor";
 import { useOperator } from "@/components/live/use-operator";
 import { SwitcherPage } from "@/components/switcher-page";
 import { Button } from "@/components/ui/button";
@@ -62,9 +63,22 @@ import { useSwitcherLive } from "@/live/use-switcher-live";
 
 export const Route = createFileRoute("/_app/$workspace/s/$switcher/live")({
   component: LivePage,
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    stream_info_connected?: string;
+    stream_info_error?: string;
+  } => ({
+    stream_info_connected:
+      typeof search.stream_info_connected === "string" ? search.stream_info_connected : undefined,
+    stream_info_error:
+      typeof search.stream_info_error === "string" ? search.stream_info_error : undefined,
+  }),
 });
 
 function LivePage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { workspace, switcher, actor, path } = useSwitcher();
   const live = useSwitcherLive(workspace.id, switcher.id);
   const servers = useQuery(streamServersQuery(workspace.id, switcher.id));
@@ -163,6 +177,14 @@ function LivePage() {
               </span>
             )}
             {live.connection === "reconnecting" && <Health ok={false} label={t`Live feed`} />}
+            {canControl && (
+              <StreamInfoEditor
+                key={switcher.id}
+                connected={search.stream_info_connected}
+                grantError={search.stream_info_error}
+                onReturn={() => void navigate({ search: {}, replace: true })}
+              />
+            )}
             <LiveHeaderControls operator={operator} />
             <div ref={setLayoutHeader} className="contents" />
             {operator.desktop && (

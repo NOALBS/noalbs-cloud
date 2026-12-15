@@ -345,6 +345,11 @@ msgstr "{0, plural, other {このサーバーを含むサーバーの組み合�
 msgid "{0, plural, one {Unlinked from # switcher} other {Unlinked from # switchers}}"
 msgstr "{0, plural, other {スイッチャー # 台とのリンクを解除しました}}"
 
+#. placeholder {0}: selected.length
+#: src/components/live/stream-info-editor.tsx
+msgid "{0, plural, one {Update # destination} other {Update # destinations}}"
+msgstr "{0, plural, other {# 件の配信先を更新}}"
+
 #. placeholder {0}: channels.length
 #: src/components/app-shell.tsx
 msgid "{0, plural, other {Channels on # switchers need reconnecting: the bot lost its access, so commands from their chats stopped working.}}"
@@ -1328,6 +1333,10 @@ msgstr "最終利用：{0}"
 msgid "Active any time"
 msgstr "アクティブ：すべて"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Active events"
+msgstr "配信中のイベント"
+
 #: src/components/live/live-header.tsx
 msgid "Active in operator mode on desktop, outside fields, dialogs and Edit layout."
 msgstr "デスクトップのオペレーターモードで、入力欄・ダイアログ・レイアウト編集の外にいるときに有効です。"
@@ -1613,6 +1622,10 @@ msgstr "全クライアントのワークスペースの合計です。使用中
 msgid "All connected"
 msgstr "すべて接続済み"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "All destinations"
+msgstr "すべての配信先"
+
 #: src/routes/_app/admin/status.tsx
 msgid "All good."
 msgstr "問題ありません。"
@@ -1831,6 +1844,10 @@ msgstr "新しい招待リンクを依頼してください。"
 #: src/components/support/support-gate.tsx
 msgid "Ask one of its owners or admins to allow support access under Settings → General → NOALBS support access. They choose whether you may only look or also make changes, and for how long."
 msgstr "オーナーまたは管理者に、「設定 → 一般 → NOALBSサポートアクセス」でサポートアクセスを許可するよう依頼してください。閲覧のみか変更も許可するか、また許可する期間は、オーナーまたは管理者が選びます。"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Ask the broadcaster to enable stream editing."
+msgstr "配信者に配信情報の編集を許可してもらってください。"
 
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Asked the browser source to reconnect"
@@ -2208,6 +2225,10 @@ msgstr "左下"
 msgid "Bottom right"
 msgstr "右下"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Branded content"
+msgstr "ブランドコンテンツ"
+
 #: src/components/live/scene-grid.tsx
 msgid "BRB"
 msgstr "BRB"
@@ -2222,6 +2243,10 @@ msgstr "BRB {0}"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "BRB / offline"
 msgstr "BRB / オフライン"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Broadcast language"
+msgstr "配信言語"
 
 #: src/components/live/source-editor.tsx
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
@@ -2340,6 +2365,14 @@ msgstr "キャンセル済みです。プランは期間の終了まで有効で
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Catch a struggling uplink before the bitrate drops. Only SRT servers report RTT."
 msgstr "ビットレートが下がる前に、不安定なアップリンクを検知します。RTTを報告するのはSRTサーバーのみです。"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Category #{value}"
+msgstr "カテゴリ番号 {value}"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Category search"
+msgstr "カテゴリ検索"
 
 #: src/components/live/source-position.tsx
 msgid "Center"
@@ -2534,6 +2567,10 @@ msgstr "チャットオーバーレイ"
 msgid "Chat service"
 msgstr "チャットサービス"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Check the fields for this channel."
+msgstr "このチャンネルの入力内容を確認してください。"
+
 #: src/routes/_app/admin/organizations/$organization.tsx
 #: src/routes/_app/admin/organizations/index.tsx
 msgid "Check the limits"
@@ -2595,6 +2632,10 @@ msgstr "スイッチャーを選択"
 msgid "Choose a workspace"
 msgstr "ワークスペースを選択"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Choose a YouTube event."
+msgstr "YouTube イベントを選択してください。"
+
 #: src/components/feed-editor.tsx
 msgid "Choose an OBS playback source"
 msgstr "OBS の再生ソースを選択"
@@ -2618,6 +2659,14 @@ msgstr "ビットレートとレイテンシーに応じてスイッチャーが
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Clear"
 msgstr "クリア"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Clear description"
+msgstr "説明を消去"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Clear tags"
+msgstr "タグを消去"
 
 #: src/components/live/scene-grid.tsx
 msgid "Click to cue · Shift+click cuts"
@@ -2923,6 +2972,10 @@ msgstr "OBSでブラウザソースを開いている間、BELABOX Cloudに接�
 msgid "Contact support"
 msgstr "サポートに連絡"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Content classification labels"
+msgstr "コンテンツ分類ラベル"
+
 #: src/routes/_app/welcome.tsx
 msgid "Continue"
 msgstr "続行"
@@ -3057,6 +3110,10 @@ msgstr "決済プロバイダーで請求情報を削除できなかったため
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Couldn’t test"
 msgstr "テストできませんでした"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t update this channel. Try again."
+msgstr "このチャンネルを更新できませんでした。もう一度お試しください。"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Counts while auto switch is on and BRB is on air; the feed coming back starts it over."
@@ -3325,6 +3382,7 @@ msgid "Decline"
 msgstr "辞退"
 
 #: src/components/connect-settings.tsx
+#: src/components/live/stream-info-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
@@ -3388,6 +3446,10 @@ msgstr "先に組織のクライアントワークスペースを削除または
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Delete organization"
 msgstr "組織を削除"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Delete preset?"
+msgstr "プリセットを削除しますか？"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Delete switcher"
@@ -3457,6 +3519,14 @@ msgstr "削除中…"
 #: src/components/admin/products.tsx
 msgid "Description"
 msgstr "説明"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Description (YouTube only)"
+msgstr "説明（YouTube のみ）"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Destinations"
+msgstr "配信先"
 
 #: src/components/user-avatar.tsx
 #: src/routes/login.tsx
@@ -3604,6 +3674,10 @@ msgstr "ドラッグで最小の高さを設定 · ダブルクリックで自�
 msgid "Dropped frames"
 msgstr "ドロップフレーム"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Drugs or intoxication"
+msgstr "薬物または酩酊"
+
 #: src/components/live/source-editor.tsx
 msgid "Duplicate"
 msgstr "複製"
@@ -3735,6 +3809,14 @@ msgstr "アカウントを有効にする"
 msgid "Enable Aitum Multistream controls"
 msgstr "Aitum Multistream の操作を有効にする"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Enable stream editing"
+msgstr "配信情報の編集を許可"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Enable stream editing first."
+msgstr "先に配信情報の編集を許可してください。"
+
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable the account?"
 msgstr "アカウントを有効にしますか？"
@@ -3857,6 +3939,10 @@ msgstr "Enter"
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
 msgstr "srt://、rtmp://、https:// などのストリーム URL を入力してください。OBS のパソコン上のファイルは OBS でしか選べません。"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
+msgstr "有効なタイトルを入力してください（Twitch は140文字、YouTube は100文字まで。YouTube では < と > は使えません）。"
+
 #: src/lib/belabox.ts
 msgid "Enter the APN"
 msgstr "APNを入力してください"
@@ -3900,6 +3986,10 @@ msgstr "エントリ"
 #: src/components/live/live-header.tsx
 msgid "Esc"
 msgstr "Esc"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Event list"
+msgstr "イベント一覧"
 
 #: src/routes/_app/admin/status.tsx
 msgid "EventSub cost"
@@ -4140,6 +4230,10 @@ msgstr "ダッシュボードから"
 #: src/components/connect-settings.tsx
 msgid "Full program path"
 msgstr "プログラムのフルパス"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Gambling"
+msgstr "ギャンブル"
 
 #: src/components/moblin-settings.tsx
 msgid "Generate"
@@ -4802,6 +4896,10 @@ msgstr "キーボードショートカット (?)"
 msgid "Kick"
 msgstr "Kick"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Kick accepts up to 10 tags."
+msgstr "Kick ではタグを10個まで設定できます。"
+
 #. placeholder {0}: kick.subscriptions
 #. placeholder {1}: kick.recorded
 #: src/lib/admin.ts
@@ -4921,6 +5019,10 @@ msgstr "チームを退出"
 msgid "Leave the team?"
 msgstr "チームを退出しますか？"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Leave unchanged"
+msgstr "変更しない"
+
 #: src/routes/_app/$workspace/settings/general.tsx
 msgid "Leave workspace"
 msgstr "ワークスペースを退出"
@@ -5000,6 +5102,10 @@ msgstr "{0}が設定した上限"
 #: src/routes/integrate-stream-server.tsx
 msgid "Link"
 msgstr "リンク"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Link a channel in Chat before editing stream info."
+msgstr "配信情報を編集する前に、チャットでチャンネルを連携してください。"
 
 #: src/components/feed-editor.tsx
 msgid "Link a stream server (optional)"
@@ -5102,6 +5208,14 @@ msgstr "配信中"
 msgid "Live stats push"
 msgstr "ライブ統計のプッシュ"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Load"
+msgstr "読み込む"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Load more"
+msgstr "さらに読み込む"
+
 #: src/components/live/activity-feed.tsx
 #: src/components/orgs/audit-log.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -5144,6 +5258,7 @@ msgstr "トランジションを読み込み中…"
 #: src/components/feed-editor.tsx
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-preview.tsx
+#: src/components/live/stream-info-editor.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/orgs/audit-log.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
@@ -6032,6 +6147,10 @@ msgstr "上限なし（プール：{pool}）"
 msgid "No change"
 msgstr "変更なし"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "No changes for this channel."
+msgstr "このチャンネルに変更はありません。"
+
 #. placeholder {0}: providers.data && available.length === 0 ? t`No chat platform is set up on this server.` : canManage && t`Connect the channel you stream on so its chat can run commands.`
 #: src/components/chat/chat-links.tsx
 msgid "No channels yet. {0}"
@@ -6074,6 +6193,10 @@ msgstr "ペアリングしたコンピューターはまだありません。"
 #: src/components/live/aitum-card.tsx
 msgid "No destinations configured in Aitum Multistream."
 msgstr "Aitum Multistream に配信先が設定されていません。"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "No events in this list."
+msgstr "この一覧にイベントはありません。"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "No expiry"
@@ -6940,6 +7063,7 @@ msgstr "オフ"
 
 #: src/components/chat/chat-links.tsx
 #: src/components/live/aitum-card.tsx
+#: src/components/live/stream-info-editor.tsx
 #: src/components/trigger-field.tsx
 #: src/lib/connect.ts
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
@@ -7004,6 +7128,7 @@ msgid "on"
 msgstr "オン"
 
 #: src/components/chat/chat-links.tsx
+#: src/components/live/stream-info-editor.tsx
 #: src/components/orgs/chat-bot-section.tsx
 msgid "On"
 msgstr "オン"
@@ -7645,6 +7770,10 @@ msgstr "再生 URL"
 msgid "Playlist"
 msgstr "プレイリスト"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Politics or sensitive social issues"
+msgstr "政治または慎重な扱いが必要な社会問題"
+
 #: src/lib/organizations.ts
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Pool"
@@ -7692,7 +7821,12 @@ msgstr "お知らせを投稿しました"
 msgid "Prefix {0}"
 msgstr "プレフィックス {0}"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Preset name"
+msgstr "プリセット名"
+
 #: src/components/live/source-position.tsx
+#: src/components/live/stream-info-editor.tsx
 msgid "Presets"
 msgstr "プリセット"
 
@@ -7781,6 +7915,10 @@ msgstr "問題"
 #: src/routes/_app/admin/products.tsx
 msgid "Products"
 msgstr "商品"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Profanity or vulgarity"
+msgstr "罵倒または下品な言葉"
 
 #: src/components/live/monitors.tsx
 msgid "PROGRAM · ACTIVE"
@@ -8287,6 +8425,10 @@ msgstr "配信サーバーを並べ替えました"
 msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
 msgstr "<region> を BELABOX Cloud の受信アドレスに含まれるリージョン（例: usw）に置き換えてください。"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Replace preset"
+msgstr "プリセットを上書き"
+
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
 msgstr "シークレットURLを置き換え"
@@ -8388,6 +8530,10 @@ msgstr "再試行"
 #: src/lib/api-messages.ts
 msgid "Retry attempts must be between 0 and 100"
 msgstr "再試行回数は 0～100 の範囲で指定してください"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Retry failed only"
+msgstr "失敗した配信先のみ再試行"
 
 #: src/routes/_app/connect.tsx
 msgid "Return to the NOALBS Cloud Connect app and open its pairing link again."
@@ -8574,6 +8720,10 @@ msgstr "モデムを保存"
 msgid "Save playback addresses and add them to scenes in OBS."
 msgstr "再生アドレスを保存し、OBS のシーンに追加します。"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Save preset"
+msgstr "プリセットを保存"
+
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Save server"
 msgstr "サーバーを保存"
@@ -8725,6 +8875,7 @@ msgid "Scheduled"
 msgstr "予定"
 
 #: src/components/live/source-editor.tsx
+#: src/components/live/stream-info-editor.tsx
 msgid "Search"
 msgstr "検索"
 
@@ -8753,6 +8904,10 @@ msgstr "名前、URL、IDで検索"
 #: src/routes/_app/workspaces/live.tsx
 msgid "Search by workspace or switcher"
 msgstr "ワークスペースまたはスイッチャーで検索"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Search categories"
+msgstr "カテゴリを検索"
 
 #: src/components/live/live-header.tsx
 #: src/components/live/scene-grid.tsx
@@ -8808,6 +8963,10 @@ msgstr "{0} 秒前に確認 · {1}"
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select {0}"
 msgstr "{0}を選択"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Select a preset"
+msgstr "プリセットを選択"
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select every client on this page"
@@ -8991,6 +9150,10 @@ msgstr "重要度"
 #: src/lib/api-messages.ts
 msgid "Severity is info, warning or critical"
 msgstr "重要度は「情報」「警告」「重要」のいずれかです"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Sexual themes"
+msgstr "性的なテーマ"
 
 #. placeholder {0}: instance.shards.join(", ")
 #: src/routes/_app/admin/status.tsx
@@ -9190,6 +9353,10 @@ msgstr "サインイン"
 #: src/components/chat/chat-links.tsx
 msgid "Sign in as the {0} channel’s owner"
 msgstr "{0}チャンネルのオーナーとしてサインイン"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Sign in as the linked broadcaster channel."
+msgstr "連携済みの配信チャンネルのアカウントでログインしてください。"
 
 #: src/routes/login.tsx
 msgid "Sign in to NOALBS Cloud"
@@ -9686,6 +9853,10 @@ msgstr "配信ビットレート"
 msgid "Stream deleted"
 msgstr "配信を削除しました"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Stream editing enabled for {platform}."
+msgstr "{platform} の配信情報を編集できるようになりました。"
+
 #: src/components/orgs/managed-plan.tsx
 msgid "Stream history"
 msgstr "配信履歴"
@@ -9693,6 +9864,10 @@ msgstr "配信履歴"
 #: src/components/belabox/stream-panel.tsx
 msgid "Stream ID"
 msgstr "ストリームID"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Stream info"
+msgstr "配信情報"
 
 #: src/components/server-details-fields.tsx
 msgid "stream key"
@@ -10059,6 +10234,10 @@ msgstr "OBSと同期済み"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "Synced from OBS {0}"
 msgstr "{0}にOBSと同期"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Tags (comma-separated)"
+msgstr "タグ（カンマ区切り）"
 
 #: src/components/live/live-header.tsx
 #: src/components/live/monitors.tsx
@@ -10481,6 +10660,14 @@ msgstr "パスワードが長すぎます"
 msgid "The password must be 8 to 128 characters"
 msgstr "パスワードは 8～128 文字にしてください"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "The platform didn’t allow offline access. Try connecting again."
+msgstr "プラットフォームがオフラインアクセスを許可しませんでした。もう一度連携してください。"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "The platform is limiting requests. Try again later."
+msgstr "プラットフォームがリクエストを制限しています。後でもう一度お試しください。"
+
 #: src/routes/_app/admin/status.tsx
 msgid "The platform refused these. The streamer adds the channel again (Chat page), or the bot is connected again."
 msgstr "プラットフォームに拒否されました。配信者がチャンネルを再度追加するか（「チャット」ページ）、ボットを再接続してください。"
@@ -10735,6 +10922,10 @@ msgstr "このブラウザ"
 msgid "This can’t be undone. Its settings and stream servers are deleted too."
 msgstr "この操作は元に戻せません。設定と配信サーバーも削除されます。"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "This channel is no longer linked."
+msgstr "このチャンネルは連携されていません。"
+
 #: src/components/connect-settings.tsx
 msgid "This computer’s token will stop working. It must be paired again to reconnect."
 msgstr "このコンピューターのトークンは使えなくなります。再接続するにはもう一度ペアリングが必要です。"
@@ -10847,6 +11038,10 @@ msgstr "このペアリングコードは期限切れです"
 msgid "This pipeline has no audio settings."
 msgstr "このパイプラインに音声設定はありません。"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "This platform isn’t set up on this server."
+msgstr "このサーバーではこのプラットフォームは設定されていません。"
+
 #: src/components/connect-settings.tsx
 msgid "This program will be removed from the paired Connect computer."
 msgstr "このプログラムはペアリングしたConnectのコンピューターから削除されます。"
@@ -10957,6 +11152,10 @@ msgstr "時間は配信開始からの経過時間です。「ライブ」ペー
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Tip: add a second server as a backup uplink so NOALBS can fail over."
 msgstr "ヒント：バックアップ回線として 2 台目のサーバーを追加すると、NOALBSがフェイルオーバーできます。"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Title"
+msgstr "タイトル"
 
 #. placeholder {0}: event.data.scene
 #. placeholder {1}: by(event.data.by, t`from the dashboard`)
@@ -11070,6 +11269,10 @@ msgstr "自動切り替えのオン・オフを切り替えました"
 msgid "Twitch"
 msgstr "Twitch"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Twitch accepts up to 10 tags of 25 letters or numbers each."
+msgstr "Twitch では文字または数字のみのタグを10個まで設定できます（各25文字まで）。"
+
 #. placeholder {0}: twitch.recorded
 #: src/lib/admin.ts
 msgid "Twitch has {onConduit, plural, one {# subscription} other {# subscriptions}} on our conduit, the chat service recorded {0} (the next reconcile fixes this)"
@@ -11078,6 +11281,10 @@ msgstr "Twitchのサブスクリプションはコンジット上に {onConduit,
 #: src/lib/api-messages.ts
 msgid "Twitch is unavailable"
 msgstr "Twitchを利用できません"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Twitch only"
+msgstr "Twitch のみ"
 
 #: src/lib/api-messages.ts
 msgid "Twitch profile lookup failed"
@@ -11210,14 +11417,34 @@ msgstr "手動で終了するまで"
 msgid "Up to {0} per workspace"
 msgstr "ワークスペースあたり最大 {0}"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Upcoming events"
+msgstr "今後のイベント"
+
 #: src/components/billing/addon-card.tsx
 msgid "Update"
 msgstr "更新"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Update results"
+msgstr "更新結果"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Update the stream details on your selected channels."
+msgstr "選択したチャンネルの配信情報を更新します。"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Updated"
+msgstr "更新済み"
 
 #. placeholder {0}: Math.max(0, Math.round((now - Date.parse(data.generated_at)) / 1000))
 #: src/routes/_app/admin/status.tsx
 msgid "Updated {0}s ago"
 msgstr "{0} 秒前に更新"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Updating…"
+msgstr "更新中…"
 
 #. placeholder {0}: plan.name
 #: src/routes/_app/$workspace/settings/plan.tsx
@@ -11268,6 +11495,18 @@ msgstr "代わりにストリームIDを使用"
 #: src/lib/api-messages.ts
 msgid "Use a three-letter currency code, e.g. eur."
 msgstr "3 文字の通貨コードを使用してください（例：eur）。"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Use a two-letter Twitch language code or “other”."
+msgstr "Twitch の言語コードは英小文字2文字または「other」を使ってください。"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Use active broadcast"
+msgstr "配信中の放送を使用"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Use at most 5,000 characters and no < or > in the YouTube description."
+msgstr "YouTube の説明は5,000文字以内にし、< と > は使わないでください。"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Use default"
@@ -11381,6 +11620,10 @@ msgstr "閲覧と操作"
 #: src/lib/support.ts
 msgid "View only"
 msgstr "閲覧のみ"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Violent or graphic content"
+msgstr "暴力的または生々しい内容"
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "VIPs"
@@ -12052,6 +12295,10 @@ msgstr "ワークスペースでのあなたのロールはConnect経由でOBS�
 msgid "YouTube"
 msgstr "YouTube"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "YouTube accepts up to 500 characters across all tags and 100 per tag."
+msgstr "YouTube のタグは合計500文字まで、1個あたり100文字までです。"
+
 #: src/lib/api-messages.ts
 msgid "YouTube channel lookup failed"
 msgstr "YouTubeチャンネルの検索に失敗しました"
@@ -12059,6 +12306,10 @@ msgstr "YouTubeチャンネルの検索に失敗しました"
 #: src/lib/chat.ts
 msgid "YouTube didn’t allow offline access. Remove NOALBS under your Google account’s third-party access, then connect again."
 msgstr "YouTubeでオフラインアクセスが許可されませんでした。GoogleアカウントのサードパーティアクセスからNOALBSを削除してから、再度接続してください。"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "YouTube event"
+msgstr "YouTube イベント"
 
 #: src/lib/api-messages.ts
 msgid "YouTube gave no refresh token"

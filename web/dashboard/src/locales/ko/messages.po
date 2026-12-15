@@ -345,6 +345,11 @@ msgstr "{0, plural, other {이 서버가 포함된 서버 조합 #개도 함께 
 msgid "{0, plural, one {Unlinked from # switcher} other {Unlinked from # switchers}}"
 msgstr "{0, plural, other {스위처 #개에서 연결을 해제했어요}}"
 
+#. placeholder {0}: selected.length
+#: src/components/live/stream-info-editor.tsx
+msgid "{0, plural, one {Update # destination} other {Update # destinations}}"
+msgstr "{0, plural, other {방송 대상 #개 업데이트}}"
+
 #. placeholder {0}: channels.length
 #: src/components/app-shell.tsx
 msgid "{0, plural, other {Channels on # switchers need reconnecting: the bot lost its access, so commands from their chats stopped working.}}"
@@ -1328,6 +1333,10 @@ msgstr "{0} 활동"
 msgid "Active any time"
 msgstr "활동 전체"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Active events"
+msgstr "진행 중인 이벤트"
+
 #: src/components/live/live-header.tsx
 msgid "Active in operator mode on desktop, outside fields, dialogs and Edit layout."
 msgstr "데스크톱의 오퍼레이터 모드에서, 입력란·대화 상자·레이아웃 편집 밖에 있을 때 작동합니다."
@@ -1613,6 +1622,10 @@ msgstr "모든 클라이언트 워크스페이스의 합계예요. 사용 중인
 msgid "All connected"
 msgstr "모두 연결됨"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "All destinations"
+msgstr "모든 방송 대상"
+
 #: src/routes/_app/admin/status.tsx
 msgid "All good."
 msgstr "모두 정상이에요."
@@ -1831,6 +1844,10 @@ msgstr "새 초대 링크를 요청하세요."
 #: src/components/support/support-gate.tsx
 msgid "Ask one of its owners or admins to allow support access under Settings → General → NOALBS support access. They choose whether you may only look or also make changes, and for how long."
 msgstr "소유자나 관리자에게 설정 → 일반 → NOALBS 지원 액세스에서 지원 액세스를 허용해 달라고 요청하세요. 보기만 허용할지 변경까지 허용할지, 기간은 얼마나 할지 그쪽에서 정해요."
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Ask the broadcaster to enable stream editing."
+msgstr "방송 진행자에게 방송 정보 편집을 허용해 달라고 요청하세요."
 
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Asked the browser source to reconnect"
@@ -2208,6 +2225,10 @@ msgstr "왼쪽 아래"
 msgid "Bottom right"
 msgstr "오른쪽 아래"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Branded content"
+msgstr "브랜디드 콘텐츠"
+
 #: src/components/live/scene-grid.tsx
 msgid "BRB"
 msgstr "BRB"
@@ -2222,6 +2243,10 @@ msgstr "BRB {0}"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "BRB / offline"
 msgstr "BRB / 오프라인"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Broadcast language"
+msgstr "방송 언어"
 
 #: src/components/live/source-editor.tsx
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
@@ -2340,6 +2365,14 @@ msgstr "취소됐어요. 플랜은 기간이 끝날 때까지 유지돼요."
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Catch a struggling uplink before the bitrate drops. Only SRT servers report RTT."
 msgstr "비트레이트가 떨어지기 전에 불안정한 업링크를 잡아내요. RTT는 SRT 서버만 보고해요."
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Category #{value}"
+msgstr "카테고리 #{value}"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Category search"
+msgstr "카테고리 검색"
 
 #: src/components/live/source-position.tsx
 msgid "Center"
@@ -2534,6 +2567,10 @@ msgstr "채팅 오버레이"
 msgid "Chat service"
 msgstr "채팅 서비스"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Check the fields for this channel."
+msgstr "이 채널의 입력 항목을 확인하세요."
+
 #: src/routes/_app/admin/organizations/$organization.tsx
 #: src/routes/_app/admin/organizations/index.tsx
 msgid "Check the limits"
@@ -2595,6 +2632,10 @@ msgstr "스위처 선택"
 msgid "Choose a workspace"
 msgstr "워크스페이스 선택"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Choose a YouTube event."
+msgstr "YouTube 이벤트를 선택하세요."
+
 #: src/components/feed-editor.tsx
 msgid "Choose an OBS playback source"
 msgstr "OBS 재생 소스 선택"
@@ -2618,6 +2659,14 @@ msgstr "스위처가 비트레이트와 지연 시간을 보고 선택해요."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Clear"
 msgstr "지우기"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Clear description"
+msgstr "설명 지우기"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Clear tags"
+msgstr "태그 지우기"
 
 #: src/components/live/scene-grid.tsx
 msgid "Click to cue · Shift+click cuts"
@@ -2923,6 +2972,10 @@ msgstr "OBS가 브라우저 소스와 함께 열려 있는 동안 BELABOX Cloud�
 msgid "Contact support"
 msgstr "지원팀에 문의"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Content classification labels"
+msgstr "콘텐츠 분류 라벨"
+
 #: src/routes/_app/welcome.tsx
 msgid "Continue"
 msgstr "계속"
@@ -3057,6 +3110,10 @@ msgstr "결제 대행사에서 결제 정보를 삭제하지 못해 아무것도
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Couldn’t test"
 msgstr "테스트할 수 없어요"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Couldn’t update this channel. Try again."
+msgstr "이 채널을 업데이트하지 못했습니다. 다시 시도하세요."
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Counts while auto switch is on and BRB is on air; the feed coming back starts it over."
@@ -3325,6 +3382,7 @@ msgid "Decline"
 msgstr "거절"
 
 #: src/components/connect-settings.tsx
+#: src/components/live/stream-info-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
@@ -3388,6 +3446,10 @@ msgstr "먼저 조직의 클라이언트 워크스페이스를 삭제하거나 �
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Delete organization"
 msgstr "조직 삭제"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Delete preset?"
+msgstr "프리셋을 삭제할까요?"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Delete switcher"
@@ -3457,6 +3519,14 @@ msgstr "삭제 중…"
 #: src/components/admin/products.tsx
 msgid "Description"
 msgstr "설명"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Description (YouTube only)"
+msgstr "설명(YouTube 전용)"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Destinations"
+msgstr "방송 대상"
 
 #: src/components/user-avatar.tsx
 #: src/routes/login.tsx
@@ -3604,6 +3674,10 @@ msgstr "드래그하여 최소 높이 설정 · 더블클릭하면 자동"
 msgid "Dropped frames"
 msgstr "드롭된 프레임"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Drugs or intoxication"
+msgstr "약물 또는 음주"
+
 #: src/components/live/source-editor.tsx
 msgid "Duplicate"
 msgstr "복제"
@@ -3735,6 +3809,14 @@ msgstr "계정 활성화"
 msgid "Enable Aitum Multistream controls"
 msgstr "Aitum Multistream 제어 사용"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Enable stream editing"
+msgstr "방송 정보 편집 허용"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Enable stream editing first."
+msgstr "먼저 방송 정보 편집을 허용하세요."
+
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable the account?"
 msgstr "계정을 활성화할까요?"
@@ -3857,6 +3939,10 @@ msgstr "Enter"
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
 msgstr "srt://, rtmp://, https:// 같은 스트림 URL을 입력하세요. OBS 컴퓨터의 파일은 OBS에서만 고를 수 있어요."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
+msgstr "올바른 제목을 입력하세요(Twitch는 140자, YouTube는 100자까지. YouTube에서는 < 및 >를 사용할 수 없습니다)."
+
 #: src/lib/belabox.ts
 msgid "Enter the APN"
 msgstr "APN을 입력하세요"
@@ -3900,6 +3986,10 @@ msgstr "항목"
 #: src/components/live/live-header.tsx
 msgid "Esc"
 msgstr "Esc"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Event list"
+msgstr "이벤트 목록"
 
 #: src/routes/_app/admin/status.tsx
 msgid "EventSub cost"
@@ -4140,6 +4230,10 @@ msgstr "대시보드에서"
 #: src/components/connect-settings.tsx
 msgid "Full program path"
 msgstr "프로그램 전체 경로"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Gambling"
+msgstr "도박"
 
 #: src/components/moblin-settings.tsx
 msgid "Generate"
@@ -4802,6 +4896,10 @@ msgstr "키보드 단축키 (?)"
 msgid "Kick"
 msgstr "Kick"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Kick accepts up to 10 tags."
+msgstr "Kick에서는 태그를 최대 10개까지 사용할 수 있습니다."
+
 #. placeholder {0}: kick.subscriptions
 #. placeholder {1}: kick.recorded
 #: src/lib/admin.ts
@@ -4921,6 +5019,10 @@ msgstr "팀 나가기"
 msgid "Leave the team?"
 msgstr "팀에서 나갈까요?"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Leave unchanged"
+msgstr "변경하지 않음"
+
 #: src/routes/_app/$workspace/settings/general.tsx
 msgid "Leave workspace"
 msgstr "워크스페이스 나가기"
@@ -5000,6 +5102,10 @@ msgstr "{0}에서 설정한 한도"
 #: src/routes/integrate-stream-server.tsx
 msgid "Link"
 msgstr "링크"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Link a channel in Chat before editing stream info."
+msgstr "방송 정보를 편집하기 전에 채팅에서 채널을 연결하세요."
 
 #: src/components/feed-editor.tsx
 msgid "Link a stream server (optional)"
@@ -5102,6 +5208,14 @@ msgstr "지금 방송 중"
 msgid "Live stats push"
 msgstr "실시간 통계 푸시"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Load"
+msgstr "불러오기"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Load more"
+msgstr "더 보기"
+
 #: src/components/live/activity-feed.tsx
 #: src/components/orgs/audit-log.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
@@ -5144,6 +5258,7 @@ msgstr "전환 효과 불러오는 중…"
 #: src/components/feed-editor.tsx
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-preview.tsx
+#: src/components/live/stream-info-editor.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/orgs/audit-log.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
@@ -6032,6 +6147,10 @@ msgstr "제한 없음(풀 {pool})"
 msgid "No change"
 msgstr "변경 없음"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "No changes for this channel."
+msgstr "이 채널에 변경 사항이 없습니다."
+
 #. placeholder {0}: providers.data && available.length === 0 ? t`No chat platform is set up on this server.` : canManage && t`Connect the channel you stream on so its chat can run commands.`
 #: src/components/chat/chat-links.tsx
 msgid "No channels yet. {0}"
@@ -6074,6 +6193,10 @@ msgstr "아직 페어링된 컴퓨터가 없어요."
 #: src/components/live/aitum-card.tsx
 msgid "No destinations configured in Aitum Multistream."
 msgstr "Aitum Multistream에 설정된 송출 대상이 없습니다."
+
+#: src/components/live/stream-info-editor.tsx
+msgid "No events in this list."
+msgstr "이 목록에 이벤트가 없습니다."
 
 #: src/components/feed-shares-dialog.tsx
 msgid "No expiry"
@@ -6940,6 +7063,7 @@ msgstr "꺼짐"
 
 #: src/components/chat/chat-links.tsx
 #: src/components/live/aitum-card.tsx
+#: src/components/live/stream-info-editor.tsx
 #: src/components/trigger-field.tsx
 #: src/lib/connect.ts
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
@@ -7004,6 +7128,7 @@ msgid "on"
 msgstr "켜짐"
 
 #: src/components/chat/chat-links.tsx
+#: src/components/live/stream-info-editor.tsx
 #: src/components/orgs/chat-bot-section.tsx
 msgid "On"
 msgstr "켜짐"
@@ -7645,6 +7770,10 @@ msgstr "재생 URL"
 msgid "Playlist"
 msgstr "재생 목록"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Politics or sensitive social issues"
+msgstr "정치 또는 민감한 사회적 이슈"
+
 #: src/lib/organizations.ts
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Pool"
@@ -7692,7 +7821,12 @@ msgstr "공지 게시"
 msgid "Prefix {0}"
 msgstr "접두사 {0}"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Preset name"
+msgstr "프리셋 이름"
+
 #: src/components/live/source-position.tsx
+#: src/components/live/stream-info-editor.tsx
 msgid "Presets"
 msgstr "프리셋"
 
@@ -7781,6 +7915,10 @@ msgstr "문제"
 #: src/routes/_app/admin/products.tsx
 msgid "Products"
 msgstr "상품"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Profanity or vulgarity"
+msgstr "욕설 또는 저속한 표현"
 
 #: src/components/live/monitors.tsx
 msgid "PROGRAM · ACTIVE"
@@ -8287,6 +8425,10 @@ msgstr "스트림 서버 순서 변경"
 msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
 msgstr "<region>을 BELABOX Cloud 인제스트 주소에 있는 지역(예: usw)으로 바꾸세요."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Replace preset"
+msgstr "프리셋 덮어쓰기"
+
 #: src/components/belabox-settings.tsx
 msgid "Replace secret URL"
 msgstr "시크릿 URL 교체"
@@ -8388,6 +8530,10 @@ msgstr "다시 시도"
 #: src/lib/api-messages.ts
 msgid "Retry attempts must be between 0 and 100"
 msgstr "재시도 횟수는 0~100 사이여야 해요"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Retry failed only"
+msgstr "실패한 대상만 다시 시도"
 
 #: src/routes/_app/connect.tsx
 msgid "Return to the NOALBS Cloud Connect app and open its pairing link again."
@@ -8574,6 +8720,10 @@ msgstr "모뎀 저장"
 msgid "Save playback addresses and add them to scenes in OBS."
 msgstr "재생 주소를 저장하고 OBS 장면에 추가하세요."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Save preset"
+msgstr "프리셋 저장"
+
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Save server"
 msgstr "서버 저장"
@@ -8725,6 +8875,7 @@ msgid "Scheduled"
 msgstr "예약됨"
 
 #: src/components/live/source-editor.tsx
+#: src/components/live/stream-info-editor.tsx
 msgid "Search"
 msgstr "검색"
 
@@ -8753,6 +8904,10 @@ msgstr "이름, URL, ID로 검색"
 #: src/routes/_app/workspaces/live.tsx
 msgid "Search by workspace or switcher"
 msgstr "워크스페이스 또는 스위처로 검색"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Search categories"
+msgstr "카테고리 검색"
 
 #: src/components/live/live-header.tsx
 #: src/components/live/scene-grid.tsx
@@ -8808,6 +8963,10 @@ msgstr "{0}초 전 확인 · {1}"
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select {0}"
 msgstr "{0} 선택"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Select a preset"
+msgstr "프리셋 선택"
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Select every client on this page"
@@ -8991,6 +9150,10 @@ msgstr "심각도"
 #: src/lib/api-messages.ts
 msgid "Severity is info, warning or critical"
 msgstr "심각도는 정보, 경고, 심각 중 하나여야 해요"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Sexual themes"
+msgstr "성적 주제"
 
 #. placeholder {0}: instance.shards.join(", ")
 #: src/routes/_app/admin/status.tsx
@@ -9190,6 +9353,10 @@ msgstr "로그인"
 #: src/components/chat/chat-links.tsx
 msgid "Sign in as the {0} channel’s owner"
 msgstr "{0} 채널 소유자로 로그인"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Sign in as the linked broadcaster channel."
+msgstr "연결된 방송 채널의 계정으로 로그인하세요."
 
 #: src/routes/login.tsx
 msgid "Sign in to NOALBS Cloud"
@@ -9686,6 +9853,10 @@ msgstr "방송 비트레이트"
 msgid "Stream deleted"
 msgstr "방송을 삭제했어요"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Stream editing enabled for {platform}."
+msgstr "{platform} 방송 정보 편집이 허용되었습니다."
+
 #: src/components/orgs/managed-plan.tsx
 msgid "Stream history"
 msgstr "방송 기록"
@@ -9693,6 +9864,10 @@ msgstr "방송 기록"
 #: src/components/belabox/stream-panel.tsx
 msgid "Stream ID"
 msgstr "스트림 ID"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Stream info"
+msgstr "방송 정보"
 
 #: src/components/server-details-fields.tsx
 msgid "stream key"
@@ -10059,6 +10234,10 @@ msgstr "OBS에서 동기화됨"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 msgid "Synced from OBS {0}"
 msgstr "OBS에서 동기화됨 {0}"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Tags (comma-separated)"
+msgstr "태그(쉼표로 구분)"
 
 #: src/components/live/live-header.tsx
 #: src/components/live/monitors.tsx
@@ -10481,6 +10660,14 @@ msgstr "비밀번호가 너무 길어요"
 msgid "The password must be 8 to 128 characters"
 msgstr "비밀번호는 8~128자여야 해요"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "The platform didn’t allow offline access. Try connecting again."
+msgstr "플랫폼에서 오프라인 액세스를 허용하지 않았습니다. 다시 연결하세요."
+
+#: src/components/live/stream-info-editor.tsx
+msgid "The platform is limiting requests. Try again later."
+msgstr "플랫폼에서 요청을 제한하고 있습니다. 나중에 다시 시도하세요."
+
 #: src/routes/_app/admin/status.tsx
 msgid "The platform refused these. The streamer adds the channel again (Chat page), or the bot is connected again."
 msgstr "플랫폼에서 거부했어요. 스트리머가 채널을 다시 추가하거나(채팅 페이지) 봇을 다시 연결해야 해요."
@@ -10735,6 +10922,10 @@ msgstr "이 브라우저"
 msgid "This can’t be undone. Its settings and stream servers are deleted too."
 msgstr "되돌릴 수 없어요. 설정과 스트림 서버도 삭제돼요."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "This channel is no longer linked."
+msgstr "이 채널은 더 이상 연결되어 있지 않습니다."
+
 #: src/components/connect-settings.tsx
 msgid "This computer’s token will stop working. It must be paired again to reconnect."
 msgstr "이 컴퓨터의 토큰은 더 이상 작동하지 않아요. 다시 연결하려면 다시 페어링해야 해요."
@@ -10847,6 +11038,10 @@ msgstr "이 페어링 코드가 만료되었어요"
 msgid "This pipeline has no audio settings."
 msgstr "이 파이프라인에는 오디오 설정이 없어요."
 
+#: src/components/live/stream-info-editor.tsx
+msgid "This platform isn’t set up on this server."
+msgstr "이 서버에 이 플랫폼이 설정되어 있지 않습니다."
+
 #: src/components/connect-settings.tsx
 msgid "This program will be removed from the paired Connect computer."
 msgstr "이 프로그램은 페어링된 Connect 컴퓨터에서 제거돼요."
@@ -10957,6 +11152,10 @@ msgstr "시간은 방송 시작 기준이에요. 라이브 페이지의 마커 �
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Tip: add a second server as a backup uplink so NOALBS can fail over."
 msgstr "팁: 두 번째 서버를 백업 업링크로 추가하면 NOALBS가 장애 시 전환할 수 있어요."
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Title"
+msgstr "제목"
 
 #. placeholder {0}: event.data.scene
 #. placeholder {1}: by(event.data.by, t`from the dashboard`)
@@ -11070,6 +11269,10 @@ msgstr "자동 전환 켜기 또는 끄기"
 msgid "Twitch"
 msgstr "Twitch"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Twitch accepts up to 10 tags of 25 letters or numbers each."
+msgstr "Twitch에서는 문자 또는 숫자로 이루어진 태그를 최대 10개까지 사용할 수 있습니다(각 25자까지)."
+
 #. placeholder {0}: twitch.recorded
 #: src/lib/admin.ts
 msgid "Twitch has {onConduit, plural, one {# subscription} other {# subscriptions}} on our conduit, the chat service recorded {0} (the next reconcile fixes this)"
@@ -11078,6 +11281,10 @@ msgstr "Twitch 콘딧 구독은 {onConduit, plural, other {#개}}, 채팅 서비
 #: src/lib/api-messages.ts
 msgid "Twitch is unavailable"
 msgstr "Twitch를 사용할 수 없어요"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Twitch only"
+msgstr "Twitch 전용"
 
 #: src/lib/api-messages.ts
 msgid "Twitch profile lookup failed"
@@ -11210,14 +11417,34 @@ msgstr "종료할 때까지"
 msgid "Up to {0} per workspace"
 msgstr "워크스페이스당 최대 {0}개"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "Upcoming events"
+msgstr "예정된 이벤트"
+
 #: src/components/billing/addon-card.tsx
 msgid "Update"
 msgstr "업데이트"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Update results"
+msgstr "업데이트 결과"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Update the stream details on your selected channels."
+msgstr "선택한 채널의 방송 정보를 업데이트합니다."
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Updated"
+msgstr "업데이트 완료"
 
 #. placeholder {0}: Math.max(0, Math.round((now - Date.parse(data.generated_at)) / 1000))
 #: src/routes/_app/admin/status.tsx
 msgid "Updated {0}s ago"
 msgstr "{0}초 전 업데이트"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Updating…"
+msgstr "업데이트 중…"
 
 #. placeholder {0}: plan.name
 #: src/routes/_app/$workspace/settings/plan.tsx
@@ -11268,6 +11495,18 @@ msgstr "스트림 ID 사용"
 #: src/lib/api-messages.ts
 msgid "Use a three-letter currency code, e.g. eur."
 msgstr "세 글자 통화 코드를 사용하세요(예: eur)."
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Use a two-letter Twitch language code or “other”."
+msgstr "두 글자로 된 Twitch 언어 코드 또는 “other”를 사용하세요."
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Use active broadcast"
+msgstr "진행 중인 방송 사용"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Use at most 5,000 characters and no < or > in the YouTube description."
+msgstr "YouTube 설명은 5,000자 이내로 작성하고 < 또는 >를 사용하지 마세요."
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Use default"
@@ -11381,6 +11620,10 @@ msgstr "보기 및 제어"
 #: src/lib/support.ts
 msgid "View only"
 msgstr "보기 전용"
+
+#: src/components/live/stream-info-editor.tsx
+msgid "Violent or graphic content"
+msgstr "폭력적이거나 노골적인 콘텐츠"
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "VIPs"
@@ -12052,6 +12295,10 @@ msgstr "워크스페이스 역할로는 Connect로 OBS를 제어할 수 없어�
 msgid "YouTube"
 msgstr "YouTube"
 
+#: src/components/live/stream-info-editor.tsx
+msgid "YouTube accepts up to 500 characters across all tags and 100 per tag."
+msgstr "YouTube 태그는 전체 500자까지, 태그당 100자까지 허용됩니다."
+
 #: src/lib/api-messages.ts
 msgid "YouTube channel lookup failed"
 msgstr "YouTube 채널을 조회하지 못했어요"
@@ -12059,6 +12306,10 @@ msgstr "YouTube 채널을 조회하지 못했어요"
 #: src/lib/chat.ts
 msgid "YouTube didn’t allow offline access. Remove NOALBS under your Google account’s third-party access, then connect again."
 msgstr "YouTube에서 오프라인 액세스를 허용하지 않았어요. Google 계정의 서드파티 액세스에서 NOALBS를 제거한 뒤 다시 연결하세요."
+
+#: src/components/live/stream-info-editor.tsx
+msgid "YouTube event"
+msgstr "YouTube 이벤트"
 
 #: src/lib/api-messages.ts
 msgid "YouTube gave no refresh token"
