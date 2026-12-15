@@ -4,7 +4,7 @@
 //! |---|---|---|
 //! | [`RateLimits::requests`] | client IP | every request ([`limit_requests`]), except Stripe's webhook |
 //! | [`RateLimits::sign_in`] | client IP | OAuth sign-in/linking, dev login and device pairing |
-//! | [`RateLimits::outbound`] | user | handlers that call someone else: stats probe, chatter lookup, Stripe Checkout/portal |
+//! | [`RateLimits::outbound`] | user | stats probe, chatter lookup, Stripe Checkout/portal, stream-info updates, current metadata, categories and YouTube broadcasts |
 //! | [`RateLimits::exports`] | user | "Download my data" and its stream history (heavy reads) |
 //!
 //! The client IP is the proxy's header when `client_ip_header` is configured
@@ -291,6 +291,25 @@ mod tests {
         net::IpAddr,
         time::{Duration, Instant},
     };
+
+    #[tokio::test]
+    async fn outbound_requests_use_an_independent_budget_for_each_user() {
+        use axum::response::IntoResponse;
+
+        let limits = super::RateLimits::default();
+        let user = uuid::Uuid::new_v4();
+        for _ in 0..20 {
+            assert!(limits.outbound(user).await.is_ok());
+        }
+        let response = limits.outbound(user).await.unwrap_err().into_response();
+        assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+        assert!(
+            response
+                .headers()
+                .contains_key(axum::http::header::RETRY_AFTER)
+        );
+        assert!(limits.outbound(uuid::Uuid::new_v4()).await.is_ok());
+    }
 
     #[tokio::test]
     async fn backend_failure_and_timeout_preserve_local_limits() {

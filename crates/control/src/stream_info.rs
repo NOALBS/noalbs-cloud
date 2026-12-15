@@ -1,3 +1,9 @@
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::{Duration as StdDuration, Instant},
+};
+
 use chrono::Duration;
 use common::crypto::DataKey;
 use db::{
@@ -9,6 +15,7 @@ use futures_util::{StreamExt, stream};
 use reqwest::{Client, RequestBuilder, Response, StatusCode};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
+use tokio::sync::Mutex;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -28,6 +35,53 @@ pub struct Providers {
     pub twitch: Option<Provider>,
     pub kick: Option<Provider>,
     pub youtube: Option<Provider>,
+    pub youtube_categories: Arc<YouTubeCategoryCache>,
+}
+
+const YOUTUBE_CATEGORY_TTL: StdDuration = StdDuration::from_secs(24 * 60 * 60);
+const YOUTUBE_CATEGORY_LOCALE: CategoryLocale = CategoryLocale {
+    region: "US",
+    language: None,
+};
+
+#[derive(Clone, Copy, Eq, Hash, PartialEq)]
+struct CategoryLocale {
+    region: &'static str,
+    language: Option<&'static str>,
+}
+
+struct CachedCategories {
+    expires_at: Instant,
+    categories: Vec<Category>,
+}
+
+#[derive(Default)]
+pub struct YouTubeCategoryCache {
+    entries: Mutex<HashMap<CategoryLocale, CachedCategories>>,
+}
+
+impl YouTubeCategoryCache {
+    async fn get_or_load(
+        &self,
+        locale: CategoryLocale,
+        load: impl AsyncFnOnce() -> Result<Vec<Category>, Error>,
+    ) -> Result<Vec<Category>, Error> {
+        let mut entries = self.entries.lock().await;
+        if let Some(cached) = entries.get(&locale)
+            && cached.expires_at > Instant::now()
+        {
+            return Ok(cached.categories.clone());
+        }
+        let categories = load().await?;
+        entries.insert(
+            locale,
+            CachedCategories {
+                expires_at: Instant::now() + YOUTUBE_CATEGORY_TTL,
+                categories: categories.clone(),
+            },
+        );
+        Ok(categories)
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, ToSchema)]
@@ -72,7 +126,7 @@ pub struct Outcome {
     pub message: Option<&'static str>,
 }
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Clone, Debug, Serialize, ToSchema)]
 pub struct Category {
     pub id: String,
     pub name: String,
@@ -255,10 +309,7 @@ impl Providers {
         channel: &Destination,
         request: impl Fn(&Provider, &str) -> RequestBuilder,
     ) -> Result<Response, Error> {
-        let id = channel
-            .grant_id
-            .filter(|_| channel.grant_status == Some(GrantStatus::Active))
-            .ok_or(Error::NeedsConsent)?;
+        let id = active_grant(channel)?;
         let provider = self.get(channel.platform)?;
         let token = self.access_token(pool, id, None).await?;
         let mut response = request(provider, &token)
@@ -274,6 +325,13 @@ impl Providers {
         }
         check(response).await
     }
+}
+
+fn active_grant(channel: &Destination) -> Result<Uuid, Error> {
+    channel
+        .grant_id
+        .filter(|_| channel.grant_status == Some(GrantStatus::Active))
+        .ok_or(Error::NeedsConsent)
 }
 
 #[derive(Deserialize)]
@@ -869,53 +927,12 @@ impl Control {
         {
             return Ok(Vec::new());
         }
-        let response = providers
-            .with_channel(&self.db, channel, |provider, token| {
-                let http = &providers.http;
-                match channel.platform {
-                    ChatPlatform::Twitch => http
-                        .get(format!("{}/helix/search/categories", provider.api_base))
-                        .header("Client-Id", &provider.client_id)
-                        .query(&[("query", query), ("first", "20")]),
-                    ChatPlatform::Kick => http
-                        .get(format!("{}/public/v2/categories", provider.api_base))
-                        .query(&[("name", query), ("limit", "20")]),
-                    ChatPlatform::YouTube => http
-                        .get(format!("{}/youtube/v3/videoCategories", provider.api_base))
-                        .query(&[("part", "snippet"), ("regionCode", "US")]),
-                }
-                .bearer_auth(token)
-            })
-            .await?;
-        let mut categories: Vec<Category> = match channel.platform {
-            ChatPlatform::Twitch => decode::<Data<TwitchCategory>>(response)
+        let mut categories = if channel.platform == ChatPlatform::YouTube {
+            providers.youtube_category_list(&self.db, channel).await?
+        } else {
+            providers
+                .search_categories(&self.db, channel, query)
                 .await?
-                .data
-                .into_iter()
-                .map(|row| Category {
-                    id: row.id,
-                    name: row.name,
-                })
-                .collect(),
-            ChatPlatform::Kick => decode::<Data<KickCategory>>(response)
-                .await?
-                .data
-                .into_iter()
-                .map(|row| Category {
-                    id: row.id.to_string(),
-                    name: row.name,
-                })
-                .collect(),
-            ChatPlatform::YouTube => decode::<Items<VideoCategory>>(response)
-                .await?
-                .items
-                .into_iter()
-                .filter(|row| row.snippet.assignable)
-                .map(|row| Category {
-                    id: row.id,
-                    name: row.snippet.title,
-                })
-                .collect(),
         };
         let query = query.to_lowercase();
         categories.sort_by_key(|row| {
@@ -936,9 +953,176 @@ impl Control {
     }
 }
 
+impl Providers {
+    async fn youtube_category_list(
+        &self,
+        pool: &DbPool,
+        channel: &Destination,
+    ) -> Result<Vec<Category>, Error> {
+        active_grant(channel)?;
+        self.get(ChatPlatform::YouTube)?;
+        let locale = YOUTUBE_CATEGORY_LOCALE;
+        self.youtube_categories
+            .get_or_load(locale, async || {
+                let response = self
+                    .with_channel(pool, channel, |provider, token| {
+                        let mut request = self
+                            .http
+                            .get(format!("{}/youtube/v3/videoCategories", provider.api_base))
+                            .query(&[("part", "snippet"), ("regionCode", locale.region)])
+                            .bearer_auth(token);
+                        if let Some(language) = locale.language {
+                            request = request.query(&[("hl", language)]);
+                        }
+                        request
+                    })
+                    .await?;
+                Ok(decode::<Items<VideoCategory>>(response)
+                    .await?
+                    .items
+                    .into_iter()
+                    .filter(|row| row.snippet.assignable)
+                    .map(|row| Category {
+                        id: row.id,
+                        name: row.snippet.title,
+                    })
+                    .collect())
+            })
+            .await
+    }
+
+    async fn search_categories(
+        &self,
+        pool: &DbPool,
+        channel: &Destination,
+        query: &str,
+    ) -> Result<Vec<Category>, Error> {
+        let response = self
+            .with_channel(pool, channel, |provider, token| {
+                let http = &self.http;
+                match channel.platform {
+                    ChatPlatform::Twitch => http
+                        .get(format!("{}/helix/search/categories", provider.api_base))
+                        .header("Client-Id", &provider.client_id)
+                        .query(&[("query", query), ("first", "20")]),
+                    ChatPlatform::Kick => http
+                        .get(format!("{}/public/v2/categories", provider.api_base))
+                        .query(&[("name", query), ("limit", "20")]),
+                    ChatPlatform::YouTube => unreachable!("YouTube uses a category list"),
+                }
+                .bearer_auth(token)
+            })
+            .await?;
+        Ok(match channel.platform {
+            ChatPlatform::Twitch => decode::<Data<TwitchCategory>>(response)
+                .await?
+                .data
+                .into_iter()
+                .map(|row| Category {
+                    id: row.id,
+                    name: row.name,
+                })
+                .collect(),
+            ChatPlatform::Kick => decode::<Data<KickCategory>>(response)
+                .await?
+                .data
+                .into_iter()
+                .map(|row| Category {
+                    id: row.id.to_string(),
+                    name: row.name,
+                })
+                .collect(),
+            ChatPlatform::YouTube => unreachable!("YouTube uses a category list"),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn youtube_categories_are_cached_by_locale_for_24_hours() {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap()
+            .block_on(async {
+                let cache = YouTubeCategoryCache::default();
+                let locale = YOUTUBE_CATEGORY_LOCALE;
+                let localized = CategoryLocale {
+                    language: Some("fr"),
+                    ..locale
+                };
+                let categories = |name: &str| {
+                    vec![Category {
+                        id: "20".into(),
+                        name: name.into(),
+                    }]
+                };
+                let started_at = Instant::now();
+                let mut first = cache
+                    .get_or_load(locale, async || Ok(categories("Gaming")))
+                    .await
+                    .unwrap();
+                first[0].name = "Edited locally".into();
+                let cached = cache
+                    .get_or_load(locale, async || {
+                        panic!("a warm cache must not call YouTube")
+                    })
+                    .await
+                    .unwrap();
+                assert_eq!(cached[0].name, "Gaming");
+                assert!(
+                    cache.entries.lock().await[&locale].expires_at
+                        >= started_at + StdDuration::from_secs(24 * 60 * 60)
+                );
+                let french = cache
+                    .get_or_load(localized, async || Ok(categories("Jeux vidéo")))
+                    .await
+                    .unwrap();
+                assert_eq!(french[0].name, "Jeux vidéo");
+                cache
+                    .entries
+                    .lock()
+                    .await
+                    .get_mut(&locale)
+                    .unwrap()
+                    .expires_at = Instant::now();
+                let failed = cache
+                    .get_or_load(locale, async || Err(Error::RateLimited))
+                    .await;
+                assert!(matches!(failed, Err(Error::RateLimited)));
+                let refreshed = cache
+                    .get_or_load(locale, async || Ok(categories("Games")))
+                    .await
+                    .unwrap();
+                assert_eq!(refreshed[0].name, "Games");
+            });
+    }
+
+    #[test]
+    fn concurrent_youtube_category_searches_share_the_same_fetch() {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap()
+            .block_on(async {
+                let cache = YouTubeCategoryCache::default();
+                let (first, second) = futures_util::future::join(
+                    cache.get_or_load(YOUTUBE_CATEGORY_LOCALE, async || {
+                        tokio::task::yield_now().await;
+                        Ok(vec![Category {
+                            id: "20".into(),
+                            name: "Gaming".into(),
+                        }])
+                    }),
+                    cache.get_or_load(YOUTUBE_CATEGORY_LOCALE, async || {
+                        panic!("concurrent category requests must share the first fetch")
+                    }),
+                )
+                .await;
+                assert_eq!(first.unwrap()[0].name, second.unwrap()[0].name);
+            });
+    }
 
     #[test]
     fn provider_payloads_keep_twitch_fields_on_twitch_and_distinguish_empty_tags() {
