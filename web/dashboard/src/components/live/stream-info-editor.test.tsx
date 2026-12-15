@@ -128,6 +128,18 @@ async function choose(value: string) {
   });
 }
 
+async function submit() {
+  const update = await vi.waitFor(() => {
+    const button = [...document.querySelectorAll("button")].find((item) =>
+      item.textContent?.startsWith("Update 1 destination"),
+    );
+    if (!button || button.disabled) throw new Error("Update button is not ready");
+    return button;
+  });
+  await act(async () => update.click());
+  await vi.waitFor(() => expect(patch).toHaveBeenCalled());
+}
+
 it("keeps a YouTube event and its list together when the destination is reselected", async () => {
   await openEditor();
   await choose("active");
@@ -140,11 +152,7 @@ it("keeps a YouTube event and its list together when the destination is reselect
   expect(selectWithOption("active")?.value).toBe("active");
   await vi.waitFor(() => expect(selectWithOption("active-id")?.value).toBe("active-id"));
   await vi.waitFor(() => expect(selectWithOption("20")?.value).toBe("20"));
-  const update = [...document.querySelectorAll("button")].find((button) =>
-    button.textContent?.startsWith("Update 1 destination"),
-  );
-  expect(update).toBeDefined();
-  await act(async () => update?.click());
+  await submit();
   expect(patch).toHaveBeenCalledWith(
     expect.any(String),
     expect.objectContaining({
@@ -153,4 +161,26 @@ it("keeps a YouTube event and its list together when the destination is reselect
       }),
     }),
   );
+});
+
+it("shows successful updates even when last-used category storage is unavailable", async () => {
+  const key = "stream-info-category:switcher";
+  const { getItem, setItem } = Storage.prototype;
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, name) {
+    if (name === key) throw new DOMException("Storage denied", "SecurityError");
+    return getItem.call(this, name);
+  });
+  const writes = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+    this: Storage,
+    name,
+    value,
+  ) {
+    if (name === key) throw new DOMException("Storage denied", "SecurityError");
+    setItem.call(this, name, value);
+  });
+  await openEditor();
+  await vi.waitFor(() => expect(selectWithOption("20")?.value).toBe("20"));
+  await submit();
+  await vi.waitFor(() => expect(document.body.textContent).toContain("YouTube · YouTube: Updated"));
+  expect(writes).toHaveBeenCalledWith(key, "20");
 });

@@ -181,7 +181,13 @@ function Editor() {
   const [presetId, setPresetId] = useState("");
   const [presetName, setPresetName] = useState("");
   const storageKey = `stream-info-category:${switcher.id}`;
-  const [lastYoutube, setLastYoutube] = useState(() => localStorage.getItem(storageKey));
+  const [lastYoutube, setLastYoutube] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  });
   const destinations = capabilities.data ?? [];
   const selected = destinations.filter(
     ({ channel_id }) => picked == null || picked.includes(channel_id),
@@ -267,8 +273,12 @@ function Editor() {
               ),
           )
         ) {
-          localStorage.setItem(storageKey, category);
           setLastYoutube(category);
+          try {
+            localStorage.setItem(storageKey, category);
+          } catch {
+            // The last-used category still lasts for this editing session.
+          }
         }
       }
       return { received, targets, retry };
