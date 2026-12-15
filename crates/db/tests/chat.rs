@@ -60,6 +60,119 @@ fn wanted(platform: ChatPlatform, channel: &str, login: &str, bot: &str) -> Want
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn stream_info_consent_belongs_to_the_link_and_cannot_edit_another_identity(pool: PgPool) {
+    use db::stream_info::{destinations, enable};
+
+    let a = setup(&pool, "stream-info-one").await;
+    let b = setup(&pool, "stream-info-two").await;
+    let account = twitch("100", "kate");
+    let channel = chat::link_channel(&pool, a.switcher, account, Grant::default(), a.user)
+        .await
+        .unwrap()
+        .id;
+    chat::link_channel(&pool, b.switcher, account, Grant::default(), b.user)
+        .await
+        .unwrap();
+    let edit = Grant {
+        access_token: Some(b"edit token"),
+        scopes: &["channel:manage:broadcast".into()],
+        ..Grant::default()
+    };
+    assert!(
+        !enable(
+            &pool,
+            a.switcher,
+            channel,
+            ChatPlatform::Twitch,
+            "999",
+            edit,
+            a.user
+        )
+        .await
+        .unwrap()
+    );
+    assert!(
+        enable(
+            &pool,
+            a.switcher,
+            channel,
+            ChatPlatform::Twitch,
+            "100",
+            edit,
+            a.user
+        )
+        .await
+        .unwrap()
+    );
+    chat::link_channel(&pool, a.switcher, account, Grant::default(), a.user)
+        .await
+        .unwrap();
+    let id = destinations(&pool, a.switcher).await.unwrap()[0]
+        .grant_id
+        .unwrap();
+    assert!(
+        destinations(&pool, b.switcher).await.unwrap()[0]
+            .grant_id
+            .is_none()
+    );
+    let mut tx = pool.begin().await.unwrap();
+    let stored = chat::lock_tokens(&mut tx, chat::TokenOwner::StreamInfo(id))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        stored.access_token.as_deref(),
+        Some(b"edit token".as_slice())
+    );
+    tx.rollback().await.unwrap();
+    chat::unlink_channel(&pool, a.switcher, channel)
+        .await
+        .unwrap();
+    assert!(destinations(&pool, a.switcher).await.unwrap().is_empty());
+    assert_eq!(destinations(&pool, b.switcher).await.unwrap().len(), 1);
+    let mut tx = pool.begin().await.unwrap();
+    assert!(
+        chat::lock_tokens(&mut tx, chat::TokenOwner::StreamInfo(id))
+            .await
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn stream_info_presets_are_switcher_local(pool: PgPool) {
+    use db::stream_info::{delete_preset, presets, save_preset};
+    use serde_json::json;
+
+    let a = setup(&pool, "preset-one").await;
+    let b = setup(&pool, "preset-two").await;
+    let original = json!({"fields":{"title":"Before"}});
+    let changed = json!({"fields":{"title":"After"}});
+    let preset = save_preset(&pool, a.switcher, None, "News", original.clone())
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        save_preset(&pool, b.switcher, Some(preset.id), "News", changed.clone())
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(!delete_preset(&pool, b.switcher, preset.id).await.unwrap());
+    assert!(presets(&pool, b.switcher).await.unwrap().is_empty());
+    assert_eq!(
+        presets(&pool, a.switcher).await.unwrap()[0].fields,
+        original
+    );
+    save_preset(&pool, a.switcher, Some(preset.id), "News", changed.clone())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(presets(&pool, a.switcher).await.unwrap()[0].fields, changed);
+    assert!(delete_preset(&pool, a.switcher, preset.id).await.unwrap());
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn a_channel_on_two_switchers_is_one_channel_and_unlinking_keeps_the_other(pool: PgPool) {
     let a = setup(&pool, "kate-live").await;
     let b = setup(&pool, "bike-crew").await;

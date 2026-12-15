@@ -9,13 +9,17 @@ publish.workspace = true
 [dependencies]
 async-nats = { workspace = true }
 chrono = { workspace = true }
+common = { workspace = true }
 db = { workspace = true }
+futures-util = { workspace = true }
 live = { workspace = true }
 obs-actions = { workspace = true }
+reqwest = { workspace = true, features = ["form", "json", "query"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 telemetry = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["time", "rt"] }
 tracing = { workspace = true }
+utoipa = { workspace = true }
 uuid = { workspace = true }

@@ -28,7 +28,7 @@ use crate::{
     oauth::{self, LoginPlatform, TokenResponse},
     permissions::{
         AccountManage, AccountView, CurrentUser, OrgManage, OrgView, OrganizationAuthorized, Staff,
-        SwitcherAuthorized, SwitcherManage, WorkspaceAuthorized,
+        SwitcherAuthorized, SwitcherControl, SwitcherManage, WorkspaceAuthorized,
     },
     routes::{
         ApiError, ApiResult, ErrorBody,
@@ -51,6 +51,10 @@ pub fn router() -> OpenApiRouter<ApiState> {
         .route(
             "/workspaces/{workspace_id}/switchers/{switcher_id}/chat/connect/{platform}",
             get(connect_channel),
+        )
+        .route(
+            "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/{channel_id}/connect",
+            get(connect_stream_info),
         )
         .route(
             "/workspaces/{workspace_id}/chat-bot/connect/{platform}",
@@ -290,6 +294,11 @@ async fn remove_bot(
 enum Grantee {
     /// A streamer's channel, linked to this switcher.
     Channel { switcher_id: Uuid },
+    StreamInfo {
+        switcher_id: Uuid,
+        channel_id: Uuid,
+        user_id: Uuid,
+    },
     /// A workspace's own bot account.
     WorkspaceBot { workspace_id: Uuid },
     /// An organization's bot account, for all its client workspaces.
@@ -301,6 +310,19 @@ enum Grantee {
 impl Grantee {
     fn scopes(self, platform: LoginPlatform) -> &'static [&'static str] {
         match (self, platform) {
+            (Self::StreamInfo { .. }, LoginPlatform::Twitch) => {
+                &["channel:bot", "channel:manage:broadcast"]
+            }
+            (Self::StreamInfo { .. }, LoginPlatform::Kick) => &[
+                "user:read",
+                "events:subscribe",
+                "channel:read",
+                "channel:write",
+            ],
+            (Self::StreamInfo { .. }, LoginPlatform::YouTube) => &[
+                "https://www.googleapis.com/auth/youtube.readonly",
+                "https://www.googleapis.com/auth/youtube.force-ssl",
+            ],
             (Self::Channel { .. }, LoginPlatform::Twitch) => oauth::twitch::CHANNEL_SCOPES,
             (Self::Channel { .. }, LoginPlatform::Kick) => oauth::kick::CHANNEL_SCOPES,
             (Self::Channel { .. }, LoginPlatform::YouTube) => oauth::youtube::CHANNEL_SCOPES,
@@ -349,6 +371,40 @@ async fn connect_channel(
         switcher_id: path.switcher_id,
     };
     begin(&state, &path.platform, grantee, query.redirect, cookies)
+}
+
+#[derive(Deserialize)]
+struct StreamInfoPath {
+    switcher_id: Uuid,
+    channel_id: Uuid,
+}
+
+async fn connect_stream_info(
+    State(state): State<ApiState>,
+    authorized: SwitcherAuthorized<SwitcherControl>,
+    Path(path): Path<StreamInfoPath>,
+    Query(query): Query<OAuthRedirectQuery>,
+    cookies: PrivateCookieJar,
+) -> ApiResult<(PrivateCookieJar, Redirect)> {
+    let access = authorized.into_access();
+    let grantee = Grantee::StreamInfo {
+        switcher_id: path.switcher_id,
+        channel_id: path.channel_id,
+        user_id: access.workspace.user.id(),
+    };
+    authorize(&state, &access.workspace.user, grantee).await?;
+    let channel = db::stream_info::destinations(&state.db, path.switcher_id)
+        .await?
+        .into_iter()
+        .find(|channel| channel.id == path.channel_id)
+        .ok_or_else(|| ApiError::not_found("Channel not linked to this switcher"))?;
+    begin(
+        &state,
+        channel.platform.as_str(),
+        grantee,
+        query.redirect,
+        cookies,
+    )
 }
 
 async fn connect_workspace_bot(
@@ -504,13 +560,30 @@ async fn callback(
         )),
     };
     let target = grant_state.redirect_target.as_deref().unwrap_or("/");
+    let stream_info = matches!(grant_state.grantee, Grantee::StreamInfo { .. });
     let target = match outcome {
-        Ok(()) => with_query(target, "chat_connected", platform.as_str()),
+        Ok(()) => with_query(
+            target,
+            if stream_info {
+                "stream_info_connected"
+            } else {
+                "chat_connected"
+            },
+            platform.as_str(),
+        ),
         Err(error) => {
             if error.status().is_server_error() {
                 tracing::warn!(code = error.code(), "Chat grant failed");
             }
-            with_query(target, "chat_error", error.code())
+            with_query(
+                target,
+                if stream_info {
+                    "stream_info_error"
+                } else {
+                    "chat_error"
+                },
+                error.code(),
+            )
         }
     };
 
@@ -544,10 +617,11 @@ async fn complete(
         ));
     }
     // The chat service refreshes YouTube tokens (they last an hour).
-    if platform == LoginPlatform::YouTube && token.refresh_token.is_none() {
+    let editing = matches!(grantee, Grantee::StreamInfo { .. });
+    if (editing || platform == LoginPlatform::YouTube) && token.refresh_token.is_none() {
         return Err(ApiError::bad_request(
             "missing_refresh_token",
-            "YouTube gave no refresh token",
+            "The provider returned no refresh token",
         ));
     }
     let profile = state
@@ -560,10 +634,33 @@ async fn complete(
         login: &profile.login,
         display_name: &profile.display_name,
     };
-    let stored = StoredTokens::new(state, platform, &token);
+    let stored = StoredTokens::new(state, platform, &token, editing);
     let grant = stored.grant();
 
     match grantee {
+        Grantee::StreamInfo {
+            switcher_id,
+            channel_id,
+            ..
+        } => {
+            if !db::stream_info::enable(
+                &state.db,
+                switcher_id,
+                channel_id,
+                account.platform,
+                account.id,
+                grant,
+                user.id(),
+            )
+            .await?
+            {
+                return Err(ApiError::bad_request(
+                    "wrong_channel",
+                    "Sign in as the linked broadcaster channel",
+                ));
+            }
+            return Ok(());
+        }
         Grantee::Channel { switcher_id } => {
             chat::link_channel(&state.db, switcher_id, account, grant, user.id()).await?;
         }
@@ -618,6 +715,34 @@ async fn authorize(state: &ApiState, user: &CurrentUser, grantee: Grantee) -> Ap
                 .ok_or_else(|| ApiError::not_found("Switcher not found"))?;
             (switcher.workspace_id, WorkspacePermission::SWITCHER_MANAGE)
         }
+        Grantee::StreamInfo {
+            switcher_id,
+            user_id,
+            ..
+        } => {
+            if user_id != user.id() {
+                return Err(forbidden());
+            }
+            let switcher = db::switchers::get(&state.db, switcher_id)
+                .await?
+                .ok_or_else(|| ApiError::not_found("Switcher not found"))?;
+            let member = state
+                .auth
+                .member_access(
+                    &state.db,
+                    switcher.workspace_id,
+                    user.id(),
+                    WorkspacePermission::SWITCHER_CONTROL,
+                )
+                .await?;
+            return if (member.allowed || member.organization_allowed)
+                && member.suspended_reason.is_none()
+            {
+                Ok(())
+            } else {
+                Err(forbidden())
+            };
+        }
         Grantee::WorkspaceBot { workspace_id } => {
             ensure_custom_bot_allowed(state, workspace_id).await?;
             (workspace_id, WorkspacePermission::ACCOUNT_MANAGE)
@@ -633,8 +758,8 @@ async fn authorize(state: &ApiState, user: &CurrentUser, grantee: Grantee) -> Ap
     Ok(())
 }
 
-/// The tokens we keep, encrypted. Twitch keeps its grants itself (the chat
-/// service works with an app token), so only Kick's and YouTube's are stored.
+/// The tokens we keep, encrypted. Twitch chat uses an app token, so Twitch
+/// broadcaster credentials are kept only for stream editing.
 struct StoredTokens {
     access_token: Option<Vec<u8>>,
     refresh_token: Option<Vec<u8>>,
@@ -643,9 +768,14 @@ struct StoredTokens {
 }
 
 impl StoredTokens {
-    fn new(state: &ApiState, platform: LoginPlatform, token: &TokenResponse) -> Self {
+    fn new(
+        state: &ApiState,
+        platform: LoginPlatform,
+        token: &TokenResponse,
+        editing: bool,
+    ) -> Self {
         let scopes = token.scopes();
-        if platform == LoginPlatform::Twitch {
+        if platform == LoginPlatform::Twitch && !editing {
             return Self {
                 access_token: None,
                 refresh_token: None,

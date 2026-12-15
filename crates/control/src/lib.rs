@@ -34,6 +34,8 @@ use uuid::Uuid;
 
 mod aitum;
 mod obs_stats;
+pub mod stream_info;
+pub mod tokens;
 pub use aitum::{AitumError, AitumStream};
 pub use obs_stats::{BITRATE_WINDOW, Dropped, ObsStats, bitrate_kbps};
 

@@ -13,7 +13,7 @@ use crate::{
         ErrorBody, admin, admin_actions, admin_organizations, admin_status, aitum, auth, belabox,
         billing, chat, chat_bots, connect, feed, feeds, history, invites, markers, me, members,
         moblin, my_workspaces, notices, organization_audit, organization_ops, organizations, plans,
-        scene_rules, stream_servers, support, switchers, workspaces,
+        scene_rules, stream_info, stream_servers, support, switchers, workspaces,
     },
 };
 
@@ -234,6 +234,7 @@ fn api_router() -> OpenApiRouter<ApiState> {
         .merge(scene_rules::router())
         .merge(chat::router())
         .merge(chat_bots::router())
+        .merge(stream_info::router())
         .merge(feed::router())
         .merge(feeds::router())
         .merge(belabox::router())
@@ -331,6 +332,7 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
     );
     billing::spawn_upkeep(state.clone(), shutdown_handle.clone());
     feeds::spawn_upkeep(state.clone(), shutdown_handle.clone());
+    stream_info::spawn_token_upkeep(state.clone(), shutdown_handle.clone());
     crate::metrics::spawn_refresh(state.clone(), shutdown_handle.clone());
     crate::rate_limit::spawn_upkeep(state.limits.clone(), js, shutdown_handle.clone());
     crate::screenshots::spawn_follow(

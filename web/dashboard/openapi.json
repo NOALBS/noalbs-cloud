@@ -13295,6 +13295,545 @@
         }
       }
     },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info": {
+      "get": {
+        "tags": [
+          "stream-info"
+        ],
+        "summary": "List the linked broadcaster channels and their editing consent status.",
+        "operationId": "capabilities",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Capability"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "stream-info"
+        ],
+        "summary": "Apply stream metadata to the selected destinations; each result is independent.",
+        "operationId": "update_stream_info",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Update"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Outcome"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/categories": {
+      "post": {
+        "tags": [
+          "stream-info"
+        ],
+        "summary": "Search categories across selected linked channels.",
+        "operationId": "categories",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategorySearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryResult"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/presets": {
+      "get": {
+        "tags": [
+          "stream-info"
+        ],
+        "summary": "List saved presets without applying them.",
+        "operationId": "list_presets",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PresetDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "stream-info"
+        ],
+        "summary": "Save an editor preset for this switcher.",
+        "operationId": "create_preset",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/presets/{preset_id}": {
+      "put": {
+        "tags": [
+          "stream-info"
+        ],
+        "summary": "Replace a saved editor preset.",
+        "operationId": "replace_preset",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "preset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "stream-info"
+        ],
+        "summary": "Delete a saved editor preset.",
+        "operationId": "delete_preset",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "preset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/{channel_id}": {
+      "get": {
+        "tags": [
+          "stream-info"
+        ],
+        "summary": "Load editable metadata for a linked channel or a selected YouTube broadcast.",
+        "operationId": "current",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "broadcast_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metadata"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/{channel_id}/broadcasts": {
+      "get": {
+        "tags": [
+          "stream-info"
+        ],
+        "summary": "List upcoming (default) or active broadcasts owned by the linked YouTube channel.",
+        "operationId": "broadcasts",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BroadcastPage"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers": {
       "get": {
         "tags": [
@@ -17120,6 +17659,47 @@
           }
         }
       },
+      "Broadcast": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "scheduled_start_time": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "BroadcastPage": {
+        "type": "object",
+        "required": [
+          "broadcasts"
+        ],
+        "properties": {
+          "broadcasts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Broadcast"
+            }
+          },
+          "next_page_token": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "BrowserSettings": {
         "type": "object",
         "required": [
@@ -17420,6 +18000,93 @@
           }
         }
       },
+      "Capability": {
+        "type": "object",
+        "required": [
+          "channel_id",
+          "display_name",
+          "platform",
+          "configured",
+          "editing_enabled"
+        ],
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "editing_enabled": {
+            "type": "boolean"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/ChatPlatform"
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CategoryResult": {
+        "type": "object",
+        "required": [
+          "channel_id",
+          "categories"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            }
+          },
+          "channel_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CategorySearch": {
+        "type": "object",
+        "required": [
+          "query",
+          "channel_ids"
+        ],
+        "properties": {
+          "channel_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "query": {
+            "type": "string"
+          }
+        }
+      },
       "ChannelLevel": {
         "type": "object",
         "description": "dBFS (0 is full scale), after the fader, rounded to 0.1; [`SILENCE_DB`] at the least.\nA muted input has only its own peak (before mute and fader), like OBS's greyed-out\nmeter, and no magnitude.",
@@ -17485,6 +18152,7 @@
         "required": [
           "channels_authorized",
           "links",
+          "stream_info_grants",
           "bots"
         ],
         "properties": {
@@ -17508,6 +18176,12 @@
               "$ref": "#/components/schemas/ChannelLink"
             },
             "description": "Channels you linked to switchers."
+          },
+          "stream_info_grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreamInfoGrant"
+            }
           }
         }
       },
@@ -17853,6 +18527,21 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "Classification": {
+        "type": "object",
+        "required": [
+          "id",
+          "is_enabled"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "is_enabled": {
+            "type": "boolean"
           }
         }
       },
@@ -21367,6 +22056,43 @@
           "idle"
         ]
       },
+      "Fields": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "twitch": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TwitchFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "Fit": {
         "type": "string",
         "description": "How a preset sizes the source.",
@@ -21849,6 +22575,12 @@
           },
           "status": {
             "type": "string"
+          },
+          "stream_info_status": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -22167,6 +22899,58 @@
             "type": [
               "string",
               "null"
+            ]
+          }
+        }
+      },
+      "Metadata": {
+        "type": "object",
+        "properties": {
+          "broadcast_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Category"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "twitch": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TwitchFields"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         }
@@ -23731,6 +24515,28 @@
           }
         }
       },
+      "Outcome": {
+        "type": "object",
+        "required": [
+          "channel_id",
+          "status"
+        ],
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "OutputStats": {
         "type": "object",
         "required": [
@@ -24179,6 +24985,82 @@
             "type": "string"
           }
         }
+      },
+      "PresetCategories": {
+        "type": "object",
+        "properties": {
+          "kick": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "twitch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "youtube": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PresetDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "values"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "values": {
+            "$ref": "#/components/schemas/PresetFields"
+          }
+        }
+      },
+      "PresetFields": {
+        "type": "object",
+        "required": [
+          "fields",
+          "categories"
+        ],
+        "properties": {
+          "categories": {
+            "$ref": "#/components/schemas/PresetCategories"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/Fields"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PresetInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "values"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "values": {
+            "$ref": "#/components/schemas/PresetFields"
+          }
+        },
+        "additionalProperties": false
       },
       "PreviewOffAir": {
         "type": "string",
@@ -25807,6 +26689,55 @@
           }
         }
       },
+      "StreamInfoGrant": {
+        "type": "object",
+        "required": [
+          "workspace",
+          "switcher",
+          "platform",
+          "login",
+          "status",
+          "scopes"
+        ],
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          },
+          "switcher": {
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          }
+        }
+      },
+      "StreamInfoPreset": {
+        "type": "object",
+        "required": [
+          "name",
+          "fields"
+        ],
+        "properties": {
+          "fields": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "StreamServerDto": {
         "type": "object",
         "required": [
@@ -26435,6 +27366,7 @@
           "stream_servers",
           "scene_rules",
           "chat_channels",
+          "stream_info_presets",
           "command_overrides",
           "command_aliases",
           "ignored_chatters"
@@ -26501,6 +27433,12 @@
           "settings": {
             "type": "object",
             "description": "Every setting as stored (scenes by ID, triggers, behaviour, chat, BELABOX\nand Moblin options), without its secrets."
+          },
+          "stream_info_presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StreamInfoPreset"
+            }
           },
           "stream_servers": {
             "type": "array",
@@ -26860,6 +27798,31 @@
           }
         }
       },
+      "Target": {
+        "type": "object",
+        "required": [
+          "channel_id"
+        ],
+        "properties": {
+          "broadcast_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "channel_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "TeamInviteDto": {
         "type": "object",
         "description": "A team invite that can still be used. The token is only shown once.",
@@ -27099,6 +28062,33 @@
           }
         }
       },
+      "TwitchFields": {
+        "type": "object",
+        "properties": {
+          "broadcaster_language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content_classification_labels": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Classification"
+            }
+          },
+          "is_branded_content": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "TwitchStatusDto": {
         "type": "object",
         "required": [
@@ -27157,6 +28147,25 @@
             "description": "Cost against Twitch's limit (subscriptions nobody authorised cost 1)."
           }
         }
+      },
+      "Update": {
+        "type": "object",
+        "required": [
+          "fields",
+          "targets"
+        ],
+        "properties": {
+          "fields": {
+            "$ref": "#/components/schemas/Fields"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Target"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "UpdateClient": {
         "type": "object",

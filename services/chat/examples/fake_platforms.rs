@@ -88,12 +88,14 @@ struct Twitch {
     sessions: HashMap<String, mpsc::UnboundedSender<String>>,
     subscriptions: Vec<Value>,
     sent: Vec<Value>,
+    metadata: HashMap<String, Value>,
 }
 
 #[derive(Default)]
 struct Kick {
     subscriptions: Vec<Value>,
     sent: Vec<Value>,
+    metadata: HashMap<String, Value>,
     /// Site WebSocket connections: their topics and a way to push frames.
     pusher: HashMap<u64, (Vec<String>, mpsc::UnboundedSender<String>)>,
 }
@@ -145,14 +147,18 @@ async fn main() {
     let app = Router::new()
         // Every platform's tokens (client credentials and refreshes).
         .route("/oauth2/token", post(token))
+        .route("/oauth2/validate", get(twitch_validate))
         .route("/oauth/token", post(token))
         .route("/token", post(token))
         .route("/oauth2/authorize", get(authorize))
         .route("/oauth/authorize", get(authorize))
         .route("/o/oauth2/v2/auth", get(authorize))
         .route("/helix/users", get(helix_users))
+        .route("/helix/channels", get(twitch_channel).patch(twitch_edit))
+        .route("/helix/search/categories", get(twitch_categories))
         .route("/public/v1/users", get(kick_users))
-        .route("/public/v1/channels", get(kick_channels))
+        .route("/public/v1/channels", get(kick_channels).patch(kick_edit))
+        .route("/public/v2/categories", get(kick_categories))
         .route(
             "/helix/eventsub/conduits",
             get(conduits)
@@ -193,6 +199,8 @@ async fn main() {
         .route("/control/kick/raid", post(control_kick_raid))
         .route("/youtube/v3/channels", get(youtube_channels))
         .route("/youtube/v3/liveBroadcasts", get(youtube_broadcasts))
+        .route("/youtube/v3/videos", get(youtube_video).put(youtube_edit))
+        .route("/youtube/v3/videoCategories", get(youtube_categories))
         .route("/youtube/v3/liveChat/messages", post(youtube_send))
         .route(proto::STREAM_LIST, post(youtube_stream_list))
         .route("/control/youtube/live", post(control_youtube_live))
@@ -235,7 +243,7 @@ async fn token(
             else {
                 return (
                     StatusCode::BAD_REQUEST,
-                    Json(json!({ "message": "bad refresh token" })),
+                    Json(json!({ "error": "invalid_grant", "message": "bad refresh token" })),
                 );
             };
             (Some(account), Vec::new())
@@ -275,6 +283,103 @@ fn url_form(body: &str) -> HashMap<String, String> {
     reqwest::Url::parse(&format!("http://x/?{body}"))
         .map(|url| url.query_pairs().into_owned().collect())
         .unwrap_or_default()
+}
+
+fn token_channel(fake: &Fake, headers: &axum::http::HeaderMap) -> Option<String> {
+    fake.accounts
+        .lock()
+        .unwrap()
+        .tokens
+        .get(&bearer(headers))
+        .map(|(id, _)| id.clone())
+}
+
+async fn twitch_validate(
+    State(fake): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> StatusCode {
+    let id = headers
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("OAuth "));
+    if id.is_some_and(|id| fake.accounts.lock().unwrap().tokens.contains_key(id)) {
+        StatusCode::OK
+    } else {
+        StatusCode::UNAUTHORIZED
+    }
+}
+
+fn twitch_info() -> Value {
+    json!({"title":"Twitch stream", "tags":[], "game_id":"20", "game_name":"Gaming",
+        "broadcaster_language":"en", "content_classification_labels":[], "is_branded_content":false})
+}
+
+async fn twitch_channel(
+    State(fake): State<AppState>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Json<Value> {
+    let twitch = fake.twitch.lock().unwrap();
+    let data: Vec<_> = query
+        .get("broadcaster_id")
+        .map(|id| twitch.metadata.get(id).cloned().unwrap_or_else(twitch_info))
+        .into_iter()
+        .collect();
+    Json(json!({"data": data}))
+}
+
+fn merge(target: &mut Value, patch: Value) {
+    if let (Some(target), Value::Object(patch)) = (target.as_object_mut(), patch) {
+        target.extend(patch);
+    }
+}
+
+async fn twitch_edit(
+    State(fake): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Query(query): Query<HashMap<String, String>>,
+    Json(body): Json<Value>,
+) -> StatusCode {
+    let Some(id) =
+        token_channel(&fake, &headers).filter(|id| query.get("broadcaster_id") == Some(id))
+    else {
+        return StatusCode::UNAUTHORIZED;
+    };
+    let mut twitch = fake.twitch.lock().unwrap();
+    let info = twitch.metadata.entry(id).or_insert_with(twitch_info);
+    merge(info, body);
+    if let Some(labels) = info["content_classification_labels"].as_array()
+        && labels.iter().all(Value::is_object)
+    {
+        info["content_classification_labels"] = json!(
+            labels
+                .iter()
+                .filter(|row| row["is_enabled"] == true)
+                .map(|row| &row["id"])
+                .collect::<Vec<_>>()
+        );
+    }
+    StatusCode::NO_CONTENT
+}
+
+async fn twitch_categories(Query(query): Query<HashMap<String, String>>) -> Json<Value> {
+    Json(json!({"data":[{"id":"20", "name":query.get("query").map_or("Gaming", String::as_str)}]}))
+}
+
+async fn kick_categories(Query(query): Query<HashMap<String, String>>) -> Json<Value> {
+    Json(json!({"data":[{"id":25, "name":query.get("name").map_or("Gaming", String::as_str)}]}))
+}
+
+async fn kick_edit(
+    State(fake): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Json(body): Json<Value>,
+) -> StatusCode {
+    let Some(id) = token_channel(&fake, &headers) else {
+        return StatusCode::UNAUTHORIZED;
+    };
+    let mut kick = fake.kick.lock().unwrap();
+    merge(kick.metadata.entry(id).or_insert_with(|| json!({})), body);
+    StatusCode::NO_CONTENT
 }
 
 // --- Twitch ------------------------------------------------------------------
@@ -752,6 +857,7 @@ async fn kick_users(State(fake): State<AppState>, headers: axum::http::HeaderMap
 /// A Kick channel by slug.
 async fn kick_channels(
     State(fake): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<HashMap<String, String>>,
 ) -> Json<Value> {
     let accounts = fake.accounts.lock().unwrap();
@@ -762,13 +868,29 @@ async fn kick_channels(
             .find(|(_, known)| *known == id)
             .map(|(login, _)| login.clone())
             .unwrap_or_default(),
-        None => query.get("slug").cloned().unwrap_or_default(),
+        None => query
+            .get("slug")
+            .cloned()
+            .or_else(|| {
+                accounts
+                    .tokens
+                    .get(&bearer(&headers))
+                    .map(|(_, login)| login.clone())
+            })
+            .unwrap_or_default(),
     };
+    let kick = fake.kick.lock().unwrap();
     let data: Vec<Value> = accounts
         .by_login
         .get(&slug)
         .into_iter()
-        .map(|id| json!({ "broadcaster_user_id": id.parse::<i64>().unwrap_or(0), "slug": slug }))
+        .map(|id| {
+            let metadata = kick.metadata.get(id).cloned().unwrap_or_default();
+            json!({ "broadcaster_user_id": id.parse::<i64>().unwrap_or(0), "slug": slug,
+                "stream_title": metadata["stream_title"].as_str().unwrap_or("Kick stream"),
+                "category": {"id":metadata["category_id"].as_i64().unwrap_or(25), "name":"Gaming"},
+                "stream": {"custom_tags":metadata["custom_tags"].as_array().cloned().unwrap_or_default()} })
+        })
         .collect();
     Json(json!({ "data": data }))
 }
@@ -1123,6 +1245,7 @@ struct YouTube {
     /// `liveBroadcasts.list` calls (1 quota unit each).
     lookups: u64,
     sent: Vec<Value>,
+    videos: HashMap<String, Value>,
 }
 
 struct LiveChat {
@@ -1156,10 +1279,10 @@ async fn youtube_channels(
     Json(json!({ "items": items }))
 }
 
-/// The token's channel's broadcast on air, if it is live.
 async fn youtube_broadcasts(
     State(fake): State<AppState>,
     headers: axum::http::HeaderMap,
+    Query(query): Query<HashMap<String, String>>,
 ) -> (StatusCode, Json<Value>) {
     let Some((channel, _)) = fake
         .accounts
@@ -1176,13 +1299,83 @@ async fn youtube_broadcasts(
     };
     let mut youtube = fake.youtube.lock().unwrap();
     youtube.lookups += 1;
-    let items: Vec<Value> = youtube
-        .live
-        .get(&channel)
-        .map(|chat| json!({ "id": format!("broadcast_{chat}"), "snippet": { "liveChatId": chat } }))
-        .into_iter()
-        .collect();
+    let items: Vec<Value> = broadcast_ids(&youtube, &channel).into_iter()
+        .filter(|(id, live)| match query.get("id") {
+            Some(wanted) => id == wanted,
+            None => *live == (query.get("broadcastStatus").is_none_or(|value| value != "upcoming")),
+        })
+        .map(|(id, live)| {
+            let metadata = youtube.videos.get(&id);
+            json!({ "id": id, "snippet": { "channelId": channel, "title": metadata.and_then(|row| row["title"].as_str()).unwrap_or("YouTube stream"),
+                "liveChatId": if live { youtube.live.get(&channel) } else { None }, "scheduledStartTime": "2030-01-01T00:00:00Z" },
+                "status": { "lifeCycleStatus": if live { "live" } else { "ready" } } })
+        }).collect();
     (StatusCode::OK, Json(json!({ "items": items })))
+}
+
+fn broadcast_ids(youtube: &YouTube, channel: &str) -> Vec<(String, bool)> {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let id = |seed: &str| {
+        let mut hasher = DefaultHasher::new();
+        (channel, seed).hash(&mut hasher);
+        format!("v{:010x}", hasher.finish() & 0xff_ffff_ffff)
+    };
+    let mut ids = vec![(id("upcoming"), false)];
+    if let Some(chat) = youtube.live.get(channel) {
+        ids.push((id(chat), true));
+    }
+    ids
+}
+
+async fn youtube_video(
+    State(fake): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Query(query): Query<HashMap<String, String>>,
+) -> (StatusCode, Json<Value>) {
+    let Some(channel) = token_channel(&fake, &headers) else {
+        return (StatusCode::UNAUTHORIZED, Json(json!({})));
+    };
+    let youtube = fake.youtube.lock().unwrap();
+    let items: Vec<_> = broadcast_ids(&youtube, &channel).into_iter()
+        .filter(|(id, _)| query.get("id") == Some(id))
+        .map(|(id, _)| {
+            let mut snippet = youtube.videos.get(&id).cloned().unwrap_or_else(|| {
+                json!({"title":"YouTube stream", "description":"Default description", "tags":["first tag"], "categoryId":"20"})
+            });
+            snippet["channelId"] = json!(channel);
+            json!({"id":id, "snippet":snippet})
+        }).collect();
+    (StatusCode::OK, Json(json!({"items":items})))
+}
+
+async fn youtube_edit(
+    State(fake): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Json(body): Json<Value>,
+) -> (StatusCode, Json<Value>) {
+    let Some(channel) = token_channel(&fake, &headers) else {
+        return (StatusCode::UNAUTHORIZED, Json(json!({})));
+    };
+    let mut youtube = fake.youtube.lock().unwrap();
+    let id = body["id"].as_str().unwrap_or_default();
+    if !broadcast_ids(&youtube, &channel)
+        .iter()
+        .any(|(allowed, _)| allowed == id)
+    {
+        return (StatusCode::NOT_FOUND, Json(json!({})));
+    }
+    if !body["snippet"]["title"].is_string() || !body["snippet"]["categoryId"].is_string() {
+        return (StatusCode::BAD_REQUEST, Json(json!({})));
+    }
+    youtube.videos.insert(id.into(), body["snippet"].clone());
+    (StatusCode::OK, Json(body))
+}
+
+async fn youtube_categories() -> Json<Value> {
+    Json(
+        json!({"items":[{"id":"20", "snippet":{"title":"Gaming", "assignable":true}},
+        {"id":"22", "snippet":{"title":"People & Blogs", "assignable":true}}]}),
+    )
 }
 
 /// `liveChatMessages.insert`: recorded, and shown in the chat like YouTube does.
