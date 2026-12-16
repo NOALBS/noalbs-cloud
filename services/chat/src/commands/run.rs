@@ -299,7 +299,7 @@ async fn source(ctx: &Ctx<'_>, args: &[String]) -> Reply {
     if query.is_empty() {
         return Ok(usage(ctx, Usage::Source));
     }
-    let (_, items) = ctx.state.control.sources(ctx.switcher.id).await?;
+    let (_, items) = ctx.state.control.sources(ctx.switcher.id, None).await?;
     let names: Vec<String> = items.iter().map(|item| item.name.clone()).collect();
     let Some(index) = fuzzy::best_match(&query, &names) else {
         return Ok(Msg::NoSourceMatch(query));

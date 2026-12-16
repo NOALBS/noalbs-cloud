@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ObsSource, ObsSources } from "@/api/types";
 import { SourceList } from "./source-list";
 
+const lastQueryOptions = vi.hoisted(() => ({
+  current: undefined as Record<string, unknown> | undefined,
+}));
 const query = vi.hoisted(() => ({
   data: undefined as ObsSources | undefined,
   isPending: false,
@@ -15,7 +18,10 @@ const query = vi.hoisted(() => ({
 const mutate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
-  useQuery: () => query,
+  useQuery: (options: Record<string, unknown>) => {
+    lastQueryOptions.current = options;
+    return query;
+  },
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
   useMutation: () => ({ isPending: false, mutate }),
 }));
@@ -33,7 +39,7 @@ const source = (name: string, item_id: number, depth = 0, is_group = false): Obs
   enabled: item_id !== 2,
   input_kind: is_group ? null : "browser_source",
 });
-const render = () =>
+const render = (props?: Partial<Parameters<typeof SourceList>[0]>) =>
   act(() =>
     root.render(
       <I18nProvider i18n={i18n}>
@@ -44,6 +50,7 @@ const render = () =>
           canEditSources
           obsConnected
           columns
+          {...props}
         />
       </I18nProvider>,
     ),
@@ -129,5 +136,39 @@ describe("source tree rows", () => {
     query.isError = true;
     render();
     expect(host.textContent).toContain("Source load failed");
+  });
+  it("lets operators switch between Program and Preview scenes in Studio mode", () => {
+    render();
+    expect(host.querySelector('[aria-label="Scene to edit"]')).toBeNull();
+
+    render({ studio: true, previewScene: null });
+    const group = host.querySelector('[aria-label="Scene to edit"]');
+    expect(group).not.toBeNull();
+    const buttons = Array.from(group?.querySelectorAll("button") ?? []);
+    const previewButton = buttons.find((button) => button.textContent?.includes("Preview"));
+    expect(previewButton).toBeDefined();
+
+    act(() => previewButton?.click());
+    expect(host.textContent).toContain("Cue a scene in Preview to view or edit its sources.");
+    expect(lastQueryOptions.current?.enabled).toBe(false);
+
+    query.data = { scene: "Starting Soon", sources: [source("Intro", 10)] };
+    render({
+      studio: true,
+      scene: "program-uuid",
+      previewScene: { uuid: "preview-uuid", name: "Starting Soon" },
+      previewName: "Starting Soon",
+    });
+    expect(lastQueryOptions.current?.enabled).toBe(true);
+    expect(lastQueryOptions.current?.queryKey).toContain("preview-uuid");
+    expect(host.textContent).toContain("Starting Soon");
+    expect(host.textContent).toContain("Intro");
+
+    const editButton = Array.from(host.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "Edit",
+    );
+    act(() => editButton?.click());
+    expect(host.textContent).toContain("Changes here are made in OBS right away.");
+    expect(host.textContent).not.toContain("on stream");
   });
 });

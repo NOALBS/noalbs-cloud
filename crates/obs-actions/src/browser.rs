@@ -41,9 +41,19 @@ impl<CT: ClientTransport> ObsClient<CT> {
     /// and groups. NOALBS Cloud's own link source is skipped.
     pub async fn reload_browser_sources(&self, link_page: &str) -> Result<ReloadOutcome> {
         let scene = self.scene_list().await?.current_program_scene_name;
-        let items = self.scene_tree(&scene).await?;
+        self.reload_browser_sources_in(&scene, link_page).await
+    }
+
+    /// Reloads browser sources in `scene`, including nested scenes and groups.
+    /// NOALBS Cloud's own link source is skipped.
+    pub async fn reload_browser_sources_in(
+        &self,
+        scene: &str,
+        link_page: &str,
+    ) -> Result<ReloadOutcome> {
+        let items = self.scene_tree(scene).await?;
         let mut outcome = ReloadOutcome {
-            scene,
+            scene: scene.to_owned(),
             ..ReloadOutcome::default()
         };
         let mut seen = HashSet::new();
@@ -180,6 +190,20 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["In group", "Shared", "Link", "Top"]
         );
+    }
+
+    #[tokio::test]
+    async fn reloads_browser_sources_in_a_named_scene() {
+        let obs = client(scenes);
+        let outcome = obs
+            .reload_browser_sources_in("Nested", "https://app.example/source/")
+            .await
+            .unwrap();
+
+        assert_eq!(outcome.scene, "Nested");
+        assert_eq!(outcome.reloaded, ["Shared"]);
+        assert!(outcome.failed.is_empty());
+        assert!(obs.asked(&["GetSceneList"]).is_empty());
     }
 
     #[tokio::test]

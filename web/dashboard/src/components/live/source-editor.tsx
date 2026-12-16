@@ -54,7 +54,7 @@ export type EditorTarget =
   | { mode: "create"; scene: string }
   | { mode: "edit"; name: string }
   | { mode: "duplicate"; source: ObsSource; scene: string; taken: string[] }
-  | { mode: "position"; source: ObsSource };
+  | { mode: "position"; source: ObsSource; sceneUuid?: string };
 
 const kindLabels = (): Record<EditableKind, string> => ({
   media: t`Media source`,
@@ -92,6 +92,7 @@ export function SourceEditorDialog({
             key={`${target.source.parent}:${target.source.item_id}`}
             path={path}
             source={target.source}
+            sceneUuid={target.sceneUuid}
           />
         )}
         {target?.mode === "duplicate" && (

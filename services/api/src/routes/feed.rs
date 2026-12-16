@@ -793,20 +793,28 @@ pub struct ObsSourcesDto {
     pub sources: Vec<ObsSourceDto>,
 }
 
-/// Everything on the scene on air, nested scenes and groups included.
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct ObsSceneQuery {
+    /// A scene to inspect instead of the one on air (e.g. an operator's cued preview scene).
+    pub scene: Option<Uuid>,
+}
+
+/// Everything on the scene on air (or `scene`), nested scenes and groups included.
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/sources", tag = "live",
-    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ObsSceneQuery),
     responses(
         (status = OK, body = ObsSourcesDto),
+        (status = NOT_FOUND, description = "`scene_not_found`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
     ))]
 async fn obs_sources(
     State(state): State<ApiState>,
     authorized: SwitcherAuthorized<SwitcherView>,
+    Query(query): Query<ObsSceneQuery>,
 ) -> ApiResult<Json<ObsSourcesDto>> {
     let (scene, items) = state
         .control()
-        .sources(authorized.into_access().switcher.id)
+        .sources(authorized.into_access().switcher.id, query.scene)
         .await
         .map_err(control_error)?;
 
@@ -2212,24 +2220,26 @@ pub struct ReloadedBrowserSources {
     pub sources: Vec<String>,
 }
 
-/// Reload browser sources on the scene on air (including nested scenes and
-/// groups), silently skipping NOALBS Cloud's own OBS link source.
+/// Reload browser sources on the scene on air (or `scene`), including nested
+/// scenes and groups, silently skipping NOALBS Cloud's own OBS link source.
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/browser-sources/reload", tag = "live",
-    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ObsSceneQuery),
     responses(
         (status = OK, description = "Reloaded browser sources", body = ReloadedBrowserSources),
+        (status = NOT_FOUND, description = "`scene_not_found`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
         (status = BAD_GATEWAY, description = "`obs_error`", body = ErrorBody),
     ))]
 async fn reload_browser_sources(
     State(state): State<ApiState>,
     authorized: SwitcherAuthorized<SwitcherControl>,
+    Query(query): Query<ObsSceneQuery>,
 ) -> ApiResult<Json<ReloadedBrowserSources>> {
     let access = authorized.into_access();
     let by = access.workspace.display_name(&state).await?;
     let (scene, sources) = state
         .control()
-        .reload_browser_sources(access.switcher.id, state.links.page(), &by)
+        .reload_browser_sources(access.switcher.id, query.scene, state.links.page(), &by)
         .await
         .map_err(control_error)?;
 

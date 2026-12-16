@@ -10910,7 +10910,7 @@
         "tags": [
           "live"
         ],
-        "summary": "Reload browser sources on the scene on air (including nested scenes and\ngroups), silently skipping NOALBS Cloud's own OBS link source.",
+        "summary": "Reload browser sources on the scene on air (or `scene`), including nested\nscenes and groups, silently skipping NOALBS Cloud's own OBS link source.",
         "operationId": "reload_browser_sources",
         "parameters": [
           {
@@ -10930,6 +10930,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "scene",
+            "in": "query",
+            "description": "A scene to inspect instead of the one on air (e.g. an operator's cued preview scene).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -10939,6 +10952,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReloadedBrowserSources"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`scene_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -12636,7 +12659,7 @@
         "tags": [
           "live"
         ],
-        "summary": "Everything on the scene on air, nested scenes and groups included.",
+        "summary": "Everything on the scene on air (or `scene`), nested scenes and groups included.",
         "operationId": "obs_sources",
         "parameters": [
           {
@@ -12656,6 +12679,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "scene",
+            "in": "query",
+            "description": "A scene to inspect instead of the one on air (e.g. an operator's cued preview scene).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -12664,6 +12700,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ObsSourcesDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`scene_not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }

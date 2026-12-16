@@ -3102,8 +3102,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reload browser sources on the scene on air (including nested scenes and
-         *     groups), silently skipping NOALBS Cloud's own OBS link source.
+         * Reload browser sources on the scene on air (or `scene`), including nested
+         *     scenes and groups, silently skipping NOALBS Cloud's own OBS link source.
          */
         post: operations["reload_browser_sources"];
         delete?: never;
@@ -3495,7 +3495,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Everything on the scene on air, nested scenes and groups included. */
+        /** Everything on the scene on air (or `scene`), nested scenes and groups included. */
         get: operations["obs_sources"];
         put?: never;
         post?: never;
@@ -15798,7 +15798,10 @@ export interface operations {
     };
     reload_browser_sources: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A scene to inspect instead of the one on air (e.g. an operator's cued preview scene). */
+                scene?: string | null;
+            };
             header?: never;
             path: {
                 workspace_id: string;
@@ -15815,6 +15818,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReloadedBrowserSources"];
+                };
+            };
+            /** @description `scene_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description `obs_error` */
@@ -16967,7 +16979,10 @@ export interface operations {
     };
     obs_sources: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A scene to inspect instead of the one on air (e.g. an operator's cued preview scene). */
+                scene?: string | null;
+            };
             header?: never;
             path: {
                 workspace_id: string;
@@ -16983,6 +16998,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObsSourcesDto"];
+                };
+            };
+            /** @description `scene_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description `obs_offline` */

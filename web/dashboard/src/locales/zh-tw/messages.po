@@ -2504,6 +2504,14 @@ msgid "Changes"
 msgstr "變更"
 
 #: src/components/live/source-list.tsx
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
+msgstr "此處的變更會立即套用到 OBS。向上移動來源以顯示在其他來源上方，或編輯媒體、VLC、瀏覽器和文字來源。"
+
+#: src/components/live/source-list.tsx
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others."
+msgstr "此處的變更會立即套用到 OBS。向上移動來源以顯示在其他來源上方。"
+
+#: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
 msgstr "這裡的修改會直接套用到直播中的 OBS。把來源往上移，就會顯示在其他來源上面；也可以編輯媒體、VLC、瀏覽器和文字來源。"
 
@@ -3290,6 +3298,10 @@ msgstr "預備場景（工作室模式關閉時直接切換）"
 #: src/components/live/monitors.tsx
 msgid "Cue a scene below"
 msgstr "在下方預備一個場景"
+
+#: src/components/live/source-list.tsx
+msgid "Cue a scene in Preview to view or edit its sources."
+msgstr "在預覽中選定一個場景以檢視或編輯其來源。"
 
 #: src/components/admin/products.tsx
 msgid "Currency"
@@ -4721,8 +4733,16 @@ msgid "It’s removed from this scene in OBS right away, on stream. The scene it
 msgstr "它會立即從直播中 OBS 的這個場景移除。場景本身和其中的內容會保留。"
 
 #: src/components/live/source-list.tsx
+msgid "It’s removed from this scene in OBS right away. The scene itself and what’s in it stay."
+msgstr "它會立即從 OBS 的此場景中移除。場景本身及其內容會保留。"
+
+#: src/components/live/source-list.tsx
 msgid "It’s removed in OBS right away, on stream. If no other scene uses it, OBS deletes it with its settings."
 msgstr "它會立即從直播中的 OBS 移除。如果沒有其他場景使用它，OBS 會連同設定一起刪除它。"
+
+#: src/components/live/source-list.tsx
+msgid "It’s removed in OBS right away. If no other scene uses it, OBS deletes it with its settings."
+msgstr "它會立即在 OBS 中移除。如果沒有其他場景使用它，OBS 會連同其設定一起刪除。"
 
 #: src/components/live/scene-grid.tsx
 msgid "It’s the current scene: switch to another scene first."
@@ -7837,6 +7857,7 @@ msgstr "預設"
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
+#: src/components/live/source-list.tsx
 msgid "Preview"
 msgstr "預覽"
 
@@ -7923,6 +7944,10 @@ msgstr "產品"
 #: src/components/live/stream-info-editor.tsx
 msgid "Profanity or vulgarity"
 msgstr "髒話或粗俗用語"
+
+#: src/components/live/source-list.tsx
+msgid "Program"
+msgstr "節目"
 
 #: src/components/live/monitors.tsx
 msgid "PROGRAM · ACTIVE"
@@ -8181,6 +8206,10 @@ msgstr "重新載入頁面"
 #: src/components/live/source-list.tsx
 msgid "Reload pages"
 msgstr "重新載入頁面"
+
+#: src/components/live/source-list.tsx
+msgid "Reload the browser sources on the preview scene"
+msgstr "重新載入預覽場景中的瀏覽器來源"
 
 #: src/components/live/source-list.tsx
 msgid "Reload the browser sources on the scene on air"
@@ -8856,6 +8885,10 @@ msgstr "場景切換會發布在這裡"
 #: src/components/chat/chat-links.tsx
 msgid "Scene switches aren’t posted here"
 msgstr "場景切換不會發布在這裡"
+
+#: src/components/live/source-list.tsx
+msgid "Scene to edit"
+msgstr "要編輯的場景"
 
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
