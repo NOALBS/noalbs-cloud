@@ -354,7 +354,13 @@ export function SourceList({
             )}
             {canControl && (
               <DropdownMenuItem
-                onSelect={() => setEditor({ mode: "position", source, sceneUuid: activeSceneUuid })}
+                onSelect={() =>
+                  setEditor({
+                    mode: "position",
+                    source,
+                    sceneUuid: isOffAirPreview ? activeSceneUuid : undefined,
+                  })
+                }
               >
                 <Move />
                 <Trans>Position…</Trans>
