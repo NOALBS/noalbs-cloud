@@ -519,7 +519,7 @@ export function SourceList({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {removing?.is_scene ? (
-                isOffAirPreview ? (
+                isOffAirPreview && removing.depth === 0 ? (
                   <Trans>
                     It’s removed from this scene in OBS right away. The scene itself and what’s in
                     it stay.
@@ -530,7 +530,7 @@ export function SourceList({
                     what’s in it stay.
                   </Trans>
                 )
-              ) : isOffAirPreview ? (
+              ) : isOffAirPreview && removing?.depth === 0 ? (
                 <Trans>
                   It’s removed in OBS right away. If no other scene uses it, OBS deletes it with its
                   settings.
