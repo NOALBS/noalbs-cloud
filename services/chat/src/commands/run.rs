@@ -22,6 +22,8 @@ use crate::{
 
 /// A stats sample older than this doesn't count as "now".
 const FRESH_STATS: Duration = Duration::from_secs(10);
+/// How long `!bitrate` waits for obs-link to start polling: its warm-up plus a fetch.
+const STATS_ON_DEMAND_WAIT: Duration = Duration::from_secs(6);
 
 pub struct Ctx<'a> {
     pub state: &'a State,
@@ -160,11 +162,35 @@ async fn last_sample(state: &State, switcher_id: Uuid) -> Option<StatsSample> {
     (age.to_std().unwrap_or_default() <= FRESH_STATS).then_some(sample)
 }
 
+/// The latest sample, asking obs-link to poll the stream servers when there is
+/// none: without an OBS connected nothing fetches them until someone asks.
+async fn sample_on_demand(state: &State, switcher_id: Uuid) -> Option<StatsSample> {
+    if let Some(sample) = last_sample(state, switcher_id).await {
+        return Some(sample);
+    }
+    let subject = live::stats_demand_subject(switcher_id);
+    if let Err(error) = state.nats.publish(subject, Vec::new().into()).await {
+        tracing::warn!(%error, "Couldn't ask for stream server stats");
+        return None;
+    }
+    let deadline = tokio::time::Instant::now() + STATS_ON_DEMAND_WAIT;
+    while tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        if let Some(sample) = last_sample(state, switcher_id).await {
+            return Some(sample);
+        }
+    }
+    None
+}
+
 async fn bitrate(ctx: &Ctx<'_>) -> Reply {
-    let Some(sample) = last_sample(ctx.state, ctx.switcher.id).await else {
+    let servers = db::stream_servers::by_switcher_id(&ctx.state.db, ctx.switcher.id).await?;
+    if servers.is_empty() {
+        return Ok(Msg::NoStats);
+    }
+    let Some(sample) = sample_on_demand(ctx.state, ctx.switcher.id).await else {
         return Ok(Msg::NoStats);
     };
-    let servers = db::stream_servers::by_switcher_id(&ctx.state.db, ctx.switcher.id).await?;
     let readings = sample
         .servers
         .iter()

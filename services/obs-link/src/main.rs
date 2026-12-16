@@ -9,6 +9,7 @@ mod history;
 mod metrics;
 mod moblin;
 mod ownership;
+mod stats_only;
 mod status;
 mod stream_servers;
 mod switcher;

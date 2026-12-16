@@ -5,6 +5,8 @@
 //! |---|---|---|
 //! | [`SwitcherStatus`] | KV bucket [`STATUS_BUCKET`], key = switcher ID | obs-link, on change + every 10 s |
 //! | [`StatsSample`] | stream [`STATS_STREAM`], subject [`stats_subject`] | obs-link, every second |
+//! | stats wanted | core subject [`stats_demand_subject`] | API, every 10 s per open live feed while no OBS is connected; chat, for `!bitrate` |
+//! | stats-only poller | KV bucket [`OWNERS_BUCKET`], key [`stats_owner_key`] | obs-link, while it polls a switcher's stream servers without an OBS |
 //! | [`SwitcherEvent`] | core subject [`event_subject`] (+ `switcher_events` table) | obs-link and API |
 //! | config changed | core subject [`config_subject`] | API, after saving settings |
 //! | [`Intent`] | core subject [`intent_subject`] | API, before an OBS command |
@@ -58,6 +60,48 @@ pub fn status_key(switcher_id: Uuid) -> String {
 
 pub fn stats_subject(switcher_id: Uuid) -> String {
     format!("switcher.{switcher_id}.stats")
+}
+
+/// "Someone wants this switcher's stats" while no OBS is connected to fetch
+/// them: an obs-link replica then polls the stream servers by itself until
+/// [`STATS_DEMAND_TTL`] after the last one, or until an OBS connects.
+pub fn stats_demand_subject(switcher_id: Uuid) -> String {
+    format!("switcher.{switcher_id}.stats.demand")
+}
+
+/// [`stats_demand_subject`] for every switcher, for obs-link replicas.
+pub const STATS_DEMAND_SUBJECTS: &str = "switcher.*.stats.demand";
+pub const STATS_DEMAND_INTERVAL: Duration = Duration::from_secs(10);
+pub const STATS_DEMAND_TTL: Duration = Duration::from_secs(30);
+
+/// The switcher a [`STATS_DEMAND_SUBJECTS`] message is about.
+pub fn stats_demand_switcher(subject: &str) -> Option<Uuid> {
+    subject
+        .strip_prefix("switcher.")?
+        .strip_suffix(".stats.demand")?
+        .parse()
+        .ok()
+}
+
+/// Whether the switcher's own connection fetches its stats, given its entry in
+/// [`STATUS_BUCKET`]: an OBS is connected, so nobody else has to. Also true for
+/// a paused switcher, which gets no stats at all.
+pub fn stats_come_with_obs(status: Option<&[u8]>) -> bool {
+    #[derive(Deserialize)]
+    struct Status {
+        obs_connected: bool,
+        #[serde(default)]
+        paused: bool,
+    }
+    status
+        .and_then(|status| serde_json::from_slice::<Status>(status).ok())
+        .is_some_and(|status| status.obs_connected || status.paused)
+}
+
+/// The [`OWNERS_BUCKET`] key of the obs-link replica polling a switcher's
+/// stream servers without an OBS.
+pub fn stats_owner_key(switcher_id: Uuid) -> String {
+    format!("stats.{switcher_id}")
 }
 
 pub fn event_subject(switcher_id: Uuid) -> String {
@@ -1293,6 +1337,35 @@ mod tests {
                 reply
             );
         }
+    }
+
+    #[test]
+    fn stats_demand_subjects_name_their_switcher() {
+        let switcher_id = Uuid::new_v4();
+        let subject = super::stats_demand_subject(switcher_id);
+        assert_eq!(super::stats_demand_switcher(&subject), Some(switcher_id));
+        assert_eq!(
+            super::stats_demand_switcher(&super::stats_subject(switcher_id)),
+            None
+        );
+        assert_eq!(
+            super::stats_demand_switcher("switcher.nope.stats.demand"),
+            None
+        );
+    }
+
+    #[test]
+    fn stats_are_asked_for_only_without_an_obs() {
+        assert!(!super::stats_come_with_obs(None));
+        assert!(!super::stats_come_with_obs(Some(b"not json")));
+        let mut status = SwitcherStatus::connected(false);
+        let bytes = |status: &SwitcherStatus| serde_json::to_vec(status).unwrap();
+        assert!(!super::stats_come_with_obs(Some(&bytes(&status))));
+        status.paused = true;
+        assert!(super::stats_come_with_obs(Some(&bytes(&status))));
+        status.paused = false;
+        status.obs_connected = true;
+        assert!(super::stats_come_with_obs(Some(&bytes(&status))));
     }
 }
 

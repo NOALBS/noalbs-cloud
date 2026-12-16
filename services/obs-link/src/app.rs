@@ -169,6 +169,19 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
         );
     });
 
+    let stats_only = tokio::spawn(crate::stats_only::run(crate::stats_only::Deps {
+        nats: nats.clone(),
+        connections: owner_connections.clone(),
+        owners: owners.clone(),
+        status: stores.status.clone(),
+        db: db.clone(),
+        fetching: crate::stream_servers::Fetching {
+            reqwest: reqwest.clone(),
+            data_key: DataKey::from_hex(&config.data_encryption_key)?,
+            allow_private: config.allow_private_stats_urls,
+        },
+    }));
+
     let shared = Arc::new(Shared {
         nats,
         owners,
@@ -209,6 +222,7 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
         }
     }
 
+    stats_only.abort();
     stores_keeper.abort();
     health.abort();
     Ok(())

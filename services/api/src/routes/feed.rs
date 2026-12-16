@@ -1,7 +1,14 @@
 //! Live data and remote control for a switcher: the server-sent event feed,
 //! the activity log, and OBS actions relayed through obs-link.
 
-use std::{convert::Infallible, time::Duration};
+use std::{
+    convert::Infallible,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 
 use async_nats::jetstream::{
     consumer::{DeliverPolicy, pull},
@@ -267,19 +274,54 @@ async fn live_feed(
         .await
         .map_err(nats_error)?;
 
-    let status_updates = status_updates.filter_map(move |entry| async move {
-        match entry {
-            Ok(entry) if entry.operation == Operation::Put => {
-                Some(status_event(Some(&entry.value), can_view_programs))
-            }
-            // Deleted on disconnect, or expired because obs-link stopped.
-            Ok(_) => Some(status_event(None, can_view_programs)),
-            Err(error) => {
-                tracing::warn!(%error, "Status watch failed");
-                None
+    let obs_connected = Arc::new(AtomicBool::new(live::stats_come_with_obs(
+        current_status.as_deref(),
+    )));
+    let connected = obs_connected.clone();
+    let status_updates = status_updates.filter_map(move |entry| {
+        let connected = connected.clone();
+        async move {
+            match entry {
+                Ok(entry) if entry.operation == Operation::Put => {
+                    connected.store(
+                        live::stats_come_with_obs(Some(&entry.value)),
+                        Ordering::Relaxed,
+                    );
+                    Some(status_event(Some(&entry.value), can_view_programs))
+                }
+                // Deleted on disconnect, or expired because obs-link stopped.
+                Ok(_) => {
+                    connected.store(false, Ordering::Relaxed);
+                    Some(status_event(None, can_view_programs))
+                }
+                Err(error) => {
+                    tracing::warn!(%error, "Status watch failed");
+                    None
+                }
             }
         }
     });
+    // Without an OBS nothing fetches the stream servers' stats: ask obs-link to, now and
+    // then until the viewer leaves (the stream is dropped with the response).
+    let nats = state.nats.clone();
+    let stats_demand = stream::unfold(
+        tokio::time::interval(live::STATS_DEMAND_INTERVAL),
+        move |mut interval| {
+            let nats = nats.clone();
+            let obs_connected = obs_connected.clone();
+            async move {
+                interval.tick().await;
+                if !obs_connected.load(Ordering::Relaxed) {
+                    let subject = live::stats_demand_subject(switcher_id);
+                    if let Err(error) = nats.publish(subject, Bytes::new()).await {
+                        tracing::warn!(%error, "Couldn't ask for stream server stats");
+                    }
+                }
+                Some(((), interval))
+            }
+        },
+    )
+    .filter_map(|()| async { None::<Event> });
     let device_updates = stream::select(
         device_updates("belabox", belabox_updates),
         device_updates("moblin", moblin_updates),
@@ -311,7 +353,7 @@ async fn live_feed(
     let feed = stream::iter(initial)
         .chain(stream::select(
             stream::select(status_updates, device_updates),
-            stream::select(stats, events),
+            stream::select(stream::select(stats, stats_demand), events),
         ))
         .take_until(reconnected)
         .map(Ok);

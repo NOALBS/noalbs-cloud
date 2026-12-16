@@ -78,6 +78,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useCreateStreamServer } from "@/hooks/use-create-stream-server";
 import { DESKTOP, useMediaQuery } from "@/hooks/use-media-query";
+import { useNow } from "@/hooks/use-now";
 import { useSwitcher } from "@/hooks/use-switcher";
 import { errorMessage } from "@/lib/errors";
 import { formatKbps } from "@/lib/live-format";
@@ -111,6 +112,7 @@ function ServersPage() {
   const maxServers = plan.data?.plan.max_stream_servers;
   const full = maxServers != null && (servers.data?.length ?? 0) >= maxServers;
   const live = useSwitcherLive(workspace.id, switcher.id);
+  const now = useNow();
   const desktop = useMediaQuery(DESKTOP);
   const [adding, setAdding] = useState(false);
   const [feedServer, setFeedServer] = useState<FeedServer | null>(null);
@@ -125,9 +127,11 @@ function ServersPage() {
 
   const readingOf = (server: StreamServer): Reading => {
     if (!server.enabled) return { text: t`Disabled`, tone: "off" };
-    const sample = status?.obs_connected ? latest(live, server.id) : undefined;
-    if (!sample || (sample.bitrate === 0 && sample.state === "offline"))
-      return { text: status?.obs_connected ? t`No feed` : t`Waiting for OBS`, tone: "idle" };
+    // Without OBS the servers are still polled while this page is open.
+    const sample = latest(live, server.id);
+    if (!sample || now - sample.at > 5000) return { text: t`Waiting for OBS`, tone: "idle" };
+    if (sample.bitrate === 0 && sample.state === "offline")
+      return { text: t`No feed`, tone: "idle" };
     const parts = [`${formatKbps(sample.bitrate)} kbps`];
     if (sample.rtt != null) parts.push(`${Math.round(sample.rtt)} ms`);
     const inUse = server.id === status?.active_server_id;

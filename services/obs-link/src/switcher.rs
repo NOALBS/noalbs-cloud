@@ -13,7 +13,7 @@ use std::{
 
 use async_nats::jetstream::kv::{self, CreateErrorKind};
 use chrono::Utc;
-use db::stream_servers::{self, StreamServer, StreamServerKind};
+use db::stream_servers::{self, StreamServer};
 use futures_util::{StreamExt, stream};
 use live::{
     BelaboxAction, BelaboxCommand, BelaboxRefusal, EventDetail, FeedState, Intent, IntentAction,
@@ -21,7 +21,7 @@ use live::{
     StatsSample, SwitchReason,
 };
 use obs_actions::{ObsClient, types::Event};
-use tokio::sync::{RwLock, mpsc};
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::{
@@ -36,10 +36,10 @@ use crate::{
 };
 
 /// Stats older than this don't count.
-const STATS_FRESH_FOR: chrono::TimeDelta = chrono::TimeDelta::seconds(5);
+pub const STATS_FRESH_FOR: chrono::TimeDelta = chrono::TimeDelta::seconds(5);
 /// After (re)starting, wait this long for every server's first reading before
 /// publishing stats or a feed state, so a settings save doesn't flash "offline".
-const WARM_UP: Duration = Duration::from_secs(3);
+pub const WARM_UP: Duration = Duration::from_secs(3);
 /// Re-read the scene list every this many ticks, in case names changed.
 const SCENE_REFRESH_TICKS: u32 = 30;
 const AITUM_START_CONFIRMATION_WINDOW: Duration = Duration::from_secs(60);
@@ -53,6 +53,74 @@ pub struct Triggers {
     pub offline: Option<u32>,
     pub rtt: Option<u32>,
     pub rtt_offline: Option<u32>,
+}
+
+impl Triggers {
+    pub fn of(settings: &db::switchers::Switcher) -> Self {
+        Self {
+            low: enabled_trigger(settings.trigger_low),
+            offline: enabled_trigger(settings.trigger_offline),
+            rtt: enabled_trigger(settings.trigger_rtt),
+            rtt_offline: enabled_trigger(settings.trigger_rtt_offline),
+        }
+    }
+}
+
+/// The readings recent enough to count ([`STATS_FRESH_FOR`]).
+pub fn fresh_stats(
+    stats: &HashMap<Uuid, ss::StreamServerStats>,
+    now: chrono::DateTime<Utc>,
+) -> HashMap<Uuid, &ss::StreamServerStats> {
+    stats
+        .iter()
+        .filter(|(_, stats)| now - stats.timestamp < STATS_FRESH_FOR)
+        .map(|(id, stats)| (*id, stats))
+        .collect()
+}
+
+/// What the dashboard shows for every server: its fresh reading, or offline.
+pub fn stats_sample(
+    now: chrono::DateTime<Utc>,
+    servers: &[StreamServer],
+    fresh: &HashMap<Uuid, &ss::StreamServerStats>,
+) -> StatsSample {
+    StatsSample {
+        at: now,
+        servers: servers
+            .iter()
+            .map(|server| match fresh.get(&server.id) {
+                Some(stats) => ServerSample {
+                    server_id: server.id,
+                    bitrate: stats.bitrate,
+                    rtt: stats.rtt,
+                    state: reading_state(stats.switch_type.reading()),
+                },
+                None => ServerSample {
+                    server_id: server.id,
+                    bitrate: 0,
+                    rtt: None,
+                    state: FeedState::Offline,
+                },
+            })
+            .collect(),
+    }
+}
+
+pub async fn publish_stats(nats: &async_nats::Client, switcher_id: Uuid, sample: &StatsSample) {
+    if sample.servers.is_empty() {
+        return;
+    }
+    match serde_json::to_vec(sample) {
+        Ok(payload) => {
+            // A plain publish: the stats stream stores it all the same, and
+            // the check doesn't depend on JetStream acknowledging it.
+            let subject = live::stats_subject(switcher_id);
+            if let Err(error) = nats.publish(subject, payload.into()).await {
+                tracing::warn!(%error, "Failed to publish stats");
+            }
+        }
+        Err(error) => tracing::warn!(%error, "Failed to serialize stats"),
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -507,57 +575,22 @@ impl Runtime {
     }
 
     fn spawn_server_tasks(&mut self, stats_tx: &mpsc::UnboundedSender<ss::StreamServerStats>) {
-        let triggers = Arc::new(RwLock::new(Triggers {
-            low: enabled_trigger(self.settings.trigger_low),
-            offline: enabled_trigger(self.settings.trigger_offline),
-            rtt: enabled_trigger(self.settings.trigger_rtt),
-            rtt_offline: enabled_trigger(self.settings.trigger_rtt_offline),
-        }));
-
-        for server in &self.servers {
-            if !ss::url_allowed(&server.stats_url, self.deps.allow_private_stats_urls) {
-                // Not polled; it shows as offline. The URL stays out of the log.
-                tracing::warn!(stream_server = %server.name, "A stats URL points at a private address; not polling it");
-                continue;
-            }
-            let source = ss::Source {
-                secrets: ss::Secrets::decrypt(server, &self.deps.data_key),
-                server: server.clone(),
-                reqwest_client: self.deps.reqwest.clone(),
-                stats_tx: stats_tx.clone(),
-                triggers: triggers.clone(),
+        self.server_tasks = ss::spawn_all(
+            &self.servers,
+            Triggers::of(&self.settings),
+            &ss::Fetching {
+                reqwest: self.deps.reqwest.clone(),
+                data_key: self.deps.data_key.clone(),
                 allow_private: self.deps.allow_private_stats_urls,
-            };
-
-            let task = match server.kind {
-                StreamServerKind::Belabox => crate::spawn(ss::Belabox::run(source)),
-                StreamServerKind::Mediamtx => crate::spawn(ss::Mediamtx::run(source)),
-                StreamServerKind::Sls => crate::spawn(ss::SrtLiveServer::run(source)),
-                StreamServerKind::Nginx => crate::spawn(ss::Nginx::run(source)),
-                StreamServerKind::Nms => crate::spawn(ss::NodeMediaServer::run(source)),
-                StreamServerKind::Nimble => crate::spawn(ss::Nimble::run(source)),
-                StreamServerKind::Xiu => crate::spawn(ss::Xiu::run(source)),
-                StreamServerKind::Openirl => crate::spawn(ss::OpenIrl::run(source)),
-                StreamServerKind::Openrtmp => crate::spawn(ss::OpenRtmp::run(source)),
-                StreamServerKind::Rist => crate::spawn(ss::Rist::run(source)),
-                StreamServerKind::Irlhosting => crate::spawn(ss::Irlhosting::run(source)),
-                StreamServerKind::IrlhostingWebsocket => {
-                    crate::spawn(ss::IrlhostingWebsocket::run(source))
-                }
-            };
-            self.server_tasks.push(task);
-        }
+            },
+            stats_tx,
+        );
     }
 
     /// Once a second: publish stats, decide, and switch if needed.
     async fn on_tick(&mut self) {
         let now = Utc::now();
-        let fresh: HashMap<Uuid, &ss::StreamServerStats> = self
-            .stats
-            .iter()
-            .filter(|(_, stats)| now - stats.timestamp < STATS_FRESH_FOR)
-            .map(|(id, stats)| (*id, stats))
-            .collect();
+        let fresh = fresh_stats(&self.stats, now);
         if fresh.len() < self.servers.len() && self.started.elapsed() < WARM_UP {
             return;
         }
@@ -566,28 +599,8 @@ impl Runtime {
             .map(|(id, stats)| (*id, stats.switch_type.reading()))
             .collect();
 
-        let sample = StatsSample {
-            at: now,
-            servers: self
-                .servers
-                .iter()
-                .map(|server| match fresh.get(&server.id) {
-                    Some(stats) => ServerSample {
-                        server_id: server.id,
-                        bitrate: stats.bitrate,
-                        rtt: stats.rtt,
-                        state: reading_state(stats.switch_type.reading()),
-                    },
-                    None => ServerSample {
-                        server_id: server.id,
-                        bitrate: 0,
-                        rtt: None,
-                        state: FeedState::Offline,
-                    },
-                })
-                .collect(),
-        };
-        self.publish_stats(&sample).await;
+        let sample = stats_sample(now, &self.servers, &fresh);
+        publish_stats(&self.deps.nats, self.id(), &sample).await;
         let raw: HashMap<Uuid, Arc<serde_json::Value>> = if self.recorder.is_some() {
             self.servers
                 .iter()
@@ -802,23 +815,6 @@ impl Runtime {
     fn write_history(&self, flush: Flush) {
         let db = self.deps.db.clone();
         crate::spawn(async move { flush.write(&db).await });
-    }
-
-    async fn publish_stats(&self, sample: &StatsSample) {
-        if sample.servers.is_empty() {
-            return;
-        }
-        match serde_json::to_vec(sample) {
-            Ok(payload) => {
-                // A plain publish: the stats stream stores it all the same, and
-                // the check doesn't depend on JetStream acknowledging it.
-                let subject = live::stats_subject(self.id());
-                if let Err(error) = self.deps.nats.publish(subject, payload.into()).await {
-                    tracing::warn!(%error, "Failed to publish stats");
-                }
-            }
-            Err(error) => tracing::warn!(%error, "Failed to serialize stats"),
-        }
     }
 
     /// Switches OBS to `target` automatically and logs why.

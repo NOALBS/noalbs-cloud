@@ -23,7 +23,7 @@ import {
   LiveTimer,
   RecordingStatus,
 } from "@/components/live/live-header";
-import { streamState } from "@/components/live/live-status";
+import { hasBitrateReading, streamState } from "@/components/live/live-status";
 import { MoblinCard } from "@/components/live/moblin-card";
 import { Monitors } from "@/components/live/monitors";
 import { ObsPane } from "@/components/live/obs-pane";
@@ -103,8 +103,11 @@ function LivePage() {
   const obsConnected = streamState(status, now) !== "unknown";
   const connectDeviceName = status?.pc?.device_name ?? t`Connect computer`;
   const activeServer =
-    servers.data?.find((server) => server.id === status?.active_server_id) ?? servers.data?.[0];
-  const sample = activeServer && obsConnected ? latest(live, activeServer.id) : undefined;
+    servers.data?.find((server) => server.id === status?.active_server_id) ??
+    // Without OBS nothing is chosen (the servers are still polled while this page is open).
+    servers.data?.find((server) => hasBitrateReading(latest(live, server.id), now)) ??
+    servers.data?.[0];
+  const sample = activeServer ? latest(live, activeServer.id) : undefined;
   const params = { workspace: workspace.url_slug, switcher: switcher.id };
   const paused = Boolean(
     summaries.data?.find((summary) => summary.id === switcher.id)?.paused || status?.paused,

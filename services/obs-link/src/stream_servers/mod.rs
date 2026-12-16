@@ -111,6 +111,56 @@ impl Source {
     }
 }
 
+/// What fetching any server's stats needs.
+pub struct Fetching {
+    pub reqwest: reqwest::Client,
+    pub data_key: DataKey,
+    /// See `Config::allow_private_stats_urls`.
+    pub allow_private: bool,
+}
+
+/// Starts a fetcher task per server, reporting to `stats_tx` until aborted.
+pub fn spawn_all(
+    servers: &[StreamServer],
+    triggers: switcher::Triggers,
+    fetching: &Fetching,
+    stats_tx: &mpsc::UnboundedSender<StreamServerStats>,
+) -> Vec<tokio::task::JoinHandle<()>> {
+    let triggers = Arc::new(RwLock::new(triggers));
+    let mut tasks = Vec::new();
+    for server in servers {
+        if !url_allowed(&server.stats_url, fetching.allow_private) {
+            // Not polled; it shows as offline. The URL stays out of the log.
+            tracing::warn!(stream_server = %server.name, "A stats URL points at a private address; not polling it");
+            continue;
+        }
+        let source = Source {
+            secrets: Secrets::decrypt(server, &fetching.data_key),
+            server: server.clone(),
+            reqwest_client: fetching.reqwest.clone(),
+            stats_tx: stats_tx.clone(),
+            triggers: triggers.clone(),
+            allow_private: fetching.allow_private,
+        };
+
+        tasks.push(match server.kind {
+            StreamServerKind::Belabox => crate::spawn(Belabox::run(source)),
+            StreamServerKind::Mediamtx => crate::spawn(Mediamtx::run(source)),
+            StreamServerKind::Sls => crate::spawn(SrtLiveServer::run(source)),
+            StreamServerKind::Nginx => crate::spawn(Nginx::run(source)),
+            StreamServerKind::Nms => crate::spawn(NodeMediaServer::run(source)),
+            StreamServerKind::Nimble => crate::spawn(Nimble::run(source)),
+            StreamServerKind::Xiu => crate::spawn(Xiu::run(source)),
+            StreamServerKind::Openirl => crate::spawn(OpenIrl::run(source)),
+            StreamServerKind::Openrtmp => crate::spawn(OpenRtmp::run(source)),
+            StreamServerKind::Rist => crate::spawn(Rist::run(source)),
+            StreamServerKind::Irlhosting => crate::spawn(Irlhosting::run(source)),
+            StreamServerKind::IrlhostingWebsocket => crate::spawn(IrlhostingWebsocket::run(source)),
+        });
+    }
+    tasks
+}
+
 /// The secrets in a server's `details`, decrypted. A secret that can't be
 /// decrypted (another key, or tampered with) is left out and logged.
 #[derive(Clone, Default)]
