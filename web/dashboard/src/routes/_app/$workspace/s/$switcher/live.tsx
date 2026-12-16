@@ -104,7 +104,8 @@ function LivePage() {
   const connectDeviceName = status?.pc?.device_name ?? t`Connect computer`;
   const activeServer =
     servers.data?.find((server) => server.id === status?.active_server_id) ?? servers.data?.[0];
-  const sample = activeServer && obsConnected ? latest(live, activeServer.id) : undefined;
+  // Without OBS the servers are still polled while this page is open.
+  const sample = activeServer ? latest(live, activeServer.id) : undefined;
   const params = { workspace: workspace.url_slug, switcher: switcher.id };
   const paused = Boolean(
     summaries.data?.find((summary) => summary.id === switcher.id)?.paused || status?.paused,

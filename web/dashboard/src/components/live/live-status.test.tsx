@@ -135,12 +135,13 @@ describe("Live status truth", () => {
   it("renders a red No feed state, not a healthy zero, for unavailable samples", () => {
     const sample = { at: now, bitrate: 0, rtt: null, state: "live" as const };
     expect(renderBitrate(sample)).not.toContain("No feed");
+    // Without OBS the servers are still polled while the page is open.
+    expect(renderBitrate(sample, null)).not.toContain("No feed");
     for (const markup of [
       renderBitrate(undefined),
       renderBitrate({ ...sample, at: now - 46_000 }),
       renderBitrate({ ...sample, bitrate: Number.NaN, rtt: 34 }),
       renderBitrate({ ...sample, state: "offline" }),
-      renderBitrate(sample, null),
     ]) {
       expect(markup).toContain("No feed");
       expect(markup).toContain("text-offline");

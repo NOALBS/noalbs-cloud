@@ -6,7 +6,7 @@ import { formatKbps } from "@/lib/live-format";
 import type { Point } from "@/live/reducer";
 import { BitrateChart } from "./bitrate-chart";
 import { lookFor } from "./feed-state";
-import { hasBitrateReading, streamState } from "./live-status";
+import { hasBitrateReading } from "./live-status";
 import { Pane } from "./pane";
 import type { ObsControls } from "./quick-actions";
 
@@ -37,8 +37,7 @@ export function BitratePane({
 }) {
   const on = status ? status.auto_switch : enabled;
   const waiting = on && onlyWhileStreaming && status?.obs_connected && !status.streaming;
-  const current =
-    streamState(status, now) !== "unknown" && hasBitrateReading(sample, now) ? sample : undefined;
+  const current = hasBitrateReading(sample, now) ? sample : undefined;
   return (
     <Pane
       title={t`Bitrate`}
