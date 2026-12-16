@@ -2504,6 +2504,14 @@ msgid "Changes"
 msgstr "Modifiche"
 
 #: src/components/live/source-list.tsx
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
+msgstr "Le modifiche qui vengono applicate subito in OBS. Sposta le fonti in alto per mostrarle sopra le altre, oppure modifica fonti multimediali, VLC, browser e testo."
+
+#: src/components/live/source-list.tsx
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others."
+msgstr "Le modifiche qui vengono applicate subito in OBS. Sposta le fonti in alto per mostrarle sopra le altre."
+
+#: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
 msgstr "Le modifiche qui avvengono in OBS, in diretta. Sposta le sorgenti in alto per mostrarle sopra le altre, o modifica le sorgenti multimediali, VLC, browser e testo."
 
@@ -3290,6 +3298,10 @@ msgstr "Prepara una scena (cambia subito con la modalità Studio disattivata)"
 #: src/components/live/monitors.tsx
 msgid "Cue a scene below"
 msgstr "Prepara una scena qui sotto"
+
+#: src/components/live/source-list.tsx
+msgid "Cue a scene in Preview to view or edit its sources."
+msgstr "Prepara una scena in Anteprima per visualizzarne o modificarne le fonti."
 
 #: src/components/admin/products.tsx
 msgid "Currency"
@@ -4721,8 +4733,16 @@ msgid "It’s removed from this scene in OBS right away, on stream. The scene it
 msgstr "Viene rimossa da questa scena in OBS subito, in diretta. La scena e ciò che contiene restano."
 
 #: src/components/live/source-list.tsx
+msgid "It’s removed from this scene in OBS right away. The scene itself and what’s in it stay."
+msgstr "Viene rimossa subito da questa scena in OBS. La scena e il suo contenuto restano intatti."
+
+#: src/components/live/source-list.tsx
 msgid "It’s removed in OBS right away, on stream. If no other scene uses it, OBS deletes it with its settings."
 msgstr "Viene rimossa in OBS subito, in diretta. Se nessun’altra scena la usa, OBS la elimina con le sue impostazioni."
+
+#: src/components/live/source-list.tsx
+msgid "It’s removed in OBS right away. If no other scene uses it, OBS deletes it with its settings."
+msgstr "Viene rimossa subito in OBS. Se nessun’altra scena la usa, OBS la elimina insieme alle sue impostazioni."
 
 #: src/components/live/scene-grid.tsx
 msgid "It’s the current scene: switch to another scene first."
@@ -7837,6 +7857,7 @@ msgstr "Predefiniti"
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
+#: src/components/live/source-list.tsx
 msgid "Preview"
 msgstr "Anteprima"
 
@@ -7923,6 +7944,10 @@ msgstr "Prodotti"
 #: src/components/live/stream-info-editor.tsx
 msgid "Profanity or vulgarity"
 msgstr "Parolacce o volgarità"
+
+#: src/components/live/source-list.tsx
+msgid "Program"
+msgstr "Programma"
 
 #: src/components/live/monitors.tsx
 msgid "PROGRAM · ACTIVE"
@@ -8181,6 +8206,10 @@ msgstr "Ricarica pagina"
 #: src/components/live/source-list.tsx
 msgid "Reload pages"
 msgstr "Ricarica pagine"
+
+#: src/components/live/source-list.tsx
+msgid "Reload the browser sources on the preview scene"
+msgstr "Ricarica le fonti browser nella scena di anteprima"
 
 #: src/components/live/source-list.tsx
 msgid "Reload the browser sources on the scene on air"
@@ -8856,6 +8885,10 @@ msgstr "I cambi di scena vengono pubblicati qui"
 #: src/components/chat/chat-links.tsx
 msgid "Scene switches aren’t posted here"
 msgstr "I cambi di scena non vengono pubblicati qui"
+
+#: src/components/live/source-list.tsx
+msgid "Scene to edit"
+msgstr "Scena da modificare"
 
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx

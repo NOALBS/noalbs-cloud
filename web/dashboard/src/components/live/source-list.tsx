@@ -107,6 +107,8 @@ export function SourceList({
   columns = false,
   programName,
   previewName,
+  studio = false,
+  previewScene = null,
 }: {
   path: { workspace_id: string; switcher_id: string };
   /** The scene on air (UUID, else name), so a switch loads the new scene's sources. */
@@ -118,8 +120,12 @@ export function SourceList({
   columns?: boolean;
   programName?: string | null;
   previewName?: string | null;
+  /** Operator Studio mode is on: allow viewing and editing the cued Preview scene's sources. */
+  studio?: boolean;
+  previewScene?: { uuid: string; name: string } | null;
 }) {
   const [hidden, setHidden] = useHiddenSources(path.switcher_id);
+  const [target, setTarget] = useState<"program" | "preview">("program");
   const [editing, setEditing] = useState(false);
   const [typed, setSearch] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
@@ -132,8 +138,22 @@ export function SourceList({
     });
   const [editor, setEditor] = useState<EditorTarget | null>(null);
   const queryClient = useQueryClient();
-  const query = obsSourcesQuery(path.workspace_id, path.switcher_id, scene);
-  const list = useQuery({ ...query, enabled: obsConnected, refetchInterval: REFRESH_MS });
+  const showingPreview = studio && target === "preview";
+  const waitingForPreview = showingPreview && !previewScene;
+  const activeSceneKey = showingPreview ? (previewScene?.uuid ?? null) : scene;
+  const activeSceneUuid = showingPreview ? previewScene?.uuid : undefined;
+  const isOffAirPreview = showingPreview && Boolean(previewScene) && previewScene?.uuid !== scene;
+  const query = obsSourcesQuery(
+    path.workspace_id,
+    path.switcher_id,
+    activeSceneKey,
+    activeSceneUuid,
+  );
+  const list = useQuery({
+    ...query,
+    enabled: obsConnected && !waitingForPreview,
+    refetchInterval: REFRESH_MS,
+  });
 
   const move = useMutation({
     mutationFn: ({ source, position }: { source: ObsSource; position: number }) =>
@@ -181,7 +201,7 @@ export function SourceList({
     mutationFn: () =>
       unwrap(
         api.POST("/workspaces/{workspace_id}/switchers/{switcher_id}/obs/browser-sources/reload", {
-          params: { path },
+          params: { path, ...(activeSceneUuid ? { query: { scene: activeSceneUuid } } : {}) },
         }),
       ),
     onSuccess: ({ scene, sources }) =>
@@ -333,7 +353,9 @@ export function SourceList({
               </DropdownMenuItem>
             )}
             {canControl && (
-              <DropdownMenuItem onSelect={() => setEditor({ mode: "position", source })}>
+              <DropdownMenuItem
+                onSelect={() => setEditor({ mode: "position", source, sceneUuid: activeSceneUuid })}
+              >
                 <Move />
                 <Trans>Position…</Trans>
               </DropdownMenuItem>
@@ -375,13 +397,18 @@ export function SourceList({
     );
   };
 
+  const activeList = waitingForPreview ? undefined : list.data;
+  const targetSceneLabel = showingPreview
+    ? (previewScene?.name ?? null)
+    : (activeList?.scene ?? programName ?? null);
+
   return (
     <section aria-label={t`Sources`} className="flex flex-col gap-2.5">
       <PaneTitleRow className="justify-between">
         <h2 className="font-semibold">
           <Trans>Sources</Trans>
         </h2>
-        {list.data &&
+        {activeList &&
           (onScene.length > 0 || canEditSources) &&
           (editing ? (
             <span className="flex items-center gap-1">
@@ -414,7 +441,11 @@ export function SourceList({
                     HEADER_BUTTON,
                     "text-primary disabled:pointer-events-none disabled:opacity-50",
                   )}
-                  title={t`Reload the browser sources on the scene on air`}
+                  title={
+                    isOffAirPreview
+                      ? t`Reload the browser sources on the preview scene`
+                      : t`Reload the browser sources on the scene on air`
+                  }
                 >
                   <RotateCw
                     className={cn("size-3.5", reloadBrowserSources.isPending && "animate-spin")}
@@ -435,6 +466,48 @@ export function SourceList({
           ))}
       </PaneTitleRow>
 
+      {studio && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* biome-ignore lint/a11y/useSemanticElements: a two-button scene target switch */}
+          <div
+            role="group"
+            aria-label={t`Scene to edit`}
+            className="flex gap-1 self-start rounded-[9px] border bg-muted p-[3px]"
+          >
+            {(
+              [
+                ["program", t`Program`],
+                ["preview", t`Preview`],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={target === value}
+                onClick={() => setTarget(value)}
+                className={cn(
+                  "inline-flex h-6 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground",
+                  target === value && "bg-card text-foreground",
+                )}
+              >
+                {value === "preview" && previewScene && (
+                  <span className="size-1.5 rounded-full bg-live" aria-hidden="true" />
+                )}
+                {label}
+              </button>
+            ))}
+          </div>
+          {targetSceneLabel && (
+            <span
+              className="min-w-0 truncate text-xs text-muted-foreground"
+              title={targetSceneLabel}
+            >
+              {targetSceneLabel}
+            </span>
+          )}
+        </div>
+      )}
+
       <SourceEditorDialog path={path} target={editor} onClose={() => setEditor(null)} />
       <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
         <AlertDialogContent>
@@ -446,9 +519,21 @@ export function SourceList({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {removing?.is_scene ? (
+                isOffAirPreview ? (
+                  <Trans>
+                    It’s removed from this scene in OBS right away. The scene itself and what’s in
+                    it stay.
+                  </Trans>
+                ) : (
+                  <Trans>
+                    It’s removed from this scene in OBS right away, on stream. The scene itself and
+                    what’s in it stay.
+                  </Trans>
+                )
+              ) : isOffAirPreview ? (
                 <Trans>
-                  It’s removed from this scene in OBS right away, on stream. The scene itself and
-                  what’s in it stay.
+                  It’s removed in OBS right away. If no other scene uses it, OBS deletes it with its
+                  settings.
                 </Trans>
               ) : (
                 <Trans>
@@ -472,13 +557,25 @@ export function SourceList({
         </AlertDialogContent>
       </AlertDialog>
 
-      {arranging && list.data && (
+      {arranging && activeList && (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-muted-foreground">
             {canEditSources ? (
+              isOffAirPreview ? (
+                <Trans>
+                  Changes here are made in OBS right away. Move sources up to show them over the
+                  others, or edit media, VLC, browser and text sources.
+                </Trans>
+              ) : (
+                <Trans>
+                  Changes here are made in OBS, on stream. Move sources up to show them over the
+                  others, or edit media, VLC, browser and text sources.
+                </Trans>
+              )
+            ) : isOffAirPreview ? (
               <Trans>
-                Changes here are made in OBS, on stream. Move sources up to show them over the
-                others, or edit media, VLC, browser and text sources.
+                Changes here are made in OBS right away. Move sources up to show them over the
+                others.
               </Trans>
             ) : (
               <Trans>
@@ -493,7 +590,7 @@ export function SourceList({
               variant="outline"
               size="sm"
               className="self-start"
-              onClick={() => setEditor({ mode: "create", scene: list.data.scene })}
+              onClick={() => setEditor({ mode: "create", scene: activeList.scene })}
             >
               <Plus />
               <Trans>Add source</Trans>
@@ -502,7 +599,7 @@ export function SourceList({
         </div>
       )}
 
-      {customizing && (
+      {customizing && activeList && (
         <p className="text-xs text-muted-foreground">
           <Trans>
             Tap sources to show or hide them here. Only this browser remembers it, and OBS isn’t
@@ -510,7 +607,7 @@ export function SourceList({
           </Trans>
         </p>
       )}
-      {arranging && (
+      {arranging && activeList && (
         <p className="text-xs text-muted-foreground">
           <Trans>
             Drag to reorder in OBS. “Listed” only picks what this browser shows here; OBS isn’t
@@ -524,20 +621,27 @@ export function SourceList({
           <Trans>Sources appear once OBS is connected.</Trans>
         </p>
       )}
-      {obsConnected && list.isPending && <Skeleton className="h-32 rounded-2xl" />}
-      {obsConnected && list.isError && !list.data && (
+      {obsConnected && waitingForPreview && (
+        <p className="rounded-2xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
+          <Trans>Cue a scene in Preview to view or edit its sources.</Trans>
+        </p>
+      )}
+      {obsConnected && !waitingForPreview && list.isPending && (
+        <Skeleton className="h-32 rounded-2xl" />
+      )}
+      {obsConnected && !waitingForPreview && list.isError && !list.data && (
         <p className="rounded-2xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
           {errorMessage(list.error)}
         </p>
       )}
 
-      {list.data && sections.length === 0 && (
+      {activeList && sections.length === 0 && (
         <p className="rounded-2xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
           <Trans>This scene has no sources.</Trans>
         </p>
       )}
 
-      {list.data && !editing && sections.length > 0 && listedSections.length === 0 && (
+      {activeList && !editing && sections.length > 0 && listedSections.length === 0 && (
         <Button
           variant="ghost"
           type="button"
@@ -548,7 +652,7 @@ export function SourceList({
         </Button>
       )}
 
-      {large && !editing && (
+      {activeList && large && !editing && (
         <Input
           type="search"
           aria-label={t`Search sources`}
@@ -558,202 +662,206 @@ export function SourceList({
           className="h-9"
         />
       )}
-      <div className={cn("flex flex-col", editing && "gap-2.5", large && "live-collection-scroll")}>
-        {!editing && search.trim() && filteredSections.length === 0 && (
-          <p className="py-3 text-sm text-muted-foreground">
-            <Trans>No source matches “{search}”.</Trans>
-          </p>
-        )}
-        {(editing ? sections : filteredSections).map((section) => (
-          <div
-            key={section.items[0] ? sourceKey(section.items[0].source) : section.parent}
-            className={cn("flex flex-col", editing && "gap-2")}
-          >
-            {editing && section.parent !== null && (
-              <h3 className="mt-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                {section.parentIsGroup ? (
-                  <Folder className="size-3.5" aria-hidden="true" />
-                ) : (
-                  <Layers className="size-3.5" aria-hidden="true" />
-                )}
-                <span className="min-w-0 truncate" title={section.parent}>
-                  <Trans>In {section.parent}</Trans>
-                </span>
-                {!section.parentShown && (
-                  <span className="font-normal normal-case">
-                    <Trans>· hidden</Trans>
+      {activeList && (
+        <div
+          className={cn("flex flex-col", editing && "gap-2.5", large && "live-collection-scroll")}
+        >
+          {!editing && search.trim() && filteredSections.length === 0 && (
+            <p className="py-3 text-sm text-muted-foreground">
+              <Trans>No source matches “{search}”.</Trans>
+            </p>
+          )}
+          {(editing ? sections : filteredSections).map((section) => (
+            <div
+              key={section.items[0] ? sourceKey(section.items[0].source) : section.parent}
+              className={cn("flex flex-col", editing && "gap-2")}
+            >
+              {editing && section.parent !== null && (
+                <h3 className="mt-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                  {section.parentIsGroup ? (
+                    <Folder className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    <Layers className="size-3.5" aria-hidden="true" />
+                  )}
+                  <span className="min-w-0 truncate" title={section.parent}>
+                    <Trans>In {section.parent}</Trans>
                   </span>
-                )}
-              </h3>
-            )}
-            {arranging ? (
-              // Each scene or group sorts on its own: OBS moves items only within theirs.
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={(event) => dropped(section.items, event)}
-              >
-                <SortableContext
-                  items={section.items.map(({ source }) => sourceKey(source))}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <ul className="flex flex-col divide-y divide-divider">
-                    {section.items.map(({ source }) => {
-                      return (
-                        <SortableSourceRow
-                          key={sourceKey(source)}
-                          source={source}
-                          listed={!hiddenSet.has(sceneKey(source))}
-                          onToggleListed={() => toggleHidden(sceneKey(source))}
-                          canMove={canControl}
-                          menu={rowMenu(source)}
-                        />
-                      );
-                    })}
-                  </ul>
-                </SortableContext>
-              </DndContext>
-            ) : (
-              <div
-                className={cn("grid gap-x-4", columns && !nested ? "grid-cols-2" : "grid-cols-1")}
-              >
-                {section.items.map(({ source, shown }) => {
-                  const key = sourceKey(source);
-                  const Icon = SOURCE_ICONS[sourceKind(source)];
-                  const name = (
-                    <span className="flex min-w-0 flex-1 items-center gap-2">
-                      <Icon className="size-4 shrink-0" aria-hidden="true" />
-                      <span className="truncate text-sm font-semibold" title={source.name}>
-                        {source.name}
-                      </span>
+                  {!section.parentShown && (
+                    <span className="font-normal normal-case">
+                      <Trans>· hidden</Trans>
                     </span>
-                  );
-
-                  if (customizing) {
-                    const listed = !hiddenSet.has(sceneKey(source));
-                    return (
-                      <Button
-                        variant="ghost"
-                        key={key}
-                        type="button"
-                        aria-pressed={listed}
-                        onClick={() => toggleHidden(sceneKey(source))}
-                        className={cn(
-                          TILE,
-                          listed
-                            ? "bg-primary-soft"
-                            : "bg-transparent text-muted-foreground opacity-70",
-                        )}
-                      >
-                        {name}
-                        <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider">
-                          {listed ? (
-                            <span className="text-primary-soft-foreground">
-                              <Trans>SHOWN</Trans>
-                            </span>
-                          ) : (
-                            <>
-                              <EyeOff className="size-3" aria-hidden="true" />
-                              <Trans>HIDDEN</Trans>
-                            </>
-                          )}
+                  )}
+                </h3>
+              )}
+              {arranging ? (
+                // Each scene or group sorts on its own: OBS moves items only within theirs.
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={(event) => dropped(section.items, event)}
+                >
+                  <SortableContext
+                    items={section.items.map(({ source }) => sourceKey(source))}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <ul className="flex flex-col divide-y divide-divider">
+                      {section.items.map(({ source }) => {
+                        return (
+                          <SortableSourceRow
+                            key={sourceKey(source)}
+                            source={source}
+                            listed={!hiddenSet.has(sceneKey(source))}
+                            onToggleListed={() => toggleHidden(sceneKey(source))}
+                            canMove={canControl}
+                            menu={rowMenu(source)}
+                          />
+                        );
+                      })}
+                    </ul>
+                  </SortableContext>
+                </DndContext>
+              ) : (
+                <div
+                  className={cn("grid gap-x-4", columns && !nested ? "grid-cols-2" : "grid-cols-1")}
+                >
+                  {section.items.map(({ source, shown }) => {
+                    const key = sourceKey(source);
+                    const Icon = SOURCE_ICONS[sourceKind(source)];
+                    const name = (
+                      <span className="flex min-w-0 flex-1 items-center gap-2">
+                        <Icon className="size-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate text-sm font-semibold" title={source.name}>
+                          {source.name}
                         </span>
-                      </Button>
+                      </span>
                     );
-                  }
 
-                  const pending = toggle.isPending && sourceKey(toggle.variables.source) === key;
-                  const container = source.is_group || source.is_scene;
-                  return (
-                    <div
-                      key={key}
-                      data-source-depth={source.depth}
-                      style={{ paddingInlineStart: `${source.depth * 16}px` }}
-                      className="flex min-h-11 min-w-0 items-center border-b border-divider transition-colors hover:bg-surface-2 md:min-h-10"
-                    >
-                      {container ? (
+                    if (customizing) {
+                      const listed = !hiddenSet.has(sceneKey(source));
+                      return (
                         <Button
-                          type="button"
                           variant="ghost"
-                          size="icon"
-                          className="size-11 shrink-0 rounded-none border-0 bg-transparent shadow-none hover:bg-transparent md:size-8"
-                          aria-label={t`Expand or collapse ${source.name}`}
-                          aria-expanded={search.trim() ? true : !collapsed.has(key)}
-                          onClick={() => {
-                            setSearch("");
-                            toggleCollapsed(key);
-                          }}
-                        >
-                          {!search.trim() && collapsed.has(key) ? (
-                            <ChevronRight />
-                          ) : (
-                            <ChevronDown />
-                          )}
-                        </Button>
-                      ) : (
-                        <span className="size-11 shrink-0 md:size-8" aria-hidden="true" />
-                      )}
-                      <Button
-                        variant="ghost"
-                        type="button"
-                        aria-pressed={source.enabled}
-                        disabled={!canControl || pending}
-                        onClick={() => toggle.mutate({ source, enabled: !source.enabled })}
-                        className={cn(
-                          "min-h-11 min-w-0 flex-1 justify-between gap-2 rounded-none border-0 bg-transparent px-1.5 py-2 text-left shadow-none hover:bg-transparent md:min-h-10",
-                          "disabled:cursor-default",
-                          !source.enabled && "text-muted-foreground",
-                          source.enabled && !shown && "opacity-60",
-                          pending && "animate-pulse",
-                        )}
-                      >
-                        <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                          {source.enabled && shown && list.data?.scene === previewName && (
-                            <span
-                              className="size-1.5 shrink-0 rounded-full bg-live"
-                              role="img"
-                              aria-label={t`In cued Preview`}
-                              title={t`In cued Preview`}
-                            />
-                          )}
-                          {source.enabled && shown && list.data?.scene === programName && (
-                            <span
-                              className="source-program-dot"
-                              title={t`In Program`}
-                              role="img"
-                              aria-label={t`In Program`}
-                            />
-                          )}
-                          {name}
-                        </span>
-                        <span
+                          key={key}
+                          type="button"
+                          aria-pressed={listed}
+                          onClick={() => toggleHidden(sceneKey(source))}
                           className={cn(
-                            "flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground",
+                            TILE,
+                            listed
+                              ? "bg-primary-soft"
+                              : "bg-transparent text-muted-foreground opacity-70",
                           )}
                         >
-                          {source.enabled ? (
-                            <Eye className="size-3" aria-hidden="true" />
-                          ) : (
-                            <EyeOff className="size-3" aria-hidden="true" />
-                          )}
-                          <span className="sr-only">
-                            {source.enabled
-                              ? shown
-                                ? t`Shown`
-                                : t`Shown · parent hidden`
-                              : t`Hidden`}
+                          {name}
+                          <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider">
+                            {listed ? (
+                              <span className="text-primary-soft-foreground">
+                                <Trans>SHOWN</Trans>
+                              </span>
+                            ) : (
+                              <>
+                                <EyeOff className="size-3" aria-hidden="true" />
+                                <Trans>HIDDEN</Trans>
+                              </>
+                            )}
                           </span>
-                        </span>
-                      </Button>
-                      {rowMenu(source)}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+                        </Button>
+                      );
+                    }
+
+                    const pending = toggle.isPending && sourceKey(toggle.variables.source) === key;
+                    const container = source.is_group || source.is_scene;
+                    return (
+                      <div
+                        key={key}
+                        data-source-depth={source.depth}
+                        style={{ paddingInlineStart: `${source.depth * 16}px` }}
+                        className="flex min-h-11 min-w-0 items-center border-b border-divider transition-colors hover:bg-surface-2 md:min-h-10"
+                      >
+                        {container ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-11 shrink-0 rounded-none border-0 bg-transparent shadow-none hover:bg-transparent md:size-8"
+                            aria-label={t`Expand or collapse ${source.name}`}
+                            aria-expanded={search.trim() ? true : !collapsed.has(key)}
+                            onClick={() => {
+                              setSearch("");
+                              toggleCollapsed(key);
+                            }}
+                          >
+                            {!search.trim() && collapsed.has(key) ? (
+                              <ChevronRight />
+                            ) : (
+                              <ChevronDown />
+                            )}
+                          </Button>
+                        ) : (
+                          <span className="size-11 shrink-0 md:size-8" aria-hidden="true" />
+                        )}
+                        <Button
+                          variant="ghost"
+                          type="button"
+                          aria-pressed={source.enabled}
+                          disabled={!canControl || pending}
+                          onClick={() => toggle.mutate({ source, enabled: !source.enabled })}
+                          className={cn(
+                            "min-h-11 min-w-0 flex-1 justify-between gap-2 rounded-none border-0 bg-transparent px-1.5 py-2 text-left shadow-none hover:bg-transparent md:min-h-10",
+                            "disabled:cursor-default",
+                            !source.enabled && "text-muted-foreground",
+                            source.enabled && !shown && "opacity-60",
+                            pending && "animate-pulse",
+                          )}
+                        >
+                          <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                            {source.enabled && shown && list.data?.scene === previewName && (
+                              <span
+                                className="size-1.5 shrink-0 rounded-full bg-live"
+                                role="img"
+                                aria-label={t`In cued Preview`}
+                                title={t`In cued Preview`}
+                              />
+                            )}
+                            {source.enabled && shown && list.data?.scene === programName && (
+                              <span
+                                className="source-program-dot"
+                                title={t`In Program`}
+                                role="img"
+                                aria-label={t`In Program`}
+                              />
+                            )}
+                            {name}
+                          </span>
+                          <span
+                            className={cn(
+                              "flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground",
+                            )}
+                          >
+                            {source.enabled ? (
+                              <Eye className="size-3" aria-hidden="true" />
+                            ) : (
+                              <EyeOff className="size-3" aria-hidden="true" />
+                            )}
+                            <span className="sr-only">
+                              {source.enabled
+                                ? shown
+                                  ? t`Shown`
+                                  : t`Shown · parent hidden`
+                                : t`Hidden`}
+                            </span>
+                          </span>
+                        </Button>
+                        {rowMenu(source)}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

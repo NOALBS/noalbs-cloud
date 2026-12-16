@@ -63,11 +63,11 @@ const fitLabels = (): Record<Fit, [string, string]> => ({
 });
 
 /**
- * One still of the scene on air, for drawing under the box: the same
- * picture (and the same rules on who sees it off air) as the Live page's
- * preview. `version` takes a new one.
+ * One still of the scene on air (or `sceneUuid` when editing Preview), for
+ * drawing under the box: the same picture (and the same rules on who sees it
+ * off air) as the Live page's preview. `version` takes a new one.
  */
-function usePreviewStill(path: Path, enabled: boolean, version: number) {
+function usePreviewStill(path: Path, enabled: boolean, version: number, sceneUuid?: string) {
   const { workspace_id, switcher_id } = path;
   const [still, setStill] = useState<{ url: string | null; problem: string | null }>({
     url: null,
@@ -83,7 +83,10 @@ function usePreviewStill(path: Path, enabled: boolean, version: number) {
         const { data, response } = await api.GET(
           "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/screenshot",
           {
-            params: { path: { workspace_id, switcher_id }, query: { width: 640, quality: 60 } },
+            params: {
+              path: { workspace_id, switcher_id },
+              query: { width: 640, quality: 60, ...(sceneUuid ? { scene: sceneUuid } : {}) },
+            },
             parseAs: "blob",
             signal: controller.signal,
           },
@@ -108,7 +111,7 @@ function usePreviewStill(path: Path, enabled: boolean, version: number) {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [enabled, version, workspace_id, switcher_id]);
+  }, [enabled, version, workspace_id, switcher_id, sceneUuid]);
   return enabled ? still : { url: null, problem: null };
 }
 
@@ -118,7 +121,15 @@ function usePreviewStill(path: Path, enabled: boolean, version: number) {
  * pixels. Nothing changes in OBS until Save; the dialog stays open after, so
  * it can be adjusted again.
  */
-export function SourcePosition({ path, source }: { path: Path; source: ObsSource }) {
+export function SourcePosition({
+  path,
+  source,
+  sceneUuid,
+}: {
+  path: Path;
+  source: ObsSource;
+  sceneUuid?: string;
+}) {
   const layoutKey = [
     ...queryKeys.obsSources(path.workspace_id, path.switcher_id),
     "layout",
@@ -163,6 +174,7 @@ export function SourcePosition({ path, source }: { path: Path; source: ObsSource
           source={source}
           layout={layout.data}
           item={item}
+          sceneUuid={sceneUuid}
           onSaved={() => layout.refetch()}
         />
       )}
@@ -175,12 +187,14 @@ function PositionForm({
   source,
   layout,
   item,
+  sceneUuid,
   onSaved,
 }: {
   path: Path;
   source: ObsSource;
   layout: Layout;
   item: Layout["items"][number];
+  sceneUuid?: string;
   onSaved: () => Promise<unknown>;
 }) {
   const ids = useId();
@@ -196,9 +210,9 @@ function PositionForm({
   const [size, setSize] = useState(100);
   const [margin, setMargin] = useState(3);
   const [stillVersion, setStillVersion] = useState(0);
-  // Only a source right on the scene on air lines up with the preview.
+  // Only a source right on the target scene lines up with its preview still.
   const linesUp = source.depth === 0 && !source.parent_is_group;
-  const still = usePreviewStill(path, linesUp, stillVersion);
+  const still = usePreviewStill(path, linesUp, stillVersion, sceneUuid);
   const labels = anchorLabels();
   const fits = fitLabels();
 

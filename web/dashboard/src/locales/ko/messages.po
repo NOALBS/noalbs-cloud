@@ -2504,6 +2504,14 @@ msgid "Changes"
 msgstr "변경 사항"
 
 #: src/components/live/source-list.tsx
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
+msgstr "여기서의 변경 사항은 OBS에 즉시 반영됩니다. 소스를 위로 올려 다른 소스 위에 표시하거나 미디어, VLC, 브라우저 및 텍스트 소스를 편집하세요."
+
+#: src/components/live/source-list.tsx
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others."
+msgstr "여기서의 변경 사항은 OBS에 즉시 반영됩니다. 소스를 위로 올려 다른 소스 위에 표시하세요."
+
+#: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
 msgstr "여기서 바꾼 내용은 방송 중인 OBS에 바로 적용돼요. 소스를 위로 옮기면 다른 소스 위에 보여요. 미디어, VLC, 브라우저, 텍스트 소스도 편집할 수 있어요."
 
@@ -3290,6 +3298,10 @@ msgstr "장면 큐 (스튜디오 모드가 꺼져 있으면 바로 전환)"
 #: src/components/live/monitors.tsx
 msgid "Cue a scene below"
 msgstr "아래에서 장면을 큐하세요"
+
+#: src/components/live/source-list.tsx
+msgid "Cue a scene in Preview to view or edit its sources."
+msgstr "소스를 보거나 편집하려면 미리 보기에 장면을 대기시키세요."
 
 #: src/components/admin/products.tsx
 msgid "Currency"
@@ -4721,8 +4733,16 @@ msgid "It’s removed from this scene in OBS right away, on stream. The scene it
 msgstr "방송 중인 OBS의 이 장면에서 바로 제거돼요. 장면 자체와 그 안의 것은 남아요."
 
 #: src/components/live/source-list.tsx
+msgid "It’s removed from this scene in OBS right away. The scene itself and what’s in it stay."
+msgstr "OBS의 이 장면에서 즉시 제거됩니다. 장면 자체와 그 안의 내용은 유지됩니다."
+
+#: src/components/live/source-list.tsx
 msgid "It’s removed in OBS right away, on stream. If no other scene uses it, OBS deletes it with its settings."
 msgstr "방송 중인 OBS에서 바로 제거돼요. 다른 장면에서 쓰지 않으면 OBS가 설정과 함께 삭제해요."
+
+#: src/components/live/source-list.tsx
+msgid "It’s removed in OBS right away. If no other scene uses it, OBS deletes it with its settings."
+msgstr "OBS에서 즉시 제거됩니다. 다른 장면에서 사용하지 않으면 OBS가 설정과 함께 삭제합니다."
 
 #: src/components/live/scene-grid.tsx
 msgid "It’s the current scene: switch to another scene first."
@@ -7837,6 +7857,7 @@ msgstr "프리셋"
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
+#: src/components/live/source-list.tsx
 msgid "Preview"
 msgstr "미리보기"
 
@@ -7923,6 +7944,10 @@ msgstr "상품"
 #: src/components/live/stream-info-editor.tsx
 msgid "Profanity or vulgarity"
 msgstr "욕설 또는 저속한 표현"
+
+#: src/components/live/source-list.tsx
+msgid "Program"
+msgstr "프로그램"
 
 #: src/components/live/monitors.tsx
 msgid "PROGRAM · ACTIVE"
@@ -8181,6 +8206,10 @@ msgstr "페이지 다시 불러오기"
 #: src/components/live/source-list.tsx
 msgid "Reload pages"
 msgstr "페이지 다시 불러오기"
+
+#: src/components/live/source-list.tsx
+msgid "Reload the browser sources on the preview scene"
+msgstr "미리 보기 장면의 브라우저 소스 새로고침"
 
 #: src/components/live/source-list.tsx
 msgid "Reload the browser sources on the scene on air"
@@ -8856,6 +8885,10 @@ msgstr "장면 전환이 여기에 게시돼요"
 #: src/components/chat/chat-links.tsx
 msgid "Scene switches aren’t posted here"
 msgstr "장면 전환이 여기에 게시되지 않아요"
+
+#: src/components/live/source-list.tsx
+msgid "Scene to edit"
+msgstr "편집할 장면"
 
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx

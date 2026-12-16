@@ -638,16 +638,30 @@ impl Control {
         Ok(())
     }
 
-    /// Reloads browser sources on the scene on air without claiming the action:
-    /// repeated browser reloads are harmless.
+    /// Reloads browser sources on `scene` (or the scene on air when `None`)
+    /// without claiming the action: repeated browser reloads are harmless.
     pub async fn reload_browser_sources(
         &self,
         switcher_id: Uuid,
+        scene: Option<Uuid>,
         link_page: &str,
         by: &str,
     ) -> Result<(String, Vec<String>)> {
         let obs = self.controllable_obs(switcher_id).await?;
-        let outcome = obs.reload_browser_sources(link_page).await?;
+        let outcome = match scene {
+            Some(uuid) => {
+                let name = obs
+                    .scene_list()
+                    .await?
+                    .scenes
+                    .into_iter()
+                    .find(|item| item.scene_uuid == Some(uuid))
+                    .ok_or(Error::SceneNotFound)?
+                    .scene_name;
+                obs.reload_browser_sources_in(&name, link_page).await?
+            }
+            None => obs.reload_browser_sources(link_page).await?,
+        };
         let mut failed = outcome.failed.into_iter();
         let first_failure = failed.next();
         for (source, error) in failed {
@@ -710,11 +724,26 @@ impl Control {
         })
     }
 
-    /// The scene on air and everything on it, nested scenes and groups included
-    /// (see [`ObsClient::scene_tree`]). Allowed while paused: it only reads.
-    pub async fn sources(&self, switcher_id: Uuid) -> Result<(String, Vec<SourceItem>)> {
+    /// `scene` (or the scene on air when `None`) and everything on it, nested
+    /// scenes and groups included (see [`ObsClient::scene_tree`]). Allowed
+    /// while paused: it only reads.
+    pub async fn sources(
+        &self,
+        switcher_id: Uuid,
+        scene: Option<Uuid>,
+    ) -> Result<(String, Vec<SourceItem>)> {
         let obs = self.connected_obs(switcher_id).await?;
-        let scene = obs.scene_list().await?.current_program_scene_name;
+        let list = obs.scene_list().await?;
+        let scene = match scene {
+            Some(uuid) => {
+                list.scenes
+                    .into_iter()
+                    .find(|item| item.scene_uuid == Some(uuid))
+                    .ok_or(Error::SceneNotFound)?
+                    .scene_name
+            }
+            None => list.current_program_scene_name,
+        };
         let items = obs.scene_tree(&scene).await?;
         Ok((scene, items))
     }

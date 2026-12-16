@@ -548,6 +548,8 @@ function LivePage() {
                 scene={status?.current_scene?.uuid ?? status?.current_scene?.name ?? null}
                 programName={obsConnected && status?.streaming ? status.current_scene?.name : null}
                 previewName={studio ? previewScene?.name : undefined}
+                studio={studio}
+                previewScene={previewScene}
                 canControl={canControl && !paused}
                 canEditSources={can(actor, "switcher.manage") && !paused && !isSupport(actor)}
                 obsConnected={obsConnected}
