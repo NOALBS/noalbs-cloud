@@ -99,6 +99,11 @@ async fn poll(deps: Arc<Deps>, switcher_id: Uuid, wanted: watch::Receiver<Instan
     if obs_connected(&deps, switcher_id).await {
         return;
     }
+    // On a NATS shared with another environment the switcher may not be ours:
+    // leave it to a replica that knows it.
+    if !matches!(db::switchers::get(&deps.db, switcher_id).await, Ok(Some(_))) {
+        return;
+    }
     let holder = std::env::var("HOSTNAME").unwrap_or_default();
     let key = live::stats_owner_key(switcher_id);
     let mut lease = match Lease::acquire(&deps.owners, &key, &holder).await {
