@@ -53,6 +53,7 @@ https://github.com/NOALBS/nginx-obs-automatic-low-bitrate-switching
 
 The chat bot's translations build on NOALBS's. Thank you to its translators:
 
+  Arabic: ABDULLAH (A-AL-ANAZI)
   Chinese (Taiwan): Ladelltwitch, Onijima, ИEØ_ΙΙØZ
   Dutch: Chasin1, Chasinboi
   French: Thibaut SEVERAC, VictorJaunts

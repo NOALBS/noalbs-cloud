@@ -44,6 +44,7 @@ const roleLabels = (): Record<ChatRole, string> => ({
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
+  ar: "العربية",
   da: "Dansk",
   de: "Deutsch",
   es: "Español",

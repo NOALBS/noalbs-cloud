@@ -8,8 +8,8 @@ use crate::error::Result;
 
 /// Languages the chat bot can reply in (the switcher's `language`).
 pub const LANGUAGES: &[&str] = &[
-    "en", "da", "de", "es", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt-br", "ru", "sv", "tr",
-    "uk", "zh-cn", "zh-tw",
+    "en", "ar", "da", "de", "es", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt-br", "ru", "sv",
+    "tr", "uk", "zh-cn", "zh-tw",
 ];
 
 /// Who may use a chat command.
