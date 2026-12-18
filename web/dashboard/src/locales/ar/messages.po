@@ -3695,24 +3695,24 @@ msgstr "اسحب لضبط الحد الأدنى للارتفاع · انقر م�
 
 #: src/components/live/obs-stats-popover.tsx
 msgid "Dropped frames"
-msgstr "الإطارات المنسدلة"
+msgstr "الإطارات المفقودة"
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Drugs or intoxication"
-msgstr "المخدرات أو التسمم"
+msgstr "المخدرات أو تأثير المسكرات"
 
 #: src/components/live/source-editor.tsx
 msgid "Duplicate"
-msgstr "مكررة"
+msgstr "إنشاء نسخة"
 
 #. placeholder {0}: source.name
 #: src/components/live/source-editor.tsx
 msgid "Duplicate {0}"
-msgstr "مكررة {0}"
+msgstr "إنشاء نسخة من {0}"
 
 #: src/components/live/source-list.tsx
 msgid "Duplicate…"
-msgstr "تكرار..."
+msgstr "إنشاء نسخة…"
 
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 msgid "Duration"
@@ -3724,7 +3724,7 @@ msgstr "يسجّل كل زبون الدخول بحسابه على Twitch أو Ki
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Each server can override the LIVE, LOW and BRB scenes, e.g. a different overlay for a backup uplink."
-msgstr "يمكن لكل خادم تجاوز مشاهد LIVE و LOW و BRB، على سبيل المثال تراكب مختلف لارتباط احتياطي."
+msgstr "يمكنك تعيين مشاهد LIVE وLOW وBRB مختلفة لكل خادم، مثل عرض عناصر مختلفة فوق الفيديو عند استخدام اتصال إرسال احتياطي."
 
 #: src/components/connect-settings.tsx
 #: src/components/live/source-list.tsx
@@ -3740,43 +3740,43 @@ msgstr "حرّر"
 #: src/components/orgs/client-dialog.tsx
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Edit {0}"
-msgstr "تحرير {0}"
+msgstr "تعديل {0}"
 
 #: src/components/scene-rules-section.tsx
 msgid "Edit {label}"
-msgstr "تحرير {label}"
+msgstr "تعديل {label}"
 
 #: src/components/live/source-editor.tsx
 msgid "Edit {name}"
-msgstr "تحرير {name}"
+msgstr "تعديل {name}"
 
 #: src/components/feed-editor.tsx
 msgid "Edit feed"
-msgstr "تحرير التلقيم"
+msgstr "تعديل الإشارة"
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
-msgstr "حرر التخطيط"
+msgstr "تعديل التخطيط"
 
 #: src/components/admin/notice-dialog.tsx
 msgid "Edit notice"
-msgstr "إشعار تحرير"
+msgstr "تعديل الإشعار"
 
 #: src/components/connect-settings.tsx
 msgid "Edit program"
-msgstr "حرر البرنامج"
+msgstr "تعديل البرنامج"
 
 #: src/components/live/scene-grid.tsx
 msgid "Edit scenes"
-msgstr "حرّر المشاهد"
+msgstr "تعديل المشاهد"
 
 #: src/components/scene-rules-section.tsx
 msgid "Edit server combination"
-msgstr "حرّر مجموعة الخادوم"
+msgstr "تعديل مجموعة الخوادم"
 
 #: src/components/live/source-list.tsx
 msgid "Edit…"
-msgstr "حرّر..."
+msgstr "تعديل…"
 
 #: src/routes/_app/admin/audit.tsx
 msgid "Emergency"
@@ -3788,32 +3788,32 @@ msgstr "الوصول في حالات الطوارئ"
 
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Emergency access ({level}) until {until}"
-msgstr "وصول الطوارئ ({level}) حتى {until}"
+msgstr "وصول طارئ ({level}) حتى {until}"
 
 #: src/components/support/break-glass-dialog.tsx
 msgid "Emergency access to {workspaceName}"
-msgstr "خدمة الطوارئ {workspaceName}"
+msgstr "وصول طارئ إلى {workspaceName}"
 
 #: src/components/support/break-glass-dialog.tsx
 msgid "Emergency access to {workspaceName} for one hour"
-msgstr "وصول الطوارئ إلى {workspaceName} لمدة ساعة واحدة"
+msgstr "وصول طارئ إلى {workspaceName} لمدة ساعة واحدة"
 
 #: src/components/support-access.tsx
 msgid "Emergency access without your permission"
-msgstr "وصول الطوارئ دون إذن منك"
+msgstr "وصول طارئ دون إذنك"
 
 #: src/components/support/support-gate.tsx
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Emergency access…"
-msgstr "وصول الطوارئ..."
+msgstr "وصول طارئ…"
 
 #: src/components/live/pane-layout.tsx
 msgid "Empty slot"
-msgstr "فتحة فارغة"
+msgstr "خانة فارغة"
 
 #: src/components/live/source-editor.tsx
 msgid "Empty to detect it, or e.g. mpegts."
-msgstr "فارغة للكشف عنها، أو على سبيل المثال mpegts."
+msgstr "اترك الحقل فارغًا لاكتشاف التنسيق تلقائيًا، أو أدخل تنسيقًا مثل mpegts."
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable"
@@ -3822,27 +3822,27 @@ msgstr "تفعيل"
 #. placeholder {0}: command.command
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Enable {0}"
-msgstr "تمكين {0}"
+msgstr "تفعيل {0}"
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable account"
-msgstr "مكّن الحساب"
+msgstr "تفعيل الحساب"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Enable Aitum Multistream controls"
-msgstr "تمكين عناصر التحكم Aitum Multistream"
+msgstr "تفعيل أدوات التحكّم في Aitum Multistream"
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Enable stream editing"
-msgstr "تمكين تحرير الدفق"
+msgstr "تفعيل تعديل البث"
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Enable stream editing first."
-msgstr "تمكين تحرير الدفق أولاً."
+msgstr "فعّل تعديل البث أولًا."
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable the account?"
-msgstr "تمكين الحساب؟"
+msgstr "هل تريد تفعيل الحساب؟"
 
 #: src/routes/_app/admin/status.tsx
 msgid "enabled"
@@ -3854,7 +3854,7 @@ msgstr "مفعّل"
 
 #: src/lib/admin.ts
 msgid "Enabled {target}"
-msgstr "مفعّل {target}"
+msgstr "فُعّل {target}"
 
 #: src/routes/login.tsx
 msgid "Enabled with <0>dev_login = true</0>. Never in production."
@@ -3862,35 +3862,35 @@ msgstr "يُفعّل باستخدام <0>dev_login = true</0>. لا تفعّله
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Encoder"
-msgstr "برنامج التشفير"
+msgstr "جهاز الترميز"
 
 #: src/components/live/belabox-card.tsx
 msgid "Encoder connecting…"
-msgstr "التشفير يربط..."
+msgstr "جهاز الترميز يتصل…"
 
 #: src/components/live/belabox-card.tsx
 msgid "Encoder key refused"
-msgstr "رفض مفتاح التشفير"
+msgstr "رُفض مفتاح جهاز الترميز"
 
 #: src/components/live/belabox-card.tsx
 msgid "Encoder not connected"
-msgstr "التشفير غير متصل"
+msgstr "جهاز الترميز غير متصل"
 
 #: src/components/live/belabox-card.tsx
 msgid "Encoder offline"
-msgstr "التشفير حاليا"
+msgstr "انقطع اتصال جهاز الترميز"
 
 #: src/components/live/belabox-card.tsx
 msgid "Encoder ready"
-msgstr "التشفير جاهزة"
+msgstr "جهاز الترميز جاهز"
 
 #: src/components/live/belabox-card.tsx
 msgid "Encoder streaming"
-msgstr "التشفير يتدفقون"
+msgstr "جهاز الترميز يبثّ"
 
 #: src/components/live/obs-stats-popover.tsx
 msgid "Encoding lag"
-msgstr "ترميز تأخر"
+msgstr "تأخّر الترميز"
 
 #: src/routes/_app/admin/notices.tsx
 msgid "End"
@@ -3899,19 +3899,19 @@ msgstr "وقت الانتهاء"
 #: src/components/support-access.tsx
 #: src/routes/_app/admin/notices.tsx
 msgid "End now"
-msgstr "إنتهوا الآن"
+msgstr "إنهاء الآن"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "End the stream once the BRB scene has been on air this long without a feed, and say so in chat."
-msgstr "إنهاء تيار مرة واحدة في المشهد BRB كان على الهواء لفترة طويلة دون تغذية، ويقول ذلك في الدردشة."
+msgstr "أنهِ البث إذا ظلّ مشهد BRB معروضًا دون إشارة طوال هذه المدة، وأعلن ذلك في الدردشة."
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "End the stream once the Ending scene has been on air this long, and say so in chat."
-msgstr "نهاية تيار مرة واحدة في نهاية المشهد كان على الهواء هذا منذ فترة طويلة، ويقول ذلك في الدردشة."
+msgstr "أنهِ البث إذا ظلّ مشهد النهاية معروضًا طوال هذه المدة، وأعلن ذلك في الدردشة."
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "End the stream once you raid out (Twitch and Kick)."
-msgstr "إنهاء تيار مرة واحدة كنت غارة بها (Twitch و Kick)."
+msgstr "أنهِ البث بمجرد إرسال غارة إلى قناة أخرى (Twitch وKick)."
 
 #: src/routes/_app/admin/notices.tsx
 msgid "End this notice?"
@@ -3928,7 +3928,7 @@ msgstr "انتهى {0}"
 
 #: src/lib/admin.ts
 msgid "Ended a notice"
-msgstr "انتهت الإشعارات"
+msgstr "أُنهي إشعار"
 
 #: src/components/live/scene-grid.tsx
 #: src/components/settings-hub.tsx
@@ -3947,7 +3947,7 @@ msgstr "مهلة مشهد النهاية"
 
 #: src/components/admin/notice-dialog.tsx
 msgid "Ends (empty = until ended)"
-msgstr "النهايات (فارغة  =  حتى النهاية)"
+msgstr "وقت الانتهاء (اتركه فارغًا ليظلّ نشطًا حتى تنهيه)"
 
 #. placeholder {0}: formatDate(subscription.current_period_end)
 #: src/routes/_app/admin/workspaces/$workspace.tsx
@@ -3956,7 +3956,7 @@ msgstr "ينتهي {0}"
 
 #: src/components/live/live-header.tsx
 msgid "Enter"
-msgstr "أدخل"
+msgstr "Enter"
 
 #: src/lib/api-messages.ts
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
@@ -3964,7 +3964,7 @@ msgstr "أدخل رابط بث يبدأ مثلًا بـ srt:// أو rtmp:// أو
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
-msgstr "أدخل عنوانًا صالحًا (حتى 140 حرفًا على Twitch أو 100 على YouTube ؛ لا  <  أو > على YouTube)."
+msgstr "أدخل عنوانًا صالحًا (حتى 140 حرفًا على Twitch أو 100 حرف على YouTube؛ لا يُسمح بالرمزين < و> على YouTube)."
 
 #: src/lib/belabox.ts
 msgid "Enter the APN"
@@ -3972,15 +3972,15 @@ msgstr "أدخل APN"
 
 #: src/lib/api-messages.ts
 msgid "Enter the full http:// or https:// address of the page. Files on the OBS computer can only be picked in OBS."
-msgstr "أدخل العنوان الكامل http:// أو https:// للصفحة. لا يمكن اختيار الملفات الموجودة على جهاز الكمبيوتر OBS إلا في OBS."
+msgstr "أدخل رابط الصفحة كاملًا، بدءًا بـ http:// أو https://. لا يمكنك اختيار ملفات الجهاز الذي يشغّل OBS إلا من داخل OBS."
 
 #: src/lib/api-messages.ts
 msgid "Enter the full http:// or https:// address of the stats page"
-msgstr "أدخل كامل http:// أو https:// عنوان صفحة الإحصائيات"
+msgstr "أدخل رابط صفحة الإحصاءات كاملًا، بدءًا بـ http:// أو https://"
 
 #: src/lib/api-messages.ts
 msgid "Enter the full ws:// or wss:// address of the stats WebSocket"
-msgstr "أدخل كامل ws:// أو wss:// عنوان احصائيات WebSocket"
+msgstr "أدخل عنوان WebSocket للإحصاءات كاملًا، بدءًا بـ ws:// أو wss://"
 
 #: src/lib/api-messages.ts
 msgid "Enter the publisher for SRT, or the application and stream key for RTMP"
@@ -3992,15 +3992,15 @@ msgstr "أدخل عنوان الخادم"
 
 #: src/lib/api-messages.ts
 msgid "Enter the username that goes with the password"
-msgstr "أدخل اسم المستخدم الذي يذهب مع كلمة المرور"
+msgstr "أدخل اسم المستخدم المرتبط بكلمة المرور"
 
 #: src/lib/api-messages.ts
 msgid "Enter what the source plays."
-msgstr "أدخل ما يلعبه المصدر."
+msgstr "حدّد ما سيشغّله المصدر."
 
 #: src/lib/belabox.ts
 msgid "Enter your stream ID"
-msgstr "أدخل معرف تيار الخاص بك"
+msgstr "أدخل معرّف البث"
 
 #: src/routes/_app/admin/audit.tsx
 msgid "Entries"
@@ -4008,7 +4008,7 @@ msgstr "إدخالات"
 
 #: src/components/live/live-header.tsx
 msgid "Esc"
-msgstr "إسك"
+msgstr "Esc"
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Event list"
@@ -4016,40 +4016,40 @@ msgstr "قائمة الأحداث"
 
 #: src/routes/_app/admin/status.tsx
 msgid "EventSub cost"
-msgstr "التكلفة الفرعية للحدث"
+msgstr "تكلفة EventSub"
 
 #. placeholder {0}: Math.round((twitch.total_cost / twitch.max_total_cost) * 100)
 #: src/lib/admin.ts
 msgid "EventSub cost at {0}% of Twitch’s limit"
-msgstr "تكلفة EventSub في {0} ٪ من حد Twitch"
+msgstr "تكلفة EventSub عند {0}% من حد Twitch"
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Every browser they're signed in on. They can sign in again."
-msgstr "كل متصفح يتم تسجيل دخوله يمكنهم تسجيل الدخول مرة أخرى"
+msgstr "يشمل ذلك كل متصفح سجّلوا الدخول منه. يمكنهم تسجيل الدخول مرة أخرى."
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Every client’s switchers pause (no switching, no commands) and chat commands stop, until you lift it."
-msgstr "توقف كل عميل المبدّلات (لا تبديل، لا أوامر) وأوامر الدردشة تتوقف، حتى ترفعها."
+msgstr "تتوقف مبدّلات جميع العملاء مؤقتًا عن تبديل المشاهد وتلقّي الأوامر. وتتعطّل أوامر الدردشة حتى ترفع التعليق."
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Every client’s switchers resume and chat works again."
-msgstr "كل عميل المبدّلات استئناف والدردشة يعمل مرة أخرى."
+msgstr "تستأنف مبدّلات جميع العملاء عملها، وتعود أوامر الدردشة للعمل."
 
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "Every stream from start to stop: how the feed held up, and what switched."
-msgstr "كل تيار من البداية إلى التوقف: كيف صمدت التغذية، وما الذي تحول."
+msgstr "سجلّ كل بث من بدايته إلى نهايته: جودة الإشارة وتبديلات المشاهد."
 
 #: src/routes/_app/workspaces/live.tsx
 msgid "Every switcher of every workspace you’re a member of that is connected now, live ones first."
-msgstr "كل المبدّل من كل مساحة عمل أنت عضو فيها متصلة الآن، الحية منها أولاً."
+msgstr "جميع المبدّلات المتصلة حاليًا في مساحات العمل التي تنتمي إليها، بدءًا بالمبدّلات التي تبثّ مباشرةً."
 
 #: src/routes/_app/orgs/$organization/live.tsx
 msgid "Every switcher of your clients that is connected now, live ones first."
-msgstr "كل المبدّل من عملائك المتصلين الآن، يعيشوا أولاً."
+msgstr "جميع مبدّلات عملائك المتصلة حاليًا، بدءًا بالمبدّلات التي تبثّ مباشرةً."
 
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Every switcher pauses (no switching, no commands) and chat commands stop, until you lift it. Its members see this reason."
-msgstr "توقف كل المبدّل (لا تبديل، لا أوامر) وتوقف أوامر الدردشة، حتى ترفعها. يرى أعضاؤها هذا السبب."
+msgstr "تتوقف جميع المبدّلات مؤقتًا عن تبديل المشاهد وتلقّي الأوامر، وتتعطّل أوامر الدردشة حتى ترفع التعليق. يظهر هذا السبب لأعضاء مساحة العمل."
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Everyone"
@@ -4058,11 +4058,11 @@ msgstr "الجميع"
 #: src/lib/connect.ts
 #: src/lib/obs-preview.ts
 msgid "Everyone in the workspace"
-msgstr "الجميع في مكان العمل"
+msgstr "جميع أعضاء مساحة العمل"
 
 #: src/routes/_app/admin/users/index.tsx
 msgid "Everyone who signed in."
-msgstr "كل من قام بتسجيل الدخول"
+msgstr "كل من سجّل الدخول."
 
 #: src/lib/organizations.ts
 #: src/routes/_app/invite.$token.tsx
@@ -4071,7 +4071,7 @@ msgstr "كل شيء"
 
 #: src/routes/_app/$workspace/settings/general.tsx
 msgid "Everything in it is deleted for good: switchers, stream history, members and invites. OBS browser sources stop working."
-msgstr "يتم حذف كل شيء فيه إلى الأبد: المبدّلات، سجل البث، الأعضاء والدعوات. OBS تتوقف مصادر المتصفح عن العمل."
+msgstr "يُحذف كل ما في مساحة العمل نهائيًا: المبدّلات وسجلّ البث والأعضاء والدعوات. وتتوقّف مصادر المتصفح في OBS عن العمل."
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Everything is in the part after the <0>#</0>, which browsers never send to a server, so stats URLs and keys stay out of our logs. Encode the values (<1>encodeURIComponent</1>)."
@@ -4079,29 +4079,29 @@ msgstr "كل البيانات تأتي بعد <0>#</0>؛ هذا الجزء لا 
 
 #: src/components/live/source-position.tsx
 msgid "Exact"
-msgstr "بالضبط."
+msgstr "مطابقة الأبعاد"
 
 #: src/components/live/source-position.tsx
 msgid "Exactly the box, out of shape if need be."
-msgstr "مربع بالضبط، للخروج من الشكل إذا لزم الأمر."
+msgstr "يطابق أبعاد الإطار تمامًا، حتى لو تغيّرت نسبة الأبعاد."
 
 #: src/components/live/source-editor.tsx
 msgid "Existing source"
-msgstr "المصدر الحالي"
+msgstr "مصدر موجود"
 
 #: src/components/live/live-header.tsx
 msgid "Exit immersive"
-msgstr "خروج غامرة"
+msgstr "الخروج من الوضع الغامر"
 
 #. placeholder {0}: source.name
 #: src/components/live/source-list.tsx
 msgid "Expand or collapse {0}"
-msgstr "توسيع أو انهيار {0}"
+msgstr "توسيع {0} أو طيّه"
 
 #: src/components/feed-shares-dialog.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Expires"
-msgstr "تنتهي صلاحيتها"
+msgstr "انتهاء الصلاحية"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Expiry date and time"
@@ -4109,28 +4109,28 @@ msgstr "تاريخ ووقت انتهاء الصلاحية"
 
 #: src/components/admin/products.tsx
 msgid "Features check it by this code; can't be changed later."
-msgstr "الميزات تحقق من ذلك بواسطة هذا الرمز ؛ لا يمكن تغييرها لاحقًا."
+msgstr "تتعرّف الميزات عليه بهذا الرمز، ولا يمكن تغيير الرمز لاحقًا."
 
 #: src/lib/stream-server-kinds.ts
 msgid "Feed"
-msgstr "تغذية تغذية"
+msgstr "إشارة البث"
 
 #: src/routes/_app/feeds.accept.tsx
 msgid "Feed accepted, but the stream server couldn’t be added."
-msgstr "تم قبول التلقيم، لكن تعذر إضافة خادم الدفق."
+msgstr "قُبلت الإشارة، لكن تعذّرت إضافة خادم البث."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feed added to OBS"
-msgstr "تغذية مضافة إلى OBS"
+msgstr "أُضيفت الإشارة إلى OBS"
 
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
-msgstr "تغذية حاليا"
+msgstr "إشارة البث منقطعة"
 
 #: src/components/app-shell.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Feeds"
-msgstr "تدفّقات البث"
+msgstr "إشارات البث"
 
 #: src/components/billing/addon-card.tsx
 msgid "Fewer"
@@ -4138,11 +4138,11 @@ msgstr "أقل عدداً"
 
 #: src/components/history/raw-explorer.tsx
 msgid "Fields"
-msgstr "حقول الحقول"
+msgstr "الحقول"
 
 #: src/components/live/source-position.tsx
 msgid "Fill"
-msgstr "املأ"
+msgstr "ملء الإطار"
 
 #: src/components/connect-settings.tsx
 msgid "Filter log lines"
@@ -4159,25 +4159,25 @@ msgstr "إكمال الإعداد"
 
 #: src/components/live/source-position.tsx
 msgid "Fit"
-msgstr "صالح"
+msgstr "احتواء داخل الإطار"
 
 #: src/components/live/quick-actions.tsx
 msgid "Fix feed"
-msgstr "تغذية إصلاح"
+msgstr "إصلاح الإشارة"
 
 #: src/components/belabox/settings-dialog.tsx
 msgid "Fix the highlighted fields to save."
-msgstr "إصلاح الحقول المظللة للحفظ."
+msgstr "صحّح الحقول المحدّدة لتتمكّن من الحفظ."
 
 #: src/lib/live-format.ts
 #: src/lib/support.ts
 msgid "Fixed the feed"
-msgstr "إصلاح الأعلاف"
+msgstr "أُصلحت الإشارة"
 
 #. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
 msgid "Follow main stream: {0}"
-msgstr "التيار الرئيسي: {0}"
+msgstr "متابعة البث الرئيسي: {0}"
 
 #: src/components/live/source-editor.tsx
 msgid "Font"
@@ -4189,19 +4189,19 @@ msgstr "حجم الخط"
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "For abuse or non-payment: pauses the switchers of every client and silences their chat. The team and customers see the reason."
-msgstr "في حال إساءة الاستخدام أو عدم الدفع: يُوقف مبدّلات جميع العملاء مؤقتًا ويعطّل أوامر الدردشة لديهم. سيظهر السبب للفريق والعملاء."
+msgstr "في حال إساءة الاستخدام أو عدم الدفع: يُوقف مبدّلات جميع العملاء مؤقتًا ويعطّل أوامر الدردشة لديهم. سيظهر السبب للفريق والزبائن."
 
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "For abuse: pauses every switcher and silences its chat links. Its members see the reason. Recorded in the audit log and the workspace's support log."
-msgstr "لسوء الاستخدام: توقف مؤقتًا كل المبدّل وإسكات روابط الدردشة الخاصة به. يرى أعضاؤها السبب. مسجل في سجل التدقيق وسجل دعم مساحة العمل."
+msgstr "في حال إساءة الاستخدام: يُوقف كل مبدّل مؤقتًا وتُعطّل أوامر الدردشة المرتبطة به. يظهر السبب للأعضاء ويُسجّل في سجلّ التدقيق وسجلّ دعم مساحة العمل."
 
 #: src/components/support-access.tsx
 msgid "For how long"
-msgstr "لكم من الوقت"
+msgstr "مدة الصلاحية"
 
 #: src/components/admin/products.tsx
 msgid "For sale, as soon as it has a price."
-msgstr "للبيع، بمجرد أن يكون لها سعر."
+msgstr "يُطرح للبيع بمجرد تحديد سعر له."
 
 #: src/lib/stream-server-kinds.ts
 msgid "For SRT fill in the publisher; for RTMP the application and stream key."
@@ -4209,27 +4209,27 @@ msgstr "أدخل معرّف الناشر عند استخدام SRT، أو اسم
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Forget"
-msgstr "انسى"
+msgstr "إزالة من القائمة"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Forget {ssid}"
-msgstr "ننسى {ssid}"
+msgstr "إزالة شبكة {ssid} من القائمة"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Forget network"
-msgstr "نسيان الشبكة"
+msgstr "إزالة الشبكة المحفوظة"
 
 #: src/components/live/source-editor.tsx
 msgid "Frame rate"
-msgstr "معدل الإطار"
+msgstr "معدل الإطارات"
 
 #: src/components/live/obs-stats-popover.tsx
 msgid "Free disk"
-msgstr "قرص مجاني"
+msgstr "المساحة المتاحة على القرص"
 
 #: src/components/admin/products.tsx
 msgid "Free is where workspaces land without a subscription."
-msgstr "Free هو المكان الذي تهبط فيه مساحات العمل بدون اشتراك."
+msgstr "تنتقل مساحات العمل التي ليس لديها اشتراك إلى خطة Free."
 
 #. placeholder {0}: event.data.scene
 #. placeholder {1}: by(event.data.by, t`from the dashboard`)
@@ -4240,7 +4240,7 @@ msgstr "من {0} {1}"
 #. placeholder {0}: channel.links.length
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "From {0} switcher(s). Each affected workspace sees it in its support log."
-msgstr "من {0} المبدّل (s). كل مساحة عمل متأثرة تراها في سجل الدعم الخاص بها."
+msgstr "عدد المبدّلات التي سيُلغى الربط بها: {0}. يظهر الإجراء لكل مساحة عمل معنيّة في سجلّ الدعم الخاص بها."
 
 #: src/lib/live-format.ts
 msgid "from Connect"
@@ -4248,7 +4248,7 @@ msgstr "من Connect"
 
 #: src/lib/live-format.ts
 msgid "from the dashboard"
-msgstr "من لوحة القيادة"
+msgstr "من لوحة التحكم"
 
 #: src/components/connect-settings.tsx
 msgid "Full program path"
@@ -4260,43 +4260,43 @@ msgstr "القمار"
 
 #: src/components/moblin-settings.tsx
 msgid "Generate"
-msgstr "توليد توليد"
+msgstr "توليد"
 
 #: src/components/moblin-settings.tsx
 msgid "Generate a new Moblin password?"
-msgstr "توليد كلمة مرور Moblin جديدة؟"
+msgstr "هل تريد توليد كلمة مرور جديدة لـ Moblin؟"
 
 #: src/components/connect-settings.tsx
 msgid "Get latest OBS log"
-msgstr "الحصول على أحدث سجل OBS"
+msgstr "الحصول على أحدث سجلّ لـ OBS"
 
 #: src/lib/moblin.ts
 msgid "Getting hot"
-msgstr "الحصول على الساخنة"
+msgstr "ترتفع حرارته"
 
 #: src/lib/api-messages.ts
 msgid "Give it a name of up to 60 characters."
-msgstr "أعطه اسمًا يصل إلى 60 حرفًا."
+msgstr "أدخل اسمًا لا يتجاوز 60 حرفًا."
 
 #: src/lib/api-messages.ts
 msgid "Give the source a name of up to 256 characters."
-msgstr "أعط المصدر اسمًا يصل إلى 256 حرفًا."
+msgstr "أدخل اسمًا للمصدر لا يتجاوز 256 حرفًا."
 
 #: src/components/live/aitum-card.tsx
 msgid "Give this destination a unique name in Aitum."
-msgstr "إعطاء هذه الوجهة اسما فريدا في Aitum."
+msgstr "اختر لهذه الوجهة اسمًا فريدًا في Aitum."
 
 #: src/components/live/audio-mixer.tsx
 msgid "Global"
-msgstr "العالمية"
+msgstr "عام"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Go back to LIVE the moment the feed recovers."
-msgstr "العودة إلى لايف لحظة يتعافى تغذية."
+msgstr "ارجع إلى مشهد LIVE فور عودة الإشارة."
 
 #: src/components/live/moblin-card.tsx
 msgid "Go live"
-msgstr "الذهاب العيش"
+msgstr "بدء البث المباشر"
 
 #: src/components/not-found.tsx
 #: src/routes/_app/add-server.tsx
@@ -4304,11 +4304,11 @@ msgstr "الذهاب العيش"
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Go to my workspaces"
-msgstr "اذهب إلى مساحات العمل الخاصة بي"
+msgstr "الانتقال إلى مساحات عملي"
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Go to scenes"
-msgstr "الذهاب إلى المشاهد"
+msgstr "الانتقال إلى المشاهد"
 
 #: src/lib/api-messages.ts
 msgid "Groups, and what's in them, can only be removed in OBS."
@@ -4326,7 +4326,7 @@ msgstr "الارتفاع"
 #. placeholder {0}: event.data.source
 #: src/lib/live-format.ts
 msgid "Hid {0}"
-msgstr "الحد {0}"
+msgstr "أُخفي {0}"
 
 #: src/components/admin/products.tsx
 #: src/components/live/source-list.tsx
@@ -4342,15 +4342,15 @@ msgstr "مخفي"
 
 #: src/components/secret-url-input.tsx
 msgid "Hidden {label}. Show it"
-msgstr "مخفية {label}. اظهار ذلك"
+msgstr "{label} مخفي. إظهاره"
 
 #: src/components/admin/products.tsx
 msgid "Hidden plans keep the workspaces already on them."
-msgstr "الخطط المخفية تبقي مساحات العمل عليها بالفعل."
+msgstr "تبقى مساحات العمل المشتركة في الخطط المخفية على خططها الحالية."
 
 #: src/components/history/raw-explorer.tsx
 msgid "Hidden, since raw stats can include stream names or addresses. Copy works without showing it."
-msgstr "مخفية، لأن الإحصائيات الخام يمكن أن تتضمن أسماء أو عناوين تيار. يعمل النسخ دون إظهاره."
+msgstr "الإحصاءات الأولية مخفية لأنها قد تتضمّن أسماء البث أو عناوينه. يمكنك نسخها دون عرضها."
 
 #: src/components/history/raw-explorer.tsx
 msgid "Hide"
@@ -4388,88 +4388,88 @@ msgstr "مرتفع"
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "History"
-msgstr "التاريخ"
+msgstr "السجلّ"
 
 #: src/components/admin/products.tsx
 msgid "History days"
-msgstr "أيام التاريخ"
+msgstr "مدة الاحتفاظ بالسجلّ بالأيام"
 
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
 #: src/components/minimal-header.tsx
 #: src/routes/integrate-stream-server.tsx
 msgid "Home"
-msgstr "· منزل"
+msgstr "الرئيسية"
 
 #: src/components/live/moblin-card.tsx
 #: src/lib/moblin.ts
 msgid "Hot"
-msgstr "حار"
+msgstr "ساخن"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Hotspot band"
-msgstr "هوت سبوت باند"
+msgstr "نطاق نقطة الاتصال"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Hotspot name"
-msgstr "اسم نقطة ساخنة"
+msgstr "اسم نقطة الاتصال"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Hotspot password"
-msgstr "كلمة مرور Hotspot"
+msgstr "كلمة مرور نقطة الاتصال"
 
 #: src/lib/belabox.ts
 msgid "Hotspot updated"
-msgstr "تحديث Hotspot"
+msgstr "حُدّثت نقطة الاتصال"
 
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 msgid "Hover or tap a chart for the numbers at that moment."
-msgstr "تحوم أو اضغط على الرسم البياني للأرقام في تلك اللحظة."
+msgstr "مرّر المؤشر فوق الرسم البياني أو انقر عليه لعرض القيم في تلك اللحظة."
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "How it connects"
-msgstr "كيف يربط"
+msgstr "طريقة الاتصال"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "How the browser source reaches OBS on your computer. Match OBS’s Tools → WebSocket Server Settings."
-msgstr "كيف يصل مصدر المتصفح إلى OBS على جهاز الكمبيوتر الخاص بك. تطابق أدوات OBS  →  إعدادات خادم WebSocket."
+msgstr "طريقة اتصال مصدر المتصفح بـ OBS على جهازك. استخدم القيم الموجودة في OBS ضمن «أدوات ← إعدادات خادم WebSocket»."
 
 #: src/routes/_app/$workspace/account.tsx
 msgid "How you sign in, and where you’re signed in."
-msgstr "كيف تقوم بتسجيل الدخول، وأين قمت بتسجيل الدخول."
+msgstr "طرق تسجيل الدخول والأجهزة التي سجّلت الدخول عليها."
 
 #: src/routes/integrate-stream-server.tsx
 msgid "HTML"
-msgstr "HTML لغة"
+msgstr "HTML"
 
 #: src/lib/connect.ts
 msgid "If OBS crashes or stops responding on a paired computer, Connect only reports it. It doesn’t restart OBS."
-msgstr "إذا تعطل OBS أو توقف عن الاستجابة على جهاز كمبيوتر مقترن، اتصل فقط بالإبلاغ عنه. لا يعيد تشغيل OBS."
+msgstr "إذا تعطّل OBS أو توقف عن الاستجابة على كمبيوتر مقترن، يبلّغ Connect عن المشكلة فقط ولا يعيد تشغيل OBS."
 
 #: src/lib/connect.ts
 msgid "If OBS crashes or stops responding on a paired computer, Connect restarts it and starts the stream again if it was live."
-msgstr "إذا تعطل OBS أو توقف عن الاستجابة على جهاز كمبيوتر مقترن، يقوم Connect بإعادة تشغيله ويبدأ البث مرة أخرى إذا كان البث مباشرًا."
+msgstr "إذا تعطّل OBS أو توقّف عن الاستجابة على كمبيوتر مقترن، يعيد Connect تشغيله ويستأنف البث إذا كان مباشرًا قبل التعطّل."
 
 #: src/lib/connect.ts
 msgid "If OBS crashes or stops responding on a paired computer, Connect restarts it. It doesn’t go live again on its own."
-msgstr "إذا تعطل OBS أو توقف عن الاستجابة على جهاز كمبيوتر مقترن، فقم بإعادة تشغيله. لا تذهب العيش مرة أخرى من تلقاء نفسها."
+msgstr "إذا تعطّل OBS أو توقّف عن الاستجابة على كمبيوتر مقترن، يعيد Connect تشغيله دون استئناف البث تلقائيًا."
 
 #: src/components/billing/addon-card.tsx
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "If the card is declined, nothing changes."
-msgstr "إذا تم رفض البطاقة، لا شيء يتغير."
+msgstr "إذا رُفضت البطاقة، فلن يتغيّر شيء."
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "If you already pasted a link into OBS, this replaces it."
-msgstr "إذا قمت بالفعل بلصق رابط إلى OBS، فهذا يحل محله."
+msgstr "إذا سبق أن ألصقت رابطًا في OBS، فهذا الرابط يحلّ محلّه."
 
 #: src/routes/_app/$workspace/account.tsx
 msgid "If you own a workspace with other members, transfer it to an admin, remove them or delete that workspace first."
-msgstr "إذا كنت تملك مساحة عمل مع أعضاء آخرين، فقم بنقلها إلى مسؤول أو إزالتها أو حذف مساحة العمل أولاً."
+msgstr "إذا كنت تملك مساحة عمل فيها أعضاء آخرون، فانقل ملكيتها إلى أحد المسؤولين، أو أزِل الأعضاء الآخرين، أو احذف مساحة العمل أولًا."
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "If you’d like to support the project and help cover server costs, sponsoring is a great way to do it. Sponsorship does not unlock extra capabilities or plan limits."
-msgstr "إذا كنت ترغب في دعم المشروع والمساعدة في تغطية تكاليف الخادم، فإن الرعاية هي طريقة رائعة للقيام بذلك. الرعاية لا تفتح قدرات إضافية أو حدود الخطة."
+msgstr "يمكنك دعم المشروع والمساهمة في تكاليف الخوادم عبر الرعاية. لا تتيح الرعاية ميزات إضافية ولا ترفع حدود الخطة."
 
 #: src/components/chat/chat-links.tsx
 msgid "Ignore"
@@ -4482,15 +4482,15 @@ msgstr "مستخدمو الدردشة الذين يتم تجاهلهم"
 #. placeholder {0}: chatter.username
 #: src/components/chat/chat-links.tsx
 msgid "Ignoring {0}"
-msgstr "تجاهل {0}"
+msgstr "يجري تجاهل {0}"
 
 #: src/components/live/live-header.tsx
 msgid "Immersive"
-msgstr "غامرة"
+msgstr "الوضع الغامر"
 
 #: src/components/live/live-header.tsx
 msgid "Immersive: hide the sidebar (F)"
-msgstr "غامرة: إخفاء الشريط الجانبي (F)"
+msgstr "الوضع الغامر: إخفاء الشريط الجانبي (F)"
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Import"
@@ -4498,7 +4498,7 @@ msgstr "استيراد"
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Import clients"
-msgstr "عملاء الاستيراد"
+msgstr "استيراد العملاء"
 
 #: src/components/feed-editor.tsx
 msgid "Import from OBS"
@@ -4518,7 +4518,7 @@ msgstr "في {0} {1}"
 #. placeholder {0}: result.elapsed_ms
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "in {0} ms"
-msgstr "في {0} مللي ثانية"
+msgstr "خلال {0} ms"
 
 #: src/lib/org-audit.ts
 msgid "In {client}"
@@ -4530,23 +4530,23 @@ msgstr "في يوم واحد"
 
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "In 30 days"
-msgstr "في 30 يوما"
+msgstr "بعد 30 يومًا"
 
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "In 7 days"
-msgstr "في 7 أيام"
+msgstr "بعد 7 أيام"
 
 #: src/components/live/source-list.tsx
 msgid "In cued Preview"
-msgstr "في معاينة cued"
+msgstr "مُجهّز في المعاينة"
 
 #: src/components/admin/organization-limits-form.tsx
 msgid "In every client."
-msgstr "في كل زبون."
+msgstr "لدى كل عميل."
 
 #: src/components/moblin-settings.tsx
 msgid "In Moblin, open <0>Settings → Remote control</0> and set the <1>Password</1> to:"
-msgstr "في Moblin، افتح <0>الإعدادات  →  التحكم عن بعد</0> وقم بتعيين <1>كلمة المرور</1> إلى:"
+msgstr "في Moblin، افتح <0>Settings → Remote control</0> واضبط <1>Password</1> على:"
 
 #: src/lib/live-format.ts
 msgid "in OBS"
@@ -4558,11 +4558,11 @@ msgstr "في OBS"
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "In OBS, open <0>Tools → WebSocket Server Settings</0>, turn on the WebSocket server and enter its port and password here (<1>Show Connect Info</1> shows both)."
-msgstr "في OBS، افتح <0>Tools  →  WebSocket Server Settings</0>، قم بتشغيل خادم WebSocket وأدخل المنفذ وكلمة المرور هنا (<1>إظهار معلومات الاتصال</1> يظهر كلاهما)."
+msgstr "في OBS، افتح <0>Tools → WebSocket Server Settings</0> وفعّل خادم WebSocket. أدخل منفذه وكلمة مروره هنا (يمكنك عرضهما عبر <1>Show Connect Info</1>)."
 
 #: src/components/live/source-list.tsx
 msgid "In Program"
-msgstr "في البرنامج"
+msgstr "في مخرج البث"
 
 #: src/components/scene-rules-section.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
@@ -4575,7 +4575,7 @@ msgstr "قيد الاستخدام"
 
 #: src/routes/_app/admin/users/index.tsx
 msgid "Inactive 30+ days"
-msgstr "غير نشط 30  +  أيام"
+msgstr "غير نشط منذ 30 يومًا أو أكثر"
 
 #: src/lib/notices.ts
 msgid "Info"
@@ -4595,11 +4595,11 @@ msgstr "إدراج قبل"
 
 #: src/routes/_app/admin/status.tsx
 msgid "Instances"
-msgstr "الحالات والحالات"
+msgstr "مثيلات الخدمة"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Instant recovery"
-msgstr "الاسترداد الفوري"
+msgstr "الرجوع الفوري عند عودة الإشارة"
 
 #: src/components/live/belabox-card.tsx
 msgid "Interface name"
@@ -4611,7 +4611,7 @@ msgstr "الاستراحة"
 
 #: src/lib/api-messages.ts
 msgid "Internal server error"
-msgstr "خطأ خادم داخلي"
+msgstr "خطأ داخلي في الخادم"
 
 #: src/lib/api-messages.ts
 msgid "Invalid or expired session"
@@ -4619,7 +4619,7 @@ msgstr "جلسة غير صالحة أو منتهية الصلاحية"
 
 #: src/lib/api-messages.ts
 msgid "Invalid session cookie"
-msgstr "ملف تعريف ارتباط جلسة غير صالح"
+msgstr "ملف تعريف ارتباط الجلسة غير صالح"
 
 #: src/routes/_app/$workspace/overview.tsx
 #: src/routes/_app/orgs/$organization/clients.tsx
@@ -4630,7 +4630,7 @@ msgstr "دعوة"
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Invite expires {0}"
-msgstr "تنتهي دعوة {0}"
+msgstr "تنتهي صلاحية الدعوة في {0}"
 
 #: src/components/orgs/customer-invite-dialog.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
@@ -4656,76 +4656,76 @@ msgstr "روابط دعوة"
 
 #: src/lib/api-messages.ts
 msgid "Invite not found"
-msgstr "لم يتم العثور على دعوة"
+msgstr "لم يُعثر على الدعوة"
 
 #: src/components/orgs/customer-invite-dialog.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Invite revoked"
-msgstr "الدعوة ملغاة"
+msgstr "أُلغيت الدعوة"
 
 #. placeholder {0}: client.name
 #: src/components/orgs/customer-invite-dialog.tsx
 msgid "Invite the customer to {0}"
-msgstr "دعوة العميل إلى {0}"
+msgstr "دعوة الزبون إلى {0}"
 
 #: src/lib/admin.ts
 msgid "Invited someone to the team of {target}"
-msgstr "دعوة شخص ما إلى فريق {target}"
+msgstr "أُرسلَت دعوة للانضمام إلى فريق {target}"
 
 #: src/lib/api-messages.ts
 msgid "Invites expire after 1 to 30 days"
-msgstr "تنتهي صلاحية الدعوات بعد 1 إلى 30 يومًا"
+msgstr "تنتهي صلاحية الدعوات بعد مدة تتراوح بين يوم واحد و30 يومًا"
 
 #: src/routes/_app/welcome.tsx
 msgid "Invites expire, so ask for a new one if it doesn’t work."
-msgstr "تنتهي صلاحية الدعوات، لذا اطلب واحدة جديدة إذا لم تنجح."
+msgstr "للدعوات مدة صلاحية محدودة. اطلب دعوة جديدة إذا لم تعمل هذه الدعوة."
 
 #: src/routes/_app/admin/notices.tsx
 msgid "It disappears from this list. The audit log keeps that it existed."
-msgstr "إنه يختفي من هذه القائمة سجل مراجعة الحسابات يبقي على وجوده"
+msgstr "سيختفي من هذه القائمة، لكن سيبقى أثره في سجلّ التدقيق."
 
 #. placeholder {0}: source.parent
 #: src/components/live/source-position.tsx
 msgid "It isn’t in {0} anymore."
-msgstr "لم تعد موجودة في {0}."
+msgstr "لم يعد موجودًا في {0}."
 
 #: src/components/live/source-position.tsx
 msgid "It isn’t right on the scene on air, so the preview wouldn’t line up: the box is drawn without it."
-msgstr "إنه غير صحيح على الساحة على الهواء، وبالتالي فإن المعاينة لن تصطف: يتم رسم المربع بدونه."
+msgstr "موضعه في المشهد المعروض لا يطابق المعاينة، لذا يُرسم الإطار من دونه."
 
 #: src/lib/api-messages.ts
 msgid "It isn't sold with that billing period"
-msgstr "لا يتم بيعها مع فترة الفوترة هذه"
+msgstr "غير متاح للشراء بدورة الفوترة هذه"
 
 #: src/lib/live-format.ts
 msgid "It left BELABOX Cloud"
-msgstr "غادر BELABOX Cloud"
+msgstr "انقطع اتصاله بـ BELABOX Cloud"
 
 #: src/components/live/source-editor.tsx
 msgid "It plays a file from the OBS computer. Files can only be picked in OBS, and it’s kept unless you replace it with a URL."
-msgstr "يلعب ملف من جهاز الكمبيوتر OBS. لا يمكن اختيار الملفات إلا في OBS، ويتم الاحتفاظ بها إلا إذا قمت باستبدالها بعنوان URL."
+msgstr "يشغّل ملفًا من الكمبيوتر الذي يشغّل OBS. لا يمكن اختيار الملف إلا في OBS، وسيبقى كما هو ما لم تستبدله بعنوان URL."
 
 #: src/components/live/source-editor.tsx
 msgid "It plays files from the OBS computer. They can only be picked in OBS, and they’re kept unless you replace them with URLs."
-msgstr "يقوم بتشغيل الملفات من جهاز الكمبيوتر OBS. لا يمكن التقاطها إلا في OBS، ويتم الاحتفاظ بها إلا إذا قمت باستبدالها بعناوين URL."
+msgstr "يشغّل ملفات من الكمبيوتر الذي يشغّل OBS. لا يمكن اختيارها إلا في OBS، وستبقى كما هي ما لم تستبدلها بعناوين URL."
 
 #: src/lib/live-format.ts
 msgid "It reached BELABOX Cloud"
-msgstr "وصل إلى BELABOX Cloud"
+msgstr "اتصل بـ BELABOX Cloud"
 
 #: src/components/live/source-editor.tsx
 msgid "It shows the text of a file on the OBS computer. Files can only be picked in OBS, and it keeps reading it unless you type text instead."
-msgstr "يعرض نص ملف على جهاز الكمبيوتر OBS. لا يمكن اختيار الملفات إلا في OBS، وتستمر في قراءتها إلا إذا كتبت نصًا بدلاً من ذلك."
+msgstr "يعرض نص ملف من الكمبيوتر الذي يشغّل OBS. لا يمكن اختيار الملف إلا في OBS، وسيواصل المصدر قراءة الملف ما لم تكتب نصًا بدلًا منه."
 
 #: src/components/live/source-editor.tsx
 msgid "It’s added on top of the scene in OBS, so it shows over the others."
-msgstr "تمت إضافته على رأس المشهد في OBS، لذلك يظهر على الآخرين."
+msgstr "يُضاف في أعلى قائمة مصادر المشهد في OBS ليظهر فوق العناصر الأخرى."
 
 #. placeholder {0}: source.parent
 #: src/components/live/source-position.tsx
 msgid "It’s in the group {0}: positions are measured from the group, so they’re only exact if the group fills the screen."
-msgstr "إنها في المجموعة {0}: يتم قياس المواقف من المجموعة، لذلك فهي دقيقة فقط إذا كانت المجموعة تملأ الشاشة."
+msgstr "هو ضمن المجموعة {0}. تُقاس المواضع بالنسبة إلى المجموعة، ولا تكون دقيقة إلا إذا ملأت المجموعة الشاشة."
 
 #: src/lib/api-messages.ts
 msgid "It's in use now. Reload and try again."
@@ -4733,51 +4733,51 @@ msgstr "إنه قيد الاستخدام الآن. أعد التحميل وحا�
 
 #: src/components/live/scene-grid.tsx
 msgid "It’s removed from OBS right away, with what’s on it: OBS deletes the sources no other scene uses, with their settings."
-msgstr "تمت إزالته من OBS على الفور، مع ما هو عليه: OBS يحذف المصادر التي لا يستخدمها أي مشهد آخر، مع إعداداتها."
+msgstr "يُزال المشهد فورًا من OBS مع محتوياته. يحذف OBS المصادر التي لا يستخدمها أي مشهد آخر، مع إعداداتها."
 
 #: src/components/live/source-list.tsx
 msgid "It’s removed from this scene in OBS right away, on stream. The scene itself and what’s in it stay."
-msgstr "تمت إزالته من هذا المشهد في OBS على الفور، على تيار. المشهد نفسه وما هو عليه البقاء."
+msgstr "يُزال فورًا من هذا المشهد في OBS أثناء البث. يبقى المشهد نفسه وما بداخله."
 
 #: src/components/live/source-list.tsx
 msgid "It’s removed from this scene in OBS right away. The scene itself and what’s in it stay."
-msgstr "تمت إزالته من هذا المشهد في OBS على الفور. المشهد نفسه وما هو عليه البقاء."
+msgstr "يُزال فورًا من هذا المشهد في OBS. يبقى المشهد نفسه وما بداخله."
 
 #: src/components/live/source-list.tsx
 msgid "It’s removed in OBS right away, on stream. If no other scene uses it, OBS deletes it with its settings."
-msgstr "تمت إزالته في OBS على الفور، على تيار. إذا لم يستخدمه أي مشهد آخر، فإن OBS يحذفه مع إعداداته."
+msgstr "يُزال فورًا في OBS أثناء البث. إذا لم يستخدمه أي مشهد آخر، يحذفه OBS مع إعداداته."
 
 #: src/components/live/source-list.tsx
 msgid "It’s removed in OBS right away. If no other scene uses it, OBS deletes it with its settings."
-msgstr "تمت إزالته في OBS على الفور. إذا لم يستخدمه أي مشهد آخر، فإن OBS يحذفه مع إعداداته."
+msgstr "يُزال فورًا في OBS. إذا لم يستخدمه أي مشهد آخر، يحذفه OBS مع إعداداته."
 
 #: src/components/live/scene-grid.tsx
 msgid "It’s the current scene: switch to another scene first."
-msgstr "المشهد الحالي: انتقل إلى مشهد آخر أولاً."
+msgstr "هذا هو المشهد الحالي. انتقل إلى مشهد آخر أولًا."
 
 #: src/components/live/source-editor.tsx
 msgid "It’s the same source, not a copy: changing it changes it in every scene it’s in. To change one on its own, duplicate it instead."
-msgstr "إنه نفس المصدر، وليس نسخة: تغييره يغيره في كل مشهد موجود فيه. لتغيير واحد بمفرده، كرره بدلاً من ذلك."
+msgstr "هذا هو المصدر نفسه، وليس نسخة منه. يؤثّر تعديله في كل مشهد يظهر فيه. أنشئ نسخة مستقلة إذا أردت تعديله في مشهد واحد فقط."
 
 #: src/components/live/source-position.tsx
 msgid "It’s turned in OBS, so the box is only roughly where it shows."
-msgstr "انها تحولت في OBS، وبالتالي فإن مربع هو فقط تقريبا حيث يظهر."
+msgstr "المصدر مُدار بزاوية في OBS، لذا لا يطابق الإطار موضعه إلا بصورة تقريبية."
 
 #: src/components/live/source-editor.tsx
 msgid "Italic"
-msgstr "الايطالية"
+msgstr "مائل"
 
 #: src/components/chat/chat-links.tsx
 msgid "Its chat stops controlling this switcher, and the bot leaves the channel."
-msgstr "تتوقف الدردشة الخاصة به عن التحكم في المبدّل، ويترك البوت القناة."
+msgstr "تتوقف دردشة القناة عن التحكّم في هذا المبدّل، ويغادر البوت القناة."
 
 #: src/components/chat/chat-links.tsx
 msgid "Its chat stops controlling this switcher. The other switchers using it keep it."
-msgstr "دردشة لها توقف السيطرة على هذا المبدّل. المبدّلات أخرى باستخدامه الاحتفاظ بها."
+msgstr "تتوقف دردشة القناة عن التحكّم في هذا المبدّل، لكن تظلّ مرتبطة بالمبدّلات الأخرى التي تستخدمها."
 
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Its connection closes and the browser source reconnects within a second or two. Shown in the workspace's support log."
-msgstr "يُغلق اتصاله ويعيد مصدر المستعرض الاتصال في غضون ثانية أو اثنتين. يظهر في سجل دعم مساحة العمل."
+msgstr "ينقطع اتصال مصدر المتصفح، ثم يعاود الاتصال خلال ثانية أو ثانيتين. يظهر الإجراء في سجلّ دعم مساحة العمل."
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Its own admins manage the rest. Make the first invite here and send them the link."
@@ -4785,31 +4785,31 @@ msgstr "يتولّى مسؤولو مساحة العمل بقية المهام. �
 
 #: src/components/live/source-position.tsx
 msgid "Its own size."
-msgstr "حجمه الخاص."
+msgstr "بالحجم الأصلي."
 
 #: src/components/live/monitors.tsx
 msgid "Its picture is private until it’s on air"
-msgstr "صورتها خاصة حتى تكون على الهواء."
+msgstr "تظل صورته خاصة إلى أن تُعرض في البث"
 
 #: src/lib/live-format.ts
 msgid "Its remote control reached NOALBS"
-msgstr "وصل جهاز التحكم عن بعد إلى NOALBS"
+msgstr "اتصلت خدمة التحكّم عن بُعد بـ NOALBS"
 
 #: src/lib/live-format.ts
 msgid "Its remote control went away"
-msgstr "جهاز التحكم عن بعد ذهب بعيدا"
+msgstr "انقطع اتصال خدمة التحكّم عن بُعد"
 
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 msgid "Its stats and raw stats are removed from the history for everyone. The activity log keeps its events."
-msgstr "تتم إزالة احصائيات وإحصائيات الخام من التاريخ للجميع. يحتفظ سجل النشاط بأحداثه."
+msgstr "تُحذف إحصاءات البث، بما فيها البيانات الأولية، من السجلّ لدى الجميع. وتبقى أحداثه في سجلّ النشاط."
 
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Its switchers resume and its chat links work again."
-msgstr "استئنافها المبدّلات وروابط الدردشة تعمل مرة أخرى."
+msgstr "تستأنف مبدّلاتها عملها وتعود أوامر الدردشة المرتبطة بها للعمل."
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Its team loses access. This can’t be undone."
-msgstr "يفقد فريقها الوصول. لا يمكن التراجع عن هذا."
+msgstr "يفقد فريقها صلاحية الوصول. لا يمكن التراجع عن هذا الإجراء."
 
 #: src/components/belabox/wifi-panel.tsx
 #: src/routes/_app/workspaces/index.tsx
@@ -4818,22 +4818,22 @@ msgstr "انضم"
 
 #: src/routes/_app/welcome.tsx
 msgid "Join with an invite"
-msgstr "انضم مع دعوة"
+msgstr "الانضمام بدعوة"
 
 #: src/components/app-shell.tsx
 msgid "Join with invite"
-msgstr "انضم مع دعوة"
+msgstr "الانضمام بدعوة"
 
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
 #: src/components/orgs/org-shell.tsx
 msgid "Join with invite link"
-msgstr "انضم مع رابط الدعوة"
+msgstr "الانضمام برابط دعوة"
 
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
 msgid "Joined"
-msgstr "انضموا"
+msgstr "تم الانضمام"
 
 #. placeholder {0}: formatDate(member.joined_at)
 #: src/routes/_app/$workspace/settings/members.tsx
@@ -4844,11 +4844,11 @@ msgstr "انضم {0}"
 
 #: src/lib/org-audit.ts
 msgid "Joined {subject}"
-msgstr "تم الإنضمام {subject}"
+msgstr "انضمّ {subject}"
 
 #: src/lib/belabox.ts
 msgid "Joined the network and saved it"
-msgstr "انضم إلى الشبكة واحفظها"
+msgstr "تم الاتصال بالشبكة وحفظها"
 
 #: src/lib/org-audit.ts
 msgid "Joined the team"
@@ -4857,63 +4857,63 @@ msgstr "انضم إلى الفريق"
 #: src/routes/_app/invite.$token.tsx
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Joining…"
-msgstr "الانضمام..."
+msgstr "جارٍ الانضمام…"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/bitrate-pane.tsx
 #: src/components/live/obs-stats-popover.tsx
 #: src/components/live/server-card.tsx
 msgid "kbps"
-msgstr "كيلوبت/ث متواجد"
+msgstr "كيلوبت/ث"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
 msgid "kbps sent"
-msgstr "تم إرسال كيلوبت/ث"
+msgstr "معدل الإرسال بالكيلوبت/ث"
 
 #: src/components/server-details-fields.tsx
 msgid "Keep"
-msgstr "حافظ على"
+msgstr "إبقاء"
 
 #. placeholder {0}: plan.name
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Keep {0}"
-msgstr "حافظ على {0}"
+msgstr "إبقاء {0}"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Keep it"
-msgstr "احتفظ بها"
+msgstr "الإبقاء عليه"
 
 #: src/components/live/source-position.tsx
 msgid "Keep its shape when resizing"
-msgstr "حافظ على شكله عند تغيير الحجم"
+msgstr "الحفاظ على نسبة الأبعاد عند تغيير الحجم"
 
 #: src/components/live/source-editor.tsx
 msgid "Keep playing"
-msgstr "استمر في اللعب"
+msgstr "متابعة التشغيل"
 
 #: src/components/live/quick-actions.tsx
 msgid "Keep recording"
-msgstr "حافظ على التسجيل"
+msgstr "متابعة التسجيل"
 
 #: src/components/feed-editor.tsx
 msgid "Keep saved passphrase"
-msgstr "حفظ عبارة المرور المحفوظة"
+msgstr "الإبقاء على عبارة المرور المحفوظة"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
 #: src/components/live/quick-actions.tsx
 msgid "Keep streaming"
-msgstr "استمر في التدفق"
+msgstr "متابعة البث"
 
 #. placeholder {0}: subscription.held_plan_code
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Keeps {0} until the period ends, then moves to Free."
-msgstr "يحتفظ بـ {0} حتى تنتهي الفترة، ثم ينتقل إلى Free."
+msgstr "تبقى خطة {0} حتى نهاية الفترة، ثم تنتقل مساحة العمل إلى خطة Free."
 
 #: src/components/admin/organization-limits-form.tsx
 msgid "Kept for every client."
-msgstr "محجوزة لكل زبون."
+msgstr "يُحتفظ به لكل عميل."
 
 #: src/components/live/live-header.tsx
 msgid "Keyboard shortcuts"
@@ -4921,15 +4921,15 @@ msgstr "اختصارات لوحة المفاتيح"
 
 #: src/components/live/live-header.tsx
 msgid "Keyboard shortcuts (?)"
-msgstr "اختصارات لوحة المفاتيح (؟)"
+msgstr "اختصارات لوحة المفاتيح (?)"
 
 #: src/routes/_app/admin/status.tsx
 msgid "Kick"
-msgstr "Kick متواجد"
+msgstr "Kick"
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Kick accepts up to 10 tags."
-msgstr "Kick يقبل ما يصل إلى 10 العلامات."
+msgstr "يقبل Kick ما يصل إلى 10 وسوم."
 
 #. placeholder {0}: kick.subscriptions
 #. placeholder {1}: kick.recorded
@@ -4939,24 +4939,24 @@ msgstr "الاشتراكات في Kick: {0, plural, zero {لا اشتراكات}
 
 #: src/lib/api-messages.ts
 msgid "Kick is unavailable"
-msgstr "Kick غير متوفر"
+msgstr "Kick غير متاح"
 
 #: src/lib/api-messages.ts
 msgid "Kick profile lookup failed"
-msgstr "فشل البحث عن الملف الشخصي Kick"
+msgstr "تعذّر العثور على الملف الشخصي في Kick"
 
 #: src/components/live/source-editor.tsx
 #: src/routes/integrate-stream-server.tsx
 msgid "Kind"
-msgstr "نوع"
+msgstr "النوع"
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Kinds:"
-msgstr "أنواع:"
+msgstr "الأنواع:"
 
 #: src/components/feed-shares-dialog.tsx
 msgid "Label (optional)"
-msgstr "تسمية (اختياري)"
+msgstr "التسمية (اختيارية)"
 
 #: src/components/language-menu.tsx
 msgid "Language"
@@ -4964,7 +4964,7 @@ msgstr "اللغة"
 
 #: src/components/live/bitrate-pane.tsx
 msgid "Last 2 min"
-msgstr "آخر 2 دقيقة"
+msgstr "آخر دقيقتين"
 
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
@@ -4976,11 +4976,11 @@ msgstr "آخر نشاط"
 #. placeholder {2}: youtube.last_error.message
 #: src/routes/_app/admin/status.tsx
 msgid "Last error {0}{1}: {2}"
-msgstr "آخر خطأ {0} {1}: {2}"
+msgstr "آخر خطأ {0}{1}: {2}"
 
 #: src/components/live/scene-grid.tsx
 msgid "Last known"
-msgstr "آخر معروف"
+msgstr "آخر حالة معروفة"
 
 #: src/components/live/on-air-pane.tsx
 msgid "Last known scene"
@@ -4989,15 +4989,15 @@ msgstr "آخر مشهد معروف"
 #. placeholder {0}: formatRelative(device.last_seen_at)
 #: src/components/connect-settings.tsx
 msgid "Last seen {0}"
-msgstr "شوهد آخر مرة {0}"
+msgstr "آخر ظهور: {0}"
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Latency"
-msgstr "الكمون"
+msgstr "زمن الاستجابة"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Latency (RTT) triggers"
-msgstr "مشغلات الكمون (RTT)"
+msgstr "حدود التبديل حسب زمن الاستجابة (RTT)"
 
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
@@ -5016,43 +5016,43 @@ msgstr "هل تريد مغادرة {0}؟"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Leave empty for an open network."
-msgstr "اترك فارغًا لشبكة مفتوحة."
+msgstr "اترك الحقل فارغًا لاستخدام شبكة مفتوحة."
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Leave empty to keep the current one."
-msgstr "ترك فارغة للحفاظ على واحد الحالي."
+msgstr "اترك الحقل فارغًا للإبقاء على القيمة الحالية."
 
 #: src/components/belabox/stream-panel.tsx
 msgid "Leave empty to keep the one the BELABOX has."
-msgstr "ترك فارغة للحفاظ على واحد لديه BELABOX."
+msgstr "اترك الحقل فارغًا للإبقاء على القيمة المحفوظة في BELABOX."
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Leave feed"
-msgstr "ترك تغذية"
+msgstr "مغادرة الإشارة المشتركة"
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Leave OBS alone when you aren’t live."
-msgstr "اترك OBS وحده عندما لا تعيش."
+msgstr "لا تغيّر مشهد OBS عندما لا تبثّ مباشرةً."
 
 #: src/lib/stream-server-kinds.ts
 msgid "Leave the feed empty to use the first active stream."
-msgstr "اترك التغذية فارغة لاستخدام أول تيار نشط."
+msgstr "اترك حقل الإشارة فارغًا لاستخدام أول بثّ نشط."
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Leave the Starting scene as soon as your feed arrives."
-msgstr "اترك مشهد البداية بمجرد وصول خلاصتك."
+msgstr "انتقل من مشهد البداية فور وصول الإشارة."
 
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Leave the team"
-msgstr "اترك الفريق"
+msgstr "مغادرة الفريق"
 
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Leave the team?"
-msgstr "ترك الفريق؟"
+msgstr "هل تريد مغادرة الفريق؟"
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Leave unchanged"
-msgstr "ترك دون تغيير"
+msgstr "الإبقاء دون تغيير"
 
 #: src/routes/_app/$workspace/settings/general.tsx
 msgid "Leave workspace"
@@ -5076,46 +5076,46 @@ msgstr "اسمح لمشرفي الدردشة باستخدام أوامر الم�
 
 #: src/components/orgs/chat-bot-section.tsx
 msgid "Lets a customer connect a bot account of their own on a client’s Chat page. It answers in their channels instead of yours. Turning it off keeps what they connected but stops it answering."
-msgstr "يتيح للعميل توصيل حساب بوت خاص به على صفحة الدردشة الخاصة بالعميل. يجيب في قنواتهم بدلاً من قنواتك. إيقاف تشغيله يحافظ على ما يتصلون به ولكنه يتوقف عن الرد."
+msgstr "يتيح للزبون ربط حساب بوت خاص به من صفحة «الدردشة» في مساحة عمل العميل. يردّ هذا البوت في قنوات الزبون بدلًا من بوتك. عند تعطيل هذا الخيار، يبقى الحساب مرتبطًا لكن البوت يتوقّف عن الردّ."
 
 #: src/components/live/audio-mixer.tsx
 msgid "Levels"
-msgstr "المستويات:"
+msgstr "المستويات"
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Lift"
-msgstr "مصعد"
+msgstr "رفع التعليق"
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Lift suspension"
-msgstr "تعليق الرفع"
+msgstr "رفع التعليق"
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Lift the suspension?"
-msgstr "رفع الإيقاف؟"
+msgstr "هل تريد رفع التعليق؟"
 
 #: src/lib/support.ts
 msgid "Lifted the suspension"
-msgstr "رفع التعليق."
+msgstr "رُفع التعليق"
 
 #: src/lib/admin.ts
 msgid "Lifted the suspension of {target}"
-msgstr "رفع تعليق {target}"
+msgstr "رُفع تعليق {target}"
 
 #: src/components/app-shell.tsx
 msgid "Light"
-msgstr "ضوء"
+msgstr "فاتح"
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Limits"
-msgstr "حدود"
+msgstr "الحدود"
 
 #: src/components/admin/products.tsx
 msgid "Limits apply to every workspace on this plan right away."
-msgstr "تنطبق الحدود على كل مساحة عمل في هذه الخطة على الفور."
+msgstr "تُطبّق الحدود فورًا على جميع مساحات العمل المشتركة في هذه الخطة."
 
 #: src/lib/org-audit.ts
 msgid "Limits changed"
@@ -5128,70 +5128,70 @@ msgstr "تم حفظ الحدود"
 #. placeholder {0}: organization.name
 #: src/components/orgs/managed-plan.tsx
 msgid "Limits set by {0}"
-msgstr "الحدود التي وضعتها {0}"
+msgstr "حدّد {0} الحدود"
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Link"
-msgstr "وصلة"
+msgstr "رابط"
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Link a channel in Chat before editing stream info."
-msgstr "ربط قناة في الدردشة قبل تحرير معلومات تيار."
+msgstr "اربط قناة من صفحة «الدردشة» قبل تعديل معلومات البث."
 
 #: src/components/feed-editor.tsx
 msgid "Link a stream server (optional)"
-msgstr "ربط خادم تيار (اختياري)"
+msgstr "ربط خادم بث (اختياري)"
 
 #: src/components/admin/products.tsx
 msgid "Link a Stripe price"
-msgstr "رابط سعر Stripe"
+msgstr "ربط سعر من Stripe"
 
 #: src/components/admin/products.tsx
 msgid "Link an existing Stripe price"
-msgstr "ربط سعر Stripe الحالي"
+msgstr "ربط سعر موجود في Stripe"
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Link builder"
-msgstr "منشئ الروابط"
+msgstr "أداة إنشاء الروابط"
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Link format"
-msgstr "تنسيق الوصلة"
+msgstr "تنسيق الرابط"
 
 #: src/components/admin/products.tsx
 msgid "Link price"
-msgstr "سعر الرابط"
+msgstr "ربط السعر"
 
 #. placeholder {0}: feed.stream_server_name
 #. placeholder {1}: feed.switcher_name
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Linked to {0} · {1}"
-msgstr "مرتبط بـ {0}  ·  {1}"
+msgstr "مرتبط بـ {0} · {1}"
 
 #: src/components/feed-editor.tsx
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Linked to a stream server"
-msgstr "مرتبط بخادم دفق"
+msgstr "مرتبط بخادم بث"
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Links copied"
-msgstr "الروابط المنسوخة"
+msgstr "نُسخت الروابط"
 
 #: src/components/live/source-list.tsx
 msgid "LISTED"
-msgstr "مُدرّب"
+msgstr "مُدرج"
 
 #: src/components/admin/products.tsx
 msgid "Listed as currently unavailable: nobody can buy more, those who have it keep it."
-msgstr "مدرجة على أنها غير متوفرة حاليًا: لا يمكن لأحد شراء المزيد، أولئك الذين يحتفظون بها."
+msgstr "يظهر على أنه غير متاح حاليًا. لا يمكن شراء المزيد، ومن سبق له شراؤه يحتفظ به."
 
 #: src/components/live/source-list.tsx
 msgid "Listed here. Tap to hide it from this list."
-msgstr "المدرجة هنا. انقر لإخفائه من هذه القائمة."
+msgstr "يظهر هنا. انقر لإخفائه من القائمة."
 
 #: src/components/admin/products.tsx
 msgid "Listed, but nobody can buy it yet."
-msgstr "المدرجة، ولكن لا أحد يستطيع شرائه حتى الآن."
+msgstr "يظهر في القائمة، لكن لا يمكن شراؤه بعد."
 
 #: src/components/app-shell.tsx
 #: src/components/home-shell.tsx
@@ -5208,36 +5208,36 @@ msgstr "مباشر"
 
 #: src/components/live/scene-grid.tsx
 msgid "LIVE"
-msgstr "لايف"
+msgstr "بثّ مباشر"
 
 #. placeholder {0}: formatKbps(kbps)
 #: src/components/live/aitum-card.tsx
 msgid "Live · {0} kbps"
-msgstr "لايف  ·  {0} كيلوبت/ث"
+msgstr "بثّ مباشر · {0} كيلوبت/ث"
 
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Live feed"
-msgstr "تغذية حية"
+msgstr "إشارة بث مباشر"
 
 #. placeholder {0}: status.uptime
 #: src/components/live/moblin-card.tsx
 msgid "Live for {0}"
-msgstr "يعيش ل {0}"
+msgstr "يبثّ منذ {0}"
 
 #: src/routes/_app/admin/status.tsx
 #: src/routes/_app/orgs/$organization/live.tsx
 #: src/routes/_app/workspaces/live.tsx
 msgid "Live now"
-msgstr "عش الآن"
+msgstr "يبثّ الآن"
 
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "LIVE NOW"
-msgstr "لايف الآن"
+msgstr "يبثّ الآن"
 
 #: src/lib/stream-server-kinds.ts
 msgid "Live stats push"
-msgstr "دفع احصائيات حية"
+msgstr "إرسال الإحصاءات لحظيًا"
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Load"
@@ -5245,46 +5245,46 @@ msgstr "تحميل"
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Load more"
-msgstr "حمّل المزيد"
+msgstr "تحميل المزيد"
 
 #: src/components/live/activity-feed.tsx
 #: src/components/orgs/audit-log.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
 msgid "Load older"
-msgstr "تحميل كبار السن"
+msgstr "تحميل العناصر الأقدم"
 
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "Load older streams"
-msgstr "تحميل تيارات القديمة"
+msgstr "تحميل عمليات البث الأقدم"
 
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
-msgstr "أجهزة التحميل..."
+msgstr "جارٍ تحميل الأجهزة…"
 
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Loading feeds…"
-msgstr "يُحمّل الخلاصات..."
+msgstr "جارٍ تحميل إشارات البث…"
 
 #: src/components/live/source-editor.tsx
 msgid "Loading its settings from OBS…"
-msgstr "تحميل إعداداته من OBS..."
+msgstr "جارٍ تحميل إعداداته من OBS…"
 
 #: src/components/connect-settings.tsx
 msgid "Loading log…"
-msgstr "جاري التحميل سجل."
+msgstr "جارٍ تحميل السجلّ…"
 
 #: src/components/connect-settings.tsx
 msgid "Loading logs…"
-msgstr "جاري تحميل السجلات..."
+msgstr "جارٍ تحميل السجلّات…"
 
 #: src/components/connect-controls.tsx
 #: src/components/connect-settings.tsx
 msgid "Loading programs…"
-msgstr "تحميل البرامج..."
+msgstr "جارٍ تحميل البرامج…"
 
 #: src/components/live/monitors.tsx
 msgid "Loading transitions…"
-msgstr "جاري تحميل التحولات..."
+msgstr "جارٍ تحميل الانتقالات…"
 
 #: src/components/feed-editor.tsx
 #: src/components/live/activity-feed.tsx
@@ -5296,23 +5296,23 @@ msgstr "جاري تحميل التحولات..."
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 #: src/routes/_app/orgs/$organization/activity.tsx
 msgid "Loading…"
-msgstr "جاري التحميل..."
+msgstr "جارٍ التحميل…"
 
 #: src/components/connect-settings.tsx
 msgid "Logs"
-msgstr "سجلات سجلات"
+msgstr "السجلّات"
 
 #: src/lib/support.ts
 msgid "Looked around"
-msgstr "نظرت حولي"
+msgstr "تصفّح مساحة العمل"
 
 #: src/lib/support.ts
 msgid "Looked at a stream"
-msgstr "نظرت إلى تيار"
+msgstr "اطّلع على أحد سجلات البث"
 
 #: src/lib/support.ts
 msgid "Looked at chat settings"
-msgstr "نظر إلى إعدادات الدردشة"
+msgstr "اطّلع على إعدادات الدردشة"
 
 #: src/lib/support.ts
 msgid "Looked at stream history"
@@ -5320,55 +5320,55 @@ msgstr "اطّلع على سجلّ البث"
 
 #: src/lib/support.ts
 msgid "Looked at support access"
-msgstr "النظر في الوصول إلى الدعم"
+msgstr "اطّلع على صلاحيات وصول الدعم"
 
 #: src/lib/support.ts
 msgid "Looked at the activity"
-msgstr "النظر في النشاط"
+msgstr "اطّلع على سجلّ النشاط"
 
 #: src/lib/support.ts
 msgid "Looked at the invites"
-msgstr "نظرت إلى الدعوات"
+msgstr "اطّلع على الدعوات"
 
 #: src/lib/support.ts
 msgid "Looked at the members"
-msgstr "نظرت إلى الأعضاء"
+msgstr "اطّلع على الأعضاء"
 
 #: src/lib/support.ts
 msgid "Looked at the plan"
-msgstr "نظرت إلى الخطة"
+msgstr "اطّلع على الخطة"
 
 #: src/lib/support.ts
 msgid "Looked at the stream servers"
-msgstr "نظرت إلى خوادم تيار"
+msgstr "اطّلع على خوادم البث"
 
 #: src/lib/support.ts
 msgid "Looked at the switchers"
-msgstr "مشاهدة فيلم المبدّلات"
+msgstr "اطّلع على المبدّلات"
 
 #: src/lib/support.ts
 msgid "Looked at this log"
-msgstr "نظرت إلى هذا السجل"
+msgstr "اطّلع على هذا السجلّ"
 
 #: src/lib/support.ts
 msgid "Looked at who watches the OBS preview"
-msgstr "شاهد من يشاهد معاينة OBS"
+msgstr "تحقّق ممن يشاهد معاينة OBS"
 
 #: src/components/support-access.tsx
 msgid "Looking around is listed once an hour per page, every change each time. Kept for a year."
-msgstr "يتم سرد البحث حول مرة واحدة في الساعة لكل صفحة، كل تغيير في كل مرة. أبقى لمدة عام."
+msgstr "يُسجّل الاطّلاع على كل صفحة مرة واحدة في الساعة، ويُسجّل كل تغيير عند حدوثه. يُحتفظ بالسجلّ لمدة سنة."
 
 #: src/components/live/aitum-card.tsx
 msgid "Looking for Aitum Multistream…"
-msgstr "البحث عن Aitum Multistream..."
+msgstr "جارٍ البحث عن Aitum Multistream…"
 
 #: src/lib/api-messages.ts
 msgid "Looking YouTube channels up needs an API key"
-msgstr "البحث عن قنوات YouTube حتى يحتاج إلى مفتاح API"
+msgstr "يتطلّب البحث عن قنوات YouTube مفتاح API"
 
 #: src/components/live/source-editor.tsx
 msgid "Loop the playlist"
-msgstr "حلقة قائمة التشغيل"
+msgstr "تكرار تشغيل قائمة التشغيل"
 
 #: src/lib/obs-preview.ts
 msgid "Low"
@@ -5376,58 +5376,58 @@ msgstr "منخفض"
 
 #: src/components/live/scene-grid.tsx
 msgid "LOW"
-msgstr "منخفض منخفض"
+msgstr "LOW"
 
 #. placeholder {0}: formatKbps(switcher.triggers.low)
 #. placeholder {0}: formatKbps(triggers.low)
 #: src/components/live/bitrate-pane.tsx
 #: src/routes/_app/$workspace/s/$switcher/history/$stream.tsx
 msgid "Low {0}"
-msgstr "منخفض {0}"
+msgstr "منخفض: {0}"
 
 #: src/components/switcher-status.tsx
 msgid "Low bitrate"
-msgstr "معدل البت منخفض"
+msgstr "معدل بت منخفض"
 
 #: src/components/live/feed-state.ts
 msgid "LOW BITRATE"
-msgstr "منخفض BITRATE"
+msgstr "معدل بت منخفض"
 
 #. placeholder {0}: addon.name
 #: src/components/billing/addon-card.tsx
 msgid "Lower {0}"
-msgstr "أدنى {0}"
+msgstr "خفض {0}"
 
 #. placeholder {0}: connection.name
 #: src/components/live/moblin-card.tsx
 msgid "Lower {0}'s priority"
-msgstr "الأولوية الدنيا {0}"
+msgstr "خفض أولوية {0}"
 
 #: src/components/admin/products.tsx
 msgid "Lower comes first on the Plan page."
-msgstr "أقل يأتي أولا على صفحة الخطة."
+msgstr "تظهر القيم الأقل أولًا في صفحة الخطة."
 
 #: src/components/live/belabox-card.tsx
 msgid "Lower the max bitrate"
-msgstr "انخفاض الحد الأقصى معدل البت"
+msgstr "خفض الحد الأقصى لمعدل البت"
 
 #. placeholder {0}: role(details.role)
 #: src/lib/org-audit.ts
 msgid "Made {subject} {0}"
-msgstr "صنع {subject} {0}"
+msgstr "عيّن {subject} في دور {0}"
 
 #: src/lib/org-audit.ts
 msgid "Made a customer invite link for {subject}"
-msgstr "جعل العملاء دعوة وصلة ل {subject}"
+msgstr "أنشأ رابطًا لدعوة زبون إلى {subject}"
 
 #. placeholder {0}: role(details.role)
 #: src/lib/org-audit.ts
 msgid "Made a team invite link ({0})"
-msgstr "وصلة دعوة فريق ({0})"
+msgstr "أنشأ رابط دعوة للفريق ({0})"
 
 #: src/components/create-switcher-dialog.tsx
 msgid "Main switcher"
-msgstr "الرئيسية المبدّل"
+msgstr "المبدّل الرئيسي"
 
 #: src/components/transfer-ownership.tsx
 msgid "Make {targetName} the owner?"
