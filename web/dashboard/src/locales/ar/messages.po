@@ -1078,7 +1078,7 @@ msgstr "<0>{connectDeviceName} متصل، لكن OBS غير متصل.</0> {0}."
 
 #: src/routes/integrate-stream-server.tsx
 msgid "<0>kind</0> and <1>url</1> are required, <2>name</2> is optional (the streamer can change it). Settings a kind doesn’t use are ignored."
-msgstr "<0>نوع</0> و <1>رابط</1> مطلوبة، <2>اسم</2> اختياري (يمكن للبث تغييره). يتم تجاهل الإعدادات التي لا يستخدمها النوع."
+msgstr "الحقلان <0>kind</0> و<1>url</1> مطلوبان، والحقل <2>name</2> اختياري (يمكن لمقدّم البث تغييره). تُتجاهل الإعدادات التي لا يستخدمها النوع."
 
 #. placeholder {0}: formatRelative(organization.suspension.since)
 #. placeholder {1}: organization.suspension.reason
@@ -1745,7 +1745,7 @@ msgstr "مشهد فارغ في OBS. إضافة مصادر إليها من بطا
 
 #: src/components/live/source-editor.tsx
 msgid "An srt://, rtmp://, rist://, udp:// or https:// address."
-msgstr "rt://, rtmp://, rist://, udp:// أو https:// العنوان."
+msgstr "عنوان يبدأ بـ srt:// أو rtmp:// أو rist:// أو udp:// أو https://."
 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Announce raids"
@@ -5064,7 +5064,7 @@ msgstr "يسار"
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Let everyone in chat use commands like !bitrate."
-msgstr "السماح للجميع في الدردشة استخدام أوامر مثل! معدل البت."
+msgstr "اسمح للجميع في الدردشة باستخدام أوامر مثل !bitrate."
 
 #: src/components/support-access.tsx
 msgid "Let NOALBS support into this workspace while they help you. They see your stream servers’ stats URLs, to help fix them, but never passwords or raw stats, and everything they do here is listed below."
@@ -6585,7 +6585,9 @@ msgstr "بث الرحّالة"
 msgid "Nomad Live\n"
 "Bike Crew\n"
 "Kate IRL"
-msgstr "بث الرحّالة\nفريق الدراجات\nكيت على الهواء"
+msgstr "بث الرحّالة\n"
+"فريق الدراجات\n"
+"كيت على الهواء"
 
 #: src/components/billing/addon-card.tsx
 #: src/routes/_app/admin/status.tsx
@@ -7521,7 +7523,7 @@ msgstr "منصات أخرى"
 
 #: src/routes/integrate-stream-server.tsx
 msgid "Other settings by kind: <0>publisher</0>, <1>application</1>, <2>key</2>, <3>listener_id</3>, <4>username</4>, <5>password</5> and <6>api_key</6> (a token for IRLHosting WebSocket). The builder below shows which ones each kind takes."
-msgstr "إعدادات أخرى حسب النوع: <0>الناشر</0>، <1>تطبيق</1>، <2>مفتاح</2>، <3>مستمع _ معرف</3>، <4>اسم المستخدم</4>، <5>كلمة المرور</5> و <6>apikey</6> (رمز لـ IRLHosting WebSocket). يوضح منشئ أدناه أي نوع يأخذ."
+msgstr "إعدادات أخرى حسب النوع: <0>publisher</0>، <1>application</1>، <2>key</2>، <3>listener_id</3>، <4>username</4>، <5>password</5> و<6>api_key</6> (رمز لـ WebSocket في IRLHosting). توضح الأداة أدناه الإعدادات التي يقبلها كل نوع."
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Out of range"
@@ -8467,7 +8469,7 @@ msgstr "إعادة ترتيب خوادم دفق"
 
 #: src/components/feed-editor.tsx
 msgid "Replace <region> with the location from your BELABOX Cloud ingest address (e.g. usw)."
-msgstr "استبدل  < region> بالموقع من عنوان استيعابك BELABOX Cloud (مثل usw)."
+msgstr "استبدل <region> بالمنطقة الواردة في عنوان استقبال البث من BELABOX Cloud (مثل usw)."
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Replace preset"
@@ -11203,7 +11205,7 @@ msgstr "من خلال رابط دعوة"
 
 #: src/components/history/markers-panel.tsx
 msgid "Times are from the start of the stream. Add them with the Marker button on the Live page or <0>!marker</0> in chat."
-msgstr "الأوقات هي من بداية تيار. إضافتها مع زر علامة على الصفحة الحية أو <0>!علامة</0> في الدردشة."
+msgstr "تُحسب الأوقات من بداية البث. أضف علامة بزر «علامة» في صفحة البث المباشر أو بالأمر <0>!marker</0> في الدردشة."
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Tip: add a second server as a backup uplink so NOALBS can fail over."
@@ -11845,11 +11847,11 @@ msgstr "عندما يبدأ تيار OBS (من OBS، لوحة القيادة أ�
 
 #: src/components/belabox-settings.tsx
 msgid "When the OBS stream stops (from OBS, the dashboard, !stop or a raid), BELABOX stops too. Leave off to keep it running."
-msgstr "عندما يتوقف تيار OBS (من OBS، لوحة القيادة، توقف أو غارة)، يتوقف BELABOX أيضًا. اتركه للحفاظ على تشغيله."
+msgstr "عندما يتوقف البث في OBS (من OBS أو لوحة التحكم أو بالأمر !stop أو بعد غارة)، يتوقف BELABOX أيضًا. اترك هذا الخيار معطّلًا ليواصل العمل."
 
 #: src/components/moblin-settings.tsx
 msgid "When the OBS stream stops (from OBS, the dashboard, !stop or a raid), Moblin stops too. Leave off to keep it running."
-msgstr "عندما يتوقف تيار OBS (من OBS، لوحة القيادة، توقف أو غارة)، يتوقف Moblin أيضًا. اتركه للحفاظ على تشغيله."
+msgstr "عندما يتوقف البث في OBS (من OBS أو لوحة التحكم أو بالأمر !stop أو بعد غارة)، يتوقف Moblin أيضًا. اترك هذا الخيار معطّلًا ليواصل العمل."
 
 #: src/components/live/source-position.tsx
 msgid "Where"
