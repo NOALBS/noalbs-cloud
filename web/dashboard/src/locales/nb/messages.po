@@ -3299,6 +3299,10 @@ msgstr "Klargjør en scene (bytter direkte når studiomodus er av)"
 msgid "Cue a scene below"
 msgstr "Klargjør en scene nedenfor"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "Klargjør en scene i Forhåndsvisning for å se eller justere lyden."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "Klargjør en scene i Forhåndsvisning for å se eller redigere kildene dens."
@@ -7854,6 +7858,7 @@ msgstr "Navn på forhåndsinnstilling"
 msgid "Presets"
 msgstr "Forhåndsvalg"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7950,7 @@ msgstr "Produkter"
 msgid "Profanity or vulgarity"
 msgstr "Banning eller grovt språk"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "Program"
@@ -8857,6 +8863,10 @@ msgstr "Skanner…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Scene"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "Scenelyd"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

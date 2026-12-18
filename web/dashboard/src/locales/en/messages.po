@@ -3299,6 +3299,10 @@ msgstr "Cue a scene (switch with Studio mode off)"
 msgid "Cue a scene below"
 msgstr "Cue a scene below"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "Cue a scene in Preview to view or adjust its audio."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "Cue a scene in Preview to view or edit its sources."
@@ -7854,6 +7858,7 @@ msgstr "Preset name"
 msgid "Presets"
 msgstr "Presets"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7950,7 @@ msgstr "Products"
 msgid "Profanity or vulgarity"
 msgstr "Profanity or vulgarity"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "Program"
@@ -8857,6 +8863,10 @@ msgstr "Scanning…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Scene"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "Scene audio"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

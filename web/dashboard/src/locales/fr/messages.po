@@ -3299,6 +3299,10 @@ msgstr "Préparer une scène (bascule directe si le mode Studio est désactivé)
 msgid "Cue a scene below"
 msgstr "Préparez une scène ci-dessous"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "Préparez une scène en Aperçu pour voir ou régler son audio."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "Sélectionnez une scène en Aperçu pour voir ou modifier ses sources."
@@ -7854,6 +7858,7 @@ msgstr "Nom du préréglage"
 msgid "Presets"
 msgstr "Préréglages"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7950,7 @@ msgstr "Produits"
 msgid "Profanity or vulgarity"
 msgstr "Grossièretés ou vulgarité"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "Programme"
@@ -8857,6 +8863,10 @@ msgstr "Scan…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Scène"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "Audio de la scène"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

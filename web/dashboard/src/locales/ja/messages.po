@@ -3299,6 +3299,10 @@ msgstr "シーンをキュー（スタジオモードがオフなら直接切り
 msgid "Cue a scene below"
 msgstr "下のシーンをキューしてください"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "オーディオを表示・調整するには、プレビューにシーンを待機させてください。"
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "ソースを表示または編集するには、プレビューにシーンを待機させてください。"
@@ -7854,6 +7858,7 @@ msgstr "プリセット名"
 msgid "Presets"
 msgstr "プリセット"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7950,7 @@ msgstr "商品"
 msgid "Profanity or vulgarity"
 msgstr "罵倒または下品な言葉"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "プログラム"
@@ -8857,6 +8863,10 @@ msgstr "スキャン中…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "シーン"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "シーンのオーディオ"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

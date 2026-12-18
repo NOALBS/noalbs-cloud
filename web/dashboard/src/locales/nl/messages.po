@@ -3299,6 +3299,10 @@ msgstr "Zet een scène klaar (schakelt direct als Studiomodus uit staat)"
 msgid "Cue a scene below"
 msgstr "Zet hieronder een scène klaar"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "Zet een scène klaar in Preview om de audio ervan te bekijken of aan te passen."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "Zet een scène klaar in Preview om de bronnen te bekijken of te bewerken."
@@ -7854,6 +7858,7 @@ msgstr "Naam van de voorinstelling"
 msgid "Presets"
 msgstr "Voorinstellingen"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7950,7 @@ msgstr "Producten"
 msgid "Profanity or vulgarity"
 msgstr "Scheldwoorden of grof taalgebruik"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "Programma"
@@ -8857,6 +8863,10 @@ msgstr "Scannen…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Scène"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "Scène-audio"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

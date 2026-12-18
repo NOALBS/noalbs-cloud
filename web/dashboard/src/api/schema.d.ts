@@ -3023,7 +3023,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The inputs on OBS's Audio Mixer for the scene on air, with their mute state. */
+        /**
+         * The inputs on OBS's Audio Mixer for a scene (on air by default, or `scene`),
+         *     with their mute state.
+         */
         get: operations["obs_audio"];
         put?: never;
         post?: never;
@@ -6794,7 +6797,7 @@ export interface components {
              *     shown on the scene (nested scenes and groups included), each once.
              */
             inputs: components["schemas"]["ObsAudioInputDto"][];
-            /** @description The scene on air. */
+            /** @description The inspected scene (on air by default, or the requested `scene`). */
             scene: string;
         };
         ObsAudioInputDto: {
@@ -15620,7 +15623,10 @@ export interface operations {
     };
     obs_audio: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A scene to inspect instead of the one on air (e.g. an operator's cued preview scene). */
+                scene?: string | null;
+            };
             header?: never;
             path: {
                 workspace_id: string;
@@ -15636,6 +15642,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObsAudioDto"];
+                };
+            };
+            /** @description `scene_not_found`: no scene with that UUID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description `obs_offline` */

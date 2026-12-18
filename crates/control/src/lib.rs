@@ -1132,11 +1132,26 @@ impl Control {
         Ok(name)
     }
 
-    /// The scene on air and what OBS's Audio Mixer shows for it (see
-    /// [`ObsClient::audio_mixer`]). Allowed while paused: it only reads.
-    pub async fn audio(&self, switcher_id: Uuid) -> Result<(String, Vec<AudioInput>)> {
+    /// `scene` (or the scene on air when `None`) and what OBS's Audio Mixer
+    /// shows for it (see [`ObsClient::audio_mixer`]). Allowed while paused: it
+    /// only reads.
+    pub async fn audio(
+        &self,
+        switcher_id: Uuid,
+        scene: Option<Uuid>,
+    ) -> Result<(String, Vec<AudioInput>)> {
         let obs = self.connected_obs(switcher_id).await?;
-        let scene = obs.scene_list().await?.current_program_scene_name;
+        let list = obs.scene_list().await?;
+        let scene = match scene {
+            Some(uuid) => {
+                list.scenes
+                    .into_iter()
+                    .find(|item| item.scene_uuid == Some(uuid))
+                    .ok_or(Error::SceneNotFound)?
+                    .scene_name
+            }
+            None => list.current_program_scene_name,
+        };
         let tree = obs.scene_tree(&scene).await?;
         let inputs = obs.audio_mixer(&tree).await?;
         Ok((scene, inputs))

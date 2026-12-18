@@ -65,3 +65,73 @@ it("bounds the input lists in both mixer and customize modes without scrolling t
     vi.unstubAllGlobals();
   }
 });
+
+it("lets operators switch between Program and Preview audio in Studio mode", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+    },
+  );
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const client = new QueryClient();
+  const path = { workspace_id: "workspace", switcher_id: "switcher" };
+  client.setQueryData<ObsAudio>(
+    obsAudioQuery(path.workspace_id, path.switcher_id, "program-uuid").queryKey,
+    {
+      scene: "Main",
+      inputs: [{ name: "Main Mic", muted: false, volume_db: 0, global: false }],
+    },
+  );
+  client.setQueryData<ObsAudio>(
+    obsAudioQuery(path.workspace_id, path.switcher_id, "preview-uuid", "preview-uuid").queryKey,
+    {
+      scene: "Starting Soon",
+      inputs: [{ name: "Intro Music", muted: false, volume_db: -6, global: false }],
+    },
+  );
+  const render = (props?: Partial<Parameters<typeof AudioMixer>[0]>) =>
+    act(() =>
+      root.render(
+        <I18nProvider i18n={i18n}>
+          <QueryClientProvider client={client}>
+            <AudioMixer path={path} scene="program-uuid" obsConnected canControl {...props} />
+          </QueryClientProvider>
+        </I18nProvider>,
+      ),
+    );
+  try {
+    render();
+    expect(host.querySelector('[aria-label="Scene audio"]')).toBeNull();
+    expect(host.textContent).toContain("Main Mic");
+
+    render({ studio: true, previewScene: null });
+    const group = host.querySelector('[aria-label="Scene audio"]');
+    expect(group).not.toBeNull();
+    const previewButton = Array.from(group?.querySelectorAll("button") ?? []).find((button) =>
+      button.textContent?.includes("Preview"),
+    );
+    expect(previewButton).toBeDefined();
+
+    act(() => previewButton?.click());
+    expect(host.textContent).toContain("Cue a scene in Preview to view or adjust its audio.");
+    expect(host.textContent).not.toContain("Main Mic");
+
+    render({
+      studio: true,
+      previewScene: { uuid: "preview-uuid", name: "Starting Soon" },
+    });
+    expect(host.textContent).toContain("Starting Soon");
+    expect(host.textContent).toContain("Intro Music");
+    expect(host.textContent).not.toContain("Main Mic");
+  } finally {
+    act(() => root.unmount());
+    client.clear();
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

@@ -3299,6 +3299,10 @@ msgstr "預備場景（工作室模式關閉時直接切換）"
 msgid "Cue a scene below"
 msgstr "在下方預備一個場景"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "在預覽中準備一個場景即可檢視或調整其音訊。"
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "在預覽中選定一個場景以檢視或編輯其來源。"
@@ -7854,6 +7858,7 @@ msgstr "預設名稱"
 msgid "Presets"
 msgstr "預設"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7950,7 @@ msgstr "產品"
 msgid "Profanity or vulgarity"
 msgstr "髒話或粗俗用語"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "節目"
@@ -8857,6 +8863,10 @@ msgstr "掃描中…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "場景"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "場景音訊"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"
