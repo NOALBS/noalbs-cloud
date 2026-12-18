@@ -369,7 +369,7 @@ export function AudioMixer({
           ) : (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               {hiddenHere > 0 && (
-                <span className="mr-1">
+                <span className="me-1">
                   <Trans>{hiddenHere} hidden</Trans>
                 </span>
               )}
@@ -386,7 +386,7 @@ export function AudioMixer({
                   variant="ghost"
                   type="button"
                   onClick={() => setEditing(true)}
-                  className={cn(HEADER_BUTTON, "ml-1 text-primary")}
+                  className={cn(HEADER_BUTTON, "ms-1 text-primary")}
                 >
                   <SlidersHorizontal className="size-3.5" />
                   <Trans>Customize</Trans>
@@ -491,7 +491,7 @@ export function AudioMixer({
                 aria-pressed={shown}
                 onClick={() => toggleHidden(key)}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-2",
+                  "flex items-center gap-3 px-3 py-2.5 text-start transition-colors hover:bg-surface-2",
                   !shown && "text-muted-foreground",
                 )}
               >
@@ -508,7 +508,7 @@ export function AudioMixer({
                 {input.global && <GlobalTag />}
                 <span
                   className={cn(
-                    "ml-auto shrink-0 text-[11px] font-semibold tracking-wider",
+                    "ms-auto shrink-0 text-[11px] font-semibold tracking-wider",
                     shown && "text-primary-soft-foreground",
                   )}
                 >
@@ -600,7 +600,7 @@ function AudioStrip({
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-semibold">{input.name}</span>
           {input.global && <GlobalTag />}
-          <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground tabular">
+          <span className="ms-auto shrink-0 font-mono text-xs text-muted-foreground tabular">
             {formatDb(input.volume_db)}
           </span>
         </div>

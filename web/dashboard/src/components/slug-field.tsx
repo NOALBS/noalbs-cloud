@@ -82,13 +82,13 @@ export function SlugField({
       <Label htmlFor={id}>
         <Trans>URL</Trans>
       </Label>
-      <div className="flex h-10 items-center rounded-md border border-input bg-transparent pl-3 focus-within:ring-[3px] focus-within:ring-ring/50">
+      <div className="flex h-10 items-center rounded-md border border-input bg-transparent ps-3 focus-within:ring-[3px] focus-within:ring-ring/50">
         <span className="font-mono text-sm text-muted-foreground">{prefix}</span>
         <input
           id={id}
           value={status.slug}
           onChange={(event) => onChange(slugInput(event.target.value))}
-          className="h-full min-w-0 flex-1 bg-transparent pr-3 font-mono text-sm outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent pe-3 font-mono text-sm outline-none"
           spellCheck={false}
           autoCapitalize="none"
           autoCorrect="off"

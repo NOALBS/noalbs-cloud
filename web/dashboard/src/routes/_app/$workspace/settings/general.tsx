@@ -111,7 +111,7 @@ function GeneralSettings() {
               <Trans>URL</Trans>
             </span>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="font-mono text-sm break-all text-muted-foreground">
+              <span dir="ltr" className="font-mono text-sm break-all text-muted-foreground">
                 {window.location.host}/{workspace.url_slug}
               </span>
               {canManage && <ChangeWorkspaceUrl />}

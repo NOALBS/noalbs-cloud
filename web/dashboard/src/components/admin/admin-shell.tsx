@@ -42,7 +42,7 @@ export const adminPages = () =>
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-5 border-r border-divider bg-sunken px-3 py-3.5 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-5 border-e border-divider bg-sunken px-3 py-3.5 md:flex">
         <div className="flex items-center gap-2 px-2.5 pt-1 font-semibold">
           <ShieldCheck className="size-5 text-primary" />
           <Trans>Admin</Trans>
@@ -61,7 +61,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <Link to="/" className={cn(NAV_LINK, "mt-auto")}>
-          <ChevronLeft className="size-4" />
+          <ChevronLeft className="size-4 rtl:-scale-x-100" />
           <Trans>Back to NOALBS</Trans>
         </Link>
       </aside>

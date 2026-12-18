@@ -59,7 +59,7 @@ export function SwitcherPage({
           params={{ workspace: workspace.url_slug, switcher: switcher.id }}
           className="-mb-2 flex min-h-11 items-center gap-1 self-start text-sm font-medium text-primary md:hidden"
         >
-          <ChevronLeft className="size-4" />
+          <ChevronLeft className="size-4 rtl:-scale-x-100" />
           <Trans>Settings</Trans>
         </Link>
       )}

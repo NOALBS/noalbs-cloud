@@ -65,7 +65,7 @@ export function OrgShell({
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col gap-5 overflow-y-auto border-r border-divider bg-sunken px-3 py-3.5 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col gap-5 overflow-y-auto border-e border-divider bg-sunken px-3 py-3.5 md:flex">
         <OrganizationSwitcher organization={organization} />
 
         <nav aria-label={t`Organization`} className="flex flex-col gap-0.5">
@@ -190,7 +190,7 @@ function OrganizationSwitcher({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex shrink-0 items-center gap-2.5 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-surface-2",
+          "flex shrink-0 items-center gap-2.5 rounded-lg text-start outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-surface-2",
           compact ? "min-h-11 min-w-0" : "h-12 px-2.5 hover:bg-surface-2",
         )}
         aria-label={t`Switch organization or workspace`}

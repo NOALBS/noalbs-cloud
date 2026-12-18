@@ -315,7 +315,7 @@ function Step({
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
       </div>
-      <div className="flex flex-col gap-3 sm:pl-10">{children}</div>
+      <div className="flex flex-col gap-3 sm:ps-10">{children}</div>
     </section>
   );
 }
@@ -358,7 +358,7 @@ function BrowserSourceStep({
 
   return (
     <>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
+      <ol className="flex list-decimal flex-col gap-1.5 ps-5 text-sm text-muted-foreground">
         <li>
           <Trans>
             In OBS, open{" "}
@@ -371,7 +371,7 @@ function BrowserSourceStep({
       <ObsConnectionForm className="rounded-xl border border-divider p-4" />
       <ol
         start={2}
-        className="flex list-decimal flex-col gap-1.5 pl-5 text-sm text-muted-foreground"
+        className="flex list-decimal flex-col gap-1.5 ps-5 text-sm text-muted-foreground"
       >
         <li>
           <Trans>

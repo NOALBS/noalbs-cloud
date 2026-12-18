@@ -45,7 +45,7 @@ const roleTags = (): [keyof Scenes, string][] => [
 ];
 
 const TILE =
-  "flex min-h-19 flex-col items-start justify-between gap-1.5 rounded-xl p-3 text-left transition-colors";
+  "flex min-h-19 flex-col items-start justify-between gap-1.5 rounded-xl p-3 text-start transition-colors";
 const HEADER_BUTTON =
   "flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium hover:bg-surface-2";
 
@@ -217,7 +217,7 @@ export function SceneGrid({
           ) : (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               {operatorTools}
-              <span className="mr-1 hidden @[34rem]:inline">
+              <span className="me-1 hidden @[34rem]:inline">
                 {hiddenCount > 0
                   ? t`${hiddenCount} hidden`
                   : canControl
@@ -358,7 +358,7 @@ export function SceneGrid({
               return (
                 <div
                   key={sceneKey(scene)}
-                  className={cn(TILE, "relative border bg-card pr-10", current && "border-primary")}
+                  className={cn(TILE, "relative border bg-card pe-10", current && "border-primary")}
                 >
                   <span className="w-full truncate text-sm font-semibold" title={scene.name}>
                     {scene.name}
@@ -370,7 +370,7 @@ export function SceneGrid({
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="absolute top-1.5 right-1.5 size-8 text-destructive hover:text-destructive"
+                    className="absolute top-1.5 end-1.5 size-8 text-destructive hover:text-destructive"
                     aria-label={blocked ?? t`Remove the scene ${scene.name}`}
                     title={blocked ?? undefined}
                     disabled={!scene.uuid || blocked !== null || remove.isPending}
@@ -502,7 +502,7 @@ export function SceneGrid({
                       : scene.uuid && switchScene.mutate(scene.uuid)
                 }
                 className={cn(
-                  "relative flex min-w-0 rounded-xl border bg-muted text-left transition-colors enabled:hover:border-border-strong enabled:hover:bg-surface-2",
+                  "relative flex min-w-0 rounded-xl border bg-muted text-start transition-colors enabled:hover:border-border-strong enabled:hover:bg-surface-2",
                   view === "grid"
                     ? "min-h-[76px] flex-col justify-between gap-2 px-3.5 py-3"
                     : "min-h-11 items-center gap-3 px-3.5 py-1 md:min-h-9",
@@ -519,7 +519,7 @@ export function SceneGrid({
                     "flex min-w-0 items-center gap-2 text-[11px] text-subtle-foreground",
                     view === "grid"
                       ? "w-full justify-between"
-                      : "order-last ml-auto max-w-24 shrink-0",
+                      : "order-last ms-auto max-w-24 shrink-0",
                   )}
                 >
                   <span className="truncate">

@@ -68,7 +68,7 @@ function StreamPage() {
       params={params}
       className="-mb-2 flex min-h-11 items-center gap-1 self-start text-sm font-medium text-primary"
     >
-      <ChevronLeft className="size-4" />
+      <ChevronLeft className="size-4 rtl:-scale-x-100" />
       <Trans>History</Trans>
     </Link>
   );
@@ -563,7 +563,7 @@ function StreamActivity({
                   onClick={() => onPick(active ? null : event)}
                   aria-pressed={active}
                   className={cn(
-                    "flex w-full flex-col gap-0.5 px-4 py-2.5 text-left hover:bg-surface-2",
+                    "flex w-full flex-col gap-0.5 px-4 py-2.5 text-start hover:bg-surface-2",
                     active && "bg-primary-soft",
                   )}
                 >

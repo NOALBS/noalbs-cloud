@@ -54,9 +54,9 @@ function LoginPage() {
         </a>
         <a
           href={SITE}
-          className="-mr-3 flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+          className="-me-3 flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeft className="size-4 rtl:-scale-x-100" />
           <Trans>Back to the site</Trans>
         </a>
       </header>

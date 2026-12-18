@@ -549,7 +549,7 @@ function ServerRow({
           {...attributes}
           {...listeners}
           aria-label={t`Move ${server.name}`}
-          className="flex w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-l-2xl text-subtle-foreground hover:text-foreground active:cursor-grabbing"
+          className="flex w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-s-2xl text-subtle-foreground hover:text-foreground active:cursor-grabbing"
         >
           <GripVertical className="size-4" />
         </button>
@@ -559,8 +559,8 @@ function ServerRow({
         onClick={onSelect}
         aria-current={selected || undefined}
         className={cn(
-          "flex min-w-0 flex-1 flex-col gap-2 py-3.5 pr-4 text-left",
-          !canManage && "pl-4",
+          "flex min-w-0 flex-1 flex-col gap-2 py-3.5 pe-4 text-start",
+          !canManage && "ps-4",
         )}
       >
         <span className="flex items-center justify-between gap-2">
@@ -594,7 +594,7 @@ function ServerRow({
         </span>
       </button>
       {canManage && (
-        <span className="flex items-center pr-4 lg:hidden">
+        <span className="flex items-center pe-4 lg:hidden">
           <Switch
             checked={server.enabled}
             onCheckedChange={(enabled) => toggle.mutate(enabled)}
@@ -745,7 +745,7 @@ function ServerEditor({
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider py-4 pr-12 pl-5 lg:px-5.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider py-4 pe-12 ps-5 lg:px-5.5">
         <span className="flex min-w-0 items-center gap-2.5">
           <span className="truncate text-lg font-semibold">{server.name}</span>
           <KindBadge label={server.shared_from_feed_id ? t`Shared feed` : info.label} />

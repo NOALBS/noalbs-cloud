@@ -290,7 +290,7 @@ function ObsSceneList({
                 )}
                 <span className="truncate">{scene.name}</span>
               </span>
-              <span className="ml-auto text-right text-xs text-muted-foreground">
+              <span className="ms-auto text-end text-xs text-muted-foreground">
                 {uses.length ? uses.join(" · ") : "—"}
               </span>
             </li>

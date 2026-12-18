@@ -468,7 +468,7 @@ function RecordingScenesSetting({
             <DropdownMenuTrigger asChild disabled={disabled}>
               <Button variant="outline" className="w-full justify-between">
                 <span className="truncate">{summary}</span>
-                <span className="ml-3 text-xs text-muted-foreground">
+                <span className="ms-3 text-xs text-muted-foreground">
                   {selected.length === 0 ? t`Select scenes` : t`${selected.length} selected`}
                 </span>
               </Button>

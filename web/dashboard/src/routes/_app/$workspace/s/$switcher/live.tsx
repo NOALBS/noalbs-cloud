@@ -317,7 +317,7 @@ function LivePage() {
                 )}
               </p>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 pl-8 sm:pl-0">
+            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 ps-8 sm:ps-0">
               {status.pc ? (
                 <>
                   {canControlConnectObs && connectObsActionAvailability(status.pc.obs).canStart && (
@@ -526,7 +526,7 @@ function LivePage() {
                 hotkeys={operator.enabled && operator.desktop}
                 operatorTools={
                   operator.enabled ? (
-                    <span className="mr-2 flex items-center gap-2">
+                    <span className="me-2 flex items-center gap-2">
                       <FixButton controls={controls} disabled={disabled} variant="compact" />
                       <MarkerButton
                         controls={controls}

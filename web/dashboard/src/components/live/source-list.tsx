@@ -80,7 +80,7 @@ import { PaneTitleRow } from "./pane-title-row";
 
 /** Like the scene tiles, so both grids read the same. */
 const TILE =
-  "flex min-h-10 min-w-0 items-center justify-between gap-2 border-b border-divider py-2 text-left transition-colors";
+  "flex min-h-10 min-w-0 items-center justify-between gap-2 border-b border-divider py-2 text-start transition-colors";
 
 const HEADER_BUTTON =
   "flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium hover:bg-surface-2";
@@ -798,7 +798,7 @@ export function SourceList({
                             }}
                           >
                             {!search.trim() && collapsed.has(key) ? (
-                              <ChevronRight />
+                              <ChevronRight className="rtl:-scale-x-100" />
                             ) : (
                               <ChevronDown />
                             )}
@@ -813,14 +813,14 @@ export function SourceList({
                           disabled={!canControl || pending}
                           onClick={() => toggle.mutate({ source, enabled: !source.enabled })}
                           className={cn(
-                            "min-h-11 min-w-0 flex-1 justify-between gap-2 rounded-none border-0 bg-transparent px-1.5 py-2 text-left shadow-none hover:bg-transparent md:min-h-10",
+                            "min-h-11 min-w-0 flex-1 justify-between gap-2 rounded-none border-0 bg-transparent px-1.5 py-2 text-start shadow-none hover:bg-transparent md:min-h-10",
                             "disabled:cursor-default",
                             !source.enabled && "text-muted-foreground",
                             source.enabled && !shown && "opacity-60",
                             pending && "animate-pulse",
                           )}
                         >
-                          <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                          <span className="flex min-w-0 flex-1 items-center gap-2 text-start">
                             {source.enabled && shown && list.data?.scene === previewName && (
                               <span
                                 className="size-1.5 shrink-0 rounded-full bg-live"
@@ -904,8 +904,8 @@ function SortableSourceRow({
         transition,
       }}
       className={cn(
-        "flex min-h-11 items-center gap-2 bg-card py-1 pr-3 first:rounded-t-xl last:rounded-b-xl",
-        canMove ? "pl-1" : "pl-3",
+        "flex min-h-11 items-center gap-2 bg-card py-1 pe-3 first:rounded-t-xl last:rounded-b-xl",
+        canMove ? "ps-1" : "ps-3",
         isDragging && "relative z-10 rounded-xl border border-primary shadow-2xl",
       )}
     >

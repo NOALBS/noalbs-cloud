@@ -63,7 +63,7 @@ function WelcomePage() {
             params={{ workspace: me.last_workspace_slug ?? workspaces[0].url_slug }}
             className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft className="size-4 rtl:-scale-x-100" />
             <Trans>Back to my workspace</Trans>
           </Link>
         )}
@@ -134,13 +134,13 @@ function CreateWorkspace({ autoFocus }: { autoFocus: boolean }) {
         <Label htmlFor="workspace-slug">
           <Trans>URL</Trans>
         </Label>
-        <div className="flex h-11 items-center rounded-md border border-input bg-transparent pl-3 focus-within:ring-[3px] focus-within:ring-ring/50">
+        <div className="flex h-11 items-center rounded-md border border-input bg-transparent ps-3 focus-within:ring-[3px] focus-within:ring-ring/50">
           <span className="font-mono text-sm text-muted-foreground">{window.location.host}/</span>
           <input
             id="workspace-slug"
             value={slug}
             onChange={(event) => setCustomSlug(slugInput(event.target.value))}
-            className="h-full min-w-0 flex-1 bg-transparent pr-3 font-mono text-sm outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent pe-3 font-mono text-sm outline-none"
             spellCheck={false}
             aria-describedby="slug-status"
           />

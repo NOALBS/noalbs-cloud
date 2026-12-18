@@ -142,7 +142,7 @@ export function AppShell({
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col gap-5 overflow-y-auto border-r border-divider bg-sunken px-3 py-3.5 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col gap-5 overflow-y-auto border-e border-divider bg-sunken px-3 py-3.5 md:flex">
         <WorkspaceSwitcher workspace={workspace} workspaces={workspaces} />
 
         {workspace.managed_by && workspace.organization_role && (
@@ -151,7 +151,7 @@ export function AppShell({
             params={{ organization: workspace.managed_by.url_slug }}
             className={cn(NAV_LINK, "-mt-2")}
           >
-            <ChevronLeft className="size-4" />
+            <ChevronLeft className="size-4 rtl:-scale-x-100" />
             <span className="truncate">{workspace.managed_by.name}</span>
           </Link>
         )}
@@ -229,7 +229,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setSheetOpen(true)}
-            className="flex min-h-11 min-w-0 items-center gap-2.5 text-left"
+            className="flex min-h-11 min-w-0 items-center gap-2.5 text-start"
             aria-label={t`Switch workspace`}
           >
             <WorkspaceTile seed={workspace.url_slug} name={workspace.name} />
@@ -589,7 +589,7 @@ function WorkspaceSwitcher({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-12 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-surface-2">
+      <DropdownMenuTrigger className="flex h-12 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-start outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-surface-2">
         <WorkspaceTile seed={workspace.url_slug} name={workspace.name} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-semibold leading-tight">{workspace.name}</span>
@@ -711,7 +711,7 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex items-center gap-2.5 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "flex items-center gap-2.5 rounded-lg text-start outline-none focus-visible:ring-2 focus-visible:ring-ring",
           compact ? "min-h-11" : "w-full p-2 hover:bg-surface-2",
         )}
         aria-label={t`Account menu`}
@@ -757,7 +757,7 @@ export function UserMenu({
             <Newspaper />
             <Trans>What's new</Trans>
             {hasUnseenPosts(me) && (
-              <span className="ml-auto size-2 rounded-full bg-primary">
+              <span className="ms-auto size-2 rounded-full bg-primary">
                 <span className="sr-only">
                   <Trans>New</Trans>
                 </span>

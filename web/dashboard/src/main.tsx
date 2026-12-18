@@ -2,11 +2,12 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { Direction } from "radix-ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ApiRequestError } from "@/api/client";
 import { NotFound } from "@/components/not-found";
-import { initLocale, useLocale } from "@/lib/locale";
+import { initLocale, localeDirection, useLocale } from "@/lib/locale";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
 
@@ -39,7 +40,11 @@ declare module "@tanstack/react-router" {
 /** `t` reads the language when it runs, so a new language renders everything anew. */
 function App() {
   const { locale } = useLocale();
-  return <RouterProvider key={locale} router={router} />;
+  return (
+    <Direction.Provider dir={localeDirection(locale)}>
+      <RouterProvider key={locale} router={router} />
+    </Direction.Provider>
+  );
 }
 
 const root = document.getElementById("root");

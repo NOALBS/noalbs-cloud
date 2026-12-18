@@ -298,7 +298,7 @@ function AddExisting({ path, scene, onDone }: { path: Path; scene: string; onDon
                   aria-pressed={picked === source.name}
                   onClick={() => setPicked(source.name)}
                   className={cn(
-                    "flex min-h-10 items-center gap-2 px-3 py-1.5 text-left text-sm",
+                    "flex min-h-10 items-center gap-2 px-3 py-1.5 text-start text-sm",
                     picked === source.name
                       ? "bg-primary-soft font-semibold text-primary-soft-foreground"
                       : "hover:bg-surface-2",

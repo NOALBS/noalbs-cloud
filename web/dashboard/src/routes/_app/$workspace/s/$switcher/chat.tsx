@@ -393,7 +393,7 @@ function CommandRow({
           {command.aliases.map((alias) => (
             <span
               key={alias}
-              className="flex items-center gap-1 rounded-md bg-primary-soft py-0.5 pr-1 pl-2 font-mono text-xs text-primary-soft-foreground"
+              className="flex items-center gap-1 rounded-md bg-primary-soft py-0.5 pe-1 ps-2 font-mono text-xs text-primary-soft-foreground"
             >
               {prefix}
               {alias}

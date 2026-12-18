@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { currentLocale, parsePreference, pickLocale, resolveLocale } from "./locale";
+import {
+  currentLocale,
+  initLocale,
+  parsePreference,
+  pickLocale,
+  resolveLocale,
+  setLocalePreference,
+} from "./locale";
 
 describe("parsePreference", () => {
   it("keeps a language we have", () => {
@@ -16,6 +23,7 @@ describe("parsePreference", () => {
 describe("pickLocale", () => {
   it("matches on the language alone", () => {
     expect(pickLocale(["en-GB"])).toBe("en");
+    expect(pickLocale(["ar-SA"])).toBe("ar");
   });
 
   it("matches a regional language exactly", () => {
@@ -61,4 +69,21 @@ describe("resolveLocale", () => {
 
 it("formats in English before any catalog is active", () => {
   expect(currentLocale()).toBe("en");
+});
+
+it("sets HTML language and direction from the saved locale and resets direction when switching back", async () => {
+  try {
+    localStorage.setItem("noalbs-locale", "ar");
+    await initLocale();
+    expect(document.documentElement.lang).toBe("ar");
+    expect(document.documentElement.dir).toBe("rtl");
+    expect(currentLocale()).toBe("ar");
+
+    await setLocalePreference("en");
+    expect(document.documentElement.lang).toBe("en");
+    expect(document.documentElement.dir).toBe("ltr");
+    expect(currentLocale()).toBe("en");
+  } finally {
+    localStorage.removeItem("noalbs-locale");
+  }
 });

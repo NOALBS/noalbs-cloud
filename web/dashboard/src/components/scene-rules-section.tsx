@@ -293,8 +293,8 @@ function RuleRow({
       )}
       <div
         className={cn(
-          "flex min-w-0 flex-1 flex-col gap-1.5 py-3 pr-3",
-          !canManage && "pl-5",
+          "flex min-w-0 flex-1 flex-col gap-1.5 py-3 pe-3",
+          !canManage && "ps-5",
           !rule.enabled && "opacity-60",
         )}
       >
@@ -328,7 +328,7 @@ function RuleRow({
         ))}
       </div>
       {canManage && (
-        <span className="flex shrink-0 items-center gap-1 pr-3">
+        <span className="flex shrink-0 items-center gap-1 pe-3">
           <Switch
             checked={rule.enabled}
             onCheckedChange={(enabled) =>

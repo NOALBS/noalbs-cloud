@@ -125,7 +125,7 @@ function StreamRow({ stream }: { stream: StreamSummary }) {
         </div>
         <StateBar seconds={stream} className="max-w-md" />
       </div>
-      <div className="hidden shrink-0 flex-col items-end gap-0.5 text-right sm:flex">
+      <div className="hidden shrink-0 flex-col items-end gap-0.5 text-end sm:flex">
         <span className="font-mono text-sm font-semibold text-live tabular">
           <Trans>{Math.round(shares.live * 100)}% live</Trans>
         </span>
@@ -133,7 +133,7 @@ function StreamRow({ stream }: { stream: StreamSummary }) {
           {plural(stream.auto_switches, { one: "# auto switch", other: "# auto switches" })}
         </span>
       </div>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
     </Link>
   );
 }

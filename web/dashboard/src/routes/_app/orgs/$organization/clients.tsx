@@ -302,10 +302,10 @@ function BulkBar({
       aria-label={t`Selected clients`}
       className="flex flex-wrap items-center gap-2 rounded-2xl border border-primary-soft-border bg-primary-soft px-4 py-2.5 text-sm"
     >
-      <span className="mr-auto font-semibold">
+      <span className="me-auto font-semibold">
         <Trans>{ids.length} selected</Trans>
         {tooMany && (
-          <span className="ml-2 font-normal text-low">
+          <span className="ms-2 font-normal text-low">
             <Trans>Pick at most {BULK_MAX} for one action.</Trans>
           </span>
         )}

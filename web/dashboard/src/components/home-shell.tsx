@@ -24,7 +24,7 @@ export function HomeShell({ me, children }: { me: Me; children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col gap-5 overflow-y-auto border-r border-divider bg-sunken px-3 py-3.5 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col gap-5 overflow-y-auto border-e border-divider bg-sunken px-3 py-3.5 md:flex">
         <Link to="/" aria-label={t`Home`} className="flex h-12 shrink-0 items-center px-2.5">
           <Wordmark className="text-base" />
         </Link>

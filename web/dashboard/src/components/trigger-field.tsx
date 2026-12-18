@@ -46,7 +46,7 @@ export function TriggerField({
           aria-label={`${label}: ${on ? t`on` : t`off`}`}
         />
       </div>
-      <div className="flex h-12 items-center rounded-xl border border-input bg-background pr-3 focus-within:ring-[3px] focus-within:ring-ring/50">
+      <div className="flex h-12 items-center rounded-xl border border-input bg-background pe-3 focus-within:ring-[3px] focus-within:ring-ring/50">
         <Input
           id={id}
           type="number"

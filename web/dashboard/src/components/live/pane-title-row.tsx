@@ -77,7 +77,7 @@ export function PaneTitleRow({
       )}
       {children}
       {active && (
-        <span data-layout-controls className="ml-auto flex shrink-0 gap-1">
+        <span data-layout-controls className="ms-auto flex shrink-0 gap-1">
           <Button
             variant="ghost"
             size="icon-sm"

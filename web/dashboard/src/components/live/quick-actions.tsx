@@ -111,11 +111,11 @@ interface ControlProps {
 }
 
 const VARIANT = {
-  tile: "min-h-15 justify-start bg-surface-2 px-3 text-left",
+  tile: "min-h-15 justify-start bg-surface-2 px-3 text-start",
   compact: "h-8 px-3",
 };
 /** The action half of a status-and-stop button. */
-const STOP = "ml-1 flex items-center gap-1.5 border-l border-current/25 pl-2.5 font-medium";
+const STOP = "ms-1 flex items-center gap-1.5 border-s border-current/25 ps-2.5 font-medium";
 const BASE = buttonVariants({ variant: "outline" });
 
 export function StreamButton({ controls, status, disabled, variant }: ControlProps) {
@@ -452,7 +452,7 @@ export function AutoSwitchToggle({
   return (
     <div
       className={cn(
-        "flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-sunken px-3.5 py-2 text-left",
+        "flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-sunken px-3.5 py-2 text-start",
         className,
       )}
     >
