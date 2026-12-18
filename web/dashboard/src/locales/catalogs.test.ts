@@ -71,4 +71,17 @@ describe("Catalogs", () => {
       expect(literals(translation), id).toEqual(expect.arrayContaining(literals(id)));
     }
   });
+
+  it("distinguishes Arabic chat roles and BELABOX connection states", () => {
+    const arabic = new Map(messages("ar"));
+    const groups = [
+      ["Everyone", "Subscribers", "VIPs", "Moderators", "Admins"],
+      ["BELABOX", "BELABOX offline", "BELABOX online"],
+    ];
+    for (const ids of groups) {
+      const labels = ids.map((id) => arabic.get(id));
+      expect(labels.every(Boolean), ids.join(", ")).toBe(true);
+      expect(new Set(labels).size, ids.join(", ")).toBe(ids.length);
+    }
+  });
 });

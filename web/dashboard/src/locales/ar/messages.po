@@ -885,23 +885,23 @@ msgstr "{made, plural, zero {لم تُنشأ أي روابط دعوة للزبا
 #: src/lib/connect.ts
 #: src/lib/obs-preview.ts
 msgid "{managedBy} and admins"
-msgstr "{managedBy} ومشرفو مساحة العمل"
+msgstr "{managedBy} ومسؤولو مساحة العمل"
 
 #: src/lib/obs-preview.ts
 msgid "{managedBy}’s team and the workspace’s admins see it off air too. Operators see it only while live."
-msgstr "يمكن لفريق {managedBy} ولمشرفي مساحة العمل رؤيته حتى بعد انتهاء البث. أما المشغّلون فلا يرونه إلا أثناء البث المباشر."
+msgstr "يمكن لفريق {managedBy} ولمسؤولي مساحة العمل رؤيته حتى بعد انتهاء البث. أما المشغّلون فلا يرونه إلا أثناء البث المباشر."
 
 #: src/lib/connect.ts
 msgid "{managedBy}’s team and workspace admins can use it. Operators can’t."
-msgstr "يمكن لفريق {managedBy} ولمشرفي مساحة العمل استخدامه، لكن لا يمكن للمشغّلين ذلك."
+msgstr "يمكن لفريق {managedBy} ولمسؤولي مساحة العمل استخدامه، لكن لا يمكن للمشغّلين ذلك."
 
 #: src/lib/connect.ts
 msgid "{managedBy}’s team can use it. Admins and operators can’t."
-msgstr "يمكن لفريق {managedBy} استخدامه، لكن لا يمكن للمشرفين أو المشغّلين ذلك."
+msgstr "يمكن لفريق {managedBy} استخدامه، لكن لا يمكن للمسؤولين أو المشغّلين ذلك."
 
 #: src/lib/obs-preview.ts
 msgid "{managedBy}’s team sees it off air too. Admins and operators see it only while live."
-msgstr "يمكن لفريق {managedBy} رؤيته حتى بعد انتهاء البث. أما المشرفون والمشغّلون فلا يرونه إلا أثناء البث المباشر."
+msgstr "يمكن لفريق {managedBy} رؤيته حتى بعد انتهاء البث. أما المسؤولون والمشغّلون فلا يرونه إلا أثناء البث المباشر."
 
 #: src/components/live/quick-actions.tsx
 msgid "{markerCount} this stream"
@@ -1002,11 +1002,11 @@ msgstr "عدد المبدّلات قيد الاستخدام: {switchersInUse}. �
 
 #: src/components/transfer-ownership.tsx
 msgid "{targetName} gets the plan, billing and the say over admins, and can delete the workspace. The current owner becomes an admin."
-msgstr "سيتولّى {targetName} إدارة الخطة والفوترة وصلاحيات المشرفين، وسيتمكّن من حذف مساحة العمل. وسيصبح المالك الحالي مشرفًا."
+msgstr "سيتولّى {targetName} إدارة الخطة والفوترة وصلاحيات المسؤولين، وسيتمكّن من حذف مساحة العمل. وسيصبح المالك الحالي مسؤولًا."
 
 #: src/components/transfer-ownership.tsx
 msgid "{targetName} gets the plan, billing and the say over admins, and can delete the workspace. You become an admin."
-msgstr "سيتولّى {targetName} إدارة الخطة والفوترة وصلاحيات المشرفين، وسيتمكّن من حذف مساحة العمل. وستصبح أنت مشرفًا."
+msgstr "سيتولّى {targetName} إدارة الخطة والفوترة وصلاحيات المسؤولين، وسيتمكّن من حذف مساحة العمل. وستصبح أنت مسؤولًا."
 
 #. placeholder {0}: workspace.name
 #: src/components/transfer-ownership.tsx
@@ -1564,7 +1564,7 @@ msgstr "جارٍ الإضافة…"
 #: src/lib/permissions.ts
 #: src/routes/_app/admin/audit.tsx
 msgid "Admin"
-msgstr "المشرف"
+msgstr "المسؤول"
 
 #: src/routes/_app/admin/audit.tsx
 msgid "Admin actions"
@@ -1572,11 +1572,11 @@ msgstr "الإجراءات الإدارية"
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Admins"
-msgstr "المشرفون"
+msgstr "المسؤولون"
 
 #: src/lib/obs-preview.ts
 msgid "Admins and operators see it off air too."
-msgstr "يمكن للمشرفين والمشغّلين رؤيته حتى خارج البث المباشر."
+msgstr "يمكن للمسؤولين والمشغّلين رؤيته حتى خارج البث المباشر."
 
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
@@ -1737,7 +1737,7 @@ msgstr "مجاني دائمًا"
 
 #: src/routes/_app/$workspace/overview.tsx
 msgid "An admin of this workspace can add one."
-msgstr "يمكن لأحد مشرفي مساحة العمل هذه إضافته."
+msgstr "يمكن لأحد مسؤولي مساحة العمل هذه إضافته."
 
 #: src/components/live/scene-grid.tsx
 msgid "An empty scene in OBS. Add sources to it from the Sources card."
@@ -1846,7 +1846,7 @@ msgstr "اطلب رابط دعوة جديد."
 
 #: src/components/support/support-gate.tsx
 msgid "Ask one of its owners or admins to allow support access under Settings → General → NOALBS support access. They choose whether you may only look or also make changes, and for how long."
-msgstr "اطلب من أحد المالكين أو المشرفين السماح لفريق الدعم بالوصول من «الإعدادات ← عام ← وصول دعم NOALBS». يمكنهم تحديد ما إذا كانت الصلاحية تتيح لك الاطّلاع فقط أم إجراء تغييرات أيضًا، وتحديد مدتها."
+msgstr "اطلب من أحد المالكين أو المسؤولين السماح لفريق الدعم بالوصول من «الإعدادات ← عام ← وصول دعم NOALBS». يمكنهم تحديد ما إذا كانت الصلاحية تتيح لك الاطّلاع فقط أم إجراء تغييرات أيضًا، وتحديد مدتها."
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Ask the broadcaster to enable stream editing."
@@ -2019,7 +2019,7 @@ msgstr "قبل أن يبدأ البث المباشر"
 
 #: src/components/live/belabox-card.tsx
 msgid "BELABOX"
-msgstr "BELABOX متواجد"
+msgstr "BELABOX"
 
 #. placeholder {0}: event.data.name
 #: src/lib/live-format.ts
@@ -2070,11 +2070,11 @@ msgstr "تم تغيير إعدادات المودم BELABOX"
 
 #: src/lib/live-format.ts
 msgid "BELABOX offline"
-msgstr "BELABOX متواجد"
+msgstr "انقطع اتصال BELABOX"
 
 #: src/lib/live-format.ts
 msgid "BELABOX online"
-msgstr "BELABOX متواجد"
+msgstr "اتصل BELABOX"
 
 #: src/lib/live-format.ts
 msgid "BELABOX problem"
@@ -3336,7 +3336,7 @@ msgstr "تاريخ مخصص"
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
-msgstr "العملاء"
+msgstr "الزبون"
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer joined"
@@ -3344,7 +3344,7 @@ msgstr "انضم العملاء"
 
 #: src/lib/organizations.ts
 msgid "Customers"
-msgstr "العملاء"
+msgstr "الزبائن"
 
 #: src/components/orgs/chat-bot-section.tsx
 msgid "Customers can connect their own bot"
@@ -3501,7 +3501,7 @@ msgstr "حذف حسابك؟"
 #. placeholder {0}: switcher.name
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Deleted {0}"
-msgstr "حذف {0}"
+msgstr "حُذف {0}"
 
 #: src/lib/org-audit.ts
 msgid "Deleted {subject}"
@@ -3525,7 +3525,7 @@ msgstr "حذف دفق من التاريخ"
 
 #: src/lib/support.ts
 msgid "Deleted the switcher"
-msgstr "حذف المبدّل"
+msgstr "حُذف المبدّل"
 
 #: src/lib/support.ts
 msgid "Deleted the workspace"
@@ -3641,7 +3641,7 @@ msgstr "تم ذلك"
 #: src/components/history/markers-panel.tsx
 #: src/routes/_app/$workspace/account.tsx
 msgid "Download"
-msgstr "تحميل"
+msgstr "تنزيل"
 
 #: src/components/connect-settings.tsx
 msgid "Download .txt"
@@ -3720,7 +3720,7 @@ msgstr "المدة"
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Each customer signs in with Twitch, Kick or YouTube and gets in as an admin. The links expire after 7 days and are shown only now: copy or download them before closing."
-msgstr "يقوم كل عميل بتسجيل الدخول باستخدام Twitch أو Kick أو YouTube ويحصل على وظيفة مشرف. تنتهي صلاحية الروابط بعد 7 أيام ويتم عرضها الآن فقط: نسخها أو تنزيلها قبل الإغلاق."
+msgstr "يسجّل كل زبون الدخول بحسابه على Twitch أو Kick أو YouTube ليحصل على صلاحية المسؤول. تنتهي صلاحية الروابط بعد 7 أيام، ولا تظهر إلا الآن: انسخها أو نزّلها قبل الإغلاق."
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Each server can override the LIVE, LOW and BRB scenes, e.g. a different overlay for a backup uplink."
@@ -3817,7 +3817,7 @@ msgstr "فارغة للكشف عنها، أو على سبيل المثال mpegt
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable"
-msgstr "مكّن"
+msgstr "تفعيل"
 
 #. placeholder {0}: command.command
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
@@ -3846,7 +3846,7 @@ msgstr "تمكين الحساب؟"
 
 #: src/routes/_app/admin/status.tsx
 msgid "enabled"
-msgstr "مكّن"
+msgstr "مفعّل"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Enabled"
@@ -3894,7 +3894,7 @@ msgstr "ترميز تأخر"
 
 #: src/routes/_app/admin/notices.tsx
 msgid "End"
-msgstr "النهاية"
+msgstr "وقت الانتهاء"
 
 #: src/components/support-access.tsx
 #: src/routes/_app/admin/notices.tsx
@@ -4781,7 +4781,7 @@ msgstr "يُغلق اتصاله ويعيد مصدر المستعرض الاتص�
 
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "Its own admins manage the rest. Make the first invite here and send them the link."
-msgstr "المشرفين الخاصة بها إدارة بقية. جعل أول دعوة هنا وإرسال لهم الرابط."
+msgstr "يتولّى مسؤولو مساحة العمل بقية المهام. أنشئ الدعوة الأولى هنا وأرسل إليهم الرابط."
 
 #: src/components/live/source-position.tsx
 msgid "Its own size."
@@ -5072,7 +5072,7 @@ msgstr "اسمح لفريق دعم NOALBS بالوصول إلى مساحة ال�
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Let your moderators run moderator commands."
-msgstr "دع المشرفين يديرون أوامر المشرف."
+msgstr "اسمح لمشرفي الدردشة باستخدام أوامر المشرفين."
 
 #: src/components/orgs/chat-bot-section.tsx
 msgid "Lets a customer connect a bot account of their own on a client’s Chat page. It answers in their channels instead of yours. Turning it off keeps what they connected but stops it answering."
@@ -5435,7 +5435,7 @@ msgstr "جعل {targetName} المالك؟"
 
 #: src/components/transfer-ownership.tsx
 msgid "Make an admin the owner, for example so you can leave. You stay as an admin."
-msgstr "قم بإنشاء مشرف المالك، على سبيل المثال حتى تتمكن من المغادرة. يمكنك البقاء كمسؤول."
+msgstr "انقل الملكية إلى أحد المسؤولين، مثلًا لتتمكّن من المغادرة. ستظلّ مسؤولًا بعد النقل."
 
 #: src/components/transfer-ownership.tsx
 msgid "Make another member the owner. The current owner stays as an admin."
@@ -5816,7 +5816,7 @@ msgstr "المودم"
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Moderator commands"
-msgstr "أوامر المشرف"
+msgstr "أوامر المشرفين"
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Moderators"
@@ -7139,7 +7139,7 @@ msgstr "غير متصل"
 
 #: src/components/live/feed-state.ts
 msgid "OFFLINE"
-msgstr "غير متصل"
+msgstr "الإشارة منقطعة"
 
 #. placeholder {0}: formatRelative(switcher.last_seen_at)
 #: src/components/switcher-status.tsx
@@ -7252,11 +7252,11 @@ msgstr "أضف الخوادم التي تقوم ببثها فقط إلى"
 
 #: src/components/belabox/wifi-panel.tsx
 msgid "Only admins can change it."
-msgstr "المشرفون فقط يمكنهم تغييره."
+msgstr "يمكن للمسؤولين وحدهم تغييره."
 
 #: src/components/belabox/modem-panel.tsx
 msgid "Only admins can change the modem."
-msgstr "يمكن للمشرفين فقط تغيير المودم."
+msgstr "يمكن للمسؤولين وحدهم تغيير إعدادات المودم."
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Only admins can change the setup of a switcher."
@@ -7264,11 +7264,11 @@ msgstr "يمكن للمسؤولين فقط تغيير إعداد المبدّل.
 
 #: src/components/transfer-ownership.tsx
 msgid "Only an admin can become the owner. <0>Make someone an admin</0> first."
-msgstr "فقط مشرف يمكن أن تصبح المالك. <0>جعل شخص ما مشرف</0> أولا."
+msgstr "لا يمكن أن يصبح مالكًا إلا أحد المسؤولين. <0>امنح أحد الأعضاء صلاحية المسؤول</0> أولًا."
 
 #: src/lib/api-messages.ts
 msgid "Only an admin can become the owner. Make them an admin first."
-msgstr "يمكن فقط لمشرف أن يصبح المالك. اجعلهم مشرفًا أولاً."
+msgstr "لا يمكن أن يصبح مالكًا إلا أحد المسؤولين. امنح العضو صلاحية المسؤول أولًا."
 
 #: src/routes/_app/connect.tsx
 msgid "Only continue if NOALBS Cloud Connect is showing this code on your own computer. If someone sent you this link, don’t connect it. The computer will be able to control OBS for this switcher."
@@ -7309,11 +7309,11 @@ msgstr "المالك فقط"
 
 #: src/lib/api-messages.ts
 msgid "Only the owner can change who is an admin"
-msgstr "يمكن للمالك فقط تغيير من هو المشرف"
+msgstr "يمكن للمالك وحده تغيير صلاحيات المسؤولين"
 
 #: src/lib/api-messages.ts
 msgid "Only the owner can invite admins"
-msgstr "يمكن للمالك فقط دعوة المشرفين"
+msgstr "يمكن للمالك وحده دعوة المسؤولين"
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Only the workspace owner can change the plan."
@@ -7568,7 +7568,7 @@ msgstr "المالك"
 
 #: src/lib/connect.ts
 msgid "Owners, admins and operators can use it."
-msgstr "يمكن للمالكين والمشرفين والمشغلين استخدامه."
+msgstr "يمكن للمُلّاك والمسؤولين والمشغّلين استخدامه."
 
 #: src/components/live/live-header.tsx
 msgid "Page mode"
@@ -8194,7 +8194,7 @@ msgstr "توقف التسجيل"
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 #: src/routes/_app/admin/status.tsx
 msgid "Refresh"
-msgstr "تحديث"
+msgstr "إعادة تحميل"
 
 #: src/components/live/belabox-card.tsx
 msgid "Relay"
@@ -8248,7 +8248,7 @@ msgstr "إعادة تحميل {0}"
 #: src/routes/_app/admin/notices.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Remove"
-msgstr "احذف"
+msgstr "إزالة"
 
 #. placeholder {0}: addon.name
 #. placeholder {0}: channel.display_name
@@ -8362,7 +8362,7 @@ msgstr "أزل عنوان URL هذا"
 #: src/lib/live-format.ts
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Removed {0}"
-msgstr "إزالة {0}"
+msgstr "أُزيل {0}"
 
 #. placeholder {0}: source.name
 #. placeholder {1}: source.parent
@@ -8372,7 +8372,7 @@ msgstr "إزالة {0} من {1}"
 
 #: src/components/scene-rules-section.tsx
 msgid "Removed {label}"
-msgstr "إزالة {label}"
+msgstr "أُزيل {label}"
 
 #: src/lib/org-audit.ts
 msgid "Removed {subject}"
@@ -8399,7 +8399,7 @@ msgstr "أزيل الخادوم"
 #: src/components/live/scene-grid.tsx
 #: src/lib/live-format.ts
 msgid "Removed the scene {0}"
-msgstr "إزالة المشهد {0}"
+msgstr "أُزيل المشهد {0}"
 
 #: src/lib/support.ts
 msgid "Removed the workspace’s chat bot"
@@ -8452,7 +8452,7 @@ msgstr "إعادة تسمية المبدّل"
 
 #: src/lib/support.ts
 msgid "Renamed the workspace"
-msgstr "إعادة تسمية مساحة العمل"
+msgstr "أُعيدت تسمية مساحة العمل"
 
 #: src/components/live/obs-stats-popover.tsx
 msgid "Rendering lag"
@@ -8847,7 +8847,7 @@ msgstr "قل في الدردشة عندما يتوقف التيار لغارة (
 #: src/components/belabox/modem-panel.tsx
 #: src/components/belabox/wifi-panel.tsx
 msgid "Scan"
-msgstr "المسح الضوئي"
+msgstr "بحث"
 
 #: src/components/belabox/modem-panel.tsx
 msgid "Scan for operators?"
@@ -8863,7 +8863,7 @@ msgstr "مسح لرؤية المشغلين في النطاق."
 
 #: src/components/belabox/modem-panel.tsx
 msgid "Scanning…"
-msgstr "المسح الضوئي..."
+msgstr "جارٍ البحث…"
 
 #: src/components/live/moblin-card.tsx
 #: src/components/live/source-editor.tsx
@@ -9367,7 +9367,7 @@ msgstr "أظهر أو أخفى مصدر"
 
 #: src/routes/_app/admin/notices.tsx
 msgid "Showing"
-msgstr "عرض"
+msgstr "يُعرض حاليًا"
 
 #: src/components/live/source-list.tsx
 msgid "Shown"
@@ -9785,7 +9785,7 @@ msgstr "التسلل على"
 #: src/components/live/moblin-card.tsx
 #: src/components/live/quick-actions.tsx
 msgid "Stop"
-msgstr "توقّف"
+msgstr "إيقاف"
 
 #. placeholder {0}: output.name
 #: src/components/live/aitum-card.tsx
@@ -9892,7 +9892,7 @@ msgstr "إيقاف، وإعادة تشغيل عندما يظهر"
 #: src/components/connect-controls.tsx
 #: src/components/connect-settings.tsx
 msgid "Stopped"
-msgstr "توقّف"
+msgstr "متوقف"
 
 #: src/lib/live-format.ts
 msgid "Stopped OBS through Connect"
@@ -10005,7 +10005,7 @@ msgstr "تمتد"
 
 #: src/components/admin/products.tsx
 msgid "Stripe"
-msgstr "Stripe متواجد"
+msgstr "Stripe"
 
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Stripe customer"
@@ -10017,7 +10017,7 @@ msgstr "لم يُضبط Stripe، لذا لا يمكن تحديد الأسعار 
 
 #: src/routes/_app/admin/index.tsx
 msgid "Stripe live"
-msgstr "Stripe متواجد"
+msgstr "Stripe في الوضع الفعلي"
 
 #: src/routes/_app/admin/index.tsx
 msgid "Stripe test mode"
@@ -10104,7 +10104,7 @@ msgstr "تعليق مساحة العمل"
 #: src/routes/_app/admin/organizations/$organization.tsx
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Suspension"
-msgstr "تعليق"
+msgstr "التعليق"
 
 #: src/lib/org-audit.ts
 #: src/routes/_app/admin/organizations/$organization.tsx
@@ -10680,11 +10680,11 @@ msgstr "تحتاج المنظمة إلى مسؤول واحد على الأقل. 
 #: src/lib/connect.ts
 #: src/lib/obs-preview.ts
 msgid "The owner and admins"
-msgstr "المالك و المشرفين"
+msgstr "المالك والمسؤولون"
 
 #: src/lib/obs-preview.ts
 msgid "The owner and admins see it off air too. Operators see it only while live."
-msgstr "المالك والمشرفين يرونه خارج الهواء أيضًا. يرى المشغلون ذلك فقط أثناء العيش."
+msgstr "يمكن للمالك والمسؤولين رؤيته حتى خارج البث المباشر. أما المشغّلون فلا يرونه إلا أثناء البث المباشر."
 
 #: src/lib/connect.ts
 msgid "The owner and workspace admins can use it. Operators can’t."
@@ -10692,7 +10692,7 @@ msgstr "يمكن للمالك ومسؤولي مساحة العمل استخدا�
 
 #: src/lib/api-messages.ts
 msgid "The owner can't leave or be removed. Transfer ownership to an admin first."
-msgstr "لا يمكن للمالك المغادرة أو الإزالة. نقل الملكية إلى المشرف أولا."
+msgstr "لا يمكن للمالك المغادرة ولا يمكن إزالته. انقل الملكية إلى أحد المسؤولين أولًا."
 
 #: src/lib/obs-preview.ts
 msgid "The owner sees it off air too. Admins and operators see it only while live."
@@ -10942,7 +10942,7 @@ msgstr "يفقدون الوصول إلى مساحة العمل هذه على ا�
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "They lose the admin section and access to workspaces they aren't a member of."
-msgstr "يفقدون قسم المشرف والوصول إلى مساحات العمل التي ليسوا أعضاء فيها."
+msgstr "يفقد الوصول إلى قسم الإدارة وإلى مساحات العمل التي لا ينتمي إليها."
 
 #: src/components/orgs/customer-invite-dialog.tsx
 msgid "They sign in with Twitch, Kick or YouTube and get in as an admin: they run the workspace, but never see billing. You keep running it too, and they can still make their own workspaces."
@@ -11788,7 +11788,7 @@ msgstr "ماذا يفعل الموظفون هنا"
 
 #: src/routes/_app/admin/audit.tsx
 msgid "What staff did: actions from Admin, and support work inside workspaces (which each workspace also sees). Kept for a year."
-msgstr "ما فعله الموظفون: إجراءات من المشرف، ودعم العمل داخل مساحات العمل (التي يراها كل مساحة عمل أيضًا). أبقى لمدة عام."
+msgstr "سجلّ إجراءات فريق العمل في قسم الإدارة ونشاط الدعم داخل مساحات العمل. يمكن لكل مساحة عمل الاطّلاع على نشاط الدعم الخاص بها. يُحتفظ بالسجلّ لمدة سنة."
 
 #: src/components/support-access.tsx
 msgid "What support may do"
@@ -12001,7 +12001,7 @@ msgstr "نظرة عامة على مساحة العمل"
 
 #: src/routes/_app/$workspace/settings/general.tsx
 msgid "Workspace renamed"
-msgstr "إعادة تسمية مساحة العمل"
+msgstr "أُعيدت تسمية مساحة العمل"
 
 #: src/components/app-shell.tsx
 msgid "Workspace settings"
@@ -12150,7 +12150,7 @@ msgstr "لقد غادرت {0}"
 
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "You lose access to the organization and all its clients straight away. An admin can invite you again later. The last admin can’t go."
-msgstr "تفقد الوصول إلى المنظمة وجميع عملائها على الفور. يمكن للمشرف دعوتك مرة أخرى في وقت لاحق. لا يمكن للمشرف الأخير الذهاب."
+msgstr "ستفقد فورًا الوصول إلى المؤسسة وجميع عملائها. يمكن لأحد المسؤولين دعوتك مرة أخرى لاحقًا. لا يمكن لآخر مسؤول المغادرة."
 
 #: src/routes/_app/connect.tsx
 msgid "You need switcher management access in a workspace to pair this computer."
@@ -12158,7 +12158,7 @@ msgstr "تحتاج إلى وصول إدارة المبدّل في مساحة ع�
 
 #: src/routes/_app/feeds.accept.tsx
 msgid "You need to be an admin or owner of a workspace to accept a shared feed."
-msgstr "يجب أن تكون مشرفًا أو مالكًا لمساحة عمل لقبول خلاصة مشتركة."
+msgstr "يجب أن تكون مسؤولًا عن مساحة عمل أو مالكًا لها لتقبل إشارة مشتركة."
 
 #: src/components/orgs/managed-notice.tsx
 msgid "You run it with them as an admin. You can leave any time, and you can still create workspaces of your own."
@@ -12379,7 +12379,7 @@ msgstr "نفدت الحصة اليومية لـ YouTube ؛ يتم إعادة ت�
 
 #: src/components/live/moblin-card.tsx
 msgid "Zoom"
-msgstr "تكبير"
+msgstr "التقريب"
 
 #: src/components/live/moblin-card.tsx
 msgid "Zoom in"
