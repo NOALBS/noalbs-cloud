@@ -3299,6 +3299,10 @@ msgstr "Підготувати сцену (коли режим студії ви
 msgid "Cue a scene below"
 msgstr "Підготуйте сцену нижче"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "Підготуйте сцену в попередньому перегляді, щоб переглядати або налаштовувати її звук."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "Оберіть сцену в попередньому перегляді, щоб переглянути або редагувати її джерела."
@@ -5911,6 +5915,10 @@ msgstr "мс RTT"
 msgid "Mute"
 msgstr "Вимкнути звук"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "Вимкнення звуку та гучність одразу застосовуються до входу в OBS, включно зі сценами в ефірі."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Звук вимкнено"
@@ -7854,6 +7862,7 @@ msgstr "Назва шаблону"
 msgid "Presets"
 msgstr "Заготовки"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7954,7 @@ msgstr "Продукти"
 msgid "Profanity or vulgarity"
 msgstr "Лайка або вульгарність"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "Програма"
@@ -8857,6 +8867,10 @@ msgstr "Сканування…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Сцена"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "Звук сцени"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

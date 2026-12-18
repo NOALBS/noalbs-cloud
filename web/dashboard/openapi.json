@@ -10644,7 +10644,7 @@
         "tags": [
           "live"
         ],
-        "summary": "The inputs on OBS's Audio Mixer for the scene on air, with their mute state.",
+        "summary": "The inputs on OBS's Audio Mixer for a scene (on air by default, or `scene`),\nwith their mute state.",
         "operationId": "obs_audio",
         "parameters": [
           {
@@ -10664,6 +10664,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "scene",
+            "in": "query",
+            "description": "A scene to inspect instead of the one on air (e.g. an operator's cued preview scene).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -10672,6 +10685,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ObsAudioDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`scene_not_found`: no scene with that UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -23796,7 +23819,7 @@
           },
           "scene": {
             "type": "string",
-            "description": "The scene on air."
+            "description": "The inspected scene (on air by default, or the requested `scene`)."
           }
         }
       },

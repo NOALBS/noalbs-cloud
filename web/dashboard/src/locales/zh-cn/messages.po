@@ -3299,6 +3299,10 @@ msgstr "预备场景（演播室模式关闭时直接切换）"
 msgid "Cue a scene below"
 msgstr "在下方预备一个场景"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "在预览中准备一个场景即可查看或调整其音频。"
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "在预览中选定一个场景以查看或编辑其源。"
@@ -5911,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "静音"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "静音和音量会立即应用到 OBS 的输入上，包括正在播出的场景。"
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "已静音"
@@ -7854,6 +7862,7 @@ msgstr "预设名称"
 msgid "Presets"
 msgstr "预设"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7954,7 @@ msgstr "产品"
 msgid "Profanity or vulgarity"
 msgstr "脏话或粗俗用语"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "节目"
@@ -8857,6 +8867,10 @@ msgstr "扫描中……"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "场景"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "场景音频"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

@@ -242,6 +242,9 @@ export function AudioMixer({
   canControl,
   obsConnected,
   defaultMeters = false,
+  programName,
+  studio = false,
+  previewScene = null,
 }: {
   path: Path;
   /** The scene on air (UUID, else name), so a switch loads the new scene's inputs. */
@@ -249,14 +252,28 @@ export function AudioMixer({
   canControl: boolean;
   obsConnected: boolean;
   defaultMeters?: boolean;
+  programName?: string | null;
+  /** Operator Studio mode is on: allow viewing and adjusting the cued Preview scene's audio. */
+  studio?: boolean;
+  previewScene?: { uuid: string; name: string } | null;
 }) {
   const [metersOn, setMetersOn] = useMetersSetting(defaultMeters);
   const [hidden, setHidden] = useHiddenAudio(path.switcher_id);
+  const [target, setTarget] = useState<"program" | "preview">("program");
   const [editing, setEditing] = useState(false);
   const visible = useDocumentVisible();
   const queryClient = useQueryClient();
-  const query = obsAudioQuery(path.workspace_id, path.switcher_id, scene);
-  const list = useQuery({ ...query, enabled: obsConnected, refetchInterval: REFRESH_MS });
+  const showingPreview = studio && target === "preview";
+  const waitingForPreview = showingPreview && !previewScene;
+  const activeSceneKey = showingPreview ? (previewScene?.uuid ?? null) : scene;
+  const activeSceneUuid = showingPreview ? previewScene?.uuid : undefined;
+  const isOffAirPreview = showingPreview && Boolean(previewScene) && previewScene?.uuid !== scene;
+  const query = obsAudioQuery(path.workspace_id, path.switcher_id, activeSceneKey, activeSceneUuid);
+  const list = useQuery({
+    ...query,
+    enabled: obsConnected && !waitingForPreview,
+    refetchInterval: REFRESH_MS,
+  });
 
   const updateLists = useCallback(
     (change: (data: ObsAudio) => ObsAudio) =>
@@ -305,11 +322,15 @@ export function AudioMixer({
       }),
   });
 
-  const inputs = list.data?.inputs ?? [];
+  const activeList = waitingForPreview ? undefined : list.data;
+  const inputs = activeList?.inputs ?? [];
   const hiddenSet = new Set(hidden);
   const listed = inputs.filter((input) => !hiddenSet.has(sceneKey(input)));
   const onScene = inputs.map((input) => sceneKey(input));
   const hiddenHere = inputs.length - listed.length;
+  const targetSceneLabel = showingPreview
+    ? (previewScene?.name ?? null)
+    : (activeList?.scene ?? programName ?? null);
 
   const toggleHidden = (key: string) =>
     setHidden(hiddenSet.has(key) ? hidden.filter((item) => item !== key) : [...hidden, key]);
@@ -375,11 +396,60 @@ export function AudioMixer({
           ))}
       </PaneTitleRow>
 
+      {studio && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* biome-ignore lint/a11y/useSemanticElements: a two-button scene target switch */}
+          <div
+            role="group"
+            aria-label={t`Scene audio`}
+            className="flex gap-1 self-start rounded-[9px] border bg-muted p-[3px]"
+          >
+            {(
+              [
+                ["program", t`Program`],
+                ["preview", t`Preview`],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={target === value}
+                onClick={() => setTarget(value)}
+                className={cn(
+                  "inline-flex h-6 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground",
+                  target === value && "bg-card text-foreground",
+                )}
+              >
+                {value === "preview" && previewScene && (
+                  <span className="size-1.5 rounded-full bg-live" aria-hidden="true" />
+                )}
+                {label}
+              </button>
+            ))}
+          </div>
+          {targetSceneLabel && (
+            <span
+              className="min-w-0 truncate text-xs text-muted-foreground"
+              title={targetSceneLabel}
+            >
+              {targetSceneLabel}
+            </span>
+          )}
+        </div>
+      )}
+
       {editing && (
         <p className="text-xs text-muted-foreground">
           <Trans>
             Tap inputs to show or hide them here. Only this browser remembers it, and OBS isn’t
             changed.
+          </Trans>
+        </p>
+      )}
+      {isOffAirPreview && !editing && inputs.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          <Trans>
+            Mute and volume apply to the input in OBS right away, including on scenes on air.
           </Trans>
         </p>
       )}
@@ -389,13 +459,20 @@ export function AudioMixer({
           <Trans>Audio appears once OBS is connected.</Trans>
         </p>
       )}
-      {obsConnected && list.isPending && <Skeleton className="h-28 rounded-2xl" />}
-      {obsConnected && list.isError && !list.data && (
+      {obsConnected && waitingForPreview && (
+        <p className="rounded-2xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
+          <Trans>Cue a scene in Preview to view or adjust its audio.</Trans>
+        </p>
+      )}
+      {obsConnected && !waitingForPreview && list.isPending && (
+        <Skeleton className="h-28 rounded-2xl" />
+      )}
+      {obsConnected && !waitingForPreview && list.isError && !activeList && (
         <p className="rounded-2xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
           {errorMessage(list.error)}
         </p>
       )}
-      {list.data && inputs.length === 0 && (
+      {activeList && inputs.length === 0 && (
         <p className="rounded-2xl border border-dashed px-4 py-6 text-sm text-muted-foreground">
           <Trans>Nothing on this scene has audio.</Trans>
         </p>

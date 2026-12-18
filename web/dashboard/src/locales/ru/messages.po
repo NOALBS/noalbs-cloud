@@ -3299,6 +3299,10 @@ msgstr "Подготовить сцену (при выключенном реж�
 msgid "Cue a scene below"
 msgstr "Подготовьте сцену ниже"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "Подготовьте сцену в предпросмотре, чтобы просматривать или настраивать её звук."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "Выберите сцену в предпросмотре, чтобы просмотреть или отредактировать её источники."
@@ -5911,6 +5915,10 @@ msgstr "мс RTT"
 msgid "Mute"
 msgstr "Выключить звук"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "Отключение звука и громкость сразу применяются к входу в OBS, включая сцены в эфире."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Звук выключен"
@@ -7854,6 +7862,7 @@ msgstr "Название шаблона"
 msgid "Presets"
 msgstr "Заготовки"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7954,7 @@ msgstr "Продукты"
 msgid "Profanity or vulgarity"
 msgstr "Брань или грубая лексика"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "Программа"
@@ -8857,6 +8867,10 @@ msgstr "Сканирование…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Сцена"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "Звук сцены"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

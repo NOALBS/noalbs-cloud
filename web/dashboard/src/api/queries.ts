@@ -406,16 +406,24 @@ export const obsSourcesQuery = (
   });
 
 /**
- * OBS's Audio Mixer for the scene on air. `scene` (the on-air scene's UUID or name) is part of
- * the key, so switching scenes fetches the new one's inputs.
+ * OBS's Audio Mixer for a scene (on air by default, or `sceneUuid`). `scene` (UUID or name) is part
+ * of the key, so switching scenes fetches the new one's inputs.
  */
-export const obsAudioQuery = (workspaceId: string, switcherId: string, scene: string | null) =>
+export const obsAudioQuery = (
+  workspaceId: string,
+  switcherId: string,
+  scene: string | null,
+  sceneUuid?: string,
+) =>
   queryOptions({
     queryKey: [...queryKeys.obsAudio(workspaceId, switcherId), scene] as const,
     queryFn: () =>
       unwrap(
         api.GET("/workspaces/{workspace_id}/switchers/{switcher_id}/obs/audio", {
-          params: { path: { workspace_id: workspaceId, switcher_id: switcherId } },
+          params: {
+            path: { workspace_id: workspaceId, switcher_id: switcherId },
+            ...(sceneUuid ? { query: { scene: sceneUuid } } : {}),
+          },
         }),
       ),
     retry: false,

@@ -3299,6 +3299,10 @@ msgstr "장면 큐 (스튜디오 모드가 꺼져 있으면 바로 전환)"
 msgid "Cue a scene below"
 msgstr "아래에서 장면을 큐하세요"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "오디오를 보거나 조절하려면 미리 보기에 장면을 대기시키세요."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "소스를 보거나 편집하려면 미리 보기에 장면을 대기시키세요."
@@ -5911,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "음소거"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "음소거와 볼륨은 OBS 입력에 즉시 적용되며 송출 중인 장면에도 반영됩니다."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "음소거됨"
@@ -7854,6 +7862,7 @@ msgstr "프리셋 이름"
 msgid "Presets"
 msgstr "프리셋"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7954,7 @@ msgstr "상품"
 msgid "Profanity or vulgarity"
 msgstr "욕설 또는 저속한 표현"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "프로그램"
@@ -8857,6 +8867,10 @@ msgstr "스캔 중…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "장면"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "장면 오디오"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

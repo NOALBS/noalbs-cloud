@@ -1570,27 +1570,30 @@ pub struct ObsAudioInputDto {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ObsAudioDto {
-    /// The scene on air.
+    /// The inspected scene (on air by default, or the requested `scene`).
     pub scene: String,
     /// Like OBS's Audio Mixer: the global devices, then the inputs with audio
     /// shown on the scene (nested scenes and groups included), each once.
     pub inputs: Vec<ObsAudioInputDto>,
 }
 
-/// The inputs on OBS's Audio Mixer for the scene on air, with their mute state.
+/// The inputs on OBS's Audio Mixer for a scene (on air by default, or `scene`),
+/// with their mute state.
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/audio", tag = "live",
-    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ObsSceneQuery),
     responses(
         (status = OK, body = ObsAudioDto),
+        (status = NOT_FOUND, description = "`scene_not_found`: no scene with that UUID", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
     ))]
 async fn obs_audio(
     State(state): State<ApiState>,
     authorized: SwitcherAuthorized<SwitcherView>,
+    Query(query): Query<ObsSceneQuery>,
 ) -> ApiResult<Json<ObsAudioDto>> {
     let (scene, inputs) = state
         .control()
-        .audio(authorized.into_access().switcher.id)
+        .audio(authorized.into_access().switcher.id, query.scene)
         .await
         .map_err(control_error)?;
 

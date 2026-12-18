@@ -3299,6 +3299,10 @@ msgstr "Gør en scene klar (skifter direkte, når studietilstand er slået fra)"
 msgid "Cue a scene below"
 msgstr "Gør en scene klar nedenfor"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "Klargør en scene i Preview for at se eller justere dens lyd."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "Forbered en scene i forhåndsvisning for at se eller redigere dens kilder."
@@ -5911,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "Lydløs"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "Lydløs og lydstyrke gælder med det samme for inputtet i OBS, også på scener i luften."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Lydløs"
@@ -7854,6 +7862,7 @@ msgstr "Forudindstillingens navn"
 msgid "Presets"
 msgstr "Forudindstillinger"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7954,7 @@ msgstr "Produkter"
 msgid "Profanity or vulgarity"
 msgstr "Bandeord eller vulgært sprog"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "Program"
@@ -8857,6 +8867,10 @@ msgstr "Scanner…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Scene"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "Scenelyd"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

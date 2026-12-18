@@ -3299,6 +3299,10 @@ msgstr "Bir sahne hazırla (Stüdyo modu kapalıyken doğrudan geçer)"
 msgid "Cue a scene below"
 msgstr "Aşağıdan bir sahne hazırla"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "Sesini görmek veya ayarlamak için Önizleme’de bir sahne hazırlayın."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "Kaynaklarını görüntülemek veya düzenlemek için Önizleme’ye bir sahne hazırlayın."
@@ -5911,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "Sessize al"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "Sessize alma ve ses düzeyi OBS’teki girişe hemen uygulanır, yayındaki sahneler dahil."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Sessiz"
@@ -7854,6 +7862,7 @@ msgstr "Ön ayar adı"
 msgid "Presets"
 msgstr "Hazır ayarlar"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7954,7 @@ msgstr "Ürünler"
 msgid "Profanity or vulgarity"
 msgstr "Küfür veya kaba dil"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "Program"
@@ -8857,6 +8867,10 @@ msgstr "Taranıyor…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Sahne"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "Sahne sesi"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"

@@ -3299,6 +3299,10 @@ msgstr "Prepara una scena (cambia subito con la modalità Studio disattivata)"
 msgid "Cue a scene below"
 msgstr "Prepara una scena qui sotto"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Cue a scene in Preview to view or adjust its audio."
+msgstr "Prepara una scena in Anteprima per visualizzarne o regolarne l’audio."
+
 #: src/components/live/source-list.tsx
 msgid "Cue a scene in Preview to view or edit its sources."
 msgstr "Prepara una scena in Anteprima per visualizzarne o modificarne le fonti."
@@ -5911,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "Silenzia"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "Disattivazione audio e volume si applicano subito all’ingresso in OBS, anche sulle scene in onda."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Silenziato"
@@ -7854,6 +7862,7 @@ msgstr "Nome del preset"
 msgid "Presets"
 msgstr "Predefiniti"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/obs-preview.tsx
 #: src/components/live/pane-layout-model.ts
 #: src/components/live/scene-grid.tsx
@@ -7945,6 +7954,7 @@ msgstr "Prodotti"
 msgid "Profanity or vulgarity"
 msgstr "Parolacce o volgarità"
 
+#: src/components/live/audio-mixer.tsx
 #: src/components/live/source-list.tsx
 msgid "Program"
 msgstr "Programma"
@@ -8857,6 +8867,10 @@ msgstr "Ricerca…"
 #: src/routes/_app/$workspace/feeds.tsx
 msgid "Scene"
 msgstr "Scena"
+
+#: src/components/live/audio-mixer.tsx
+msgid "Scene audio"
+msgstr "Audio della scena"
 
 #: src/components/scene-picker.tsx
 msgid "Scene for {label}"
