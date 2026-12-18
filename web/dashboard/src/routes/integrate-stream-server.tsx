@@ -82,7 +82,7 @@ function IntegratePage() {
             value={`${window.location.origin}${ADD_SERVER_PATH}#kind=…&url=…`}
             label={t`Link format`}
           />
-          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
+          <ul className="flex list-disc flex-col gap-1.5 ps-5 text-sm text-muted-foreground">
             <li>
               <Trans>
                 Everything is in the part after the <code className="font-mono">#</code>, which

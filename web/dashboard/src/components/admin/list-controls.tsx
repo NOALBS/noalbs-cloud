@@ -25,13 +25,13 @@ export function SearchBox({
 
   return (
     <div className="relative w-full sm:max-w-xs">
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Search className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="pl-8"
+        className="ps-8"
       />
     </div>
   );
@@ -62,7 +62,7 @@ export function Pager({
         disabled={page <= 1}
         onClick={() => onPage(page - 1)}
       >
-        <ChevronLeft />
+        <ChevronLeft className="rtl:-scale-x-100" />
       </Button>
       <Button
         size="icon-sm"
@@ -71,7 +71,7 @@ export function Pager({
         disabled={page >= pages}
         onClick={() => onPage(page + 1)}
       >
-        <ChevronRight />
+        <ChevronRight className="rtl:-scale-x-100" />
       </Button>
     </div>
   );

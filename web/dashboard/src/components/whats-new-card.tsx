@@ -44,7 +44,7 @@ export function WhatsNewCard({ me }: { me: Me }) {
   return (
     <section
       aria-label={t`What's new`}
-      className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 overflow-hidden rounded-xl border border-divider bg-popover text-popover-foreground shadow-lg md:inset-x-auto md:right-6 md:bottom-6 md:w-88"
+      className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 overflow-hidden rounded-xl border border-divider bg-popover text-popover-foreground shadow-lg md:inset-x-auto md:end-6 md:bottom-6 md:w-88"
     >
       {post.image && (
         <img
@@ -64,7 +64,7 @@ export function WhatsNewCard({ me }: { me: Me }) {
             type="button"
             onClick={markSeen}
             aria-label={t`Dismiss`}
-            className="-my-1.5 -mr-2 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+            className="-my-1.5 -me-2 flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
           >
             <X className="size-4" />
           </button>

@@ -53,7 +53,7 @@ function OrganizationPage() {
       to="/admin/organizations"
       className="flex items-center gap-1 text-sm font-medium text-primary"
     >
-      <ChevronLeft className="size-4" />
+      <ChevronLeft className="size-4 rtl:-scale-x-100" />
       <Trans>Organizations</Trans>
     </Link>
   );
@@ -315,7 +315,7 @@ function Clients({ detail }: { detail: AdminOrganizationDetail }) {
               className="flex-1 truncate font-medium hover:underline"
             >
               {client.name}
-              <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
+              <span className="ms-2 font-mono text-xs font-normal text-muted-foreground">
                 /{client.url_slug}
               </span>
             </Link>

@@ -195,7 +195,7 @@
     @apply mt-1 block text-sm not-italic;
   }
   .legal ul {
-    @apply flex list-disc flex-col gap-2 pl-5 text-muted-foreground;
+    @apply flex list-disc flex-col gap-2 ps-5 text-muted-foreground;
   }
   .legal strong {
     @apply font-semibold text-foreground;
@@ -213,7 +213,7 @@
     @apply text-lg font-semibold tracking-tight;
   }
   .legal ol {
-    @apply flex list-decimal flex-col gap-2 pl-5 text-muted-foreground;
+    @apply flex list-decimal flex-col gap-2 ps-5 text-muted-foreground;
   }
   .legal img,
   .legal video {

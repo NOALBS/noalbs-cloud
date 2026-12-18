@@ -45,7 +45,7 @@ function UserPage() {
 
   const back = (
     <Link to="/admin/users" className="flex items-center gap-1 text-sm font-medium text-primary">
-      <ChevronLeft className="size-4" />
+      <ChevronLeft className="size-4 rtl:-scale-x-100" />
       <Trans>Users</Trans>
     </Link>
   );

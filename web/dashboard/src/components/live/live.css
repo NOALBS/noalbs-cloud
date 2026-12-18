@@ -92,7 +92,7 @@
 .live-phone-edit {
   position: absolute;
   top: 12px;
-  right: 12px;
+  inset-inline-end: 12px;
   margin: 0;
   border: 1px solid var(--color-border);
   background: var(--color-popover);
@@ -126,7 +126,7 @@
 .live-remove-slot {
   position: absolute;
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
 }
 .live-row-tools {
   display: flex;
@@ -211,10 +211,10 @@
   width: 22%;
 }
 .live-edge-left {
-  left: 0;
+  inset-inline-start: 0;
 }
 .live-edge-right {
-  right: 0;
+  inset-inline-end: 0;
 }
 .live-row-drop {
   inset: -8px 0;
@@ -360,7 +360,7 @@ body.live-immersive {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .live-pane section:is([aria-label="BELABOX"], [aria-label="Moblin"]) {
   border: 0;

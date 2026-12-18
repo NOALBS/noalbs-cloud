@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 /** The languages the dashboard is translated into. Keep in step with `locales` in lingui.config.ts. */
 export const LOCALES = [
   { code: "en", name: "English" },
+  { code: "ar", name: "العربية" },
   { code: "da", name: "Dansk" },
   { code: "de", name: "Deutsch" },
   { code: "es", name: "Español" },
@@ -26,6 +27,8 @@ export const LOCALES = [
 export type Locale = (typeof LOCALES)[number]["code"];
 /** What the viewer picked: a language, or `system` to follow the browser's languages. */
 export type LocalePreference = Locale | "system";
+
+export const localeDirection = (locale: Locale) => (locale === "ar" ? "rtl" : "ltr");
 
 export const SOURCE_LOCALE: Locale = "en";
 const STORAGE_KEY = "noalbs-locale";
@@ -75,8 +78,9 @@ const browserLanguages = () => (typeof navigator === "undefined" ? [] : navigato
 async function activate(locale: Locale) {
   const { messages } = await import(`../locales/${locale}/messages.po`);
   i18n.load(locale, messages);
-  i18n.activate(locale);
   document.documentElement.lang = locale;
+  document.documentElement.dir = localeDirection(locale);
+  i18n.activate(locale);
   for (const listener of listeners) listener();
 }
 

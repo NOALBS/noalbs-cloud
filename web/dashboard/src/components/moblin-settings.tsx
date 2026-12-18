@@ -155,7 +155,7 @@ function ConnectionDetails({
 
   return (
     <>
-      <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-muted-foreground">
+      <ol className="flex list-decimal flex-col gap-1 ps-5 text-sm text-muted-foreground">
         <li>
           <Trans>
             In Moblin, open <strong>Settings → Remote control</strong> and set the{" "}
@@ -172,7 +172,7 @@ function ConnectionDetails({
           {connection.error ? errorMessage(connection.error) : t`Loading…`}
         </p>
       )}
-      <ol start={2} className="flex list-decimal flex-col gap-1 pl-5 text-sm text-muted-foreground">
+      <ol start={2} className="flex list-decimal flex-col gap-1 ps-5 text-sm text-muted-foreground">
         <li>
           <Trans>
             Open <strong>Streamer → Assistant</strong> and enter this URL:
@@ -180,7 +180,7 @@ function ConnectionDetails({
         </li>
       </ol>
       {connection.data && <CopyField value={connection.data.url} label={t`Moblin Assistant URL`} />}
-      <ol start={3} className="flex list-decimal flex-col gap-1 pl-5 text-sm text-muted-foreground">
+      <ol start={3} className="flex list-decimal flex-col gap-1 ps-5 text-sm text-muted-foreground">
         <li>
           <Trans>
             Turn <strong>Enabled</strong> on under <strong>Streamer</strong>.

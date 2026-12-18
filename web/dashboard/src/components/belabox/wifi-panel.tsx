@@ -204,7 +204,7 @@ function NetworkPicker({
             <Trans>{device.interface} · the list refreshes by itself; scan to look again.</Trans>
           </DialogDescription>
         </DialogHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pe-3">
           <Button
             size="sm"
             variant="outline"

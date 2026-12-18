@@ -177,13 +177,13 @@ export function ObsPreview({
           <Trans>Preview</Trans>
         </h2>
         {!obsConnected && (
-          <span className="ml-2 text-xs text-low">
+          <span className="ms-2 text-xs text-low">
             <Trans>OBS disconnected · last known state</Trans>
           </span>
         )}
         {watching && (
           <span
-            className="ml-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+            className="ms-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
             title={watching}
           >
             <Eye className="size-3.5 shrink-0" aria-hidden />

@@ -110,7 +110,7 @@ export function LiveHeaderControls({ operator }: { operator: ReturnType<typeof u
       {operator.immersive ? <Minimize2 /> : <Maximize2 />}
     </Button>
   );
-  if (!operator.desktop) return <span className="ml-auto flex">{immersive}</span>;
+  if (!operator.desktop) return <span className="ms-auto flex">{immersive}</span>;
   return (
     <>
       {/* biome-ignore lint/a11y/useSemanticElements: a two-button mode switch */}

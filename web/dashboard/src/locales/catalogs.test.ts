@@ -5,13 +5,27 @@ import { LOCALES } from "@/lib/locale";
 
 const catalogPath = (locale: string) => resolve("src/locales", locale, "messages.po");
 
+function poText(entry: string, field: "msgid" | "msgstr"): string | undefined {
+  const lines = entry.split("\n");
+  const prefix = `${field} `;
+  const index = lines.findIndex((line) => line.startsWith(prefix));
+  const first = lines[index];
+  if (first === undefined) return;
+  let text: string = JSON.parse(first.slice(prefix.length));
+  for (const line of lines.slice(index + 1)) {
+    if (!line.startsWith('"')) break;
+    text += JSON.parse(line);
+  }
+  return text;
+}
+
 /** The catalog's `msgid`/`msgstr` pairs, without the header. */
 function messages(locale: string): [string, string][] {
   const pairs: [string, string][] = [];
   for (const entry of readFileSync(catalogPath(locale), "utf8").split(/\n\n+/).slice(1)) {
-    const id = entry.match(/^msgid (".*")$/m)?.[1];
-    const text = entry.match(/^msgstr (".*")$/m)?.[1];
-    if (id && text) pairs.push([JSON.parse(id), JSON.parse(text)]);
+    const id = poText(entry, "msgid");
+    const text = poText(entry, "msgstr");
+    if (id !== undefined && text !== undefined) pairs.push([id, text]);
   }
   return pairs;
 }
@@ -24,6 +38,12 @@ function holes(message: string): string[] {
 }
 
 const translated = LOCALES.filter((locale) => locale.code !== "en");
+
+function literals(message: string): string[] {
+  const commands = message.match(/!\w+/g) ?? [];
+  const urls = message.match(/\b[a-z][a-z\d+.-]*:\/\/[^\s<>"'()،؛؟]*/gi) ?? [];
+  return [...commands, ...urls.map((url) => url.replace(/[.,;!?]+$/, ""))];
+}
 
 describe("Catalogs", () => {
   it("are there for every language", () => {
@@ -42,6 +62,26 @@ describe("Catalogs", () => {
       for (const [id, text] of messages(locale.code)) {
         if (text) expect([locale.code, id, holes(text)]).toEqual([locale.code, id, holes(id)]);
       }
+    }
+  });
+
+  it("keeps command and URL tokens intact and has no split English words in Arabic", () => {
+    for (const [id, translation] of messages("ar")) {
+      expect(translation, id).not.toMatch(/ -[a-z]/);
+      expect(literals(translation), id).toEqual(expect.arrayContaining(literals(id)));
+    }
+  });
+
+  it("distinguishes Arabic chat roles and BELABOX connection states", () => {
+    const arabic = new Map(messages("ar"));
+    const groups = [
+      ["Everyone", "Subscribers", "VIPs", "Moderators", "Admins"],
+      ["BELABOX", "BELABOX offline", "BELABOX online"],
+    ];
+    for (const ids of groups) {
+      const labels = ids.map((id) => arabic.get(id));
+      expect(labels.every(Boolean), ids.join(", ")).toBe(true);
+      expect(new Set(labels).size, ids.join(", ")).toBe(ids.length);
     }
   });
 });

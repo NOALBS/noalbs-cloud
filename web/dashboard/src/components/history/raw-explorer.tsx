@@ -131,13 +131,13 @@ export function RawExplorer({
           </Select>
         )}
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t`Find a field`}
             aria-label={t`Find a field`}
-            className="pl-8"
+            className="ps-8"
           />
         </div>
         <p className="text-xs text-muted-foreground">
@@ -154,7 +154,7 @@ export function RawExplorer({
                   onClick={() => toggle(field)}
                   aria-pressed={on}
                   className={cn(
-                    "flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left font-mono text-xs break-all hover:bg-surface-2",
+                    "flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-start font-mono text-xs break-all hover:bg-surface-2",
                     on && "text-primary",
                   )}
                 >

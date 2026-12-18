@@ -487,7 +487,7 @@ function InterfaceRow({
           height={28}
           className="w-14 shrink-0"
         />
-        <span className="w-14 shrink-0 text-right font-mono text-sm tabular">
+        <span className="w-14 shrink-0 text-end font-mono text-sm tabular">
           {formatKbps(netif.kbps)}
         </span>
         {canControl && (
@@ -542,7 +542,7 @@ function RenameInterface({
           type="button"
           title={title}
           aria-label={t`Rename interface ${title}`}
-          className="group flex max-w-full items-center gap-1 text-left font-[inherit] hover:text-primary"
+          className="group flex max-w-full items-center gap-1 text-start font-[inherit] hover:text-primary"
         >
           <span className="min-w-0 truncate">{title}</span>
           <Pencil className="size-3 shrink-0 text-muted-foreground group-hover:text-primary" />
@@ -601,7 +601,7 @@ function SavedNames({
       {names.map(({ key, label }) => (
         <span
           key={key}
-          className="inline-flex items-center gap-1 rounded-full border border-divider py-0.5 pr-1 pl-2"
+          className="inline-flex items-center gap-1 rounded-full border border-divider py-0.5 pe-1 ps-2"
         >
           {label}
           <button

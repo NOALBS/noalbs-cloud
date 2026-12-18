@@ -609,7 +609,7 @@ function Editor() {
                       ))
                     )}
                     {checked && editing_enabled && platform === "youtube" && (
-                      <div className="w-full min-w-0 pl-5">
+                      <div className="w-full min-w-0 ps-5">
                         <BroadcastPicker
                           path={path}
                           channel={channel_id}
@@ -958,7 +958,7 @@ function Validation({
   const issue = streamTargetIssue(destination, fields, target);
   if (!issue || ["needs_consent", "not_configured", "no_changes"].includes(issue)) return null;
   return (
-    <p role="status" className="ml-5 w-full text-xs text-destructive-foreground">
+    <p role="status" className="ms-5 w-full text-xs text-destructive-foreground">
       {issueMessage(issue)}
     </p>
   );

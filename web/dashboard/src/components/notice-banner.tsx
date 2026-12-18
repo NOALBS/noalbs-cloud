@@ -86,7 +86,7 @@ function NoticeRow({ notice, onDismiss }: { notice: Notice; onDismiss: () => voi
       <span className="min-w-0 flex-1 whitespace-pre-line break-words">
         {notice.message}
         {notice.ends_at && (
-          <span className="ml-2 text-xs opacity-70">
+          <span className="ms-2 text-xs opacity-70">
             <Trans>Until {new Date(notice.ends_at).toLocaleString(currentLocale())}</Trans>
           </span>
         )}
@@ -96,7 +96,7 @@ function NoticeRow({ notice, onDismiss }: { notice: Notice; onDismiss: () => voi
           type="button"
           onClick={onDismiss}
           aria-label={t`Dismiss`}
-          className="-my-1 -mr-2 flex size-8 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100"
+          className="-my-1 -me-2 flex size-8 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100"
         >
           <X className="size-4" />
         </button>

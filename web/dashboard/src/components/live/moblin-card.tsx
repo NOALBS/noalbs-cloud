@@ -365,7 +365,7 @@ function Details({
                 {name === "Heat" && status.thermal && (
                   <Flame
                     aria-hidden
-                    className={cn("mr-1 inline size-3.5 align-[-2px]", FLAME_TONE[status.thermal])}
+                    className={cn("me-1 inline size-3.5 align-[-2px]", FLAME_TONE[status.thermal])}
                   />
                 )}
                 {value}
@@ -506,11 +506,11 @@ function Bonding({
                     style={{ width: `${row.percent ?? 0}%` }}
                   />
                 </span>
-                <span className="w-8 text-right font-mono tabular">
+                <span className="w-8 text-end font-mono tabular">
                   {row.percent != null ? `${row.percent}%` : "—"}
                 </span>
               </span>
-              <span className="text-right font-mono text-muted-foreground tabular">
+              <span className="text-end font-mono text-muted-foreground tabular">
                 {row.rttMs != null ? `${row.rttMs} ms` : "—"}
               </span>
             </li>
@@ -559,11 +559,11 @@ function BondingRow({
         height={28}
         className="w-14 shrink-0"
       />
-      <span className="w-14 shrink-0 text-right font-mono text-sm tabular">
+      <span className="w-14 shrink-0 text-end font-mono text-sm tabular">
         {formatKbps(connection.kbps)}
       </span>
       <span
-        className="w-12 shrink-0 text-right font-mono text-muted-foreground tabular"
+        className="w-12 shrink-0 text-end font-mono text-muted-foreground tabular"
         title={t`Round-trip time`}
       >
         {connection.rtt_ms != null ? `${connection.rtt_ms} ms` : "—"}

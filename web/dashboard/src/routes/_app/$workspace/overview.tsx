@@ -89,7 +89,7 @@ function WorkspaceHome() {
                         })}
                       </span>
                     </span>
-                    <ArrowRight className="size-4 text-muted-foreground" />
+                    <ArrowRight className="size-4 text-muted-foreground rtl:-scale-x-100" />
                   </Link>
                 </li>
               );
@@ -135,7 +135,7 @@ function WorkspaceHome() {
               {members.data
                 ? plural(members.data.length, { one: "# member", other: "# members" })
                 : t`… members`}
-              <ArrowRight className="size-3.5" />
+              <ArrowRight className="size-3.5 rtl:-scale-x-100" />
             </Link>
           </div>
         </Section>
@@ -164,7 +164,7 @@ function WorkspaceHome() {
               className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
             >
               <Trans>{plan.data?.plan.name ?? "…"} plan</Trans>
-              <ArrowRight className="size-3.5" />
+              <ArrowRight className="size-3.5 rtl:-scale-x-100" />
             </Link>
           </div>
         </Section>

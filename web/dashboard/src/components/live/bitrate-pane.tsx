@@ -72,7 +72,7 @@ export function BitratePane({
           <span className="font-mono text-[44px] leading-none font-medium tracking-tighter tabular">
             {current ? formatKbps(current.bitrate) : "—"}
           </span>
-          <span className="ml-1.5 text-[13px] text-muted-foreground">
+          <span className="ms-1.5 text-[13px] text-muted-foreground">
             <Trans>kbps</Trans>
           </span>
         </div>
@@ -80,7 +80,7 @@ export function BitratePane({
           <span className="font-mono text-xl font-medium tabular">
             {current?.rtt != null ? Math.round(current.rtt) : "—"}
           </span>
-          <span className="ml-1.5 text-[13px] text-muted-foreground">
+          <span className="ms-1.5 text-[13px] text-muted-foreground">
             <Trans>ms RTT</Trans>
           </span>
         </div>
@@ -108,7 +108,7 @@ export function BitratePane({
             {t`BRB ${formatKbps(triggers.offline)}`}
           </span>
         )}
-        <span className="ml-auto">
+        <span className="ms-auto">
           <Trans>Last 2 min</Trans>
         </span>
       </div>

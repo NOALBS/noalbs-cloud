@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { Direction } from "radix-ui";
 import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useRef } from "react";
 import { type Action, minimum, type Row, resizePair, type VisualSlot } from "./pane-layout-model";
 
@@ -77,6 +78,7 @@ export function SlotDivider({
   edit: (action: Action) => void;
 }) {
   const start = useResize();
+  const inlineSign = Direction.useDirection() === "rtl" ? -1 : 1;
   const elements = () =>
     [left, right].map((s) =>
       container.current?.querySelector<HTMLElement>(`[data-slot="${s.index}"]`),
@@ -120,7 +122,7 @@ export function SlotDivider({
             resizePair(
               sizes,
               pixels,
-              (pixels[0] + pixels[1]) * (e.key === "ArrowLeft" ? -0.05 : 0.05),
+              (pixels[0] + pixels[1]) * (e.key === "ArrowLeft" ? -0.05 : 0.05) * inlineSign,
               mins,
               pixelsPerWeight(),
             ),
@@ -140,7 +142,7 @@ export function SlotDivider({
         start(
           e,
           (x) => {
-            next = resizePair(sizes, pixels, x - origin, mins, unit);
+            next = resizePair(sizes, pixels, (x - origin) * inlineSign, mins, unit);
             const scale = Math.max(...next);
             const sum = next[0] / scale + next[1] / scale;
             const total = pixels[0] + pixels[1];

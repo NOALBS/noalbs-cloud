@@ -67,7 +67,7 @@ export function SaveBar({
   if (!dirty) return null;
 
   return (
-    <div className="sticky bottom-24 z-10 mx-auto flex w-full max-w-xl items-center gap-3 rounded-2xl border border-border-strong bg-popover py-2.5 pr-2.5 pl-4 shadow-2xl md:bottom-6">
+    <div className="sticky bottom-24 z-10 mx-auto flex w-full max-w-xl items-center gap-3 rounded-2xl border border-border-strong bg-popover py-2.5 pe-2.5 ps-4 shadow-2xl md:bottom-6">
       <span className={cn("flex-1 text-sm", error ? "text-destructive" : "text-muted-foreground")}>
         {error ?? t`Unsaved changes`}
       </span>

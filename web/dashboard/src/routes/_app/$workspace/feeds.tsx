@@ -196,7 +196,7 @@ function FeedList({
                 )}
                 {controls && (
                   <Button
-                    className="grow lg:ml-auto lg:grow-0"
+                    className="grow lg:ms-auto lg:grow-0"
                     size="sm"
                     variant="outline"
                     onClick={() => onAction({ kind: "attach", feed })}

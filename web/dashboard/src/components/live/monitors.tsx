@@ -24,7 +24,7 @@ function Kbd({ children, dark }: { children: string; dark?: boolean }) {
 
 function Label({ tone, tag, name }: { tone: string; tag: string; name: string | undefined }) {
   return (
-    <span className="absolute top-3 left-3 z-1 flex h-[26px] items-center gap-2 rounded-lg bg-black/70 px-2.5 text-xs font-semibold text-white backdrop-blur">
+    <span className="absolute top-3 start-3 z-1 flex h-[26px] items-center gap-2 rounded-lg bg-black/70 px-2.5 text-xs font-semibold text-white backdrop-blur">
       <span className={cn("size-1.5 rounded-full", tone)} />
       <small className={cn("text-[10px] font-bold tracking-wider", tone.replace("bg-", "text-"))}>
         {tag}
@@ -172,7 +172,7 @@ export function Monitors({
               <div
                 role="group"
                 aria-label={t`Transition`}
-                className="ml-1 flex min-w-0 flex-wrap gap-1 rounded-[9px] border bg-muted p-[3px]"
+                className="ms-1 flex min-w-0 flex-wrap gap-1 rounded-[9px] border bg-muted p-[3px]"
               >
                 {transitions.map(({ name }) => (
                   <button
@@ -223,12 +223,12 @@ export function Monitors({
                   onKeyDown={(event) => {
                     if (event.key === "Enter") event.currentTarget.blur();
                   }}
-                  className="h-7 w-16 [appearance:textfield] rounded-md border bg-muted px-2 text-right text-foreground [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  className="h-7 w-16 [appearance:textfield] rounded-md border bg-muted px-2 text-end text-foreground [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 ms
               </label>
             </div>
-            <div className="ml-auto flex min-w-0 flex-1 basis-64 items-center gap-2.5">
+            <div className="ms-auto flex min-w-0 flex-1 basis-64 items-center gap-2.5">
               {by && (
                 <span
                   className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
@@ -237,7 +237,7 @@ export function Monitors({
                   <Trans>Switched by {by}</Trans>
                 </span>
               )}
-              <div className="ml-auto flex shrink-0 items-center gap-2.5">
+              <div className="ms-auto flex shrink-0 items-center gap-2.5">
                 {controls}
                 <label
                   className="flex items-center gap-2 whitespace-nowrap text-sm font-medium"

@@ -111,7 +111,7 @@ function SectionText({ label, sub }: { label: string; sub: string }) {
         <span className="text-[15px] font-semibold">{label}</span>
         <span className="truncate text-xs text-muted-foreground">{sub}</span>
       </span>
-      <ChevronRight className="size-4.5 shrink-0 text-subtle-foreground" />
+      <ChevronRight className="size-4.5 shrink-0 text-subtle-foreground rtl:-scale-x-100" />
     </>
   );
 }
