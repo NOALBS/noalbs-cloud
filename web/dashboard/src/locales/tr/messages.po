@@ -5915,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "Sessize al"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "Sessize alma ve ses düzeyi OBS’teki girişe hemen uygulanır, yayındaki sahneler dahil."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Sessiz"

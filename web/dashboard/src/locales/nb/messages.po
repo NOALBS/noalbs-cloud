@@ -5915,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "Demp"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "Demping og volum gjelder med én gang for inndataen i OBS, også på scener på lufta."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Dempet"

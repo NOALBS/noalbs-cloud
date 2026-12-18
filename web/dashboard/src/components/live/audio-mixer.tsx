@@ -267,6 +267,7 @@ export function AudioMixer({
   const waitingForPreview = showingPreview && !previewScene;
   const activeSceneKey = showingPreview ? (previewScene?.uuid ?? null) : scene;
   const activeSceneUuid = showingPreview ? previewScene?.uuid : undefined;
+  const isOffAirPreview = showingPreview && Boolean(previewScene) && previewScene?.uuid !== scene;
   const query = obsAudioQuery(path.workspace_id, path.switcher_id, activeSceneKey, activeSceneUuid);
   const list = useQuery({
     ...query,
@@ -442,6 +443,13 @@ export function AudioMixer({
           <Trans>
             Tap inputs to show or hide them here. Only this browser remembers it, and OBS isn’t
             changed.
+          </Trans>
+        </p>
+      )}
+      {isOffAirPreview && !editing && inputs.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          <Trans>
+            Mute and volume apply to the input in OBS right away, including on scenes on air.
           </Trans>
         </p>
       )}

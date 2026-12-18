@@ -5915,6 +5915,10 @@ msgstr "мс RTT"
 msgid "Mute"
 msgstr "Вимкнути звук"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "Вимкнення звуку та гучність одразу застосовуються до входу в OBS, включно зі сценами в ефірі."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Звук вимкнено"

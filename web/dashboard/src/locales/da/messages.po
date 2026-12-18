@@ -5915,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "Lydløs"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "Lydløs og lydstyrke gælder med det samme for inputtet i OBS, også på scener i luften."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Lydløs"

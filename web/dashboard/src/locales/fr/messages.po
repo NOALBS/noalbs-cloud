@@ -5915,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "Couper le son"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "La coupure du son et le volume s’appliquent immédiatement à l’entrée dans OBS, y compris sur les scènes à l’antenne."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "Muet"

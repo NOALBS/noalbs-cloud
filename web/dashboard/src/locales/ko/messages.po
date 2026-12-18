@@ -5915,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "음소거"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "음소거와 볼륨은 OBS 입력에 즉시 적용되며 송출 중인 장면에도 반영됩니다."
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "음소거됨"

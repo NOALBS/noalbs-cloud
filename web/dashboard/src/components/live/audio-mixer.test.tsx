@@ -127,6 +127,9 @@ it("lets operators switch between Program and Preview audio in Studio mode", () 
     });
     expect(host.textContent).toContain("Starting Soon");
     expect(host.textContent).toContain("Intro Music");
+    expect(host.textContent).toContain(
+      "Mute and volume apply to the input in OBS right away, including on scenes on air.",
+    );
     expect(host.textContent).not.toContain("Main Mic");
   } finally {
     act(() => root.unmount());

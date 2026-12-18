@@ -5915,6 +5915,10 @@ msgstr "ms RTT"
 msgid "Mute"
 msgstr "静音"
 
+#: src/components/live/audio-mixer.tsx
+msgid "Mute and volume apply to the input in OBS right away, including on scenes on air."
+msgstr "静音和音量会立即应用到 OBS 的输入上，包括正在播出的场景。"
+
 #: src/components/live/moblin-card.tsx
 msgid "Muted"
 msgstr "已静音"
