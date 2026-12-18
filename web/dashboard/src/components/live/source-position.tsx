@@ -439,7 +439,10 @@ function PositionForm({
                 <Trans>Where</Trans>
               </legend>
               {/* A small screen, each cell a spot to pin it to. */}
-              <div className="grid aspect-video w-full max-w-64 grid-cols-3 grid-rows-3 gap-1 self-center rounded-lg border bg-surface-2/40 p-1">
+              <div
+                dir="ltr"
+                className="grid aspect-video w-full max-w-64 grid-cols-3 grid-rows-3 gap-1 self-center rounded-lg border bg-surface-2/40 p-1"
+              >
                 {ANCHORS.map((value) => (
                   <button
                     key={value}
