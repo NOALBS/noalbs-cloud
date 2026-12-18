@@ -204,7 +204,7 @@ msgid "Usage: {prefix}{command} <ms|off>"
 msgstr "الاستخدام: {prefix}{command} <ms|off>"
 
 msgid "Usage: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
-msgstr "الاستخدام: {prefix}alias <الاسم المستعار> <الأمر> | {prefix}alias rem <الاسم المستعار>"
+msgstr "الاستخدام: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
 
 msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>"
 msgstr "الاستخدام: {prefix}noalbs version | prefix <بادئة جديدة> | lang <رمز اللغة> | start | stop | ignore <اسم المستخدم> | unignore <اسم المستخدم>"
