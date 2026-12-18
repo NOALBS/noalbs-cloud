@@ -16,6 +16,7 @@ use polib::po_file;
 
 /// English has none: it's what the messages are written in.
 const CATALOGS: &[(&str, &str)] = &[
+    ("ar", include_str!("../locales/ar/messages.po")),
     ("da", include_str!("../locales/da/messages.po")),
     ("de", include_str!("../locales/de/messages.po")),
     ("es", include_str!("../locales/es/messages.po")),

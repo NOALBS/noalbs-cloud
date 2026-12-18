@@ -1353,6 +1353,10 @@ mod tests {
             "BELABOX max bitrate set to 12,000 kbps"
         );
         assert_eq!(
+            text("ar", &bitrate),
+            "تم ضبط الحد الأقصى لمعدل بت BELABOX على 12,000 كيلوبت/ث"
+        );
+        assert_eq!(
             text("de", &bitrate),
             "Maximale BELABOX-Bitrate auf 12.000 kbps gesetzt"
         );

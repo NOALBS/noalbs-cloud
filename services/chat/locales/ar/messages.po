@@ -1,0 +1,549 @@
+# Arabic for the NOALBS Cloud chat bot.
+# Builds on the NOALBS translations by ABDULLAH (A-AL-ANAZI).
+# Reworded and completed for NOALBS Cloud with AI help, not yet checked by a native speaker.
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+
+msgid "SoC temperature"
+msgstr "حرارة الشريحة (SoC)"
+
+msgid "SoC voltage"
+msgstr "جهد الشريحة (SoC)"
+
+msgid "SoC current"
+msgstr "تيار الشريحة (SoC)"
+
+msgid "SRT ingest"
+msgstr "استقبال SRT"
+
+msgid "RTMP ingest - {stream}"
+msgstr "استقبال RTMP - {stream}"
+
+msgid "scene: {scene}"
+msgstr "المشهد: {scene}"
+
+msgid "scene: unknown"
+msgstr "المشهد: غير معروف"
+
+msgid "bitrate: {bitrate} kbps"
+msgstr "معدل البت: {bitrate} كيلوبت/ث"
+
+msgid "bitrate: unknown"
+msgstr "معدل البت: غير معروف"
+
+msgid "not streaming"
+msgstr "لا يوجد بث"
+
+msgid "fps: {fps}"
+msgstr "الإطارات في الثانية: {fps}"
+
+msgid "network: {dropped}"
+msgstr "الشبكة: {dropped}"
+
+msgid "rendering lag: {dropped}"
+msgstr "تأخر العرض: {dropped}"
+
+msgid "encoding lag: {dropped}"
+msgstr "تأخر الترميز: {dropped}"
+
+msgid "dropped due to: {causes}"
+msgstr "الإطارات المفقودة بسبب: {causes}"
+
+msgid "CPU: {percent}%"
+msgstr "المعالج: {percent}%"
+
+msgid "memory: {memory} MB"
+msgstr "الذاكرة: {memory} ميغابايت"
+
+msgid "free disk space: {disk} GB"
+msgstr "مساحة القرص الحرة: {disk} غيغابايت"
+
+msgid "No LIVE scene is picked yet. Choose one on the Scenes page."
+msgstr "لم يتم تحديد مشهد LIVE بعد. اختره من صفحة المشاهد."
+
+msgid "No Privacy scene is picked yet. Choose one on the Scenes page."
+msgstr "لم يتم تحديد مشهد الخصوصية بعد. اختره من صفحة المشاهد."
+
+msgid "No Starting scene is picked yet. Choose one on the Scenes page."
+msgstr "لم يتم تحديد مشهد البداية بعد. اختره من صفحة المشاهد."
+
+msgid "No Ending scene is picked yet. Choose one on the Scenes page."
+msgstr "لم يتم تحديد مشهد النهاية بعد. اختره من صفحة المشاهد."
+
+msgid "No Refresh scene is picked yet. Choose one on the Scenes page."
+msgstr "لم يتم تحديد مشهد التحديث بعد. اختره من صفحة المشاهد."
+
+msgid "Switched to the LIVE scene"
+msgstr "تم التبديل إلى مشهد LIVE"
+
+msgid "Switched to the Privacy scene"
+msgstr "تم التبديل إلى مشهد الخصوصية"
+
+msgid "Switched to the Starting scene"
+msgstr "تم التبديل إلى مشهد البداية"
+
+msgid "Switched to the Ending scene"
+msgstr "تم التبديل إلى مشهد النهاية"
+
+msgid "Switched to the Refresh scene"
+msgstr "تم التبديل إلى مشهد التحديث"
+
+msgid "Automatic switch notifications on"
+msgstr "تم تفعيل إشعارات التبديل التلقائي"
+
+msgid "Automatic switch notifications off"
+msgstr "تم تعطيل إشعارات التبديل التلقائي"
+
+msgid "Auto stop on raid on"
+msgstr "تم تفعيل الإيقاف التلقائي للبث عند المداهمة"
+
+msgid "Auto stop on raid off"
+msgstr "تم تعطيل الإيقاف التلقائي للبث عند المداهمة"
+
+msgid "Public commands on"
+msgstr "تم تفعيل الأوامر العامة"
+
+msgid "Public commands off"
+msgstr "تم تعطيل الأوامر العامة"
+
+msgid "Mod commands on"
+msgstr "تم تفعيل أوامر المشرفين"
+
+msgid "Mod commands off"
+msgstr "تم تعطيل أوامر المشرفين"
+
+msgid "The LOW trigger is {value} kbps"
+msgstr "حد LOW مضبوط على {value} كيلوبت/ث"
+
+msgid "The LOW trigger is off"
+msgstr "حد LOW معطّل"
+
+msgid "The offline trigger is {value} kbps"
+msgstr "حد انقطاع الاتصال مضبوط على {value} كيلوبت/ث"
+
+msgid "The offline trigger is off"
+msgstr "حد انقطاع الاتصال معطّل"
+
+msgid "The RTT trigger is {value} ms"
+msgstr "حد زمن الاستجابة (RTT) مضبوط على {value} مللي ثانية"
+
+msgid "The RTT trigger is off"
+msgstr "حد زمن الاستجابة (RTT) معطّل"
+
+msgid "The offline RTT trigger is {value} ms"
+msgstr "حد زمن الاستجابة لانقطاع الاتصال مضبوط على {value} مللي ثانية"
+
+msgid "The offline RTT trigger is off"
+msgstr "حد زمن الاستجابة لانقطاع الاتصال معطّل"
+
+msgid "The LOW trigger set to {value} kbps"
+msgstr "تم ضبط حد LOW على {value} كيلوبت/ث"
+
+msgid "The LOW trigger turned off"
+msgstr "تم تعطيل حد LOW"
+
+msgid "The offline trigger set to {value} kbps"
+msgstr "تم ضبط حد انقطاع الاتصال على {value} كيلوبت/ث"
+
+msgid "The offline trigger turned off"
+msgstr "تم تعطيل حد انقطاع الاتصال"
+
+msgid "The RTT trigger set to {value} ms"
+msgstr "تم ضبط حد زمن الاستجابة (RTT) على {value} مللي ثانية"
+
+msgid "The RTT trigger turned off"
+msgstr "تم تعطيل حد زمن الاستجابة (RTT)"
+
+msgid "The offline RTT trigger set to {value} ms"
+msgstr "تم ضبط حد زمن الاستجابة لانقطاع الاتصال على {value} مللي ثانية"
+
+msgid "The offline RTT trigger turned off"
+msgstr "تم تعطيل حد زمن الاستجابة لانقطاع الاتصال"
+
+msgid "Bitrate triggers must be between 1 and 100,000 kbps"
+msgstr "يجب أن تكون حدود معدل البت بين 1 و100,000 كيلوبت/ث"
+
+msgid "RTT triggers must be between 1 and 60,000 ms"
+msgstr "يجب أن تكون حدود زمن الاستجابة بين 1 و60,000 مللي ثانية"
+
+msgid "The offline bitrate must be lower than the LOW bitrate"
+msgstr "يجب أن يكون حد معدل البت لانقطاع الاتصال أقل من حد LOW"
+
+msgid "The offline RTT must be higher than the LOW RTT"
+msgstr "يجب أن يكون حد زمن الاستجابة لانقطاع الاتصال أعلى من حد LOW"
+
+msgid "Usage: {prefix}switch <scene name>"
+msgstr "الاستخدام: {prefix}switch <اسم المشهد>"
+
+msgid "Usage: {prefix}source <source name>"
+msgstr "الاستخدام: {prefix}source <اسم المصدر>"
+
+msgid "Usage: {prefix}{command} <destination name>"
+msgstr "الاستخدام: {prefix}{command} <اسم الوجهة>"
+
+msgid "Usage: {prefix}bbb <{min}-{max} kbps>"
+msgstr "الاستخدام: {prefix}bbb <{min}-{max} kbps>"
+
+msgid "Usage: {prefix}bbt <interface, e.g. usb0>"
+msgstr "الاستخدام: {prefix}bbt <واجهة الشبكة، مثل usb0>"
+
+msgid "Usage: {prefix}mbitrate <kbps of a preset>"
+msgstr "الاستخدام: {prefix}mbitrate <معدل البت لإعداد مسبق بالكيلوبت/ث>"
+
+msgid "Usage: {prefix}{command} [on|off]"
+msgstr "الاستخدام: {prefix}{command} [on|off]"
+
+msgid "Usage: {prefix}{command} <kbps|off>"
+msgstr "الاستخدام: {prefix}{command} <kbps|off>"
+
+msgid "Usage: {prefix}{command} <ms|off>"
+msgstr "الاستخدام: {prefix}{command} <ms|off>"
+
+msgid "Usage: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
+msgstr "الاستخدام: {prefix}alias <alias> <command> | {prefix}alias rem <alias>"
+
+msgid "Usage: {prefix}noalbs version | prefix <new> | lang <code> | start | stop | ignore <name> | unignore <name>"
+msgstr "الاستخدام: {prefix}noalbs version | prefix <بادئة جديدة> | lang <رمز اللغة> | start | stop | ignore <اسم المستخدم> | unignore <اسم المستخدم>"
+
+msgid "Still connecting to BELABOX Cloud. Try again in a moment."
+msgstr "لا يزال الاتصال بـ BELABOX Cloud قيد الإنشاء. حاول مجددًا بعد قليل."
+
+msgid "BELABOX Cloud refused the secret URL. Check it in the switcher's settings."
+msgstr "رفض BELABOX Cloud الرابط السري. تحقّق منه في إعدادات المبدّل."
+
+msgid "The BELABOX is offline."
+msgstr "جهاز BELABOX غير متصل."
+
+msgid "The BELABOX has no stream settings yet. Start it once from its own page."
+msgstr "لم تُضبط إعدادات البث على BELABOX بعد. ابدأ البث مرة واحدة من صفحة الجهاز."
+
+msgid "The BELABOX is already streaming."
+msgstr "يبث BELABOX بالفعل."
+
+msgid "The BELABOX isn't streaming."
+msgstr "جهاز BELABOX لا يبث."
+
+msgid "The bitrate must be between 300 and 12000 kbps."
+msgstr "يجب أن يكون معدل البت بين 300 و12000 كيلوبت/ث."
+
+msgid "The BELABOX has no such network interface."
+msgstr "لا توجد واجهة شبكة بهذا الاسم على BELABOX."
+
+msgid "The last network interface can't be turned off."
+msgstr "لا يمكن تعطيل آخر واجهة شبكة."
+
+msgid "The BELABOX can't do that."
+msgstr "لا يمكن لـ BELABOX تنفيذ هذا الإجراء."
+
+msgid "{name}: off"
+msgstr "{name}: معطّلة"
+
+msgid "no network interfaces"
+msgstr "لا توجد واجهات شبكة"
+
+msgid "streaming, max {bitrate} kbps"
+msgstr "بث جارٍ، الحد الأقصى {bitrate} كيلوبت/ث"
+
+msgid "streaming"
+msgstr "بث جارٍ"
+
+msgid "BELABOX ({state}): {interfaces} | Total: {total} kbps"
+msgstr "BELABOX ({state}): {interfaces} | الإجمالي: {total} كيلوبت/ث"
+
+msgid "OBS isn't connected right now."
+msgstr "برنامج OBS غير متصل الآن."
+
+msgid "OBS said no: {reason}"
+msgstr "رفض OBS الطلب: {reason}"
+
+msgid "OBS said no: code {code}"
+msgstr "رفض OBS الطلب: الرمز {code}"
+
+msgid "OBS didn't answer. Try again in a moment."
+msgstr "لم يستجب OBS. حاول مجددًا بعد قليل."
+
+msgid "Something went wrong. Try again in a moment."
+msgstr "حدث خطأ. حاول مجددًا بعد قليل."
+
+msgid "No scene matches \"{query}\"."
+msgstr "لم يتم العثور على مشهد يطابق \"{query}\"."
+
+msgid "Switched to {scene}"
+msgstr "تم التبديل إلى المشهد \"{scene}\""
+
+msgid "Starting the stream"
+msgstr "جارٍ بدء البث"
+
+msgid "Stopping the stream"
+msgstr "جارٍ إيقاف البث"
+
+msgid "Start requested for {name}"
+msgstr "تم إرسال طلب بدء البث إلى {name}"
+
+msgid "Stop requested for {name}"
+msgstr "تم إرسال طلب إيقاف البث إلى {name}"
+
+msgid "No unique Aitum destination matches \"{name}\"."
+msgstr "لم يتم العثور على وجهة Aitum واحدة تطابق \"{name}\"."
+
+msgid "Enable that Aitum destination on the dashboard first."
+msgstr "فعّل وجهة Aitum هذه من لوحة التحكم أولًا."
+
+msgid "Waiting for Aitum to start. Check for a confirmation in OBS. To skip it, turn off “Show confirmation dialog when starting streams” in OBS settings."
+msgstr "في انتظار بدء البث في Aitum. تحقّق من نافذة التأكيد في OBS. لتخطّيها، عطّل خيار «إظهار نافذة تأكيد عند بدء البث» في إعدادات OBS."
+
+msgid "Aitum said no: {reason}"
+msgstr "رفض Aitum الطلب: {reason}"
+
+msgid "Already streaming"
+msgstr "البث جارٍ بالفعل"
+
+msgid "Not streaming"
+msgstr "لا يوجد بث"
+
+msgid "Recording started"
+msgstr "بدأ التسجيل"
+
+msgid "Recording stopped"
+msgstr "توقف التسجيل"
+
+msgid "Refreshing the feed"
+msgstr "جارٍ تحديث البث"
+
+msgid "Already refreshing"
+msgstr "تحديث البث جارٍ بالفعل"
+
+msgid "Another action is still running; try again in a few seconds"
+msgstr "لا يزال إجراء آخر قيد التنفيذ. حاول مجددًا بعد بضع ثوانٍ"
+
+msgid "Fixing the feed: reconnecting {sources}"
+msgstr "جارٍ إصلاح البث: إعادة توصيل {sources}"
+
+msgid "Nothing to fix: no stream source is playing on {scene}"
+msgstr "لا حاجة إلى الإصلاح: لا يوجد مصدر بث قيد التشغيل في المشهد {scene}"
+
+msgid "No Refresh scene is picked, so fixing instead. {result}"
+msgstr "لم يتم تحديد مشهد للتحديث، سيتم استخدام الإصلاح بدلًا منه. {result}"
+
+msgid "{name} is now shown"
+msgstr "تم إظهار المصدر \"{name}\""
+
+msgid "{name} is now hidden"
+msgstr "تم إخفاء المصدر \"{name}\""
+
+msgid "No source on this scene matches \"{query}\"."
+msgstr "لم يتم العثور على مصدر في هذا المشهد يطابق \"{query}\"."
+
+msgid "Marker added at {time}"
+msgstr "تمت إضافة علامة عند {time}"
+
+msgid "This OBS version is too old for that. Update OBS."
+msgstr "إصدار OBS هذا قديم ولا يدعم هذا الإجراء. حدّث OBS."
+
+msgid "{reading} (low)"
+msgstr "{reading} (منخفض)"
+
+msgid "offline"
+msgstr "غير متصل"
+
+msgid "Current bitrate: {reading}"
+msgstr "معدل البت الحالي: {reading}"
+
+msgid "No stream stats right now."
+msgstr "لا تتوفر إحصاءات البث الآن."
+
+msgid "The prefix must be 1 to 3 characters without spaces"
+msgstr "يجب أن تتكوّن البادئة من 1 إلى 3 أحرف دون مسافات"
+
+msgid "Languages: {languages}"
+msgstr "اللغات: {languages}"
+
+msgid "{prefix}{alias} now runs {prefix}{command}"
+msgstr "تمت إضافة الاسم المستعار {prefix}{alias} للأمر {prefix}{command}"
+
+msgid "Removed the alias {alias}"
+msgstr "تمت إزالة الاسم المستعار {alias}"
+
+msgid "{alias} is already taken"
+msgstr "{alias} مستخدم بالفعل كاسم مستعار"
+
+msgid "There's no alias {alias}"
+msgstr "الاسم المستعار {alias} غير موجود"
+
+msgid "There's no command {command}"
+msgstr "الأمر {command} غير موجود"
+
+msgid "Commands now start with {prefix}"
+msgstr "تم تحديث بادئة الأوامر إلى {prefix}"
+
+msgid "Language set to {language}"
+msgstr "تم تحديث لغة الردود إلى {language}"
+
+msgid "Automatic switching on"
+msgstr "تم تفعيل التبديل التلقائي"
+
+msgid "Automatic switching off"
+msgstr "تم تعطيل التبديل التلقائي"
+
+msgid "{command} isn't available in NOALBS Cloud yet."
+msgstr "الأمر {command} غير متاح في NOALBS Cloud بعد."
+
+msgid "Switched to {scene} · {server} at {reading}"
+msgstr "تم التبديل إلى المشهد \"{scene}\" · {server} بمعدل {reading}"
+
+msgid "Switched to {scene} · {server}"
+msgstr "تم التبديل إلى المشهد \"{scene}\" · {server}"
+
+msgid "The stream has stopped and raided {to} please follow this link {url}"
+msgstr "توقف البث وتمت مداهمة {to}، يرجى متابعة هذا الرابط {url}"
+
+msgid "Offline timeout reached, stopping the stream"
+msgstr "انتهت مهلة عدم الاتصال، جارٍ إيقاف البث"
+
+msgid "Ending scene timeout reached, stopping the stream"
+msgstr "انتهت مهلة مشهد النهاية، جارٍ إيقاف البث"
+
+msgid "Ignoring {name} from now on"
+msgstr "تمت إضافة {name} إلى قائمة التجاهل"
+
+msgid "No longer ignoring {name}"
+msgstr "تمت إزالة {name} من قائمة التجاهل"
+
+msgid "{name} isn't ignored"
+msgstr "{name} ليس في قائمة التجاهل"
+
+msgid "There's no user called {name}"
+msgstr "لا يوجد مستخدم باسم {name}"
+
+msgid "BELABOX isn't connected right now: is OBS open with the browser source?"
+msgstr "جهاز BELABOX غير متصل الآن. هل OBS مفتوح ومصدر المتصفح مفعّل؟"
+
+msgid "Starting the BELABOX stream"
+msgstr "جارٍ بدء بث BELABOX"
+
+msgid "Stopping the BELABOX stream"
+msgstr "جارٍ إيقاف بث BELABOX"
+
+msgid "BELABOX max bitrate: {bitrate} kbps"
+msgstr "الحد الأقصى لمعدل بت BELABOX: {bitrate} كيلوبت/ث"
+
+msgid "BELABOX hasn't said its max bitrate yet."
+msgstr "لم يُبلِغ BELABOX عن الحد الأقصى لمعدل البت بعد."
+
+msgid "BELABOX max bitrate set to {bitrate} kbps"
+msgstr "تم ضبط الحد الأقصى لمعدل بت BELABOX على {bitrate} كيلوبت/ث"
+
+msgid "Turning {name} on"
+msgstr "جارٍ تفعيل {name}"
+
+msgid "Turning {name} off"
+msgstr "جارٍ تعطيل {name}"
+
+msgid "BELABOX has no network interface like {query}"
+msgstr "لا توجد واجهة شبكة على BELABOX تطابق {query}"
+
+msgid "BELABOX hasn't sent any sensor readings yet."
+msgstr "لم يرسل BELABOX أي قراءات من المستشعرات بعد."
+
+msgid "Starting the Moblin stream"
+msgstr "جارٍ بدء بث Moblin"
+
+msgid "Stopping the Moblin stream"
+msgstr "جارٍ إيقاف بث Moblin"
+
+msgid "Moblin bitrate: {bitrate} kbps · presets: {presets}"
+msgstr "معدل بت Moblin: {bitrate} كيلوبت/ث · الإعدادات المسبقة: {presets}"
+
+msgid "Moblin bitrate presets: {presets}"
+msgstr "إعدادات معدل البت المسبقة في Moblin: {presets}"
+
+msgid "Moblin bitrate set to {bitrate} kbps"
+msgstr "تم ضبط معدل بت Moblin على {bitrate} كيلوبت/ث"
+
+msgid "Moblin has no {bitrate} kbps preset. Presets: {presets}"
+msgstr "لا يوجد إعداد مسبق لمعدل {bitrate} كيلوبت/ث في Moblin. الإعدادات المسبقة: {presets}"
+
+msgid "Moblin scene: {scene} · scenes: {scenes}"
+msgstr "مشهد Moblin الحالي: {scene} · المشاهد: {scenes}"
+
+msgid "Moblin scenes: {scenes}"
+msgstr "مشاهد Moblin: {scenes}"
+
+msgid "Switching Moblin to {scene}"
+msgstr "جارٍ تبديل مشهد Moblin إلى {scene}"
+
+msgid "Moblin has no scene like {query}"
+msgstr "لا يوجد مشهد في Moblin يطابق {query}"
+
+msgid "This switcher is paused: the workspace has more switchers than its plan includes."
+msgstr "هذا المبدّل متوقف مؤقتًا: عدد المبدّلات في مساحة العمل يتجاوز الحد الذي تسمح به خطتها."
+
+msgid "Moblin isn't connected right now."
+msgstr "تطبيق Moblin غير متصل الآن."
+
+msgid "none"
+msgstr "لا شيء"
+
+msgid "Moblin is already live."
+msgstr "بث Moblin جارٍ بالفعل."
+
+msgid "Moblin isn't live."
+msgstr "تطبيق Moblin لا يبث."
+
+msgid "Moblin has no such scene."
+msgstr "لا يوجد هذا المشهد في Moblin."
+
+msgid "Moblin has no such bitrate preset."
+msgstr "لا يوجد إعداد مسبق لمعدل البت هذا في Moblin."
+
+msgid "Moblin has no such zoom preset."
+msgstr "لا يوجد إعداد مسبق للتقريب بهذا الاسم في Moblin."
+
+msgid "The zoom must be between 0.5x and 100x."
+msgstr "يجب أن تكون قيمة التقريب بين 0.5x و100x."
+
+msgid "Moblin has no such connection."
+msgstr "لا يوجد هذا الاتصال في Moblin."
+
+msgid "The last connection in use can't be turned off."
+msgstr "لا يمكن تعطيل آخر اتصال قيد الاستخدام."
+
+msgid "The priority must be between 1 and 10."
+msgstr "يجب أن تكون الأولوية بين 1 و10."
+
+msgid "Moblin refused."
+msgstr "رفض Moblin الطلب."
+
+msgid "Moblin didn't answer. Try again in a moment."
+msgstr "لم يستجب Moblin. حاول مجددًا بعد قليل."
+
+msgid "Moblin (live, {uptime})"
+msgstr "Moblin (مباشر، {uptime})"
+
+msgid "Moblin (live)"
+msgstr "Moblin (مباشر)"
+
+msgid "Moblin (not live)"
+msgstr "Moblin (لا يوجد بث)"
+
+msgid "Bonding: {bonding}"
+msgstr "دمج الاتصالات: {bonding}"
+
+msgid "Battery {level}%, charging"
+msgstr "البطارية {level}%، جارٍ الشحن"
+
+msgid "Battery {level}%"
+msgstr "البطارية {level}%"
+
+msgid "Getting hot"
+msgstr "الحرارة ترتفع"
+
+msgid "Too hot!"
+msgstr "الحرارة مرتفعة جدًا!"
+
+msgid "Muted"
+msgstr "مكتوم"
