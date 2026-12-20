@@ -2,6 +2,7 @@
 //! every media source playing on the scene on air (nested scenes and groups
 //! included) that reads a network stream is made to reconnect.
 
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::{
@@ -10,7 +11,12 @@ use crate::{
     types::{GetInputSettings, GetMediaInputStatus, RequestKind},
 };
 
-const MEDIA_KINDS: [&str; 3] = ["ffmpeg_source", "vlc_source", "irl_source"];
+const MEDIA_KINDS: [&str; 4] = [
+    "ffmpeg_source",
+    "vlc_source",
+    "irl_source",
+    "smooth_media_source",
+];
 const PLAYING_STATES: [&str; 3] = [
     "OBS_MEDIA_STATE_PLAYING",
     "OBS_MEDIA_STATE_BUFFERING",
@@ -28,6 +34,8 @@ pub enum FixMethod {
     /// `irl_source` only applies settings that changed, so it needs a media
     /// restart instead.
     MediaRestart,
+    /// Smooth Media Source uses its own vendor request to restart.
+    VendorRestart,
 }
 
 /// How to make an input of `kind` with these `settings` reconnect, or `None`
@@ -54,6 +62,10 @@ pub fn fix_method(kind: &str, settings: &Value) -> Option<FixMethod> {
             settings["url"].as_str().into_iter().collect(),
             FixMethod::MediaRestart,
         ),
+        "smooth_media_source" => (
+            settings["input"].as_str().into_iter().collect(),
+            FixMethod::VendorRestart,
+        ),
         _ => return None,
     };
     urls.iter()
@@ -64,6 +76,18 @@ pub fn fix_method(kind: &str, settings: &Value) -> Option<FixMethod> {
 fn is_network_stream(url: &str) -> bool {
     let url = url.to_lowercase();
     NETWORK_SCHEMES.iter().any(|scheme| url.starts_with(scheme))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct VendorResponse {
+    response_data: SmoothMediaRestartResponse,
+}
+
+#[derive(Deserialize)]
+struct SmoothMediaRestartResponse {
+    success: bool,
+    error: Option<String>,
 }
 
 /// What [`ObsClient::fix_media_sources`] did.
@@ -146,6 +170,23 @@ impl<CT: ClientTransport> ObsClient<CT> {
                 })
                 .await?
             }
+            FixMethod::VendorRestart => {
+                let response: VendorResponse = self
+                    .send_request(RequestKind::CallVendorRequest {
+                        vendor_name: "obs-smooth-media",
+                        request_type: "RestartSource",
+                        request_data: Some(serde_json::json!({ "sourceName": name })),
+                    })
+                    .await?;
+                let response = response.response_data;
+                if !response.success {
+                    return Err(Error::ObsRequestError(
+                        response
+                            .error
+                            .unwrap_or_else(|| "Smooth Media Source restart failed".into()),
+                    ));
+                }
+            }
         }
         Ok(true)
     }
@@ -156,7 +197,10 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{FixMethod, fix_method};
-    use crate::fake::{client, input, scene};
+    use crate::{
+        Error,
+        fake::{client, input, scene},
+    };
 
     #[test]
     fn only_network_streams_are_fixed() {
@@ -269,6 +313,95 @@ mod tests {
                 (
                     "SetInputSettings".to_owned(),
                     json!({ "inputName": "SRT", "inputSettings": {} })
+                ),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn restarts_smooth_media_network_sources_with_the_plugin() {
+        let obs = client(|kind, data| match kind {
+            "GetSceneItemList" => json!({
+                "sceneItems": [
+                    input(1, "Smooth", "smooth_media_source", true),
+                    input(2, "Local", "smooth_media_source", true),
+                    input(3, "Missing", "smooth_media_source", true),
+                    input(4, "Ended", "smooth_media_source", true),
+                ],
+            }),
+            "GetInputSettings" => {
+                let settings = match data["inputName"].as_str() {
+                    Some("Smooth" | "Ended") => json!({ "input": "SRT://ingest:4000" }),
+                    Some("Local") => json!({ "input": "intro.mp4" }),
+                    _ => json!({}),
+                };
+                json!({ "inputSettings": settings, "inputKind": "smooth_media_source" })
+            }
+            "CallVendorRequest" => json!({ "responseData": { "success": true } }),
+            _ => obs(kind, data),
+        });
+        let outcome = obs.fix_media_sources().await.unwrap();
+
+        assert_eq!(outcome.fixed, ["Smooth"]);
+        assert!(outcome.failed.is_empty());
+        assert_eq!(
+            obs.asked(&[
+                "CallVendorRequest",
+                "SetInputSettings",
+                "TriggerMediaInputAction"
+            ]),
+            [(
+                "CallVendorRequest".to_owned(),
+                json!({
+                    "vendorName": "obs-smooth-media",
+                    "requestType": "RestartSource",
+                    "requestData": { "sourceName": "Smooth" }
+                })
+            )]
+        );
+    }
+
+    #[tokio::test]
+    async fn reports_smooth_media_vendor_refusals_without_stopping_the_fix() {
+        let obs = client(|kind, data| match kind {
+            "GetSceneItemList" => json!({
+                "sceneItems": [
+                    input(1, "SRT", "ffmpeg_source", true),
+                    input(2, "Smooth with error", "smooth_media_source", true),
+                    input(3, "Smooth without error", "smooth_media_source", true),
+                ],
+            }),
+            "GetInputSettings" if data["inputName"] != "SRT" => json!({
+                "inputKind": "smooth_media_source",
+                "inputSettings": { "input": "srt://ingest:4000" }
+            }),
+            "CallVendorRequest" if data["requestData"]["sourceName"] == "Smooth with error" => {
+                json!({ "responseData": { "success": false, "error": "Source not found" } })
+            }
+            "CallVendorRequest" => json!({ "responseData": { "success": false } }),
+            _ => obs(kind, data),
+        });
+        let outcome = obs.fix_media_sources().await.unwrap();
+
+        assert_eq!(outcome.fixed, ["SRT"]);
+        let mut failures: Vec<_> = outcome
+            .failed
+            .into_iter()
+            .map(|(name, error)| {
+                let Error::ObsRequestError(message) = error else {
+                    panic!("expected a vendor refusal, got {error}");
+                };
+                (name, message)
+            })
+            .collect();
+        failures.sort();
+        assert_eq!(
+            failures,
+            [
+                ("Smooth with error".into(), "Source not found".into()),
+                (
+                    "Smooth without error".into(),
+                    "Smooth Media Source restart failed".into(),
                 ),
             ]
         );
