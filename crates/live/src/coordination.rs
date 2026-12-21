@@ -176,6 +176,17 @@ pub async fn take_token(
     }
 }
 
+/// `true` if the shared bucket `key` has a token left, without taking it.
+pub async fn has_token(store: &Store, key: &str, capacity: f64, per: Duration) -> Result<bool> {
+    let previous = match store.entry(key).await.map_err(Error::nats)? {
+        Some(entry) if entry.operation == kv::Operation::Put => {
+            serde_json::from_slice::<TokenBucket>(&entry.value).ok()
+        }
+        _ => None,
+    };
+    Ok(TokenBucket::take(previous, capacity, per, Utc::now().timestamp_millis()).is_ok())
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;

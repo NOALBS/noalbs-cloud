@@ -564,15 +564,21 @@ pub struct PairingPreview {
 /// Show the PC waiting for the signed-in user to pair it.
 #[utoipa::path(get, path = "/connect/pair/{user_code}", tag = "connect",
     params(("user_code" = String, Path)),
-    responses((status = OK, body = PairingPreview), (status = NOT_FOUND, body = ErrorBody)))]
+    responses(
+        (status = OK, body = PairingPreview),
+        (status = NOT_FOUND, body = ErrorBody),
+        (status = TOO_MANY_REQUESTS, body = ErrorBody),
+    ))]
 async fn pairing_preview(
     State(state): State<ApiState>,
-    _user: CurrentUser,
+    user: CurrentUser,
     Path(user_code): Path<String>,
 ) -> ApiResult<Json<PairingPreview>> {
-    let pairing = db::connect::pairing_by_user_code(&state.db, &user_code)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Pairing code not found or expired"))?;
+    state.limits.pairing_attempt(user.id()).await?;
+    let Some(pairing) = db::connect::pairing_by_user_code(&state.db, &user_code).await? else {
+        state.limits.pairing_failed(user.id()).await;
+        return Err(ApiError::not_found("Pairing code not found or expired"));
+    };
     Ok(Json(PairingPreview {
         name: pairing.name,
         os: pairing.os,
@@ -594,6 +600,7 @@ pub struct ConfirmPairing {
         (status = NO_CONTENT, description = "Pairing confirmed"),
         (status = NOT_FOUND, body = ErrorBody),
         (status = FORBIDDEN, body = ErrorBody),
+        (status = TOO_MANY_REQUESTS, body = ErrorBody),
     ))]
 async fn confirm_pairing(
     State(state): State<ApiState>,
@@ -602,16 +609,19 @@ async fn confirm_pairing(
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
     access.workspace.members_only()?;
+    let user_id = access.workspace.user.id();
+    state.limits.pairing_attempt(user_id).await?;
     let by = access.workspace.display_name(&state).await?;
     let confirmed = db::connect::confirm_pairing(
         &state.db,
         &request.user_code,
         access.switcher.id,
-        access.workspace.user.id(),
+        user_id,
         &by,
     )
     .await?;
     if !confirmed {
+        state.limits.pairing_failed(user_id).await;
         return Err(ApiError::not_found(
             "Pairing code not found or already confirmed",
         ));
