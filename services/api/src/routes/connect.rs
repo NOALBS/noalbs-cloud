@@ -81,6 +81,7 @@ async fn add_connect_program(
     Json(mut program): Json<common::programs::Program>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
+    access.workspace.require_active()?;
     let viewer = screenshots::viewer_for(&state, &access.workspace).await?;
     require_connect_programs(access.switcher.connect_programs, viewer)?;
     let by = access.workspace.display_name(&state).await?;
@@ -108,6 +109,7 @@ async fn edit_connect_program(
     Json(mut program): Json<common::programs::Program>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
+    access.workspace.require_active()?;
     let viewer = screenshots::viewer_for(&state, &access.workspace).await?;
     require_connect_programs(access.switcher.connect_programs, viewer)?;
     program.id = program_id;
@@ -134,6 +136,7 @@ async fn delete_connect_program(
     Path((_workspace_id, _switcher_id, program_id)): Path<(Uuid, Uuid, Uuid)>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
+    access.workspace.require_active()?;
     let viewer = screenshots::viewer_for(&state, &access.workspace).await?;
     require_connect_programs(access.switcher.connect_programs, viewer)?;
     let programs = state
@@ -161,6 +164,7 @@ async fn control_connect_program(
     Path((_workspace_id, _switcher_id, program_id, action)): Path<(Uuid, Uuid, Uuid, String)>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
+    access.workspace.require_active()?;
     let viewer = screenshots::viewer_for(&state, &access.workspace).await?;
     require_connect_programs(access.switcher.connect_programs, viewer)?;
     let programs = state
@@ -345,6 +349,7 @@ async fn upload_connect_log(
     authorized: SwitcherAuthorized<SwitcherView>,
 ) -> ApiResult<(StatusCode, Json<ConnectLogDto>)> {
     let access = authorized.into_access();
+    access.workspace.require_active()?;
     let viewer = screenshots::viewer_for(&state, &access.workspace).await?;
     require_connect_logs(access.switcher.connect_logs, viewer)?;
     let by = access.workspace.display_name(&state).await?;
@@ -394,6 +399,7 @@ async fn delete_connect_log(
     Path((_workspace_id, _switcher_id, log_id)): Path<(Uuid, Uuid, Uuid)>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
+    access.workspace.require_active()?;
     let viewer = screenshots::viewer_for(&state, &access.workspace).await?;
     require_connect_logs(access.switcher.connect_logs, viewer)?;
     if !db::connect_logs::delete(&state.db, access.switcher.id, log_id).await? {
@@ -761,6 +767,7 @@ async fn set_permissions(
     Json(request): Json<ConnectPermissions>,
 ) -> ApiResult<Json<SwitcherDto>> {
     let access = authorized.into_access();
+    access.workspace.require_active()?;
     if !access.workspace.is_owner(&state).await? {
         return Err(ApiError::forbidden(
             "owner_only",
@@ -813,6 +820,7 @@ async fn set_watchdog(
     Json(request): Json<SetWatchdog>,
 ) -> ApiResult<Json<SwitcherDto>> {
     let access = authorized.into_access();
+    access.workspace.require_active()?;
     let viewer = screenshots::viewer_for(&state, &access.workspace).await?;
     require_connect_obs_control(access.switcher.connect_obs_control, viewer)?;
     if access.switcher.connect_watchdog == request.mode {
@@ -862,6 +870,7 @@ async fn connect_obs_command(
     Json(request): Json<ConnectObsCommand>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
+    access.workspace.require_active()?;
     let viewer = screenshots::viewer_for(&state, &access.workspace).await?;
     if request.action == ConnectObsAction::UploadLog {
         require_connect_logs(access.switcher.connect_logs, viewer)?;

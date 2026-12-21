@@ -425,6 +425,7 @@ mod tests {
             }),
             via,
             organization_name: None,
+            suspension: None,
         }
     }
 

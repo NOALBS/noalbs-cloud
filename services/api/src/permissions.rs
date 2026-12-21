@@ -250,6 +250,9 @@ pub struct WorkspaceAccess {
     pub via: Via,
     /// The organization that owns this workspace, when it is a client workspace.
     pub organization_name: Option<String>,
+    /// Why members can't run or change switchers here, when NOALBS or the
+    /// organization suspended the workspace. Never set for NOALBS support.
+    pub suspension: Option<String>,
 }
 
 /// How the user got into the workspace.
@@ -285,25 +288,16 @@ impl WorkspaceAccess {
             .member_access(&state.db, workspace_id, user.id(), permission)
             .await?;
         if member.allowed || member.organization_allowed {
-            // Suspended by staff: members can still look, fix billing or
-            // leave, but not run or change switchers.
-            if [
-                WorkspacePermission::SWITCHER_CONTROL,
-                WorkspacePermission::SWITCHER_MANAGE,
-            ]
-            .contains(&permission)
-                && let Some(reason) = member.suspended_reason
-            {
+            let suspension = member.suspended_reason.map(|reason| {
                 // Its organization's suspension is not for its customers to read.
-                let message = match (&member.organization_name, member.suspended_by_organization) {
+                match (&member.organization_name, member.suspended_by_organization) {
                     (Some(organization), true) if !member.organization_allowed => {
                         format!("This workspace is paused. {organization} manages it: ask them.")
                     }
                     _ => format!("NOALBS suspended this workspace: {reason}"),
-                };
-                return Err(ApiError::forbidden("workspace_suspended", message));
-            }
-            return Ok(Self {
+                }
+            });
+            let access = Self {
                 workspace_id,
                 user,
                 via: if member.allowed {
@@ -312,7 +306,17 @@ impl WorkspaceAccess {
                     Via::Organization
                 },
                 organization_name: member.organization_name,
-            });
+                suspension,
+            };
+            if [
+                WorkspacePermission::SWITCHER_CONTROL,
+                WorkspacePermission::SWITCHER_MANAGE,
+            ]
+            .contains(&permission)
+            {
+                access.require_active()?;
+            }
+            return Ok(access);
         }
         if !user.is_staff() {
             return Err(ApiError::forbidden(
@@ -361,7 +365,18 @@ impl WorkspaceAccess {
                 break_glass: grant.break_glass,
             },
             organization_name: member.organization_name,
+            suspension: None,
         })
+    }
+
+    /// Refuses a suspended workspace: members can still look, fix billing or
+    /// leave, but not run or change switchers. Routes that take a weaker
+    /// permission than `switcher.control` but still act call this themselves.
+    pub fn require_active(&self) -> std::result::Result<(), ApiError> {
+        match &self.suspension {
+            Some(message) => Err(ApiError::forbidden("workspace_suspended", message.clone())),
+            None => Ok(()),
+        }
     }
 
     /// Whether this is NOALBS support rather than a member.
@@ -674,5 +689,35 @@ mod tests {
         // What it may do beyond that comes from `organization_role_permissions`
         // (no billing, no transfer: see the db tests).
         assert!(Actor::Organization.is_owner_or_staff());
+    }
+
+    #[test]
+    fn a_suspended_workspace_refuses_what_its_members_would_change() {
+        use super::{CurrentUser, Via, WorkspaceAccess};
+
+        let access = |suspension: Option<&str>| WorkspaceAccess {
+            workspace_id: Uuid::new_v4(),
+            user: CurrentUser(db::users::User {
+                id: Uuid::new_v4(),
+                whitelisted: true,
+                staff: false,
+                last_workspace_id: None,
+                disabled_at: None,
+                disabled_reason: None,
+                created_at: None,
+                updated_at: None,
+            }),
+            via: Via::Member,
+            organization_name: None,
+            suspension: suspension.map(str::to_owned),
+        };
+
+        assert!(access(None).require_active().is_ok());
+        let error = access(Some("NOALBS suspended this workspace: abuse"))
+            .require_active()
+            .unwrap_err();
+        assert_eq!(error.status(), axum::http::StatusCode::FORBIDDEN);
+        assert_eq!(error.code(), "workspace_suspended");
+        assert_eq!(error.message(), "NOALBS suspended this workspace: abuse");
     }
 }
