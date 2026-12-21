@@ -575,10 +575,10 @@ async fn pairing_preview(
     Path(user_code): Path<String>,
 ) -> ApiResult<Json<PairingPreview>> {
     state.limits.pairing_attempt(user.id()).await?;
-    let Some(pairing) = db::connect::pairing_by_user_code(&state.db, &user_code).await? else {
-        state.limits.pairing_failed(user.id()).await;
-        return Err(ApiError::not_found("Pairing code not found or expired"));
-    };
+    let pairing = db::connect::pairing_by_user_code(&state.db, &user_code)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Pairing code not found or expired"))?;
+    state.limits.pairing_succeeded(user.id()).await;
     Ok(Json(PairingPreview {
         name: pairing.name,
         os: pairing.os,
@@ -621,11 +621,11 @@ async fn confirm_pairing(
     )
     .await?;
     if !confirmed {
-        state.limits.pairing_failed(user_id).await;
         return Err(ApiError::not_found(
             "Pairing code not found or already confirmed",
         ));
     }
+    state.limits.pairing_succeeded(user_id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

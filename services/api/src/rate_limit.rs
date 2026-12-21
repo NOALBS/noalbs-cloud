@@ -127,29 +127,27 @@ impl RateLimits {
         .await
     }
 
-    /// Like [`Self::check`], but leaves the token in the bucket.
-    async fn peek<K: Hash + Eq + std::fmt::Display>(
+    /// Gives back a token taken with [`Self::check`].
+    async fn refund<K: Hash + Eq + std::fmt::Display>(
         &self,
         class: &str,
         limiter: &Limiter<K>,
         key: K,
-    ) -> Result<(), Duration> {
-        let Some(store) = &self.shared else {
-            return limiter.peek(&key, Instant::now());
-        };
-        with_fallback(
-            live::coordination::has_token(
+    ) {
+        if let Some(store) = &self.shared {
+            let name = key_name(class, &key);
+            let shared = live::coordination::return_token(
                 store,
-                &key_name(class, &key),
+                &name,
                 limiter.capacity,
                 limiter.refill.mul_f64(limiter.capacity),
-            ),
-            || limiter.peek(&key, Instant::now()),
-            limiter.refill,
-        )
-        .await
+            );
+            if let Ok(Ok(())) = tokio::time::timeout(Duration::from_millis(200), shared).await {
+                return;
+            }
+        }
+        limiter.refund(&key, Instant::now());
     }
-
     fn prune(&self, now: Instant) {
         self.requests.prune(now);
         self.sign_in.prune(now);
@@ -174,21 +172,21 @@ impl RateLimits {
             .map_err(ApiError::rate_limited)
     }
 
-    /// Takes one of the user's Connect pairing code tries, or 429, also once
-    /// they've run out of wrong codes.
+    /// Takes one of the user's Connect pairing code tries, or 429. Each try
+    /// counts as a wrong code until [`Self::pairing_succeeded`] gives it back,
+    /// so concurrent tries can't share the last one.
     pub async fn pairing_attempt(&self, user_id: Uuid) -> Result<(), ApiError> {
         self.check("pairing-attempts", &self.pairing_attempts, user_id)
             .await
             .map_err(ApiError::rate_limited)?;
-        self.peek("pairing-failures", &self.pairing_failures, user_id)
+        self.check("pairing-failures", &self.pairing_failures, user_id)
             .await
             .map_err(ApiError::rate_limited)
     }
 
-    /// Counts a wrong Connect pairing code against the user.
-    pub async fn pairing_failed(&self, user_id: Uuid) {
-        let _ = self
-            .check("pairing-failures", &self.pairing_failures, user_id)
+    /// The user's pairing code was right: it doesn't count as a wrong one.
+    pub async fn pairing_succeeded(&self, user_id: Uuid) {
+        self.refund("pairing-failures", &self.pairing_failures, user_id)
             .await;
     }
 }
@@ -278,19 +276,15 @@ impl<K: Hash + Eq> Limiter<K> {
         }
     }
 
-    /// Whether `key` has a token now, without taking it.
-    pub fn peek(&self, key: &K, now: Instant) -> Result<(), Duration> {
-        let buckets = self
+    /// Gives back a token taken with [`Self::check`], up to the capacity.
+    pub fn refund(&self, key: &K, now: Instant) {
+        let mut buckets = self
             .buckets
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let tokens = buckets
-            .get(key)
-            .map_or(self.capacity, |bucket| self.tokens_at(*bucket, now));
-        if tokens >= 1.0 {
-            Ok(())
-        } else {
-            Err(self.refill.mul_f64(1.0 - tokens))
+        if let Some(bucket) = buckets.get_mut(key) {
+            bucket.tokens = (self.tokens_at(*bucket, now) + 1.0).min(self.capacity);
+            bucket.at = now;
         }
     }
 
@@ -521,7 +515,7 @@ mod tests {
         let two = super::RateLimits::shared(store);
         let user = uuid::Uuid::new_v4();
         for replica in [&one, &two].into_iter().cycle().take(10) {
-            replica.pairing_failed(user).await;
+            replica.pairing_attempt(user).await.unwrap();
         }
         let response = axum::response::IntoResponse::into_response(
             two.pairing_attempt(user).await.unwrap_err(),
@@ -613,7 +607,6 @@ mod tests {
             // Spread out so only the wrong-code cap can stop them.
             limits.pairing_attempts.buckets.lock().unwrap().clear();
             assert!(limits.pairing_attempt(user).await.is_ok(), "try {attempt}");
-            limits.pairing_failed(user).await;
         }
         limits.pairing_attempts.buckets.lock().unwrap().clear();
         let response = axum::response::IntoResponse::into_response(
@@ -628,7 +621,7 @@ mod tests {
         assert!(limits.pairing_attempt(uuid::Uuid::new_v4()).await.is_ok());
         // One wrong code is forgiven every 6 minutes.
         let later = start + Duration::from_secs(361);
-        assert!(limits.pairing_failures.peek(&user, later).is_ok());
+        assert!(limits.pairing_failures.check(user, later).is_ok());
     }
 
     #[tokio::test]
@@ -641,14 +634,27 @@ mod tests {
         assert!(limits.pairing_attempt(user).await.is_err());
     }
 
+    #[tokio::test]
+    async fn right_pairing_codes_are_not_counted_as_wrong() {
+        let limits = super::RateLimits::default();
+        let user = uuid::Uuid::new_v4();
+        for _ in 0..30 {
+            limits.pairing_attempts.buckets.lock().unwrap().clear();
+            assert!(limits.pairing_attempt(user).await.is_ok());
+            limits.pairing_succeeded(user).await;
+        }
+    }
+
     #[test]
-    fn peeking_leaves_the_token() {
+    fn a_refund_returns_a_token_up_to_the_capacity() {
         let limiter = Limiter::new(1, Duration::from_secs(60));
         let now = Instant::now();
-        assert!(limiter.peek(&"a", now).is_ok());
-        assert!(limiter.peek(&"a", now).is_ok());
         assert!(limiter.check("a", now).is_ok());
-        assert_eq!(limiter.peek(&"a", now), Err(Duration::from_secs(60)));
+        assert!(limiter.check("a", now).is_err());
+        limiter.refund(&"a", now);
+        limiter.refund(&"a", now);
+        assert!(limiter.check("a", now).is_ok());
+        assert!(limiter.check("a", now).is_err());
     }
 
     #[test]
