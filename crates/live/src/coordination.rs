@@ -133,6 +133,15 @@ impl TokenBucket {
             Err(Duration::from_millis(((1.0 - tokens) / rate).ceil() as u64))
         }
     }
+
+    /// Returns a token at `now`, never beyond `capacity`.
+    pub fn put_back(self, capacity: f64, per: Duration, now: i64) -> Self {
+        let rate = capacity / per.as_millis() as f64;
+        Self {
+            tokens: (self.tokens + (now - self.at).max(0) as f64 * rate + 1.0).min(capacity),
+            at: now,
+        }
+    }
 }
 
 /// Waits (up to `max_wait`) for a token in the shared bucket `key`; `false`
@@ -173,6 +182,28 @@ pub async fn take_token(
                 tokio::time::sleep(wait).await;
             }
         }
+    }
+}
+
+/// Puts back a token taken with [`take_token`], up to `capacity`. A bucket
+/// that is gone is already full.
+pub async fn return_token(store: &Store, key: &str, capacity: f64, per: Duration) -> Result<()> {
+    loop {
+        let Some(entry) = store.entry(key).await.map_err(Error::nats)? else {
+            return Ok(());
+        };
+        if entry.operation != kv::Operation::Put {
+            return Ok(());
+        }
+        let Ok(bucket) = serde_json::from_slice::<TokenBucket>(&entry.value) else {
+            return Ok(());
+        };
+        let next = bucket.put_back(capacity, per, Utc::now().timestamp_millis());
+        let value = serde_json::to_vec(&next)?.into();
+        if store.update(key, value, entry.revision).await.is_ok() {
+            return Ok(());
+        }
+        // Another instance changed it meanwhile: count again.
     }
 }
 
@@ -334,5 +365,15 @@ mod tests {
         // Refills up to the capacity, not beyond.
         let full = TokenBucket::take(bucket, 20.0, per, 3_600_000).unwrap();
         assert_eq!(full.tokens, 19.0);
+    }
+
+    #[test]
+    fn a_returned_token_can_be_taken_again_but_never_overfills() {
+        let per = Duration::from_secs(60);
+        let empty = TokenBucket::take(None, 1.0, per, 0).unwrap();
+        assert!(TokenBucket::take(Some(empty), 1.0, per, 0).is_err());
+        let returned = empty.put_back(1.0, per, 0);
+        assert!(TokenBucket::take(Some(returned), 1.0, per, 0).is_ok());
+        assert_eq!(returned.put_back(1.0, per, 0).tokens, 1.0);
     }
 }

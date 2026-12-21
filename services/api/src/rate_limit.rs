@@ -6,6 +6,9 @@
 //! | [`RateLimits::sign_in`] | client IP | OAuth sign-in/linking, dev login and device pairing |
 //! | [`RateLimits::outbound`] | user | stats probe, chatter lookup, Stripe Checkout/portal, stream-info updates, current metadata, categories and YouTube broadcasts |
 //! | [`RateLimits::exports`] | user | "Download my data" and its stream history (heavy reads) |
+//! | [`RateLimits::pairing_networks`] | client network (IPv6 /64) | Connect pairing code preview and confirm |
+//! | [`RateLimits::pairing_attempts`] | user | Connect pairing code preview and confirm |
+//! | [`RateLimits::pairing_failures`] | user | wrong Connect pairing codes; none left blocks further tries |
 //!
 //! The client IP is the proxy's header when `client_ip_header` is configured
 //! (`cf-connecting-ip` behind Cloudflare; `x-forwarded-for` behind Caddy alone,
@@ -32,21 +35,28 @@ use uuid::Uuid;
 use crate::{app::ApiState, routes::ApiError};
 
 pub const BUCKET: &str = "api-ratelimits";
+/// Longer than the slowest bucket takes to fill up again (wrong pairing codes).
+const BUCKET_MAX_AGE: Duration = Duration::from_secs(3610);
+
+fn bucket_config() -> async_nats::jetstream::kv::Config {
+    async_nats::jetstream::kv::Config {
+        bucket: BUCKET.to_owned(),
+        max_age: BUCKET_MAX_AGE,
+        storage: async_nats::jetstream::stream::StorageType::Memory,
+        ..Default::default()
+    }
+}
 
 pub async fn open_bucket(
     js: &async_nats::jetstream::Context,
 ) -> Result<async_nats::jetstream::kv::Store, async_nats::Error> {
-    if let Ok(store) = js.get_key_value(BUCKET).await {
+    if let Ok(store) = js.get_key_value(BUCKET).await
+        && let Ok(status) = store.status().await
+        && status.info.config.max_age >= BUCKET_MAX_AGE
+    {
         return Ok(store);
     }
-    Ok(js
-        .create_key_value(async_nats::jetstream::kv::Config {
-            bucket: BUCKET.to_owned(),
-            max_age: Duration::from_secs(310),
-            storage: async_nats::jetstream::stream::StorageType::Memory,
-            ..Default::default()
-        })
-        .await?)
+    Ok(js.create_or_update_key_value(bucket_config()).await?)
 }
 
 /// How often buckets that filled up again are forgotten.
@@ -63,6 +73,12 @@ pub struct RateLimits {
     pub outbound: Limiter<Uuid>,
     /// Data exports, which read everything a user has.
     pub exports: Limiter<Uuid>,
+    /// Connect pairing code tries per client network ([`network`]).
+    pub pairing_networks: Limiter<IpAddr>,
+    /// Connect pairing code tries per user.
+    pub pairing_attempts: Limiter<Uuid>,
+    /// Wrong Connect pairing codes per user: 10 an hour.
+    pub pairing_failures: Limiter<Uuid>,
 }
 
 impl Default for RateLimits {
@@ -73,6 +89,9 @@ impl Default for RateLimits {
             sign_in: Limiter::new(20, Duration::from_secs(6)),
             outbound: Limiter::new(20, Duration::from_secs(3)),
             exports: Limiter::new(5, Duration::from_secs(60)),
+            pairing_networks: Limiter::new(20, Duration::from_secs(6)),
+            pairing_attempts: Limiter::new(10, Duration::from_secs(6)),
+            pairing_failures: Limiter::new(10, Duration::from_secs(360)),
         }
     }
 }
@@ -94,18 +113,10 @@ impl RateLimits {
         let Some(store) = &self.shared else {
             return limiter.check(key, Instant::now());
         };
-        let digest = Sha256::digest(key.to_string().as_bytes());
-        let key_name = format!(
-            "{class}.{}",
-            digest
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect::<String>()
-        );
         with_fallback(
             live::coordination::take_token(
                 store,
-                &key_name,
+                &key_name(class, &key),
                 limiter.capacity,
                 limiter.refill.mul_f64(limiter.capacity),
                 Duration::ZERO,
@@ -115,11 +126,36 @@ impl RateLimits {
         )
         .await
     }
+
+    /// Gives back a token taken with [`Self::check`].
+    async fn refund<K: Hash + Eq + std::fmt::Display>(
+        &self,
+        class: &str,
+        limiter: &Limiter<K>,
+        key: K,
+    ) {
+        if let Some(store) = &self.shared {
+            let name = key_name(class, &key);
+            let shared = live::coordination::return_token(
+                store,
+                &name,
+                limiter.capacity,
+                limiter.refill.mul_f64(limiter.capacity),
+            );
+            if let Ok(Ok(())) = tokio::time::timeout(Duration::from_millis(200), shared).await {
+                return;
+            }
+        }
+        limiter.refund(&key, Instant::now());
+    }
     fn prune(&self, now: Instant) {
         self.requests.prune(now);
         self.sign_in.prune(now);
         self.outbound.prune(now);
         self.exports.prune(now);
+        self.pairing_networks.prune(now);
+        self.pairing_attempts.prune(now);
+        self.pairing_failures.prune(now);
     }
 
     /// Takes one of the user's outbound requests, or 429.
@@ -135,6 +171,35 @@ impl RateLimits {
             .await
             .map_err(ApiError::rate_limited)
     }
+
+    /// Takes one of the user's Connect pairing code tries, or 429. Each try
+    /// counts as a wrong code until [`Self::pairing_succeeded`] gives it back,
+    /// so concurrent tries can't share the last one.
+    pub async fn pairing_attempt(&self, user_id: Uuid) -> Result<(), ApiError> {
+        self.check("pairing-attempts", &self.pairing_attempts, user_id)
+            .await
+            .map_err(ApiError::rate_limited)?;
+        self.check("pairing-failures", &self.pairing_failures, user_id)
+            .await
+            .map_err(ApiError::rate_limited)
+    }
+
+    /// The user's pairing code was right: it doesn't count as a wrong one.
+    pub async fn pairing_succeeded(&self, user_id: Uuid) {
+        self.refund("pairing-failures", &self.pairing_failures, user_id)
+            .await;
+    }
+}
+
+fn key_name(class: &str, key: &impl std::fmt::Display) -> String {
+    let digest = Sha256::digest(key.to_string().as_bytes());
+    format!(
+        "{class}.{}",
+        digest
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+    )
 }
 
 async fn with_fallback(
@@ -211,6 +276,18 @@ impl<K: Hash + Eq> Limiter<K> {
         }
     }
 
+    /// Gives back a token taken with [`Self::check`], up to the capacity.
+    pub fn refund(&self, key: &K, now: Instant) {
+        let mut buckets = self
+            .buckets
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(bucket) = buckets.get_mut(key) {
+            bucket.tokens = (self.tokens_at(*bucket, now) + 1.0).min(self.capacity);
+            bucket.at = now;
+        }
+    }
+
     fn tokens_at(&self, bucket: Bucket, now: Instant) -> f64 {
         let refilled =
             now.saturating_duration_since(bucket.at).as_secs_f64() / self.refill.as_secs_f64();
@@ -252,6 +329,16 @@ pub async fn limit_requests(
                 .check("sign-in", &state.limits.sign_in, ip)
                 .await;
         }
+        if result.is_ok() && is_pairing_code(path) {
+            result = state
+                .limits
+                .check(
+                    "pairing-network",
+                    &state.limits.pairing_networks,
+                    network(ip),
+                )
+                .await;
+        }
         if let Err(wait) = result {
             return ApiError::rate_limited(wait).into_response();
         }
@@ -283,9 +370,34 @@ fn is_sign_in(path: &str) -> bool {
         || matches!(path, "/connect/pair" | "/connect/pair/poll")
 }
 
+/// Routes that take a Connect pairing code: the preview and the confirmation.
+fn is_pairing_code(path: &str) -> bool {
+    if let Some(code) = path.strip_prefix("/connect/pair/") {
+        return code != "poll";
+    }
+    let segments: Vec<&str> = path.split('/').collect();
+    matches!(
+        segments.as_slice(),
+        ["", "workspaces", _, "switchers", _, "connect", "pair"]
+    )
+}
+
+/// The address's network: IPv6 clients usually hold a whole /64.
+fn network(ip: IpAddr) -> IpAddr {
+    match ip {
+        IpAddr::V4(_) => ip,
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => IpAddr::V4(v4),
+            None => IpAddr::V6(std::net::Ipv6Addr::from(
+                u128::from(v6) & !u128::from(u64::MAX),
+            )),
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Limiter, client_ip, is_sign_in};
+    use super::{Limiter, client_ip, is_pairing_code, is_sign_in, network};
     use axum::http::{HeaderMap, HeaderName, HeaderValue};
     use std::{
         net::IpAddr,
@@ -361,7 +473,7 @@ mod tests {
             .create_key_value(async_nats::jetstream::kv::Config {
                 bucket: name.clone(),
                 storage: async_nats::jetstream::stream::StorageType::Memory,
-                max_age: Duration::from_secs(310),
+                max_age: super::BUCKET_MAX_AGE,
                 ..Default::default()
             })
             .await
@@ -379,6 +491,38 @@ mod tests {
             assert!(replica.check("sign-in", &replica.sign_in, ip).await.is_ok());
         }
         js.delete_key_value(name).await.unwrap();
+    }
+
+    #[tokio::test]
+    #[ignore = "requires NATS with JetStream on port 4222"]
+    async fn replicas_share_wrong_pairing_codes_for_an_hour() {
+        let js = async_nats::jetstream::new(async_nats::connect("127.0.0.1:4222").await.unwrap());
+        // An existing bucket from before is kept long enough for the hourly cap.
+        let _ = js.delete_key_value(super::BUCKET).await;
+        js.create_key_value(async_nats::jetstream::kv::Config {
+            bucket: super::BUCKET.to_owned(),
+            storage: async_nats::jetstream::stream::StorageType::Memory,
+            max_age: Duration::from_secs(310),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+        let store = super::open_bucket(&js).await.unwrap();
+        let status = store.status().await.unwrap();
+        assert_eq!(status.info.config.max_age, super::BUCKET_MAX_AGE);
+
+        let one = super::RateLimits::shared(store.clone());
+        let two = super::RateLimits::shared(store);
+        let user = uuid::Uuid::new_v4();
+        for replica in [&one, &two].into_iter().cycle().take(10) {
+            replica.pairing_attempt(user).await.unwrap();
+        }
+        let response = axum::response::IntoResponse::into_response(
+            two.pairing_attempt(user).await.unwrap_err(),
+        );
+        assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+        assert!(one.pairing_attempt(uuid::Uuid::new_v4()).await.is_ok());
+        js.delete_key_value(super::BUCKET).await.unwrap();
     }
 
     #[test]
@@ -452,5 +596,90 @@ mod tests {
         assert!(!is_sign_in("/workspaces"));
         assert!(is_sign_in("/connect/pair"));
         assert!(is_sign_in("/connect/pair/poll"));
+    }
+
+    #[tokio::test]
+    async fn wrong_pairing_codes_lock_out_the_user_but_not_others() {
+        let limits = super::RateLimits::default();
+        let user = uuid::Uuid::new_v4();
+        let start = Instant::now();
+        for attempt in 0..10 {
+            // Spread out so only the wrong-code cap can stop them.
+            limits.pairing_attempts.buckets.lock().unwrap().clear();
+            assert!(limits.pairing_attempt(user).await.is_ok(), "try {attempt}");
+        }
+        limits.pairing_attempts.buckets.lock().unwrap().clear();
+        let response = axum::response::IntoResponse::into_response(
+            limits.pairing_attempt(user).await.unwrap_err(),
+        );
+        assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+        assert!(
+            response
+                .headers()
+                .contains_key(axum::http::header::RETRY_AFTER)
+        );
+        assert!(limits.pairing_attempt(uuid::Uuid::new_v4()).await.is_ok());
+        // One wrong code is forgiven every 6 minutes.
+        let later = start + Duration::from_secs(361);
+        assert!(limits.pairing_failures.check(user, later).is_ok());
+    }
+
+    #[tokio::test]
+    async fn pairing_code_tries_are_limited_per_user_even_when_right() {
+        let limits = super::RateLimits::default();
+        let user = uuid::Uuid::new_v4();
+        for _ in 0..10 {
+            assert!(limits.pairing_attempt(user).await.is_ok());
+        }
+        assert!(limits.pairing_attempt(user).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn right_pairing_codes_are_not_counted_as_wrong() {
+        let limits = super::RateLimits::default();
+        let user = uuid::Uuid::new_v4();
+        for _ in 0..30 {
+            limits.pairing_attempts.buckets.lock().unwrap().clear();
+            assert!(limits.pairing_attempt(user).await.is_ok());
+            limits.pairing_succeeded(user).await;
+        }
+    }
+
+    #[test]
+    fn a_refund_returns_a_token_up_to_the_capacity() {
+        let limiter = Limiter::new(1, Duration::from_secs(60));
+        let now = Instant::now();
+        assert!(limiter.check("a", now).is_ok());
+        assert!(limiter.check("a", now).is_err());
+        limiter.refund(&"a", now);
+        limiter.refund(&"a", now);
+        assert!(limiter.check("a", now).is_ok());
+        assert!(limiter.check("a", now).is_err());
+    }
+
+    #[test]
+    fn pairing_code_routes_are_preview_and_confirm() {
+        assert!(is_pairing_code("/connect/pair/ABCD-EFGH"));
+        assert!(is_pairing_code(
+            "/workspaces/7c3f/switchers/9a1b/connect/pair"
+        ));
+        assert!(!is_pairing_code("/connect/pair"));
+        assert!(!is_pairing_code("/connect/pair/poll"));
+        assert!(!is_pairing_code(
+            "/workspaces/7c3f/switchers/9a1b/connect/devices"
+        ));
+        assert!(!is_pairing_code(
+            "/workspaces/7c3f/switchers/9a1b/connect/pair/x"
+        ));
+    }
+
+    #[test]
+    fn ipv6_clients_share_a_budget_per_64() {
+        let ip = |text: &str| network(text.parse().unwrap()).to_string();
+        assert_eq!(ip("2001:db8:1:2:aaaa::1"), "2001:db8:1:2::");
+        assert_eq!(ip("2001:db8:1:2:ffff:ffff:ffff:ffff"), "2001:db8:1:2::");
+        assert_ne!(ip("2001:db8:1:3::1"), "2001:db8:1:2::");
+        assert_eq!(ip("203.0.113.7"), "203.0.113.7");
+        assert_eq!(ip("::ffff:203.0.113.7"), "203.0.113.7");
     }
 }
