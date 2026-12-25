@@ -25,10 +25,17 @@ function ProductsPage() {
       {data && !data.billing_enabled && (
         <p className="flex items-start gap-2 rounded-xl border border-low/40 bg-low/10 px-3.5 py-2.5 text-sm">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-low" />
-          <Trans>
-            Stripe isn’t configured, so nothing can be priced or sold. Plans and add-ons can still
-            be edited.
-          </Trans>
+          {data.github_sponsors_enabled ? (
+            <Trans>
+              Stripe isn’t configured, so plans are only sold with GitHub Sponsors: edit a plan to
+              set its price there.
+            </Trans>
+          ) : (
+            <Trans>
+              Stripe isn’t configured, so nothing can be priced or sold. Plans and add-ons can still
+              be edited.
+            </Trans>
+          )}
         </p>
       )}
       {!data ? (
@@ -49,6 +56,7 @@ function ProductsPage() {
                   plan={plan}
                   currency={data.currency}
                   billingEnabled={data.billing_enabled}
+                  sponsorsEnabled={data.github_sponsors_enabled}
                 />
               ))}
             </div>

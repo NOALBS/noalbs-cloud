@@ -4989,7 +4989,105 @@
             }
           },
           "409": {
-            "description": "Already subscribed; change the subscription instead",
+            "description": "`already_subscribed` (change the subscription instead) or `already_sponsored`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/billing/github": {
+      "delete": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Forget your GitHub account. A plan its sponsorship paid for ends now; the\nsponsorship itself goes on until you cancel it at GitHub.",
+        "operationId": "disconnect",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspacePlanDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/billing/github/refresh": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Look for the sponsorship at GitHub now instead of waiting for the next round.",
+        "operationId": "refresh",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspacePlanDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
             "content": {
               "application/json": {
                 "schema": {
@@ -14891,7 +14989,7 @@
         "tags": [
           "members"
         ],
-        "summary": "Make another member the owner; the current owner becomes an admin. With\nStripe billing, the workspace's cards, billing email, address and tax IDs are\nremoved first (a subscription keeps running until its period ends; the new\nowner adds a card to renew it), and if that fails nothing changes.",
+        "summary": "Make another member the owner; the current owner becomes an admin. With\nStripe billing, the workspace's cards, billing email, address and tax IDs are\nremoved first (a subscription keeps running until its period ends; the new\nowner adds a card to renew it), and if that fails nothing changes. A GitHub\nsponsorship stops paying for the workspace.",
         "operationId": "transfer_ownership",
         "parameters": [
           {
@@ -15036,6 +15134,7 @@
         "required": [
           "account",
           "connections",
+          "github_sponsors",
           "sessions",
           "workspaces",
           "organizations",
@@ -15075,6 +15174,13 @@
               "$ref": "#/components/schemas/Connection"
             },
             "description": "The Twitch, Kick and YouTube accounts you sign in with."
+          },
+          "github_sponsors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GithubSponsor"
+            },
+            "description": "The GitHub account you connected to pay with GitHub Sponsors."
           },
           "invites": {
             "type": "array",
@@ -15906,6 +16012,14 @@
             ],
             "description": "Why it can't be removed; `null` when it can (nothing depends on it)."
           },
+          "sponsors_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The least a monthly GitHub sponsorship has to be for it, in US cents."
+          },
           "stripe_product_url": {
             "type": [
               "string",
@@ -15952,6 +16066,7 @@
         "type": "object",
         "required": [
           "billing_enabled",
+          "github_sponsors_enabled",
           "plans",
           "addons"
         ],
@@ -15971,6 +16086,10 @@
               "null"
             ],
             "description": "The currency prices use (Checkout can't mix currencies in one subscription)."
+          },
+          "github_sponsors_enabled": {
+            "type": "boolean",
+            "description": "Whether GitHub Sponsors is set up (plans can have a price there either way)."
           },
           "plans": {
             "type": "array",
@@ -19546,6 +19665,14 @@
               "position": {
                 "type": "integer",
                 "format": "int32"
+              },
+              "sponsors_cents": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32",
+                "description": "The least a monthly GitHub sponsorship has to be for it, in US cents.\n`null`: not sold through GitHub Sponsors."
               }
             }
           },
@@ -22219,6 +22346,121 @@
               "type": "string"
             },
             "description": "The media sources told to reconnect; empty when none on the scene reads\na network stream (rtmp, srt, udp, rist, rtsp)."
+          }
+        }
+      },
+      "GithubSponsor": {
+        "type": "object",
+        "required": [
+          "github_id",
+          "login",
+          "connected_at",
+          "updated_at"
+        ],
+        "properties": {
+          "amount_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "What you sponsor per month, in US cents, as last read from GitHub."
+          },
+          "connected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "github_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The account's ID at GitHub."
+          },
+          "login": {
+            "type": "string"
+          },
+          "missing_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Since when GitHub no longer lists your sponsorship."
+          },
+          "plan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The workspace your sponsorship pays for."
+          }
+        }
+      },
+      "GithubSponsorDto": {
+        "type": "object",
+        "required": [
+          "login"
+        ],
+        "properties": {
+          "amount_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "What they sponsor per month, in US cents. `null`: no monthly sponsorship."
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "GitHub no longer lists the sponsorship: the plan ends then."
+          },
+          "login": {
+            "type": "string"
+          },
+          "plan_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The plan that pays for."
+          }
+        }
+      },
+      "GithubSponsorsDto": {
+        "type": "object",
+        "description": "Paying with GitHub Sponsors.",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "connected": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GithubSponsorDto",
+                "description": "The owner's GitHub account, if they connected one for this workspace. Only\nshown to those who manage billing."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "Where to sponsor us."
           }
         }
       },
@@ -24974,6 +25216,14 @@
               "$ref": "#/components/schemas/PlanPriceDto"
             },
             "description": "What it costs, per billing period it's sold with. Empty for free plans\nand when billing is off."
+          },
+          "sponsors_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The least a monthly GitHub sponsorship has to be for it, in US cents.\n`null` when it isn't sold that way."
           }
         }
       },
@@ -25020,6 +25270,14 @@
           "position": {
             "type": "integer",
             "format": "int32"
+          },
+          "sponsors_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The least a monthly GitHub sponsorship has to be for it, in US cents.\n`null`: not sold through GitHub Sponsors."
           }
         }
       },
@@ -28737,6 +28995,17 @@
           "can_manage_billing": {
             "type": "boolean",
             "description": "Whether you may subscribe or manage billing (`billing.manage`)."
+          },
+          "github_sponsors": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GithubSponsorsDto",
+                "description": "`null` when GitHub Sponsors isn't set up here."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "needs_payment_method": {
             "type": "boolean",

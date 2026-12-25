@@ -9,6 +9,7 @@ import { addonsQuery, plansQuery, queryKeys, workspacePlanQuery } from "@/api/qu
 import type { BillingInterval, Plan, WorkspacePlan } from "@/api/types";
 import { AddonCard } from "@/components/billing/addon-card";
 import { ConfirmButton } from "@/components/billing/confirm-button";
+import { GITHUB_SPONSORS_ID, GithubSponsorsSection } from "@/components/billing/github-sponsors";
 import { ManagedPlan } from "@/components/orgs/managed-plan";
 import { Page, Section } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,7 @@ import {
   describeSubscription,
   FREE_PLAN,
   formatPrice,
+  formatSponsorship,
   intervalWord,
   missingCardReminder,
   priceFor,
@@ -34,12 +36,20 @@ import { cn } from "@/lib/utils";
 interface PlanSearch {
   /** Set by Stripe Checkout's return URL. */
   checkout?: "success" | "canceled";
+  /** Set when GitHub sends the browser back: `connected`, or why it failed. */
+  github?: string;
 }
+
+const githubErrors = (): Record<string, string> => ({
+  oauth_denied: t`GitHub wasn’t connected.`,
+  github_account_taken: t`Someone else on NOALBS Cloud connected that GitHub account. They have to disconnect it first.`,
+});
 
 export const Route = createFileRoute("/_app/$workspace/settings/plan")({
   validateSearch: (search: Record<string, unknown>): PlanSearch => ({
     checkout:
       search.checkout === "success" || search.checkout === "canceled" ? search.checkout : undefined,
+    github: typeof search.github === "string" ? search.github : undefined,
   }),
   component: PlanRoute,
 });
@@ -95,6 +105,17 @@ function PlanPage() {
     void navigate({ to: ".", search: {}, replace: true });
   }, [search.checkout, navigate]);
 
+  useEffect(() => {
+    if (!search.github) return;
+    if (search.github === "connected") toast.success(t`GitHub connected`, { id: "github" });
+    else
+      toast.error(
+        githubErrors()[search.github] ?? t`Couldn’t connect GitHub. Try again in a moment.`,
+        { id: "github" },
+      );
+    void navigate({ to: ".", search: {}, replace: true });
+  }, [search.github, navigate]);
+
   const subscribed = current.data?.subscription != null;
   useEffect(() => {
     if (waitingSince == null || !subscribed) return;
@@ -108,6 +129,9 @@ function PlanPage() {
     (plans.data?.some((plan) => plan.prices.length > 0) ?? false) ||
     (addons.data?.some((addon) => addon.prices.length > 0) ?? false);
   const data = current.data;
+  const sponsorable = plans.data?.some((plan) => plan.sponsors_cents != null) ?? false;
+  const showsSponsors =
+    data?.github_sponsors != null && (sponsorable || data.github_sponsors.connected != null);
   const subscription = data?.subscription;
   const status = subscription ? describeSubscription(subscription) : null;
   const manages = Boolean(data?.can_manage_billing && data.billing_enabled);
@@ -237,7 +261,15 @@ function PlanPage() {
         ))}
       </div>
 
-      {!sold && (
+      {data && showsSponsors && (
+        <GithubSponsorsSection
+          workspaceId={workspace.id}
+          workspacePlan={data}
+          plans={plans.data ?? []}
+        />
+      )}
+
+      {!sold && !sponsorable && (
         <div className="rounded-2xl border border-dashed border-muted-foreground/30 bg-card px-5 py-4">
           <div className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
             <Info className="size-4 text-muted-foreground" />
@@ -374,6 +406,7 @@ function PlanCard({
   const shownInterval = workspacePlan?.subscription?.interval ?? interval;
   const price = priceFor(plan.prices, interval);
   const saving = yearlySaving(plan.prices);
+  const sponsorship = plan.sponsors_cents != null && formatSponsorship(plan.sponsors_cents);
   const perks = [
     plural(plan.max_switchers ?? 0, { one: "# switcher", other: "# switchers" }),
     plural(plan.max_stream_servers, {
@@ -417,6 +450,13 @@ function PlanCard({
               <span>
                 <Trans>Always free</Trans>
               </span>
+            ) : sponsorship ? (
+              <>
+                <span className="font-mono text-2xl font-semibold text-foreground tabular">
+                  {sponsorship}
+                </span>
+                <Trans>/ month with GitHub Sponsors</Trans>
+              </>
             ) : plan.prices.length === 0 ? (
               <span>
                 <Trans>Not for sale yet</Trans>
@@ -425,6 +465,11 @@ function PlanCard({
               <span>{interval === "month" ? t`Not sold monthly` : t`Not sold yearly`}</span>
             )}
           </p>
+          {price && sponsorship && (
+            <p className="text-sm text-muted-foreground">
+              <Trans>or {sponsorship} a month with GitHub Sponsors</Trans>
+            </p>
+          )}
         </div>
         {current && (
           <Badge>
@@ -496,11 +541,31 @@ function PlanAction({
     );
   }
   if (current) return null;
+  if (
+    plan.sponsors_cents != null &&
+    !subscription &&
+    (unpriced || !workspacePlan.billing_enabled)
+  ) {
+    return (
+      <Button asChild className={button}>
+        <a href={`#${GITHUB_SPONSORS_ID}`}>
+          <Trans>Get {plan.name} with GitHub Sponsors</Trans>
+        </a>
+      </Button>
+    );
+  }
   if (unpriced) return note(t`Not for sale yet.`);
   if (free && subscription?.held_plan_code) {
     return (
       <p className="mt-auto text-center text-sm text-muted-foreground">
         <Trans>Starts on {formatDay(subscription.held_plan_until)}.</Trans>
+      </p>
+    );
+  }
+  if (free && !subscription && workspacePlan.github_sponsors?.connected?.plan_code) {
+    return (
+      <p className="mt-auto text-center text-sm text-muted-foreground">
+        <Trans>Cancel your sponsorship on GitHub to move to Free.</Trans>
       </p>
     );
   }

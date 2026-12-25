@@ -408,6 +408,16 @@ msgstr "{0}（顧客）"
 msgid "{0} +{1} more"
 msgstr "{0} ほか {1} 件"
 
+#. placeholder {0}: formatSponsorship(plan.sponsors_cents)
+#: src/components/admin/products.tsx
+msgid "{0} a month with GitHub Sponsors"
+msgstr ""
+
+#. placeholder {0}: formatSponsorship(plan.sponsors_cents)
+#: src/components/admin/products.tsx
+msgid "{0} a month with GitHub Sponsors, which isn’t set up on this server"
+msgstr ""
+
 #. placeholder {0}: enabled.length
 #. placeholder {1}: enabled[0]?.name ?? ""
 #: src/components/settings-hub.tsx
@@ -1031,6 +1041,27 @@ msgstr "{WIFI_PASSWORD_MIN}～{HOTSPOT_PASSWORD_MAX} 文字"
 msgid "{WIFI_PASSWORD_MIN} to {WIFI_PASSWORD_MAX} characters"
 msgstr "{WIFI_PASSWORD_MIN}～{WIFI_PASSWORD_MAX} 文字"
 
+#: src/lib/billing.ts
+msgid "@{login} is connected, but has no monthly sponsorship. Just started one? Check again in a minute."
+msgstr ""
+
+#: src/lib/billing.ts
+msgid "@{login} sponsors {amount} a month, which pays for {plan}."
+msgstr ""
+
+#: src/lib/billing.ts
+msgid "@{login} sponsors {amount} a month."
+msgstr ""
+
+#. placeholder {0}: cheapest.name
+#: src/lib/billing.ts
+msgid "@{login} sponsors {amount} a month. {0} takes {price} or more."
+msgstr ""
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "/ month with GitHub Sponsors"
+msgstr ""
+
 #. placeholder {0}: organization.url_slug
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "/orgs/{0}"
@@ -1182,6 +1213,14 @@ msgstr "フォント名は 128 文字までです。"
 #: src/components/live/source-position.tsx
 msgid "A full-screen box has none."
 msgstr "全画面の枠にはありません。"
+
+#: src/lib/api-messages.ts
+msgid "A GitHub Sponsors price is whole dollars, from $1 to $12,000 a month."
+msgstr ""
+
+#: src/lib/api-messages.ts
+msgid "A GitHub sponsorship already pays for this plan."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "A limit is out of range"
@@ -2354,6 +2393,10 @@ msgstr "削除できません：{blockedBy}"
 msgid "Cancel"
 msgstr "キャンセル"
 
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Cancel your sponsorship on GitHub to move to Free."
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "Canceled. The plan stays active until {end}, then the workspace moves to Free."
 msgstr "キャンセル済みです。プランは{end}まで有効で、その後ワークスペースはFreeに移行します。"
@@ -2575,6 +2618,10 @@ msgstr "チャットオーバーレイ"
 msgid "Chat service"
 msgstr "チャットサービス"
 
+#: src/components/billing/github-sponsors.tsx
+msgid "Check again"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Check the fields for this channel."
 msgstr "このチャンネルの入力内容を確認してください。"
@@ -2592,6 +2639,10 @@ msgstr "リンクを確認するか、新しい招待を依頼してください
 #: src/components/feed-editor.tsx
 msgid "Check the suggested address and port against your provider's settings."
 msgstr "提案されたアドレスとポートがプロバイダーの設定と一致するか確認してください。"
+
+#: src/components/billing/github-sponsors.tsx
+msgid "Checked with GitHub"
+msgstr ""
 
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
@@ -2817,6 +2868,10 @@ msgstr "プラットフォームから求められたら、自分のアカウン
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Connect computer"
 msgstr "Connectのコンピューター"
+
+#: src/components/billing/github-sponsors.tsx
+msgid "Connect GitHub"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Connect is offline. Programs are shown when the computer is online."
@@ -3065,6 +3120,10 @@ msgstr "カードを確認できなかったため、リマインダーを維持
 msgid "Couldn’t check this code"
 msgstr "このコードを確認できませんでした"
 
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Couldn’t connect GitHub. Try again in a moment."
+msgstr ""
+
 #: src/routes/_app/$workspace/account.tsx
 msgid "Couldn’t connect the account. Please try again."
 msgstr "アカウントを接続できませんでした。もう一度お試しください。"
@@ -3089,6 +3148,10 @@ msgstr "シーンを読み込めませんでした。"
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Couldn’t open this invite"
 msgstr "この招待を開けませんでした"
+
+#: src/lib/api-messages.ts
+msgid "Couldn't reach GitHub. Try again in a moment."
+msgstr ""
 
 #: src/api/client.ts
 msgid "Couldn't reach NOALBS. Check your connection and try again."
@@ -3593,6 +3656,7 @@ msgstr "破棄"
 
 #: src/components/belabox-settings.tsx
 #: src/components/belabox/wifi-panel.tsx
+#: src/components/billing/github-sponsors.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/orgs/chat-bot-section.tsx
 #: src/routes/_app/$workspace/account.tsx
@@ -3604,6 +3668,11 @@ msgstr "切断"
 #: src/routes/_app/$workspace/account.tsx
 msgid "Disconnect {label} ({0})?"
 msgstr "{label}（{0}）を切断しますか？"
+
+#. placeholder {0}: connected.login
+#: src/components/billing/github-sponsors.tsx
+msgid "Disconnect @{0}?"
+msgstr ""
 
 #: src/components/orgs/chat-bot-section.tsx
 msgid "Disconnect the {label} bot?"
@@ -4263,6 +4332,11 @@ msgstr "生成"
 msgid "Generate a new Moblin password?"
 msgstr "新しいMoblinパスワードを生成しますか？"
 
+#. placeholder {0}: plan.name
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Get {0} with GitHub Sponsors"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 msgid "Get latest OBS log"
 msgstr "最新のOBSログを取得"
@@ -4270,6 +4344,31 @@ msgstr "最新のOBSログを取得"
 #: src/lib/moblin.ts
 msgid "Getting hot"
 msgstr "温度上昇中"
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "GitHub connected"
+msgstr ""
+
+#: src/components/billing/github-sponsors.tsx
+msgid "GitHub disconnected"
+msgstr ""
+
+#. placeholder {0}: formatDay(ends_at)
+#: src/lib/billing.ts
+msgid "GitHub no longer lists a sponsorship by @{login}. {plan} ends on {0} unless you sponsor again."
+msgstr ""
+
+#: src/components/billing/github-sponsors.tsx
+msgid "GitHub Sponsors"
+msgstr ""
+
+#: src/components/admin/products.tsx
+msgid "GitHub Sponsors, US dollars per month"
+msgstr ""
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "GitHub wasn’t connected."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Give it a name of up to 60 characters."
@@ -5470,6 +5569,10 @@ msgstr "このスイッチャーとペアリングしたコンピューターを
 #: src/routes/_app/invite.$token.tsx
 msgid "Manage members, switchers or billing"
 msgstr "メンバー、スイッチャー、請求の管理"
+
+#: src/components/billing/github-sponsors.tsx
+msgid "Manage on GitHub"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Manage stream servers"
@@ -7223,6 +7326,10 @@ msgstr "1 クライアントのみ"
 msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a number is added when it’s taken)."
 msgstr "1 行に 1 クライアント、最大 {BULK_MAX} 件まで。URLは名前から作られます（使用済みの場合は番号が付きます）。"
 
+#: src/components/billing/github-sponsors.tsx
+msgid "One sponsorship pays for one workspace. Connecting GitHub here moves it from another workspace of yours."
+msgstr ""
+
 #. placeholder {0}: pcObsLabel(onlineObs)
 #: src/components/connect-settings.tsx
 msgid "Online · {0}"
@@ -7312,6 +7419,7 @@ msgstr "管理者を変更できるのはオーナーのみです"
 msgid "Only the owner can invite admins"
 msgstr "管理者を招待できるのはオーナーのみです"
 
+#: src/components/billing/github-sponsors.tsx
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Only the workspace owner can change the plan."
 msgstr "プランを変更できるのはワークスペースのオーナーのみです。"
@@ -7464,6 +7572,10 @@ msgstr "任意です。BELABOXを接続すると、「ライブ」ページで�
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Requires Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite, in OBS. Only destinations you enable on the Live page follow the main stream."
 msgstr "任意の設定です。OBS に Aitum Multistream 1.0.9 以降、または Aitum Stream Suite が必要です。ライブページで有効にした配信先だけがメイン配信に連動します。"
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "or {sponsorship} a month with GitHub Sponsors"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Order"
@@ -7784,6 +7896,10 @@ msgstr "販売中のプランとアドオンです。価格はStripeで作成さ
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Plans are currently unavailable"
 msgstr "現在プランをご利用いただけません"
+
+#: src/lib/billing.ts
+msgid "Plans can’t be paid with GitHub Sponsors at the moment."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Platform"
@@ -9521,6 +9637,10 @@ msgstr "どのプランにも追加できる、単位ごとの販売です。"
 msgid "Sold per unit on top of any plan. Set its prices after creating it."
 msgstr "どのプランにも追加できる、単位ごとの販売です。価格は作成後に設定してください。"
 
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Someone else on NOALBS Cloud connected that GitHub account. They have to disconnect it first."
+msgstr ""
+
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Someone who opens a link signs in and joins your team. A link works once and expires after 7 days."
 msgstr "リンクを開いた人はサインインしてチームに参加します。リンクは 1 回だけ使用でき、7 日後に期限切れになります。"
@@ -9565,9 +9685,19 @@ msgstr "OBSに接続するとソースが表示されます。"
 msgid "Space"
 msgstr "Space"
 
+#: src/components/billing/github-sponsors.tsx
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Sponsor on GitHub"
 msgstr "GitHubでスポンサーになる"
+
+#. placeholder {0}: cheapest.name
+#: src/lib/billing.ts
+msgid "Sponsor us with {price} or more a month, then connect your GitHub account: you get {0} for as long as you sponsor."
+msgstr ""
+
+#: src/components/admin/products.tsx
+msgid "Sponsors of this much or more get the plan. Whole dollars, matching a tier on GitHub. Empty: not sold there. Current sponsors keep the plan when you raise it."
+msgstr ""
 
 #: src/lib/belabox.ts
 msgid "SRT ingest"
@@ -10011,6 +10141,10 @@ msgstr "Stripeの顧客"
 #: src/routes/_app/admin/products.tsx
 msgid "Stripe isn’t configured, so nothing can be priced or sold. Plans and add-ons can still be edited."
 msgstr "Stripeが設定されていないため、価格設定も販売もできません。プランとアドオンの編集は可能です。"
+
+#: src/routes/_app/admin/products.tsx
+msgid "Stripe isn’t configured, so plans are only sold with GitHub Sponsors: edit a plan to set its price there."
+msgstr ""
 
 #: src/routes/_app/admin/index.tsx
 msgid "Stripe live"
@@ -10984,6 +11118,10 @@ msgstr "このチャンネルは連携されていません。"
 #: src/components/connect-settings.tsx
 msgid "This computer’s token will stop working. It must be paired again to reconnect."
 msgstr "このコンピューターのトークンは使えなくなります。再接続するにはもう一度ペアリングが必要です。"
+
+#: src/components/billing/github-sponsors.tsx
+msgid "This doesn’t cancel the sponsorship: do that on GitHub if you want to stop paying."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
@@ -12233,6 +12371,10 @@ msgstr "チーム招待先："
 msgid "You’re not in any workspace yet."
 msgstr "まだどのワークスペースにも参加していません。"
 
+#: src/lib/billing.ts
+msgid "You’re paying for {plan} twice: with your subscription and with @{login}’s sponsorship of {amount} a month. Cancel one of them."
+msgstr ""
+
 #: src/components/orgs/chat-bot-section.tsx
 msgid "Your {label} clients get the shared NOALBS bot again."
 msgstr "{label}のクライアントは再び共有のNOALBSボットを使用します。"
@@ -12325,6 +12467,11 @@ msgstr "BELABOX Cloudのリレーの統計URLです。https://stats.srt.belabox.
 #: src/routes/_app/workspaces/index.tsx
 msgid "Your role"
 msgstr "自分のロール"
+
+#. placeholder {0}: paysFor.name
+#: src/components/billing/github-sponsors.tsx
+msgid "Your sponsorship stops paying for {0} right away."
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Your subscription continues"

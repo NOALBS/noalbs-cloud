@@ -20,6 +20,7 @@ const EXPORTED: &[&str] = &[
     "connect_pairings",
     "feed_shares",
     "feeds",
+    "github_sponsors",
     "noalbs_chat_command_aliases",
     "noalbs_chat_command_overrides",
     "notices",
@@ -86,6 +87,7 @@ const USER_REFERENCES: &[&str] = &[
     "chat_channels.authorized_by",
     "connect_devices.created_by",
     "connect_pairings.confirmed_by",
+    "github_sponsors.user_id",
     "notices.created_by",
     "oauth2_connections.user_id",
     "organization_audit.actor_user_id",
@@ -363,6 +365,15 @@ async fn fixture(pool: &PgPool) -> Fixture {
     .execute(pool)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO github_sponsors (user_id, github_id, login, workspace_id, amount_cents)
+         VALUES ($1, 583231, 'kate-dev', $2, 500)",
+    )
+    .bind(kate)
+    .bind(own.id)
+    .execute(pool)
+    .await
+    .unwrap();
     add_stream(pool, backpack, server).await;
 
     // Sam's workspace, where Kate is an admin: listed, but its switchers are Sam's.
@@ -551,6 +562,7 @@ async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
         export["connect_devices"][0]["switcher_id"],
         json!(fixture.backpack)
     );
+    assert_eq!(export["github_sponsors"][0]["login"], "kate-dev");
     assert_eq!(export["connect_pairings"][0]["name"], "Edit PC");
     assert_eq!(
         export["connect_pairings"][0]["switcher_id"],

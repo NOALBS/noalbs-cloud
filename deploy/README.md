@@ -148,6 +148,46 @@ upgrades again or deletes other switchers. If someone pays twice at once (two Ch
 the API logs "Workspace already has a live subscription": refund and cancel one of them in
 Stripe.
 
+### GitHub Sponsors
+
+Plans can also be paid for with a monthly GitHub sponsorship, with or without Stripe. The
+workspace's owner sponsors you, connects their GitHub account on the Plan page, and has the plan
+for as long as GitHub lists the sponsorship. It is off until the four settings in
+steps 1 to 3 are set (the API doesn't start with only some of them).
+
+1. The sponsored account needs a published GitHub Sponsors profile with a **monthly tier** for
+   the plan. Put its username in `GITHUB_SPONSORS_LOGIN`.
+2. Signed in as that account, make a **personal access token (classic)** with only the
+   `read:user` scope, and put it in `GITHUB_SPONSORS_TOKEN`. Without that scope GitHub leaves out
+   who the sponsors are; the API logs a warning and no plans change. Renew it before it expires:
+   until you do, nobody gains or loses a plan.
+3. Make an **OAuth app** (Settings → Developer settings) with the callback URL
+   `https://noalbs.example.com/api/billing/github/callback`, and put its ID and secret in
+   `GITHUB_SPONSORS_CLIENT_ID` and `GITHUB_SPONSORS_CLIENT_SECRET`. It asks people for no
+   permissions and their token isn't kept.
+4. Under **Admin → Products**, edit the plan and set its GitHub Sponsors price in whole dollars.
+5. Optional: add a **webhook**, so changed sponsorships count right away. On GitHub, open *Your
+   sponsors → Dashboard → Webhooks → Add webhook*, set the payload URL to
+   `https://noalbs.example.com/api/billing/github/webhook` (either content type works), and put
+   the same long random secret (`openssl rand -hex 32`) there and in
+   `GITHUB_SPONSORS_WEBHOOK_SECRET`. Without the setting the URL answers 404.
+
+What to know:
+
+- GitHub is asked who sponsors you when its webhook arrives, after someone connects, when they
+  press "Check again", and every 10 minutes. The last one is there with a webhook too: GitHub
+  doesn't resend a webhook that failed, for instance during an update.
+- Sponsoring at least the plan's price gives the plan, so custom amounts work too. Raising the
+  price leaves current sponsors on their plan until they change their amount.
+- A cancelled sponsorship stays listed until its paid month is over; the plan ends 3 days after
+  GitHub stops listing it. A lowered one counts from the sponsor's next billing date.
+- One sponsorship pays for one workspace. One-time sponsorships, yearly billing, add-ons and
+  sponsorships by an organization don't give anything.
+- With Stripe on too, a workspace gets the better plan of the two. Someone paying for the same
+  plan twice sees a warning on the Plan page.
+- GitHub leaves sales tax (VAT) on what you sell this way to you. It doesn't refund sponsorships
+  either, so a refund you owe someone has to be paid outside GitHub.
+
 ### Chat bot
 
 Streamers add their Twitch, Kick or YouTube channels on a switcher's **Chat & commands** page by signing
@@ -415,6 +455,9 @@ are in each service's `src/config.rs`.
 | `DASHBOARD_URL` | `http://localhost:5173` | Where the dashboard is served, `https://<domain>`. Stripe sends people back here. |
 | `STRIPE__SECRET_KEY`, `__WEBHOOK_SECRET` | unset | Billing is off without them (see [Billing](#billing-stripe)). |
 | `STRIPE__API_BASE` | `https://api.stripe.com` | Only for tests against a fake Stripe. |
+| `GITHUB_SPONSORS__LOGIN`, `__TOKEN`, `__CLIENT_ID`, `__CLIENT_SECRET` | unset | Plans can't be paid with GitHub Sponsors without them; set all or none (see [GitHub Sponsors](#github-sponsors)). |
+| `GITHUB_SPONSORS__WEBHOOK_SECRET` | unset | GitHub's webhook answers 404 without it; changed sponsorships then count within 10 minutes. |
+| `GITHUB_SPONSORS__AUTH_BASE`, `__API_BASE` | GitHub | Only for tests against a fake GitHub. |
 | `DEV_LOGIN` | `false` | Sign in with any name, no OAuth. Local testing only. |
 | `ALLOW_PRIVATE_STATS_URLS` | `false` | Let "Test connection" reach private addresses and save them. Local testing or servers on your own network only (set the same on obs-link). |
 | `CLIENT_IP_HEADER` | unset (compose: `x-forwarded-for`) | The header the proxy in front puts the visitor's IP in, for rate limits: `x-forwarded-for` behind the dashboard's Caddy, `cf-connecting-ip` behind Cloudflare. Unset: the connection's address. |

@@ -1535,6 +1535,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspace_id}/billing/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget your GitHub account. A plan its sponsorship paid for ends now; the
+         *     sponsorship itself goes on until you cancel it at GitHub.
+         */
+        delete: operations["disconnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/billing/github/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Look for the sponsorship at GitHub now instead of waiting for the next round. */
+        post: operations["refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace_id}/billing/interval": {
         parameters: {
             query?: never;
@@ -3965,7 +4002,8 @@ export interface paths {
          * Make another member the owner; the current owner becomes an admin. With
          *     Stripe billing, the workspace's cards, billing email, address and tax IDs are
          *     removed first (a subscription keeps running until its period ends; the new
-         *     owner adds a card to renew it), and if that fails nothing changes.
+         *     owner adds a card to renew it), and if that fails nothing changes. A GitHub
+         *     sponsorship stops paying for the workspace.
          */
         post: operations["transfer_ownership"];
         delete?: never;
@@ -4010,6 +4048,8 @@ export interface components {
             connect_pairings: components["schemas"]["ConnectPairing"][];
             /** @description The Twitch, Kick and YouTube accounts you sign in with. */
             connections: components["schemas"]["Connection"][];
+            /** @description The GitHub account you connected to pay with GitHub Sponsors. */
+            github_sponsors: components["schemas"]["GithubSponsor"][];
             /** @description Invites you made or accepted. */
             invites: components["schemas"]["Invite"][];
             /** @description What you did in organizations, from their audit logs. */
@@ -4279,6 +4319,11 @@ export interface components {
             prices: components["schemas"]["AdminPriceDto"][];
             /** @description Why it can't be removed; `null` when it can (nothing depends on it). */
             removal_blocked_by?: string | null;
+            /**
+             * Format: int32
+             * @description The least a monthly GitHub sponsorship has to be for it, in US cents.
+             */
+            sponsors_cents?: number | null;
             stripe_product_url?: string | null;
             /**
              * Format: int64
@@ -4303,6 +4348,8 @@ export interface components {
             billing_enabled: boolean;
             /** @description The currency prices use (Checkout can't mix currencies in one subscription). */
             currency?: string | null;
+            /** @description Whether GitHub Sponsors is set up (plans can have a price there either way). */
+            github_sponsors_enabled: boolean;
             plans: components["schemas"]["AdminPlanDto"][];
         };
         AdminSignedOut: {
@@ -5423,6 +5470,12 @@ export interface components {
             name: string;
             /** Format: int32 */
             position?: number;
+            /**
+             * Format: int32
+             * @description The least a monthly GitHub sponsorship has to be for it, in US cents.
+             *     `null`: not sold through GitHub Sponsors.
+             */
+            sponsors_cents?: number | null;
         } & {
             code: string;
         };
@@ -6136,6 +6189,55 @@ export interface components {
              *     a network stream (rtmp, srt, udp, rist, rtsp).
              */
             sources: string[];
+        };
+        GithubSponsor: {
+            /**
+             * Format: int32
+             * @description What you sponsor per month, in US cents, as last read from GitHub.
+             */
+            amount_cents?: number | null;
+            /** Format: date-time */
+            connected_at: string;
+            /**
+             * Format: int64
+             * @description The account's ID at GitHub.
+             */
+            github_id: number;
+            login: string;
+            /**
+             * Format: date-time
+             * @description Since when GitHub no longer lists your sponsorship.
+             */
+            missing_since?: string | null;
+            plan?: string | null;
+            /** Format: date-time */
+            updated_at: string;
+            /**
+             * Format: uuid
+             * @description The workspace your sponsorship pays for.
+             */
+            workspace_id?: string | null;
+        };
+        GithubSponsorDto: {
+            /**
+             * Format: int32
+             * @description What they sponsor per month, in US cents. `null`: no monthly sponsorship.
+             */
+            amount_cents?: number | null;
+            /**
+             * Format: date-time
+             * @description GitHub no longer lists the sponsorship: the plan ends then.
+             */
+            ends_at?: string | null;
+            login: string;
+            /** @description The plan that pays for. */
+            plan_code?: string | null;
+        };
+        /** @description Paying with GitHub Sponsors. */
+        GithubSponsorsDto: {
+            connected?: components["schemas"]["GithubSponsorDto"] | null;
+            /** @description Where to sponsor us. */
+            url: string;
         };
         /**
          * @description Whether a grant still works.
@@ -7236,6 +7338,12 @@ export interface components {
              *     and when billing is off.
              */
             prices: components["schemas"]["PlanPriceDto"][];
+            /**
+             * Format: int32
+             * @description The least a monthly GitHub sponsorship has to be for it, in US cents.
+             *     `null` when it isn't sold that way.
+             */
+            sponsors_cents?: number | null;
         };
         PlanInput: {
             custom_chat_bot?: boolean;
@@ -7255,6 +7363,12 @@ export interface components {
             name: string;
             /** Format: int32 */
             position?: number;
+            /**
+             * Format: int32
+             * @description The least a monthly GitHub sponsorship has to be for it, in US cents.
+             *     `null`: not sold through GitHub Sponsors.
+             */
+            sponsors_cents?: number | null;
         };
         PlanPriceDto: {
             /**
@@ -8509,6 +8623,7 @@ export interface components {
             billing_enabled: boolean;
             /** @description Whether you may subscribe or manage billing (`billing.manage`). */
             can_manage_billing: boolean;
+            github_sponsors?: components["schemas"]["GithubSponsorsDto"] | null;
             /**
              * @description The subscription will renew but there's no card: an ownership transfer
              *     removed the previous owner's and the new owner hasn't added one yet.
@@ -11973,8 +12088,82 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description Already subscribed; change the subscription instead */
+            /** @description `already_subscribed` (change the subscription instead) or `already_sponsored` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacePlanDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacePlanDto"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

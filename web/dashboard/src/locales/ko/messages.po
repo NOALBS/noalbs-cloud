@@ -408,6 +408,16 @@ msgstr "{0} (고객)"
 msgid "{0} +{1} more"
 msgstr "{0} 외 {1}개"
 
+#. placeholder {0}: formatSponsorship(plan.sponsors_cents)
+#: src/components/admin/products.tsx
+msgid "{0} a month with GitHub Sponsors"
+msgstr ""
+
+#. placeholder {0}: formatSponsorship(plan.sponsors_cents)
+#: src/components/admin/products.tsx
+msgid "{0} a month with GitHub Sponsors, which isn’t set up on this server"
+msgstr ""
+
 #. placeholder {0}: enabled.length
 #. placeholder {1}: enabled[0]?.name ?? ""
 #: src/components/settings-hub.tsx
@@ -1031,6 +1041,27 @@ msgstr "{WIFI_PASSWORD_MIN}~{HOTSPOT_PASSWORD_MAX}자"
 msgid "{WIFI_PASSWORD_MIN} to {WIFI_PASSWORD_MAX} characters"
 msgstr "{WIFI_PASSWORD_MIN}~{WIFI_PASSWORD_MAX}자"
 
+#: src/lib/billing.ts
+msgid "@{login} is connected, but has no monthly sponsorship. Just started one? Check again in a minute."
+msgstr ""
+
+#: src/lib/billing.ts
+msgid "@{login} sponsors {amount} a month, which pays for {plan}."
+msgstr ""
+
+#: src/lib/billing.ts
+msgid "@{login} sponsors {amount} a month."
+msgstr ""
+
+#. placeholder {0}: cheapest.name
+#: src/lib/billing.ts
+msgid "@{login} sponsors {amount} a month. {0} takes {price} or more."
+msgstr ""
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "/ month with GitHub Sponsors"
+msgstr ""
+
 #. placeholder {0}: organization.url_slug
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "/orgs/{0}"
@@ -1182,6 +1213,14 @@ msgstr "글꼴 이름은 최대 128자예요."
 #: src/components/live/source-position.tsx
 msgid "A full-screen box has none."
 msgstr "화면 전체 상자에는 없어요."
+
+#: src/lib/api-messages.ts
+msgid "A GitHub Sponsors price is whole dollars, from $1 to $12,000 a month."
+msgstr ""
+
+#: src/lib/api-messages.ts
+msgid "A GitHub sponsorship already pays for this plan."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "A limit is out of range"
@@ -2354,6 +2393,10 @@ msgstr "제거할 수 없어요: {blockedBy}"
 msgid "Cancel"
 msgstr "취소"
 
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Cancel your sponsorship on GitHub to move to Free."
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "Canceled. The plan stays active until {end}, then the workspace moves to Free."
 msgstr "취소됐어요. 플랜은 {end}까지 유지되고, 이후 워크스페이스는 Free로 이동해요."
@@ -2575,6 +2618,10 @@ msgstr "채팅 오버레이"
 msgid "Chat service"
 msgstr "채팅 서비스"
 
+#: src/components/billing/github-sponsors.tsx
+msgid "Check again"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Check the fields for this channel."
 msgstr "이 채널의 입력 항목을 확인하세요."
@@ -2592,6 +2639,10 @@ msgstr "링크를 확인하거나 새 초대를 요청하세요."
 #: src/components/feed-editor.tsx
 msgid "Check the suggested address and port against your provider's settings."
 msgstr "제안된 주소와 포트가 제공업체의 설정과 일치하는지 확인하세요."
+
+#: src/components/billing/github-sponsors.tsx
+msgid "Checked with GitHub"
+msgstr ""
 
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
@@ -2817,6 +2868,10 @@ msgstr "플랫폼에서 요청하면 본인 계정이 아닌 봇 계정으로 �
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Connect computer"
 msgstr "Connect 컴퓨터"
+
+#: src/components/billing/github-sponsors.tsx
+msgid "Connect GitHub"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Connect is offline. Programs are shown when the computer is online."
@@ -3065,6 +3120,10 @@ msgstr "카드를 확인하지 못해 알림을 유지해요"
 msgid "Couldn’t check this code"
 msgstr "이 코드를 확인할 수 없어요"
 
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Couldn’t connect GitHub. Try again in a moment."
+msgstr ""
+
 #: src/routes/_app/$workspace/account.tsx
 msgid "Couldn’t connect the account. Please try again."
 msgstr "계정을 연결하지 못했어요. 다시 시도하세요."
@@ -3089,6 +3148,10 @@ msgstr "장면을 불러오지 못했습니다."
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Couldn’t open this invite"
 msgstr "이 초대를 열 수 없어요"
+
+#: src/lib/api-messages.ts
+msgid "Couldn't reach GitHub. Try again in a moment."
+msgstr ""
 
 #: src/api/client.ts
 msgid "Couldn't reach NOALBS. Check your connection and try again."
@@ -3593,6 +3656,7 @@ msgstr "버리기"
 
 #: src/components/belabox-settings.tsx
 #: src/components/belabox/wifi-panel.tsx
+#: src/components/billing/github-sponsors.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/orgs/chat-bot-section.tsx
 #: src/routes/_app/$workspace/account.tsx
@@ -3604,6 +3668,11 @@ msgstr "연결 해제"
 #: src/routes/_app/$workspace/account.tsx
 msgid "Disconnect {label} ({0})?"
 msgstr "{label} ({0}) 연결을 해제할까요?"
+
+#. placeholder {0}: connected.login
+#: src/components/billing/github-sponsors.tsx
+msgid "Disconnect @{0}?"
+msgstr ""
 
 #: src/components/orgs/chat-bot-section.tsx
 msgid "Disconnect the {label} bot?"
@@ -4263,6 +4332,11 @@ msgstr "생성"
 msgid "Generate a new Moblin password?"
 msgstr "새 Moblin 비밀번호를 생성할까요?"
 
+#. placeholder {0}: plan.name
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Get {0} with GitHub Sponsors"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 msgid "Get latest OBS log"
 msgstr "최신 OBS 로그 가져오기"
@@ -4270,6 +4344,31 @@ msgstr "최신 OBS 로그 가져오기"
 #: src/lib/moblin.ts
 msgid "Getting hot"
 msgstr "뜨거워지는 중"
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "GitHub connected"
+msgstr ""
+
+#: src/components/billing/github-sponsors.tsx
+msgid "GitHub disconnected"
+msgstr ""
+
+#. placeholder {0}: formatDay(ends_at)
+#: src/lib/billing.ts
+msgid "GitHub no longer lists a sponsorship by @{login}. {plan} ends on {0} unless you sponsor again."
+msgstr ""
+
+#: src/components/billing/github-sponsors.tsx
+msgid "GitHub Sponsors"
+msgstr ""
+
+#: src/components/admin/products.tsx
+msgid "GitHub Sponsors, US dollars per month"
+msgstr ""
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "GitHub wasn’t connected."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Give it a name of up to 60 characters."
@@ -5470,6 +5569,10 @@ msgstr "이 스위처와 페어링된 컴퓨터를 관리하고 OBS를 제어할
 #: src/routes/_app/invite.$token.tsx
 msgid "Manage members, switchers or billing"
 msgstr "멤버, 스위처, 결제 관리"
+
+#: src/components/billing/github-sponsors.tsx
+msgid "Manage on GitHub"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Manage stream servers"
@@ -7223,6 +7326,10 @@ msgstr "클라이언트 한 곳만"
 msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a number is added when it’s taken)."
 msgstr "한 줄에 클라이언트 하나씩, 최대 {BULK_MAX}곳까지 입력하세요. URL은 이름을 따르며, 이미 사용 중이면 숫자가 붙어요."
 
+#: src/components/billing/github-sponsors.tsx
+msgid "One sponsorship pays for one workspace. Connecting GitHub here moves it from another workspace of yours."
+msgstr ""
+
 #. placeholder {0}: pcObsLabel(onlineObs)
 #: src/components/connect-settings.tsx
 msgid "Online · {0}"
@@ -7312,6 +7419,7 @@ msgstr "소유자만 관리자를 변경할 수 있어요"
 msgid "Only the owner can invite admins"
 msgstr "소유자만 관리자를 초대할 수 있어요"
 
+#: src/components/billing/github-sponsors.tsx
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Only the workspace owner can change the plan."
 msgstr "워크스페이스 소유자만 플랜을 변경할 수 있어요."
@@ -7464,6 +7572,10 @@ msgstr "선택 사항이에요. BELABOX를 연결하면 라이브 페이지에�
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Requires Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite, in OBS. Only destinations you enable on the Live page follow the main stream."
 msgstr "선택 사항입니다. OBS에 Aitum Multistream 1.0.9 이상 또는 Aitum Stream Suite가 필요합니다. 라이브 페이지에서 활성화한 송출 대상만 메인 방송에 연동됩니다."
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "or {sponsorship} a month with GitHub Sponsors"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Order"
@@ -7784,6 +7896,10 @@ msgstr "판매 중인 플랜과 애드온이에요. 가격은 Stripe에서 만�
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Plans are currently unavailable"
 msgstr "플랜을 현재 이용할 수 없어요"
+
+#: src/lib/billing.ts
+msgid "Plans can’t be paid with GitHub Sponsors at the moment."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Platform"
@@ -9521,6 +9637,10 @@ msgstr "모든 플랜에 추가로 단위별 판매돼요."
 msgid "Sold per unit on top of any plan. Set its prices after creating it."
 msgstr "모든 플랜에 추가로 단위별 판매돼요. 가격은 만든 뒤에 설정하세요."
 
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Someone else on NOALBS Cloud connected that GitHub account. They have to disconnect it first."
+msgstr ""
+
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Someone who opens a link signs in and joins your team. A link works once and expires after 7 days."
 msgstr "링크를 여는 사람은 로그인 후 팀에 참여해요. 링크는 한 번만 사용할 수 있고 7일 후 만료돼요."
@@ -9565,9 +9685,19 @@ msgstr "OBS가 연결되면 소스가 표시돼요."
 msgid "Space"
 msgstr "Space"
 
+#: src/components/billing/github-sponsors.tsx
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Sponsor on GitHub"
 msgstr "GitHub에서 후원"
+
+#. placeholder {0}: cheapest.name
+#: src/lib/billing.ts
+msgid "Sponsor us with {price} or more a month, then connect your GitHub account: you get {0} for as long as you sponsor."
+msgstr ""
+
+#: src/components/admin/products.tsx
+msgid "Sponsors of this much or more get the plan. Whole dollars, matching a tier on GitHub. Empty: not sold there. Current sponsors keep the plan when you raise it."
+msgstr ""
 
 #: src/lib/belabox.ts
 msgid "SRT ingest"
@@ -10011,6 +10141,10 @@ msgstr "Stripe 고객"
 #: src/routes/_app/admin/products.tsx
 msgid "Stripe isn’t configured, so nothing can be priced or sold. Plans and add-ons can still be edited."
 msgstr "Stripe가 구성되지 않아 가격을 정하거나 판매할 수 없어요. 플랜과 애드온은 계속 편집할 수 있어요."
+
+#: src/routes/_app/admin/products.tsx
+msgid "Stripe isn’t configured, so plans are only sold with GitHub Sponsors: edit a plan to set its price there."
+msgstr ""
 
 #: src/routes/_app/admin/index.tsx
 msgid "Stripe live"
@@ -10984,6 +11118,10 @@ msgstr "이 채널은 더 이상 연결되어 있지 않습니다."
 #: src/components/connect-settings.tsx
 msgid "This computer’s token will stop working. It must be paired again to reconnect."
 msgstr "이 컴퓨터의 토큰은 더 이상 작동하지 않아요. 다시 연결하려면 다시 페어링해야 해요."
+
+#: src/components/billing/github-sponsors.tsx
+msgid "This doesn’t cancel the sponsorship: do that on GitHub if you want to stop paying."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
@@ -12233,6 +12371,10 @@ msgstr "초대받은 팀:"
 msgid "You’re not in any workspace yet."
 msgstr "아직 속한 워크스페이스가 없어요."
 
+#: src/lib/billing.ts
+msgid "You’re paying for {plan} twice: with your subscription and with @{login}’s sponsorship of {amount} a month. Cancel one of them."
+msgstr ""
+
 #: src/components/orgs/chat-bot-section.tsx
 msgid "Your {label} clients get the shared NOALBS bot again."
 msgstr "{label} 클라이언트가 다시 공유 NOALBS 봇을 사용해요."
@@ -12325,6 +12467,11 @@ msgstr "BELABOX Cloud의 릴레이 통계 URL이에요. https://stats.srt.belabo
 #: src/routes/_app/workspaces/index.tsx
 msgid "Your role"
 msgstr "내 역할"
+
+#. placeholder {0}: paysFor.name
+#: src/components/billing/github-sponsors.tsx
+msgid "Your sponsorship stops paying for {0} right away."
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Your subscription continues"

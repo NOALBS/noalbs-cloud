@@ -174,7 +174,7 @@ fn sync_error(error: String) -> ApiError {
     )
 }
 
-fn plan_page(state: &ApiState, url_slug: &str) -> String {
+pub fn plan_page(state: &ApiState, url_slug: &str) -> String {
     format!("{}/{url_slug}/settings/plan", state.dashboard_url)
 }
 
@@ -231,7 +231,7 @@ fn check_quantity(addon: &db::billing::AddonProduct, quantity: i32, min: i32) ->
     responses(
         (status = OK, body = RedirectDto),
         (status = BAD_REQUEST, body = ErrorBody),
-        (status = CONFLICT, body = ErrorBody, description = "Already subscribed; change the subscription instead"),
+        (status = CONFLICT, body = ErrorBody, description = "`already_subscribed` (change the subscription instead) or `already_sponsored`"),
         (status = SERVICE_UNAVAILABLE, body = ErrorBody),
     ))]
 async fn checkout(
@@ -277,6 +277,17 @@ async fn checkout(
         return Err(ApiError::conflict(
             "already_subscribed",
             "This workspace already has a subscription. Change it here instead.",
+        ));
+    }
+
+    // Their sponsorship already pays for this plan: don't charge for it twice.
+    let sponsored = db::github_sponsors::for_workspace(&state.db, workspace_id)
+        .await?
+        .and_then(|sponsor| sponsor.plan_code);
+    if request.plan_code.is_some() && request.plan_code == sponsored {
+        return Err(ApiError::conflict(
+            "already_sponsored",
+            "A GitHub sponsorship already pays for this plan.",
         ));
     }
 
@@ -487,7 +498,8 @@ async fn change_quantity(
     Ok(())
 }
 
-async fn fresh_plan(state: &ApiState, workspace_id: Uuid) -> ApiResult<Json<WorkspacePlanDto>> {
+/// The workspace's plan after a change by someone who may manage its billing.
+pub async fn fresh_plan(state: &ApiState, workspace_id: Uuid) -> ApiResult<Json<WorkspacePlanDto>> {
     let mut dto = workspace_plan_dto(state, workspace_id).await?;
     dto.can_manage_billing = true;
     Ok(Json(dto))

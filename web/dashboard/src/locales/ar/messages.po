@@ -411,6 +411,16 @@ msgstr "{0} (عميل)"
 msgid "{0} +{1} more"
 msgstr "{0} و{1} أخرى"
 
+#. placeholder {0}: formatSponsorship(plan.sponsors_cents)
+#: src/components/admin/products.tsx
+msgid "{0} a month with GitHub Sponsors"
+msgstr ""
+
+#. placeholder {0}: formatSponsorship(plan.sponsors_cents)
+#: src/components/admin/products.tsx
+msgid "{0} a month with GitHub Sponsors, which isn’t set up on this server"
+msgstr ""
+
 #. placeholder {0}: enabled.length
 #. placeholder {1}: enabled[0]?.name ?? ""
 #: src/components/settings-hub.tsx
@@ -1034,6 +1044,27 @@ msgstr "من {WIFI_PASSWORD_MIN} إلى {HOTSPOT_PASSWORD_MAX} حرفًا"
 msgid "{WIFI_PASSWORD_MIN} to {WIFI_PASSWORD_MAX} characters"
 msgstr "من {WIFI_PASSWORD_MIN} إلى {WIFI_PASSWORD_MAX} حرفًا"
 
+#: src/lib/billing.ts
+msgid "@{login} is connected, but has no monthly sponsorship. Just started one? Check again in a minute."
+msgstr ""
+
+#: src/lib/billing.ts
+msgid "@{login} sponsors {amount} a month, which pays for {plan}."
+msgstr ""
+
+#: src/lib/billing.ts
+msgid "@{login} sponsors {amount} a month."
+msgstr ""
+
+#. placeholder {0}: cheapest.name
+#: src/lib/billing.ts
+msgid "@{login} sponsors {amount} a month. {0} takes {price} or more."
+msgstr ""
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "/ month with GitHub Sponsors"
+msgstr ""
+
 #. placeholder {0}: organization.url_slug
 #: src/routes/_app/admin/organizations/$organization.tsx
 msgid "/orgs/{0}"
@@ -1185,6 +1216,14 @@ msgstr "لا يمكن أن يتجاوز اسم الخط 128 حرفًا."
 #: src/components/live/source-position.tsx
 msgid "A full-screen box has none."
 msgstr "لا توجد هوامش عندما يملأ الإطار الشاشة."
+
+#: src/lib/api-messages.ts
+msgid "A GitHub Sponsors price is whole dollars, from $1 to $12,000 a month."
+msgstr ""
+
+#: src/lib/api-messages.ts
+msgid "A GitHub sponsorship already pays for this plan."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "A limit is out of range"
@@ -2357,6 +2396,10 @@ msgstr "تعذّرت الإزالة: {blockedBy}"
 msgid "Cancel"
 msgstr "إلغاء"
 
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Cancel your sponsorship on GitHub to move to Free."
+msgstr ""
+
 #: src/lib/billing.ts
 msgid "Canceled. The plan stays active until {end}, then the workspace moves to Free."
 msgstr "أُلغي الاشتراك. تظل الخطة نشطة حتى {end}، ثم تنتقل مساحة العمل إلى خطة Free."
@@ -2578,6 +2621,10 @@ msgstr "عرض الدردشة فوق الفيديو"
 msgid "Chat service"
 msgstr "خدمة الدردشة"
 
+#: src/components/billing/github-sponsors.tsx
+msgid "Check again"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Check the fields for this channel."
 msgstr "تحقّق من الحقول الخاصة بهذه القناة."
@@ -2595,6 +2642,10 @@ msgstr "تحقق من الرابط أو اطلب دعوة جديدة."
 #: src/components/feed-editor.tsx
 msgid "Check the suggested address and port against your provider's settings."
 msgstr "قارِن العنوان والمنفذ المقترحين بإعدادات مزوّد الخدمة."
+
+#: src/components/billing/github-sponsors.tsx
+msgid "Checked with GitHub"
+msgstr ""
 
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
@@ -2820,6 +2871,10 @@ msgstr "عندما تطلب منك المنصّة تسجيل الدخول، اس
 #: src/routes/_app/$workspace/s/$switcher/live.tsx
 msgid "Connect computer"
 msgstr "ربط جهاز كمبيوتر"
+
+#: src/components/billing/github-sponsors.tsx
+msgid "Connect GitHub"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Connect is offline. Programs are shown when the computer is online."
@@ -3068,6 +3123,10 @@ msgstr "تعذّر التحقّق من وجود بطاقة، لذا سيظلّ �
 msgid "Couldn’t check this code"
 msgstr "تعذّر التحقّق من هذا الرمز"
 
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Couldn’t connect GitHub. Try again in a moment."
+msgstr ""
+
 #: src/routes/_app/$workspace/account.tsx
 msgid "Couldn’t connect the account. Please try again."
 msgstr "تعذّر ربط الحساب. حاول مرة أخرى."
@@ -3092,6 +3151,10 @@ msgstr "تعذّر تحميل المشاهد."
 #: src/routes/_app/org-invite.$token.tsx
 msgid "Couldn’t open this invite"
 msgstr "تعذر فتح هذه الدعوة"
+
+#: src/lib/api-messages.ts
+msgid "Couldn't reach GitHub. Try again in a moment."
+msgstr ""
 
 #: src/api/client.ts
 msgid "Couldn't reach NOALBS. Check your connection and try again."
@@ -3596,6 +3659,7 @@ msgstr "تجاهل التغييرات"
 
 #: src/components/belabox-settings.tsx
 #: src/components/belabox/wifi-panel.tsx
+#: src/components/billing/github-sponsors.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/orgs/chat-bot-section.tsx
 #: src/routes/_app/$workspace/account.tsx
@@ -3607,6 +3671,11 @@ msgstr "قطع الاتصال"
 #: src/routes/_app/$workspace/account.tsx
 msgid "Disconnect {label} ({0})?"
 msgstr "هل تريد قطع اتصال {label} ({0})؟"
+
+#. placeholder {0}: connected.login
+#: src/components/billing/github-sponsors.tsx
+msgid "Disconnect @{0}?"
+msgstr ""
 
 #: src/components/orgs/chat-bot-section.tsx
 msgid "Disconnect the {label} bot?"
@@ -4266,6 +4335,11 @@ msgstr "توليد"
 msgid "Generate a new Moblin password?"
 msgstr "هل تريد توليد كلمة مرور جديدة لـ Moblin؟"
 
+#. placeholder {0}: plan.name
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Get {0} with GitHub Sponsors"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 msgid "Get latest OBS log"
 msgstr "الحصول على أحدث سجلّ لـ OBS"
@@ -4273,6 +4347,31 @@ msgstr "الحصول على أحدث سجلّ لـ OBS"
 #: src/lib/moblin.ts
 msgid "Getting hot"
 msgstr "ترتفع حرارته"
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "GitHub connected"
+msgstr ""
+
+#: src/components/billing/github-sponsors.tsx
+msgid "GitHub disconnected"
+msgstr ""
+
+#. placeholder {0}: formatDay(ends_at)
+#: src/lib/billing.ts
+msgid "GitHub no longer lists a sponsorship by @{login}. {plan} ends on {0} unless you sponsor again."
+msgstr ""
+
+#: src/components/billing/github-sponsors.tsx
+msgid "GitHub Sponsors"
+msgstr ""
+
+#: src/components/admin/products.tsx
+msgid "GitHub Sponsors, US dollars per month"
+msgstr ""
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "GitHub wasn’t connected."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Give it a name of up to 60 characters."
@@ -5473,6 +5572,10 @@ msgstr "أدر أجهزة الكمبيوتر المقترنة بهذا المب�
 #: src/routes/_app/invite.$token.tsx
 msgid "Manage members, switchers or billing"
 msgstr "إدارة الأعضاء أو المبدّلات أو الفوترة"
+
+#: src/components/billing/github-sponsors.tsx
+msgid "Manage on GitHub"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Manage stream servers"
@@ -7226,6 +7329,10 @@ msgstr "عميل واحد فقط"
 msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a number is added when it’s taken)."
 msgstr "أدخل عميلًا واحدًا في كل سطر، بحد أقصى {BULK_MAX}. يُنشأ عنوان URL من الاسم ويُضاف إليه رقم إذا كان العنوان مستخدمًا."
 
+#: src/components/billing/github-sponsors.tsx
+msgid "One sponsorship pays for one workspace. Connecting GitHub here moves it from another workspace of yours."
+msgstr ""
+
 #. placeholder {0}: pcObsLabel(onlineObs)
 #: src/components/connect-settings.tsx
 msgid "Online · {0}"
@@ -7315,6 +7422,7 @@ msgstr "يمكن للمالك وحده تغيير صلاحيات المسؤول�
 msgid "Only the owner can invite admins"
 msgstr "يمكن للمالك وحده دعوة المسؤولين"
 
+#: src/components/billing/github-sponsors.tsx
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Only the workspace owner can change the plan."
 msgstr "يمكن لمالك مساحة العمل فقط تغيير الخطة."
@@ -7467,6 +7575,10 @@ msgstr "اختياري. اربط جهاز BELABOX لعرض أجهزة المود
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Optional. Requires Aitum Multistream 1.0.9 or newer, or Aitum Stream Suite, in OBS. Only destinations you enable on the Live page follow the main stream."
 msgstr "اختياري. يتطلّب Aitum Multistream 1.0.9 أو إصدارًا أحدث، أو Aitum Stream Suite، في OBS. تتبع البث الرئيسي فقط الوجهات التي تفعّلها في صفحة البث المباشر."
+
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "or {sponsorship} a month with GitHub Sponsors"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Order"
@@ -7787,6 +7899,10 @@ msgstr "الخطط والإضافات المعروضة للبيع. تُنشأ ا
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Plans are currently unavailable"
 msgstr "الخطط غير متوفرة حالياً"
+
+#: src/lib/billing.ts
+msgid "Plans can’t be paid with GitHub Sponsors at the moment."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Platform"
@@ -9524,6 +9640,10 @@ msgstr "تُباع بالوحدة كإضافة لأي خطة."
 msgid "Sold per unit on top of any plan. Set its prices after creating it."
 msgstr "تُباع بالوحدة كإضافة لأي خطة. حدّد أسعارها بعد إنشائها."
 
+#: src/routes/_app/$workspace/settings/plan.tsx
+msgid "Someone else on NOALBS Cloud connected that GitHub account. They have to disconnect it first."
+msgstr ""
+
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Someone who opens a link signs in and joins your team. A link works once and expires after 7 days."
 msgstr "عند فتح الرابط، يسجّل المدعو دخوله وينضمّ إلى فريقك. يُستخدم الرابط مرة واحدة وتنتهي صلاحيته بعد 7 أيام."
@@ -9568,9 +9688,19 @@ msgstr "تظهر المصادر بعد ربط OBS."
 msgid "Space"
 msgstr "Space"
 
+#: src/components/billing/github-sponsors.tsx
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Sponsor on GitHub"
 msgstr "ادعم المشروع على GitHub"
+
+#. placeholder {0}: cheapest.name
+#: src/lib/billing.ts
+msgid "Sponsor us with {price} or more a month, then connect your GitHub account: you get {0} for as long as you sponsor."
+msgstr ""
+
+#: src/components/admin/products.tsx
+msgid "Sponsors of this much or more get the plan. Whole dollars, matching a tier on GitHub. Empty: not sold there. Current sponsors keep the plan when you raise it."
+msgstr ""
 
 #: src/lib/belabox.ts
 msgid "SRT ingest"
@@ -10014,6 +10144,10 @@ msgstr "الزبون في Stripe"
 #: src/routes/_app/admin/products.tsx
 msgid "Stripe isn’t configured, so nothing can be priced or sold. Plans and add-ons can still be edited."
 msgstr "لم يُضبط Stripe، لذا لا يمكن تحديد الأسعار أو البيع. لا يزال بإمكانك تعديل الخطط والإضافات."
+
+#: src/routes/_app/admin/products.tsx
+msgid "Stripe isn’t configured, so plans are only sold with GitHub Sponsors: edit a plan to set its price there."
+msgstr ""
 
 #: src/routes/_app/admin/index.tsx
 msgid "Stripe live"
@@ -10987,6 +11121,10 @@ msgstr "هذه القناة لم تعد مرتبطة."
 #: src/components/connect-settings.tsx
 msgid "This computer’s token will stop working. It must be paired again to reconnect."
 msgstr "سيتوقّف رمز هذا الجهاز عن العمل. أعِد اقترانه لاستعادة الاتصال."
+
+#: src/components/billing/github-sponsors.tsx
+msgid "This doesn’t cancel the sponsorship: do that on GitHub if you want to stop paying."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
@@ -12236,6 +12374,10 @@ msgstr "أنت مدعو للانضمام إلى فريق"
 msgid "You’re not in any workspace yet."
 msgstr "لم تنضمّ إلى أي مساحة عمل بعد."
 
+#: src/lib/billing.ts
+msgid "You’re paying for {plan} twice: with your subscription and with @{login}’s sponsorship of {amount} a month. Cancel one of them."
+msgstr ""
+
 #: src/components/orgs/chat-bot-section.tsx
 msgid "Your {label} clients get the shared NOALBS bot again."
 msgstr "يعود بوت NOALBS المشترك للردّ لدى عملاء {label}."
@@ -12328,6 +12470,11 @@ msgstr "عنوان URL لإحصاءات خادم الترحيل في BELABOX Clo
 #: src/routes/_app/workspaces/index.tsx
 msgid "Your role"
 msgstr "دورك"
+
+#. placeholder {0}: paysFor.name
+#: src/components/billing/github-sponsors.tsx
+msgid "Your sponsorship stops paying for {0} right away."
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Your subscription continues"
