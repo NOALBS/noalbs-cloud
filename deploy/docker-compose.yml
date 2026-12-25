@@ -78,11 +78,13 @@ services:
       # Billing is off unless the Stripe key is set.
       API_STRIPE__SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       API_STRIPE__WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      # GitHub Sponsors is off unless all four are set.
+      # GitHub Sponsors is off unless these four are set.
       API_GITHUB_SPONSORS__LOGIN: ${GITHUB_SPONSORS_LOGIN:-}
       API_GITHUB_SPONSORS__TOKEN: ${GITHUB_SPONSORS_TOKEN:-}
       API_GITHUB_SPONSORS__CLIENT_ID: ${GITHUB_SPONSORS_CLIENT_ID:-}
       API_GITHUB_SPONSORS__CLIENT_SECRET: ${GITHUB_SPONSORS_CLIENT_SECRET:-}
+      # Optional: changed sponsorships count right away.
+      API_GITHUB_SPONSORS__WEBHOOK_SECRET: ${GITHUB_SPONSORS_WEBHOOK_SECRET:-}
     depends_on:
       db-migrator:
         condition: service_completed_successfully

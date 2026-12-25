@@ -2,7 +2,10 @@
 //! sign-in that asks for nothing else), and the sponsorships we receive.
 
 use db::github_sponsors::Sponsorship;
+use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, de::DeserializeOwned};
+use sha2::Sha256;
+use tokio::sync::Notify;
 
 use crate::config::GithubSponsorsConfig;
 
@@ -64,11 +67,26 @@ pub struct Sponsorships {
 pub struct Client {
     http: reqwest::Client,
     config: GithubSponsorsConfig,
+    /// A webhook said a sponsorship changed. Several while the list is being read
+    /// lead to one more read.
+    pub changed: Notify,
 }
 
 impl Client {
     pub fn new(http: reqwest::Client, config: GithubSponsorsConfig) -> Self {
-        Self { http, config }
+        Self {
+            http,
+            config,
+            changed: Notify::new(),
+        }
+    }
+
+    /// What a webhook has to be signed with. `None`: webhooks aren't set up.
+    pub fn webhook_secret(&self) -> Option<&str> {
+        self.config
+            .webhook_secret
+            .as_deref()
+            .filter(|secret| !secret.is_empty())
     }
 
     /// Where people sponsor us.
@@ -171,6 +189,22 @@ impl Client {
         all.complete = false;
         Ok(all)
     }
+}
+
+/// Checks a webhook's `X-Hub-Signature-256` header (`sha256=…`), the HMAC-SHA256
+/// of the body with the webhook's secret.
+pub fn verify_webhook(header: &str, body: &[u8], secret: &str) -> bool {
+    let Some(signature) = header
+        .strip_prefix("sha256=")
+        .and_then(crate::stripe::decode_hex)
+    else {
+        return false;
+    };
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes keys of any length");
+    mac.update(body);
+    // Constant-time comparison.
+    mac.verify_slice(&signature).is_ok()
 }
 
 async fn read<T: DeserializeOwned>(request: reqwest::RequestBuilder) -> Result<T, Error> {
@@ -291,7 +325,7 @@ mod tests {
     use db::github_sponsors::Sponsorship;
     use serde_json::json;
 
-    use super::{Answer, Client, Error, Sponsorships};
+    use super::{Answer, Client, Error, Sponsorships, verify_webhook};
     use crate::config::GithubSponsorsConfig;
 
     fn read(nodes: serde_json::Value) -> Sponsorships {
@@ -364,6 +398,20 @@ mod tests {
         ));
     }
 
+    /// The example in GitHub's docs on validating webhook deliveries.
+    #[test]
+    fn only_a_webhook_signed_with_the_secret_is_accepted() {
+        const SECRET: &str = "It's a Secret to Everybody";
+        const HEX: &str = "757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17";
+        let signed = format!("sha256={HEX}");
+        assert!(verify_webhook(&signed, b"Hello, World!", SECRET));
+        assert!(!verify_webhook(&signed, b"Hello, World?", SECRET));
+        assert!(!verify_webhook(&signed, b"Hello, World!", "another"));
+        for header in ["", "sha256=", HEX, &signed[..signed.len() - 2]] {
+            assert!(!verify_webhook(header, b"Hello, World!", SECRET));
+        }
+    }
+
     #[test]
     fn signing_in_asks_for_no_scopes() {
         let client = Client::new(
@@ -373,6 +421,7 @@ mod tests {
                 token: "ghp_x".into(),
                 client_id: "client".into(),
                 client_secret: "secret".into(),
+                webhook_secret: None,
                 auth_base: "https://github.com".into(),
                 api_base: "https://api.github.com".into(),
             },

@@ -497,7 +497,7 @@ pub fn verify_webhook(
     Err(WebhookError::Mismatch)
 }
 
-fn decode_hex(value: &str) -> Option<Vec<u8>> {
+pub fn decode_hex(value: &str) -> Option<Vec<u8>> {
     if value.len() % 2 != 0 {
         return None;
     }

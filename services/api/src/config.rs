@@ -142,6 +142,10 @@ pub struct GithubSponsorsConfig {
     pub token: String,
     pub client_id: String,
     pub client_secret: String,
+    /// The secret of the webhook on the sponsors profile. Without it, changes are
+    /// seen when the sponsorships are next read.
+    #[serde(default)]
+    pub webhook_secret: Option<String>,
     /// GitHub's sign-in and API addresses. Only for tests against a fake.
     #[serde(default = "default_github_auth_base")]
     pub auth_base: String,

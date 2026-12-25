@@ -1,19 +1,20 @@
 //! Paying for a plan with GitHub Sponsors. The workspace's owner connects their
-//! GitHub account from the Plan page; GitHub is asked who sponsors us every few
-//! minutes, right after connecting, and when the owner asks for it.
+//! GitHub account from the Plan page; GitHub is asked who sponsors us when its
+//! webhook says something changed, right after connecting, when the owner asks for
+//! it, and every few minutes.
 //!
-//! GitHub's `sponsorship` webhook isn't used: GitHub doesn't redeliver one that
-//! failed, and it says nothing about who already sponsored us, so the list would
-//! have to be read anyway.
+//! The webhook alone isn't enough: GitHub doesn't redeliver one that failed, and it
+//! says nothing about who already sponsored us.
 
 use std::time::Duration;
 
 use axum::{
     Json,
+    body::Bytes,
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Redirect},
-    routing::get,
+    routing::{get, post},
 };
 use axum_extra::extract::cookie::PrivateCookieJar;
 use common::shutdown::ShutdownHandler;
@@ -43,12 +44,13 @@ pub fn router() -> OpenApiRouter<ApiState> {
     OpenApiRouter::new()
         .routes(routes!(refresh))
         .routes(routes!(disconnect))
-        // Browser redirects; not part of the JSON API.
+        // Browser redirects and GitHub's webhook; not part of the JSON API.
         .route(
             "/workspaces/{workspace_id}/billing/github/connect",
             get(connect),
         )
         .route("/billing/github/callback", get(callback))
+        .route("/billing/github/webhook", post(webhook))
 }
 
 fn enabled(state: &ApiState) -> ApiResult<&github::Client> {
@@ -229,6 +231,33 @@ async fn disconnect(
     fresh_plan(&state, workspace_id).await
 }
 
+/// GitHub's webhook. A `sponsorship` event only triggers a fresh read of who
+/// sponsors us, so event order and repeats don't matter, and it's done after
+/// answering: GitHub waits 10 seconds at most and doesn't retry.
+async fn webhook(State(state): State<ApiState>, headers: HeaderMap, body: Bytes) -> StatusCode {
+    let Some(github) = state.github_sponsors.as_deref() else {
+        return StatusCode::NOT_FOUND;
+    };
+    let Some(secret) = github.webhook_secret() else {
+        return StatusCode::NOT_FOUND;
+    };
+    let header = |name: &str| {
+        headers
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+    };
+    if !github::verify_webhook(header("x-hub-signature-256"), &body, secret) {
+        tracing::warn!("Rejected a GitHub webhook: the signature doesn't match");
+        return StatusCode::BAD_REQUEST;
+    }
+    // Others, like the `ping` when it's created, need nothing.
+    if header("x-github-event") == "sponsorship" {
+        github.changed.notify_one();
+    }
+    StatusCode::OK
+}
+
 /// Reads who sponsors us and updates the plans that pays for.
 async fn sync(state: &ApiState) -> ApiResult<()> {
     let sponsorships = enabled(state)?
@@ -254,19 +283,36 @@ pub async fn announce(state: &ApiState, changes: db::github_sponsors::Changes) {
     }
 }
 
+/// Reads the sponsorships every [`SYNC_EVERY`] on one instance, and on the instance
+/// a webhook reached.
 pub fn spawn_sync(state: ApiState, shutdown: ShutdownHandler) {
-    if state.github_sponsors.is_none() {
+    let Some(github) = state.github_sponsors.clone() else {
         return;
+    };
+    if github.webhook_secret().is_some() {
+        let state = state.clone();
+        let mut shutdown = shutdown.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    biased;
+                    _ = shutdown.changed() => return,
+                    () = github.changed.notified() => sync_or_log(&state).await,
+                }
+            }
+        });
     }
     state
         .leadership
         .clone()
         .spawn_job(SYNC_EVERY, shutdown, move || {
             let state = state.clone();
-            async move {
-                if let Err(error) = sync(&state).await {
-                    tracing::warn!(error = error.code(), "Couldn't sync GitHub sponsorships");
-                }
-            }
+            async move { sync_or_log(&state).await }
         });
+}
+
+async fn sync_or_log(state: &ApiState) {
+    if let Err(error) = sync(state).await {
+        tracing::warn!(error = error.code(), "Couldn't sync GitHub sponsorships");
+    }
 }

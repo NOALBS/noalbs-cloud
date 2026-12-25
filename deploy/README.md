@@ -152,8 +152,8 @@ Stripe.
 
 Plans can also be paid for with a monthly GitHub sponsorship, with or without Stripe. The
 workspace's owner sponsors you, connects their GitHub account on the Plan page, and has the plan
-for as long as GitHub lists the sponsorship. It is off until all four settings below are set (the
-API doesn't start with only some of them).
+for as long as GitHub lists the sponsorship. It is off until the four settings in
+steps 1 to 3 are set (the API doesn't start with only some of them).
 
 1. The sponsored account needs a published GitHub Sponsors profile with a **monthly tier** for
    the plan. Put its username in `GITHUB_SPONSORS_LOGIN`.
@@ -166,11 +166,17 @@ API doesn't start with only some of them).
    `GITHUB_SPONSORS_CLIENT_ID` and `GITHUB_SPONSORS_CLIENT_SECRET`. It asks people for no
    permissions and their token isn't kept.
 4. Under **Admin → Products**, edit the plan and set its GitHub Sponsors price in whole dollars.
+5. Optional: add a **webhook**, so changed sponsorships count right away. On GitHub, open *Your
+   sponsors → Dashboard → Webhooks → Add webhook*, set the payload URL to
+   `https://noalbs.example.com/api/billing/github/webhook` (either content type works), and put
+   the same long random secret (`openssl rand -hex 32`) there and in
+   `GITHUB_SPONSORS_WEBHOOK_SECRET`. Without the setting the URL answers 404.
 
 What to know:
 
-- GitHub is asked who sponsors you every 10 minutes, after someone connects, and when they press
-  "Check again". There is no webhook to set up.
+- GitHub is asked who sponsors you when its webhook arrives, after someone connects, when they
+  press "Check again", and every 10 minutes. The last one is there with a webhook too: GitHub
+  doesn't resend a webhook that failed, for instance during an update.
 - Sponsoring at least the plan's price gives the plan, so custom amounts work too. Raising the
   price leaves current sponsors on their plan until they change their amount.
 - A cancelled sponsorship stays listed until its paid month is over; the plan ends 3 days after
@@ -450,6 +456,7 @@ are in each service's `src/config.rs`.
 | `STRIPE__SECRET_KEY`, `__WEBHOOK_SECRET` | unset | Billing is off without them (see [Billing](#billing-stripe)). |
 | `STRIPE__API_BASE` | `https://api.stripe.com` | Only for tests against a fake Stripe. |
 | `GITHUB_SPONSORS__LOGIN`, `__TOKEN`, `__CLIENT_ID`, `__CLIENT_SECRET` | unset | Plans can't be paid with GitHub Sponsors without them; set all or none (see [GitHub Sponsors](#github-sponsors)). |
+| `GITHUB_SPONSORS__WEBHOOK_SECRET` | unset | GitHub's webhook answers 404 without it; changed sponsorships then count within 10 minutes. |
 | `GITHUB_SPONSORS__AUTH_BASE`, `__API_BASE` | GitHub | Only for tests against a fake GitHub. |
 | `DEV_LOGIN` | `false` | Sign in with any name, no OAuth. Local testing only. |
 | `ALLOW_PRIVATE_STATS_URLS` | `false` | Let "Test connection" reach private addresses and save them. Local testing or servers on your own network only (set the same on obs-link). |
