@@ -3,7 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Eye, Settings2 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { api } from "@/api/client";
 import { previewWatchersQuery } from "@/api/queries";
 import { Button } from "@/components/ui/button";
@@ -168,31 +168,38 @@ export function ObsPreview({
   });
   const watching = obsConnected && watchers.data ? watchingLine(watchers.data) : null;
 
-  // Laid out like the other Live sections: heading above, content below, and
-  // the controls under it on the right.
+  // Laid out like the other Live sections: heading and controls above, content below.
   return (
     <section aria-label={t`OBS preview`} className="flex flex-col gap-2.5">
-      <PaneTitleRow>
-        <h2 className="text-[15px] font-semibold tracking-tight">
-          <Trans>Preview</Trans>
-        </h2>
-        {!obsConnected && (
-          <span className="ms-2 text-xs text-low">
-            <Trans>OBS disconnected · last known state</Trans>
-          </span>
+      <PreviewControls
+        settings={settings}
+        update={update}
+        on={on}
+        renderTitle={(controls) => (
+          <PaneTitleRow>
+            <h2 className="text-[15px] font-semibold tracking-tight">
+              <Trans>Preview</Trans>
+            </h2>
+            {!obsConnected && (
+              <span className="ms-2 text-xs text-low">
+                <Trans>OBS disconnected · last known state</Trans>
+              </span>
+            )}
+            {watching && (
+              <span
+                className="ms-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+                title={watching}
+              >
+                <Eye className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{watching}</span>
+              </span>
+            )}
+            <span className={cn("shrink-0", !watching && "ms-auto")}>{controls}</span>
+          </PaneTitleRow>
         )}
-        {watching && (
-          <span
-            className="ms-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
-            title={watching}
-          >
-            <Eye className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{watching}</span>
-          </span>
-        )}
-      </PaneTitleRow>
+      />
 
-      {/* One box: the picture, a footer bar with the controls, and the settings. */}
+      {/* One box: the picture, and what it costs under it. */}
       <div className="flex flex-col">
         {on ? (
           <div
@@ -236,30 +243,32 @@ export function ObsPreview({
           </p>
         )}
 
-        <PreviewControls settings={settings} update={update} on={on}>
-          {on &&
-            frame &&
-            !hidden &&
-            t`${formatBytes(frame.bytes)} per frame · about ${bandwidthKbps(frame.bytes, settings.fps).toLocaleString(currentLocale())} kbps`}
-        </PreviewControls>
+        {on && (
+          <p className="min-h-4 pt-2.5 text-xs text-muted-foreground">
+            {frame &&
+              !hidden &&
+              t`${formatBytes(frame.bytes)} per frame · about ${bandwidthKbps(frame.bytes, settings.fps).toLocaleString(currentLocale())} kbps`}
+          </p>
+        )}
       </div>
     </section>
   );
 }
 
+/** The preview's switch and settings button for a pane's title row, with the settings opening under it. */
 export function PreviewControls({
   settings,
   update,
   on,
-  children,
-  renderToolbar,
+  renderTitle,
 }: {
   settings: PreviewSettings;
   update: (patch: Partial<PreviewSettings>) => void;
   on: boolean;
-  children?: ReactNode;
-  renderToolbar?: (controls: ReactNode) => ReactNode;
+  renderTitle: (controls: ReactNode) => ReactNode;
 }) {
+  // Both live panes with these controls can be in one layout, so the id is per instance.
+  const id = useId();
   const [showSettings, setShowSettings] = useState(false);
   const controls = (
     <span className="flex shrink-0 items-center gap-2">
@@ -275,26 +284,25 @@ export function PreviewControls({
           <Settings2 />
         </Button>
       )}
-      <Switch
-        checked={on}
-        onCheckedChange={(enabled) => update({ enabled })}
-        aria-label={t`Show the OBS preview`}
-      />
+      <label
+        htmlFor={id}
+        className="flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground"
+      >
+        <Trans>OBS preview</Trans>
+        <Switch
+          id={id}
+          checked={on}
+          onCheckedChange={(enabled) => update({ enabled })}
+          aria-label={t`Show the OBS preview`}
+        />
+      </label>
     </span>
   );
   return (
     <>
-      {renderToolbar ? (
-        renderToolbar(controls)
-      ) : (
-        <div className="flex min-h-9 items-center justify-between gap-2 py-2">
-          <p className="text-xs text-muted-foreground">{children}</p>
-          {controls}
-        </div>
-      )}
-
+      {renderTitle(controls)}
       {on && showSettings && (
-        <div className="mt-2 grid grid-cols-3 gap-2 border-t border-divider p-3">
+        <div className="grid grid-cols-3 gap-2 rounded-xl border bg-muted p-3">
           <PreviewSelect
             label={t`Rate`}
             value={settings.fps}
