@@ -141,10 +141,10 @@ pub fn start(program: &Program) -> Result<(), ProgramError> {
 
     let launch = command_for_program(&program.path, &program.args, HostPlatform::current());
     let mut command = Command::new(&launch.executable);
-    command.args(&launch.args).stdin(Stdio::null());
+    command.args(&launch.args);
     if launch.wait_for_exit {
         supervisor::apply_child_env(&mut command);
-        let output = command.output()?;
+        let output = command.stdin(Stdio::null()).output()?;
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
             let message = if stderr.is_empty() {
@@ -156,7 +156,20 @@ pub fn start(program: &Program) -> Result<(), ProgramError> {
         }
         return Ok(());
     }
-    command.stdout(Stdio::null()).stderr(Stdio::null());
+    // A double-clicked windowed program has no standard handles. Given the null
+    // device instead, a packaged Python app takes it for real output, encodes
+    // text for it in the ANSI code page and crashes on what doesn't fit.
+    // Connect is windowed too, so there is nothing to inherit.
+    #[cfg(windows)]
+    let discard_stdio = !is_windowed_exe(&launch.executable);
+    #[cfg(not(windows))]
+    let discard_stdio = true;
+    if discard_stdio {
+        command
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+    }
     if let Some(parent) = launch.current_dir {
         command.current_dir(parent);
     }
@@ -171,6 +184,37 @@ pub fn start(program: &Program) -> Result<(), ProgramError> {
         let _ = child.wait();
     });
     Ok(())
+}
+
+/// Whether a Windows executable is built for the GUI subsystem, read from its
+/// PE header. Anything unreadable or not an executable counts as not windowed.
+#[cfg(any(windows, test))]
+fn is_windowed_exe(path: &Path) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+
+    const PE_OFFSET_AT: u64 = 0x3c;
+    // Signature (4), COFF header (20), then the subsystem 68 bytes into the
+    // optional header, for 32-bit and 64-bit executables alike.
+    const SUBSYSTEM_AT: usize = 4 + 20 + 68;
+    const SUBSYSTEM_WINDOWS_GUI: u16 = 2;
+
+    let read = || -> io::Result<bool> {
+        let mut file = std::fs::File::open(path)?;
+        let mut magic = [0; 2];
+        file.read_exact(&mut magic)?;
+        if &magic != b"MZ" {
+            return Ok(false);
+        }
+        let mut offset = [0; 4];
+        file.seek(SeekFrom::Start(PE_OFFSET_AT))?;
+        file.read_exact(&mut offset)?;
+        let mut header = [0; SUBSYSTEM_AT + 2];
+        file.seek(SeekFrom::Start(u32::from_le_bytes(offset).into()))?;
+        file.read_exact(&mut header)?;
+        let subsystem = u16::from_le_bytes([header[SUBSYSTEM_AT], header[SUBSYSTEM_AT + 1]]);
+        Ok(header.starts_with(b"PE\0\0") && subsystem == SUBSYSTEM_WINDOWS_GUI)
+    };
+    read().unwrap_or(false)
 }
 
 pub const PROGRAM_SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
@@ -468,6 +512,42 @@ mod tests {
         );
         assert!(require_stopped_for_path_change(&existing, &replacement, false).is_ok());
         assert!(require_stopped_for_path_change(&existing, &existing, true).is_ok());
+    }
+
+    #[test]
+    fn windowed_executables_are_told_apart_by_their_pe_header() {
+        let exe = |subsystem: u16| {
+            let mut bytes = vec![0; 0x80 + 24 + 70];
+            bytes[..2].copy_from_slice(b"MZ");
+            bytes[0x3c..0x40].copy_from_slice(&0x80_u32.to_le_bytes());
+            bytes[0x80..0x84].copy_from_slice(b"PE\0\0");
+            bytes[0x80 + 24 + 68..].copy_from_slice(&subsystem.to_le_bytes());
+            bytes
+        };
+        let mut wrong_signature = exe(2);
+        wrong_signature[0x80] = 0;
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("program.exe");
+        for (name, bytes, expected) in [
+            ("windowed", exe(2), true),
+            ("console", exe(3), false),
+            ("wrong signature", wrong_signature, false),
+            ("truncated", exe(2)[..0x90].to_vec(), false),
+            ("script", b"@echo off".to_vec(), false),
+            ("empty", Vec::new(), false),
+        ] {
+            fs::write(&path, bytes).unwrap();
+            assert_eq!(is_windowed_exe(&path), expected, "{name}");
+        }
+        assert!(!is_windowed_exe(&temp.path().join("missing.exe")));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_own_programs_are_told_apart() {
+        let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+        assert!(is_windowed_exe(&system.join("explorer.exe")));
+        assert!(!is_windowed_exe(&system.join("System32").join("cmd.exe")));
     }
 
     #[test]
