@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { api } from "@/api/client";
 import { previewWatchersQuery } from "@/api/queries";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -22,6 +23,7 @@ import {
   FPS_OPTIONS,
   formatBytes,
   fpsLabel,
+  otherWatchers,
   type PreviewSettings,
   previewOn,
   qualityOptions,
@@ -166,7 +168,7 @@ export function ObsPreview({
     ...previewWatchersQuery(path.workspace_id, path.switcher_id),
     enabled: obsConnected,
   });
-  const watching = obsConnected && watchers.data ? watchingLine(watchers.data) : null;
+  const watching = obsConnected && watchers.data ? otherWatchers(watchers.data) : [];
 
   // Laid out like the other Live sections: heading and controls above, content below.
   return (
@@ -185,16 +187,8 @@ export function ObsPreview({
                 <Trans>OBS disconnected · last known state</Trans>
               </span>
             )}
-            {watching && (
-              <span
-                className="ms-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
-                title={watching}
-              >
-                <Eye className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{watching}</span>
-              </span>
-            )}
-            <span className={cn("shrink-0", !watching && "ms-auto")}>{controls}</span>
+            <Watchers names={watching} />
+            <span className={cn("shrink-0", watching.length === 0 && "ms-auto")}>{controls}</span>
           </PaneTitleRow>
         )}
       />
@@ -252,6 +246,36 @@ export function ObsPreview({
         )}
       </div>
     </section>
+  );
+}
+
+/** Who else is watching, short enough for the title row; a click or tap lists everyone. */
+export function Watchers({ names }: { names: string[] }) {
+  const line = watchingLine(names);
+  if (!line) return null;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ms-auto min-w-0 shrink gap-1.5 px-2 text-xs font-normal text-muted-foreground"
+        >
+          <Eye className="size-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{line}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" collisionPadding={16} aria-label={line} className="w-56 p-3">
+        <ul className="flex max-h-60 flex-col gap-1.5 overflow-y-auto text-sm">
+          {names.map((name, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: two people can share a name
+            <li key={index} className="[overflow-wrap:anywhere]">
+              {name}
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
   );
 }
 

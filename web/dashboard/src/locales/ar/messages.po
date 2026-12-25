@@ -123,11 +123,6 @@ msgstr "(اختياري)"
 msgid "(you)"
 msgstr "(أنت)"
 
-#. placeholder {0}: names.length
-#: src/lib/obs-preview.ts
-msgid "{0, plural, one {{list} is watching} other {{list} are watching}}"
-msgstr "{0, plural, zero {لا يشاهد البث أحد: {list}} one {{list} يشاهد البث} two {{list} يشاهدان البث} few {{list} يشاهدون البث} many {{list} يشاهدون البث} other {{list} يشاهدون البث}}"
-
 #. placeholder {0}: stream.auto_switches
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "{0, plural, one {# auto switch} other {# auto switches}}"
@@ -267,6 +262,11 @@ msgstr "{0, plural, zero {جميع أجزاء Twitch تديرها نُسخ خد�
 #: src/lib/admin.ts
 msgid "{0, plural, one {# Twitch shard} other {# Twitch shards}} of {1} not enabled ({2})"
 msgstr "{0, plural, zero {كل أجزاء Twitch مفعّلة} one {أجزاء Twitch غير المفعّلة: جزء واحد} two {أجزاء Twitch غير المفعّلة: جزآن} few {أجزاء Twitch غير المفعّلة: # أجزاء} many {أجزاء Twitch غير المفعّلة: # جزءًا} other {أجزاء Twitch غير المفعّلة: # جزء}} من أصل {1} ({2})"
+
+#. placeholder {0}: names.length
+#: src/lib/obs-preview.ts
+msgid "{0, plural, one {# watching} other {# watching}}"
+msgstr "{0, plural, zero {لا أحد يشاهد البث} one {# يشاهد البث} two {# يشاهدان البث} few {# يشاهدون البث} many {# يشاهدون البث} other {# يشاهدون البث}}"
 
 #. placeholder {0}: plan.workspaces
 #: src/components/admin/products.tsx
@@ -923,6 +923,10 @@ msgstr "{name} — العنصر {position} في قائمة تشغيل VLC"
 msgid "{name} is no longer sold: {label}"
 msgstr "توقّف بيع {name}: {label}"
 
+#: src/lib/obs-preview.ts
+msgid "{name} is watching"
+msgstr "{name} يشاهد البث"
+
 #: src/components/admin/products.tsx
 msgid "{name} linked to the Stripe price"
 msgstr "رُبط {name} بالسعر في Stripe"
@@ -974,10 +978,6 @@ msgstr "تم ربط بوت {platform}"
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "{platform} connected"
 msgstr "{platform} متصل"
-
-#: src/lib/obs-preview.ts
-msgid "{rest} and {last}"
-msgstr "{rest} و{last}"
 
 #. placeholder {0}: formatKbps(bitrate)
 #: src/lib/live-format.ts

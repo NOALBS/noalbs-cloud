@@ -120,11 +120,6 @@ msgstr "(opcional)"
 msgid "(you)"
 msgstr "(você)"
 
-#. placeholder {0}: names.length
-#: src/lib/obs-preview.ts
-msgid "{0, plural, one {{list} is watching} other {{list} are watching}}"
-msgstr "{0, plural, one {{list} está assistindo} other {{list} estão assistindo}}"
-
 #. placeholder {0}: stream.auto_switches
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "{0, plural, one {# auto switch} other {# auto switches}}"
@@ -264,6 +259,11 @@ msgstr "{0, plural, one {# shard da Twitch sem nenhuma instância de chat} other
 #: src/lib/admin.ts
 msgid "{0, plural, one {# Twitch shard} other {# Twitch shards}} of {1} not enabled ({2})"
 msgstr "{0, plural, one {# shard da Twitch não ativado} other {# shards da Twitch não ativados}} de {1} ({2})"
+
+#. placeholder {0}: names.length
+#: src/lib/obs-preview.ts
+msgid "{0, plural, one {# watching} other {# watching}}"
+msgstr "{0, plural, one {# está assistindo} other {# estão assistindo}}"
 
 #. placeholder {0}: plan.workspaces
 #: src/components/admin/products.tsx
@@ -920,6 +920,10 @@ msgstr "{name} — Item {position} da lista de reprodução do VLC"
 msgid "{name} is no longer sold: {label}"
 msgstr "{name} não é mais vendido: {label}"
 
+#: src/lib/obs-preview.ts
+msgid "{name} is watching"
+msgstr "{name} está assistindo"
+
 #: src/components/admin/products.tsx
 msgid "{name} linked to the Stripe price"
 msgstr "{name} vinculado ao preço do Stripe"
@@ -971,10 +975,6 @@ msgstr "Bot de {platform} conectado"
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "{platform} connected"
 msgstr "{platform} conectado"
-
-#: src/lib/obs-preview.ts
-msgid "{rest} and {last}"
-msgstr "{rest} e {last}"
 
 #. placeholder {0}: formatKbps(bitrate)
 #: src/lib/live-format.ts

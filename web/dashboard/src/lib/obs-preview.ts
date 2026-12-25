@@ -39,14 +39,17 @@ export function previewOffAirOptions(
   ];
 }
 
-/** "Sam and Alex are watching", leaving out the viewer (who knows); `null` when nobody else is. */
-export function watchingLine(watchers: PreviewWatcher[]): string | null {
-  const names = watchers.filter((watcher) => !watcher.you).map((watcher) => watcher.name);
-  if (names.length === 0) return null;
-  const rest = names.slice(0, -1).join(", ");
-  const last = names[names.length - 1] ?? "";
-  const list = names.length === 1 ? last : t`${rest} and ${last}`;
-  return plural(names.length, { one: `${list} is watching`, other: `${list} are watching` });
+/** The names of who else is watching, leaving out the viewer (who knows). */
+export function otherWatchers(watchers: PreviewWatcher[]): string[] {
+  return watchers.filter((watcher) => !watcher.you).map((watcher) => watcher.name);
+}
+
+/** "Sam is watching", or "4 watching" for more; `null` when nobody else is. */
+export function watchingLine(names: string[]): string | null {
+  const [name] = names;
+  if (name === undefined) return null;
+  if (names.length === 1) return t`${name} is watching`;
+  return plural(names.length, { one: "# watching", other: "# watching" });
 }
 
 /**
