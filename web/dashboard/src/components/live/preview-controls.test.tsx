@@ -16,20 +16,28 @@ function Reader({ index }: { index: number }) {
   return <output>{JSON.stringify(settings)}</output>;
 }
 
-function Subject({ info }: { info?: string }) {
+function Subject() {
   const [settings, update] = usePreviewSettings();
   return (
-    <PreviewControls settings={settings} update={update} on={previewOn(settings, true)}>
-      {info}
-    </PreviewControls>
+    <PreviewControls
+      settings={settings}
+      update={update}
+      on={previewOn(settings, true)}
+      renderTitle={(controls) => (
+        <div data-title>
+          <h2>Preview</h2>
+          {controls}
+        </div>
+      )}
+    />
   );
 }
 
-function render(info?: string) {
+function render() {
   act(() =>
     root.render(
       <I18nProvider i18n={i18n}>
-        <Subject info={info} />
+        <Subject />
       </I18nProvider>,
     ),
   );
@@ -57,20 +65,21 @@ describe("shared preview controls", () => {
     vi.restoreAllMocks();
   });
 
-  it("opens Rate, Size and Quality with space above the divider and around the footer", () => {
-    render("12 KB per frame · about 99 kbps");
+  it("labels the switch in the title row and opens the settings under it", () => {
+    render();
+    const title = host.querySelector("[data-title]");
+    const label = title?.querySelector("label");
+    expect(label?.textContent).toBe("OBS preview");
+    expect(label?.control?.getAttribute("aria-label")).toBe("Show the OBS preview");
     expect(host.querySelector('[aria-label="Rate"]')).toBeNull();
     click("Preview settings");
-    for (const label of ["Rate", "Size", "Quality"]) {
-      expect(host.querySelector(`[aria-label="${label}"]`)).not.toBeNull();
+    for (const name of ["Rate", "Size", "Quality"]) {
+      expect(title?.nextElementSibling?.querySelector(`[aria-label="${name}"]`)).not.toBeNull();
+      expect(title?.querySelector(`[aria-label="${name}"]`)).toBeNull();
     }
-    const settings = host.querySelector('[aria-label="Rate"]')?.closest(".grid");
-    expect(settings?.classList.contains("mt-2")).toBe(true);
-    expect(settings?.previousElementSibling?.classList.contains("py-2")).toBe(true);
-    expect(host.textContent).toContain("12 KB per frame · about 99 kbps");
   });
 
-  it("works without bandwidth text and preserves settings across remounts", () => {
+  it("preserves settings across remounts", () => {
     localStorage.setItem(
       "noalbs-obs-preview",
       JSON.stringify({ enabled: false, fps: 2, width: 960, quality: 80 }),
@@ -153,31 +162,5 @@ describe("shared preview controls", () => {
     localStorage.clear();
     act(() => window.dispatchEvent(new StorageEvent("storage", { key: null })));
     expect(host.querySelector('[role="switch"]')?.getAttribute("aria-checked")).toBe("true");
-  });
-
-  it("places controls in a custom toolbar and opens settings below it", () => {
-    act(() =>
-      root.render(
-        <I18nProvider i18n={i18n}>
-          <PreviewControls
-            settings={{ enabled: true, fps: 1, width: 640, quality: 60 }}
-            update={() => {}}
-            on
-            renderToolbar={(controls) => (
-              <div data-toolbar>
-                <button type="button">Take</button>
-                {controls}
-              </div>
-            )}
-          />
-        </I18nProvider>,
-      ),
-    );
-    const toolbar = host.querySelector("[data-toolbar]");
-    expect(toolbar?.querySelector('[aria-label="Preview settings"]')).not.toBeNull();
-    expect(toolbar?.querySelector('[role="switch"]')).not.toBeNull();
-    click("Preview settings");
-    expect(toolbar?.nextElementSibling?.querySelector('[aria-label="Rate"]')).not.toBeNull();
-    expect(toolbar?.querySelector('[aria-label="Rate"]')).toBeNull();
   });
 });
