@@ -179,7 +179,8 @@ What to know:
   sponsorships by an organization don't give anything.
 - With Stripe on too, a workspace gets the better plan of the two. Someone paying for the same
   plan twice sees a warning on the Plan page.
-- GitHub leaves sales tax (VAT) on what you sell this way to you, and refunds too.
+- GitHub leaves sales tax (VAT) on what you sell this way to you. It doesn't refund sponsorships
+  either, so a refund you owe someone has to be paid outside GitHub.
 
 ### Chat bot
 
