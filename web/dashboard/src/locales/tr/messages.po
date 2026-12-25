@@ -120,11 +120,6 @@ msgstr "(isteğe bağlı)"
 msgid "(you)"
 msgstr "(sen)"
 
-#. placeholder {0}: names.length
-#: src/lib/obs-preview.ts
-msgid "{0, plural, one {{list} is watching} other {{list} are watching}}"
-msgstr "{0, plural, one {{list} izliyor} other {{list} izliyor}}"
-
 #. placeholder {0}: stream.auto_switches
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "{0, plural, one {# auto switch} other {# auto switches}}"
@@ -264,6 +259,11 @@ msgstr "{0, plural, one {# Twitch shard hiçbir sohbet örneğinde değil} other
 #: src/lib/admin.ts
 msgid "{0, plural, one {# Twitch shard} other {# Twitch shards}} of {1} not enabled ({2})"
 msgstr "{1} Twitch shard içinden {0, plural, one {# tanesi} other {# tanesi}} etkin değil ({2})"
+
+#. placeholder {0}: names.length
+#: src/lib/obs-preview.ts
+msgid "{0, plural, one {# watching} other {# watching}}"
+msgstr "{0, plural, one {# izliyor} other {# izliyor}}"
 
 #. placeholder {0}: plan.workspaces
 #: src/components/admin/products.tsx
@@ -920,6 +920,10 @@ msgstr "{name} — VLC oynatma listesi öğesi {position}"
 msgid "{name} is no longer sold: {label}"
 msgstr "{name} artık satılmıyor: {label}"
 
+#: src/lib/obs-preview.ts
+msgid "{name} is watching"
+msgstr "{name} izliyor"
+
 #: src/components/admin/products.tsx
 msgid "{name} linked to the Stripe price"
 msgstr "{name} Stripe fiyatına bağlandı"
@@ -971,10 +975,6 @@ msgstr "{platform} botu bağlandı"
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "{platform} connected"
 msgstr "{platform} bağlandı"
-
-#: src/lib/obs-preview.ts
-msgid "{rest} and {last}"
-msgstr "{rest} ve {last}"
 
 #. placeholder {0}: formatKbps(bitrate)
 #: src/lib/live-format.ts

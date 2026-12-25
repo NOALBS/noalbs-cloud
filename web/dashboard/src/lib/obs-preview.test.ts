@@ -4,6 +4,7 @@ import {
   DEFAULT_PREVIEW,
   formatBytes,
   fpsLabel,
+  otherWatchers,
   parsePreview,
   previewOffAirOptions,
   previewOn,
@@ -53,15 +54,11 @@ describe("Preview privacy", () => {
 
   it("says who else is watching", () => {
     const you = { name: "kim", you: true };
+    const others = ["Alex", "NOALBS support (Jo)", "Sam"];
+    expect(otherWatchers([you])).toEqual([]);
+    expect(otherWatchers([you, ...others.map((name) => ({ name, you: false }))])).toEqual(others);
     expect(watchingLine([])).toBeNull();
-    expect(watchingLine([you])).toBeNull();
-    expect(watchingLine([you, { name: "Sam", you: false }])).toBe("Sam is watching");
-    expect(
-      watchingLine([
-        { name: "Alex", you: false },
-        { name: "NOALBS support (Jo)", you: false },
-        { name: "Sam", you: false },
-      ]),
-    ).toBe("Alex, NOALBS support (Jo) and Sam are watching");
+    expect(watchingLine(["Sam"])).toBe("Sam is watching");
+    expect(watchingLine(others)).toBe("3 watching");
   });
 });

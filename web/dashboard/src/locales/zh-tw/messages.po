@@ -120,11 +120,6 @@ msgstr "（選填）"
 msgid "(you)"
 msgstr "（你）"
 
-#. placeholder {0}: names.length
-#: src/lib/obs-preview.ts
-msgid "{0, plural, one {{list} is watching} other {{list} are watching}}"
-msgstr "{0, plural, other {{list} 正在觀看}}"
-
 #. placeholder {0}: stream.auto_switches
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "{0, plural, one {# auto switch} other {# auto switches}}"
@@ -264,6 +259,11 @@ msgstr "{0, plural, other {# 個 Twitch 分片未由任何聊天執行個體持�
 #: src/lib/admin.ts
 msgid "{0, plural, one {# Twitch shard} other {# Twitch shards}} of {1} not enabled ({2})"
 msgstr "{1} 個 Twitch 分片中有 {0, plural, other {# 個}}未啟用（{2}）"
+
+#. placeholder {0}: names.length
+#: src/lib/obs-preview.ts
+msgid "{0, plural, one {# watching} other {# watching}}"
+msgstr "{0, plural, other {# 人正在觀看}}"
 
 #. placeholder {0}: plan.workspaces
 #: src/components/admin/products.tsx
@@ -920,6 +920,10 @@ msgstr "{name} — VLC 播放清單第 {position} 項"
 msgid "{name} is no longer sold: {label}"
 msgstr "{name} 已停售：{label}"
 
+#: src/lib/obs-preview.ts
+msgid "{name} is watching"
+msgstr "{name} 正在觀看"
+
 #: src/components/admin/products.tsx
 msgid "{name} linked to the Stripe price"
 msgstr "{name} 已連結至 Stripe 價格"
@@ -971,10 +975,6 @@ msgstr "{platform} 機器人已連接"
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "{platform} connected"
 msgstr "{platform} 已連接"
-
-#: src/lib/obs-preview.ts
-msgid "{rest} and {last}"
-msgstr "{rest} 和 {last}"
 
 #. placeholder {0}: formatKbps(bitrate)
 #: src/lib/live-format.ts

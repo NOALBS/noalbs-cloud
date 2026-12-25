@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type PreviewSettings, previewOn, usePreviewSettings } from "@/lib/obs-preview";
-import { PreviewControls } from "./obs-preview";
+import { PreviewControls, Watchers } from "./obs-preview";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -68,6 +68,29 @@ describe("shared preview controls", () => {
     expect(settings?.classList.contains("mt-2")).toBe(true);
     expect(settings?.previousElementSibling?.classList.contains("py-2")).toBe(true);
     expect(host.textContent).toContain("12 KB per frame · about 99 kbps");
+  });
+
+  it("counts several watchers and lists their names on click", () => {
+    const show = (names: string[]) =>
+      act(() =>
+        root.render(
+          <I18nProvider i18n={i18n}>
+            <Watchers names={names} />
+          </I18nProvider>,
+        ),
+      );
+    show([]);
+    expect(host.querySelector("button")).toBeNull();
+    show(["Sam"]);
+    expect(host.textContent).toBe("Sam is watching");
+    show(["Alex", "Kim", "Sam"]);
+    expect(host.textContent).toBe("3 watching");
+    act(() => host.querySelector("button")?.click());
+    expect([...document.querySelectorAll("li")].map((item) => item.textContent)).toEqual([
+      "Alex",
+      "Kim",
+      "Sam",
+    ]);
   });
 
   it("works without bandwidth text and preserves settings across remounts", () => {

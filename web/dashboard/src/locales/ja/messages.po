@@ -120,11 +120,6 @@ msgstr "（任意）"
 msgid "(you)"
 msgstr "（自分）"
 
-#. placeholder {0}: names.length
-#: src/lib/obs-preview.ts
-msgid "{0, plural, one {{list} is watching} other {{list} are watching}}"
-msgstr "{0, plural, other {{list} が視聴中}}"
-
 #. placeholder {0}: stream.auto_switches
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "{0, plural, one {# auto switch} other {# auto switches}}"
@@ -264,6 +259,11 @@ msgstr "{0, plural, other {どのチャットインスタンスにも保持さ�
 #: src/lib/admin.ts
 msgid "{0, plural, one {# Twitch shard} other {# Twitch shards}} of {1} not enabled ({2})"
 msgstr "{0, plural, other {Twitchシャード # 件}}（全 {1} 件）が有効になっていません（{2}）"
+
+#. placeholder {0}: names.length
+#: src/lib/obs-preview.ts
+msgid "{0, plural, one {# watching} other {# watching}}"
+msgstr "{0, plural, other {#人が視聴中}}"
 
 #. placeholder {0}: plan.workspaces
 #: src/components/admin/products.tsx
@@ -920,6 +920,10 @@ msgstr "{name} — VLC プレイリストの項目 {position}"
 msgid "{name} is no longer sold: {label}"
 msgstr "{name}は販売を終了しました：{label}"
 
+#: src/lib/obs-preview.ts
+msgid "{name} is watching"
+msgstr "{name} が視聴中"
+
 #: src/components/admin/products.tsx
 msgid "{name} linked to the Stripe price"
 msgstr "{name}をStripeの価格にリンクしました"
@@ -971,10 +975,6 @@ msgstr "{platform}ボットを接続しました"
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "{platform} connected"
 msgstr "{platform}を接続しました"
-
-#: src/lib/obs-preview.ts
-msgid "{rest} and {last}"
-msgstr "{rest}、{last}"
 
 #. placeholder {0}: formatKbps(bitrate)
 #: src/lib/live-format.ts
