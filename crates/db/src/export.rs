@@ -61,6 +61,8 @@ pub struct AccountExport {
     pub account: Account,
     /// The Twitch, Kick and YouTube accounts you sign in with.
     pub connections: Vec<Connection>,
+    /// The GitHub account you connected to pay with GitHub Sponsors.
+    pub github_sponsors: Vec<GithubSponsor>,
     /// Browsers signed in to your account.
     pub sessions: Vec<Session>,
     /// Workspaces you're in or created. Switchers are listed for your own (see
@@ -114,6 +116,23 @@ pub struct Connection {
     pub avatar_url: Option<String>,
     /// What the platform let us do when you signed in.
     pub scopes: Vec<String>,
+    pub connected_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct GithubSponsor {
+    /// The account's ID at GitHub.
+    pub github_id: i64,
+    pub login: String,
+    /// The workspace your sponsorship pays for.
+    pub workspace_id: Option<Uuid>,
+    /// What you sponsor per month, in US cents, as last read from GitHub.
+    pub amount_cents: Option<i32>,
+    pub plan: Option<String>,
+    /// Since when GitHub no longer lists your sponsorship.
+    pub missing_since: Option<DateTime<Utc>>,
     pub connected_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -595,6 +614,14 @@ pub async fn account(pool: &PgPool, user_id: Uuid) -> Result<Option<AccountExpor
                     provider_email AS email, provider_avatar_url AS avatar_url, scopes,
                     created_at AS connected_at, updated_at
              FROM oauth2_connections WHERE user_id = $1 ORDER BY created_at",
+        )
+        .await?,
+        github_sponsors: all(
+            pool,
+            user_id,
+            "SELECT github_id, login, workspace_id, amount_cents, plan_code AS plan,
+                    missing_since, created_at AS connected_at, updated_at
+             FROM github_sponsors WHERE user_id = $1",
         )
         .await?,
         // Expired sessions too, until the hourly upkeep deletes them.

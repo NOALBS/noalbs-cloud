@@ -3,6 +3,7 @@ import type {
   Addon,
   AddonVisibility,
   BillingInterval,
+  Plan,
   PlanPrice,
   Subscription,
   WorkspaceAddon,
@@ -73,6 +74,63 @@ export function describeSubscription(subscription: Subscription): {
     text: end ? t`${period} billing, renews on ${end}.` : t`${period} billing.`,
     warning: false,
   };
+}
+
+/** What sponsoring on GitHub costs: always US dollars, per month. */
+export function formatSponsorship(cents: number): string {
+  return formatPrice(cents, "usd");
+}
+
+/** One line about the GitHub sponsorship, and whether it needs attention. */
+export function describeSponsorship(
+  workspacePlan: Pick<WorkspacePlan, "github_sponsors" | "subscription">,
+  plans: Pick<Plan, "code" | "name" | "sponsors_cents">[],
+): { text: string; warning: boolean } {
+  const connected = workspacePlan.github_sponsors?.connected;
+  const cheapest = plans
+    .filter((plan) => plan.sponsors_cents != null)
+    .sort((a, b) => (a.sponsors_cents ?? 0) - (b.sponsors_cents ?? 0))[0];
+  const price = formatSponsorship(cheapest?.sponsors_cents ?? 0);
+
+  if (!connected) {
+    return {
+      text: cheapest
+        ? t`Sponsor us with ${price} or more a month, then connect your GitHub account: you get ${cheapest.name} for as long as you sponsor.`
+        : t`Plans can’t be paid with GitHub Sponsors at the moment.`,
+      warning: false,
+    };
+  }
+  const { login, amount_cents, plan_code, ends_at } = connected;
+  if (amount_cents == null) {
+    return {
+      text: t`@${login} is connected, but has no monthly sponsorship. Just started one? Check again in a minute.`,
+      warning: false,
+    };
+  }
+  const amount = formatSponsorship(amount_cents);
+  if (!plan_code) {
+    return {
+      text: cheapest
+        ? t`@${login} sponsors ${amount} a month. ${cheapest.name} takes ${price} or more.`
+        : t`@${login} sponsors ${amount} a month.`,
+      warning: false,
+    };
+  }
+  const plan = plans.find((plan) => plan.code === plan_code)?.name ?? plan_code;
+  if (ends_at) {
+    return {
+      text: t`GitHub no longer lists a sponsorship by @${login}. ${plan} ends on ${formatDay(ends_at)} unless you sponsor again.`,
+      warning: true,
+    };
+  }
+  const subscription = workspacePlan.subscription;
+  if (subscription?.plan_code === plan_code && !subscription.cancel_at_period_end) {
+    return {
+      text: t`You’re paying for ${plan} twice: with your subscription and with @${login}’s sponsorship of ${amount} a month. Cancel one of them.`,
+      warning: true,
+    };
+  }
+  return { text: t`@${login} sponsors ${amount} a month, which pays for ${plan}.`, warning: false };
 }
 
 /** The word for a billing period, in the viewer's language. */

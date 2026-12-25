@@ -3,6 +3,7 @@ import type { Subscription } from "@/api/types";
 import {
   countUnits,
   describeAddon,
+  describeSponsorship,
   describeSubscription,
   formatPrice,
   missingCardReminder,
@@ -146,5 +147,53 @@ describe("missingCardReminder", () => {
     expect(
       missingCardReminder({ needs_payment_method: false, subscription, plan: { name: "Pro" } }),
     ).toBeNull();
+  });
+});
+
+describe("describeSponsorship", () => {
+  const plans = [
+    { code: "free", name: "Free" },
+    { code: "pro", name: "Pro", sponsors_cents: 500 },
+  ];
+  const sponsor = { login: "kate", amount_cents: 500, plan_code: "pro" };
+  const workspace = (connected: Partial<typeof sponsor> & { ends_at?: string }) => ({
+    github_sponsors: { url: "", connected: { login: "kate", ...connected } },
+  });
+
+  it("says what it takes, then what it pays for", () => {
+    expect(describeSponsorship({ github_sponsors: { url: "" } }, plans).text).toContain(
+      "$5 or more a month",
+    );
+    expect(describeSponsorship(workspace({}), plans).text).toContain("no monthly sponsorship");
+    expect(describeSponsorship(workspace({ amount_cents: 200 }), plans).text).toBe(
+      "@kate sponsors $2 a month. Pro takes $5 or more.",
+    );
+    expect(describeSponsorship(workspace(sponsor), plans)).toEqual({
+      text: "@kate sponsors $5 a month, which pays for Pro.",
+      warning: false,
+    });
+  });
+
+  it("warns when it ends and when Pro is paid for twice", () => {
+    const ending = describeSponsorship(
+      workspace({ ...sponsor, ends_at: "2026-12-28T12:00:00Z" }),
+      plans,
+    );
+    expect(ending.warning).toBe(true);
+    expect(ending.text).toContain("Pro ends on December 28, 2026");
+
+    const subscription: Subscription = {
+      status: "active",
+      plan_code: "pro",
+      interval: "month",
+      cancel_at_period_end: false,
+    };
+    const twice = describeSponsorship({ ...workspace(sponsor), subscription }, plans);
+    expect(twice.warning).toBe(true);
+    expect(twice.text).toContain("twice");
+    const cancelled = { ...subscription, cancel_at_period_end: true };
+    expect(
+      describeSponsorship({ ...workspace(sponsor), subscription: cancelled }, plans).warning,
+    ).toBe(false);
   });
 });

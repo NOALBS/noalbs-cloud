@@ -75,6 +75,11 @@ impl OAuthProviders {
         }
     }
 
+    /// Where this API is reached from a browser (no trailing slash).
+    pub fn base_url(&self) -> &str {
+        &self.base_url
+    }
+
     /// An app access token for the platform, reused while it has minutes left.
     /// Google has none (YouTube lookups use the API key).
     pub async fn app_token(

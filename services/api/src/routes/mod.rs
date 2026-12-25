@@ -11,6 +11,7 @@ pub mod chat_bots;
 pub mod connect;
 pub mod feed;
 pub mod feeds;
+pub mod github_sponsors;
 pub mod history;
 pub mod invites;
 pub mod markers;

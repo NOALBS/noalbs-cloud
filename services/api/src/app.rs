@@ -11,9 +11,10 @@ use crate::{
     oauth::OAuthProviders,
     routes::{
         ErrorBody, admin, admin_actions, admin_organizations, admin_status, aitum, auth, belabox,
-        billing, chat, chat_bots, connect, feed, feeds, history, invites, markers, me, members,
-        moblin, my_workspaces, notices, organization_audit, organization_ops, organizations, plans,
-        scene_rules, stream_info, stream_servers, support, switchers, workspaces,
+        billing, chat, chat_bots, connect, feed, feeds, github_sponsors, history, invites, markers,
+        me, members, moblin, my_workspaces, notices, organization_audit, organization_ops,
+        organizations, plans, scene_rules, stream_info, stream_servers, support, switchers,
+        workspaces,
     },
 };
 
@@ -40,6 +41,8 @@ pub struct ApiState {
     pub stores: live::Stores,
     /// Stripe billing; `None` when it isn't configured.
     pub billing: Option<std::sync::Arc<crate::billing::Billing>>,
+    /// GitHub Sponsors; `None` when it isn't configured.
+    pub github_sponsors: Option<std::sync::Arc<crate::github::Client>>,
     /// Where the dashboard is served (no trailing slash), for Stripe return URLs.
     pub dashboard_url: String,
     /// The chat environment (`db::chat::environment_id`), for chat subjects.
@@ -230,6 +233,7 @@ fn api_router() -> OpenApiRouter<ApiState> {
         .merge(organization_audit::router())
         .merge(plans::router())
         .merge(billing::router())
+        .merge(github_sponsors::router())
         .merge(switchers::router())
         .merge(stream_servers::router())
         .merge(scene_rules::router())
@@ -306,6 +310,10 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
         )?,
         links: browser_source_links(&config)?,
         billing,
+        github_sponsors: config
+            .github_sponsors
+            .clone()
+            .map(|github| std::sync::Arc::new(crate::github::Client::new(http_client(), github))),
         dashboard_url: dashboard_url(&config)?,
         chat_environment,
         screenshots: std::sync::Arc::default(),
@@ -333,6 +341,7 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
         shutdown_handle.clone(),
     );
     billing::spawn_upkeep(state.clone(), shutdown_handle.clone());
+    github_sponsors::spawn_sync(state.clone(), shutdown_handle.clone());
     feeds::spawn_upkeep(state.clone(), shutdown_handle.clone());
     stream_info::spawn_token_upkeep(state.clone(), shutdown_handle.clone());
     crate::metrics::spawn_refresh(state.clone(), shutdown_handle.clone());

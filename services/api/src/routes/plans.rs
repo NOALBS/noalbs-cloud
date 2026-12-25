@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use axum::{Json, extract::State};
 use db::{billing::ItemKind, workspaces::WorkspacePermission};
 use serde::Serialize;
@@ -37,6 +39,9 @@ pub struct PlanDto {
     /// What it costs, per billing period it's sold with. Empty for free plans
     /// and when billing is off.
     pub prices: Vec<PlanPriceDto>,
+    /// The least a monthly GitHub sponsorship has to be for it, in US cents.
+    /// `null` when it isn't sold that way.
+    pub sponsors_cents: Option<i32>,
 }
 
 impl From<db::plans::Plan> for PlanDto {
@@ -50,6 +55,7 @@ impl From<db::plans::Plan> for PlanDto {
             history_days: plan.history_days,
             custom_chat_bot: plan.custom_chat_bot,
             prices: Vec::new(),
+            sponsors_cents: None,
         }
     }
 }
@@ -99,6 +105,27 @@ pub struct WorkspaceAddonDto {
     pub held_until: Option<chrono::DateTime<chrono::Utc>>,
 }
 
+/// Paying with GitHub Sponsors.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct GithubSponsorsDto {
+    /// Where to sponsor us.
+    pub url: String,
+    /// The owner's GitHub account, if they connected one for this workspace. Only
+    /// shown to those who manage billing.
+    pub connected: Option<GithubSponsorDto>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct GithubSponsorDto {
+    pub login: String,
+    /// What they sponsor per month, in US cents. `null`: no monthly sponsorship.
+    pub amount_cents: Option<i32>,
+    /// The plan that pays for.
+    pub plan_code: Option<String>,
+    /// GitHub no longer lists the sponsorship: the plan ends then.
+    pub ends_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct WorkspacePlanDto {
     pub plan: PlanDto,
@@ -112,6 +139,8 @@ pub struct WorkspacePlanDto {
     /// removed the previous owner's and the new owner hasn't added one yet.
     pub needs_payment_method: bool,
     pub addons: Vec<WorkspaceAddonDto>,
+    /// `null` when GitHub Sponsors isn't set up here.
+    pub github_sponsors: Option<GithubSponsorsDto>,
 }
 
 pub async fn workspace_plan_dto(
@@ -149,6 +178,23 @@ pub async fn workspace_plan_dto(
         })
         .collect();
 
+    let github_sponsors = match &state.github_sponsors {
+        Some(github) => Some(GithubSponsorsDto {
+            url: github.sponsor_url(),
+            connected: db::github_sponsors::for_workspace(&state.db, workspace_id)
+                .await?
+                .map(|sponsor| GithubSponsorDto {
+                    ends_at: sponsor
+                        .missing_since
+                        .map(|since| since + db::github_sponsors::GRACE),
+                    login: sponsor.login,
+                    amount_cents: sponsor.amount_cents,
+                    plan_code: sponsor.plan_code,
+                }),
+        }),
+        None => None,
+    };
+
     let card_removed = db::workspaces::get_by_id(&state.db, workspace_id)
         .await?
         .is_some_and(|workspace| workspace.needs_payment_method);
@@ -165,6 +211,7 @@ pub async fn workspace_plan_dto(
         subscription,
         needs_payment_method,
         addons,
+        github_sponsors,
     })
 }
 
@@ -196,8 +243,13 @@ async fn list_plans(
     let plans = db::plans::list_active(&state.db).await?;
     let mut dtos: Vec<PlanDto> = plans.into_iter().map(Into::into).collect();
     let catalog = sold(&state).await?;
+    let sponsors = match &state.github_sponsors {
+        Some(_) => db::github_sponsors::prices(&state.db).await?,
+        None => HashMap::new(),
+    };
     for dto in &mut dtos {
         dto.prices = prices(catalog.as_ref(), ItemKind::Plan, &dto.code);
+        dto.sponsors_cents = sponsors.get(&dto.code).copied();
     }
 
     Ok(Json(dtos))
@@ -323,6 +375,9 @@ async fn workspace_plan(
     dto.can_manage_billing = access
         .can(&state, WorkspacePermission::BILLING_MANAGE)
         .await?;
+    if let (false, Some(github)) = (dto.can_manage_billing, &mut dto.github_sponsors) {
+        github.connected = None;
+    }
     // A customer of a client workspace that has no share of its own would read the
     // organization's whole pool as its limit.
     if access.via == Via::Member {
