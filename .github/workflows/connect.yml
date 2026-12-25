@@ -2,9 +2,18 @@ name: Connect
 
 # Only when something Connect is built from changes: its own workspace, and
 # its shared crates, which use versions from the root Cargo.toml.
-# Not on pushes to main: the pull request already ran this, and a release
-# builds from its tag (connect-release.yml).
+# On main it runs again for its caches: pull requests and release tags
+# (connect-release.yml) can only restore what main saved.
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "connect/**"
+      - "crates/common/**"
+      - "crates/obs-protocol/**"
+      - "Cargo.toml"
+      - ".github/workflows/connect.yml"
   pull_request:
     paths:
       - "connect/**"
@@ -16,7 +25,8 @@ on:
 
 concurrency:
   group: connect-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Runs on main always finish, or they would save no cache.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -35,6 +45,10 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           cache-workspaces: connect
+          # Only main saves the cache, so pull requests don't push its entries out,
+          # and only when complete: a saved entry isn't replaced until its key changes.
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.3.4
@@ -73,6 +87,10 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           cache-workspaces: connect
+          # connect-release.yml restores this cache.
+          cache-shared-key: connect-release
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.3.4
@@ -103,6 +121,10 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           cache-workspaces: connect
+          # connect-release.yml restores this cache.
+          cache-shared-key: connect-release
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.3.4
