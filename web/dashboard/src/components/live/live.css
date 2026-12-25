@@ -39,7 +39,6 @@
 .live-collection-scroll {
   height: max(334px, calc(var(--row-min-height, 0px) - 190px));
   overflow: auto;
-  overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
 .live-monitor-screens {
