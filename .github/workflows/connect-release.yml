@@ -71,6 +71,10 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           cache-workspaces: connect
+          # Restores what connect.yml saved on main. A tag's own cache is out of
+          # reach for the next release, so it isn't saved.
+          cache-shared-key: connect-release
+          cache-save-if: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.3.4
