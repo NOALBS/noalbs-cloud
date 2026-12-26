@@ -1152,8 +1152,7 @@ impl Control {
             }
             None => list.current_program_scene_name,
         };
-        let tree = obs.scene_tree(&scene).await?;
-        let inputs = obs.audio_mixer(&tree).await?;
+        let inputs = obs.audio_mixer(&scene).await?;
         Ok((scene, inputs))
     }
 

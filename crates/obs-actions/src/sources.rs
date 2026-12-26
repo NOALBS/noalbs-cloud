@@ -1,11 +1,13 @@
 //! The sources on a scene, nested scenes and groups included, and showing or
 //! hiding them (NOALBS's `!source`).
 
-use std::{collections::HashSet, future::Future, pin::Pin};
+use std::collections::{HashMap, HashSet};
+
+use futures_util::future::try_join_all;
 
 use crate::{
     ClientTransport, ObsClient,
-    error::Result,
+    error::{Error, Result},
     types::{GetSceneItemList, RequestKind, SceneItem},
 };
 
@@ -65,34 +67,32 @@ impl<CT: ClientTransport> ObsClient<CT> {
     /// Everything on `scene`, top first like OBS's Sources dock, with the items
     /// of each nested scene or group right after it. A scene nested twice is
     /// only expanded the first time.
+    ///
+    /// The scenes and groups at one depth are read together, so a far away OBS
+    /// costs a round trip per depth, not one per scene.
     pub async fn scene_tree(&self, scene: &str) -> Result<Vec<SourceItem>> {
-        let mut items = Vec::new();
-        let mut visited = HashSet::from([scene.to_owned()]);
-        self.walk(scene.to_owned(), false, 0, &mut visited, &mut items)
+        let mut lists = HashMap::new();
+        let mut found = HashSet::from([scene.to_owned()]);
+        let mut level = vec![(scene.to_owned(), false)];
+        while !level.is_empty() {
+            let read = try_join_all(level.into_iter().map(|(name, group)| async move {
+                let items = self.scene_items(&name, group).await?;
+                Ok::<_, Error>((name, items))
+            }))
             .await?;
-        Ok(items)
-    }
+            level = read
+                .iter()
+                .flat_map(|(_, items)| items)
+                .filter(|item| item.source_type == SCENE_SOURCE || item.is_group == Some(true))
+                .filter(|item| found.insert(item.source_name.clone()))
+                .map(|item| (item.source_name.clone(), item.is_group == Some(true)))
+                .collect();
+            lists.extend(read);
+        }
 
-    fn walk<'a>(
-        &'a self,
-        scene: String,
-        group: bool,
-        depth: u32,
-        visited: &'a mut HashSet<String>,
-        out: &'a mut Vec<SourceItem>,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
-        Box::pin(async move {
-            for item in self.scene_items(&scene, group).await?.into_iter().rev() {
-                let item = SourceItem::new(item, &scene, group, depth);
-                let expand = (item.is_scene || item.is_group) && visited.insert(item.name.clone());
-                let (name, is_group) = (item.name.clone(), item.is_group);
-                out.push(item);
-                if expand {
-                    self.walk(name, is_group, depth + 1, visited, out).await?;
-                }
-            }
-            Ok(())
-        })
+        let mut tree = Vec::new();
+        expand(scene, false, 0, &mut lists, &mut tree);
+        Ok(tree)
     }
 
     /// Adds an empty scene. OBS refuses a name a scene or source has.
@@ -121,6 +121,25 @@ impl<CT: ClientTransport> ObsClient<CT> {
             scene_item_enabled: enabled,
         })
         .await
+    }
+}
+
+/// Adds the items of `scene` to `tree`, taking each scene's list out of `lists`
+/// so that it's only expanded once.
+fn expand(
+    scene: &str,
+    group: bool,
+    depth: u32,
+    lists: &mut HashMap<String, Vec<SceneItem>>,
+    tree: &mut Vec<SourceItem>,
+) {
+    for item in lists.remove(scene).into_iter().flatten().rev() {
+        let item = SourceItem::new(item, scene, group, depth);
+        let nested = (item.is_scene || item.is_group).then(|| (item.name.clone(), item.is_group));
+        tree.push(item);
+        if let Some((name, is_group)) = nested {
+            expand(&name, is_group, depth + 1, lists, tree);
+        }
     }
 }
 
@@ -184,6 +203,13 @@ mod tests {
             1,
             "each scene is read once"
         );
+    }
+
+    #[tokio::test]
+    async fn scenes_at_one_depth_are_read_together() {
+        let obs = client(obs);
+        obs.scene_tree("LIVE").await.unwrap();
+        assert_eq!(obs.most_at_once(), 2, "Overlay and Alerts");
     }
 
     #[tokio::test]
