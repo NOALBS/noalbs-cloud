@@ -18,12 +18,14 @@ use tracing::{Instrument, Span, field::Empty};
 
 use crate::routes::ErrorCode;
 
-/// Routes every open dashboard polls (the preview several times a second, the OBS
-/// stats every 2 s), and the health check: measured, but not traced, which would
-/// use up a tracing backend's free tier on its own.
-const POLLED: [&str; 5] = [
+/// Routes every open dashboard polls (the preview several times a second, who's
+/// watching it every 5 s, the OBS stats every 2 s), and the health check:
+/// measured, but not traced, which would use up a tracing backend's free tier on
+/// its own.
+const POLLED: [&str; 6] = [
     "/",
     "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/screenshot",
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/screenshot/watchers",
     "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/stats",
     "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/sources",
     "/workspaces/{workspace_id}/switchers/{switcher_id}/belabox/details",
