@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use futures_util::future::join_all;
+use futures_util::future::{join, join_all, try_join};
 
 use crate::{
     ClientTransport, ObsClient,
@@ -27,11 +27,15 @@ pub struct AudioInput {
 }
 
 impl<CT: ClientTransport> ObsClient<CT> {
-    /// What OBS's Audio Mixer shows for the scene on air: the global audio
+    /// What OBS's Audio Mixer shows while `scene` is on air: the global audio
     /// devices, then the inputs with audio that are shown on the scene (nested
     /// scenes and groups included, top first), each once.
-    pub async fn audio_mixer(&self, tree: &[SourceItem]) -> Result<Vec<AudioInput>> {
-        let special: GetSpecialInputs = self.send_request(RequestKind::GetSpecialInputs).await?;
+    pub async fn audio_mixer(&self, scene: &str) -> Result<Vec<AudioInput>> {
+        let (special, tree) = try_join(
+            self.send_request::<GetSpecialInputs>(RequestKind::GetSpecialInputs),
+            self.scene_tree(scene),
+        )
+        .await?;
         let globals = [
             special.desktop1,
             special.desktop2,
@@ -46,19 +50,20 @@ impl<CT: ClientTransport> ObsClient<CT> {
             .flatten()
             .map(|name| (name, None, None, true))
             .chain(
-                on_air(tree)
+                on_air(&tree)
                     .map(|item| (item.name.clone(), item.uuid, item.input_kind.clone(), false)),
             )
             .filter(|(name, ..)| seen.insert(name.clone()))
             .collect();
 
         let levels = join_all(candidates.iter().map(|(name, ..)| async move {
-            let muted: Result<GetInputMute> = self
-                .send_request(RequestKind::GetInputMute { input_name: name })
-                .await;
-            let volume: Result<GetInputVolume> = self
-                .send_request(RequestKind::GetInputVolume { input_name: name })
-                .await;
+            let (muted, volume) = join(
+                self.send_request::<GetInputMute>(RequestKind::GetInputMute { input_name: name }),
+                self.send_request::<GetInputVolume>(RequestKind::GetInputVolume {
+                    input_name: name,
+                }),
+            )
+            .await;
             Ok::<_, Error>((muted?.input_muted, volume?.input_volume_db))
         }))
         .await;
@@ -160,8 +165,7 @@ mod tests {
     #[tokio::test]
     async fn the_mixer_lists_global_devices_then_audio_on_air() {
         let obs = client(obs);
-        let tree = obs.scene_tree("LIVE").await.unwrap();
-        let mixer = obs.audio_mixer(&tree).await.unwrap();
+        let mixer = obs.audio_mixer("LIVE").await.unwrap();
         let summary: Vec<_> = mixer
             .iter()
             .map(|input| (input.name.as_str(), input.global, input.muted))

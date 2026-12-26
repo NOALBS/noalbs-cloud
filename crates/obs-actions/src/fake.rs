@@ -1,7 +1,10 @@
 //! A fake OBS for tests: answers requests from a canned function and records
 //! what was asked.
 
-use std::sync::Mutex;
+use std::sync::{
+    Mutex,
+    atomic::{AtomicUsize, Ordering},
+};
 
 use serde_json::{Value, json};
 
@@ -16,6 +19,8 @@ type Answer = fn(&str, &Value) -> Value;
 pub struct FakeObs {
     answer: Answer,
     pub requests: Mutex<Vec<(String, Value)>>,
+    waiting: AtomicUsize,
+    most_waiting: AtomicUsize,
 }
 
 pub fn client(answer: Answer) -> ObsClient<FakeObs> {
@@ -23,6 +28,8 @@ pub fn client(answer: Answer) -> ObsClient<FakeObs> {
         FakeObs {
             answer,
             requests: Mutex::default(),
+            waiting: AtomicUsize::default(),
+            most_waiting: AtomicUsize::default(),
         },
         uuid::Uuid::nil(),
     )
@@ -39,6 +46,11 @@ impl ObsClient<FakeObs> {
             .filter(|(kind, _)| kinds.contains(&kind.as_str()))
             .cloned()
             .collect()
+    }
+
+    /// The most requests that were waiting for an answer at the same time.
+    pub fn most_at_once(&self) -> usize {
+        self.transport.most_waiting.load(Ordering::Relaxed)
     }
 }
 
@@ -72,6 +84,11 @@ impl ClientTransport for FakeObs {
         let d = &request["d"];
         let kind = d["requestType"].as_str().unwrap().to_owned();
         let data = d["requestData"].clone();
+        let waiting = self.waiting.fetch_add(1, Ordering::Relaxed) + 1;
+        self.most_waiting.fetch_max(waiting, Ordering::Relaxed);
+        // Lets requests sent together get here before the first is answered.
+        tokio::task::yield_now().await;
+        self.waiting.fetch_sub(1, Ordering::Relaxed);
         let response_data = (self.answer)(&kind, &data);
         self.requests.lock().unwrap().push((kind.clone(), data));
         let failed = response_data[FAILURE].as_u64();
