@@ -105,6 +105,8 @@ pub async fn delete_expired(pool: &PgPool) -> Result<u64> {
          WHERE switchers.id = switcher_events.switcher_id
            AND workspaces.id = switchers.workspace_id
            AND plans.workspace_id = workspaces.id
+           -- Implied by the next condition, but this one can use the index.
+           AND switcher_events.created_at < now() - make_interval(days => $1 + 1)
            AND switcher_events.created_at
                < now() - make_interval(days => GREATEST(plans.history_days, $1) + 1)",
     )
