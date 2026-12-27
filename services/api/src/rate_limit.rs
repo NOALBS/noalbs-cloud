@@ -2,7 +2,7 @@
 //!
 //! | Limit | Key | Where |
 //! |---|---|---|
-//! | [`RateLimits::requests`] | client IP | every request ([`limit_requests`]), except Stripe's webhook |
+//! | [`RateLimits::requests`] | client IP | every request ([`limit_requests`]), except Stripe's and GitHub's webhooks |
 //! | [`RateLimits::sign_in`] | client IP | OAuth sign-in/linking, dev login and device pairing |
 //! | [`RateLimits::outbound`] | user | stats probe, chatter lookup, Stripe Checkout/portal, stream-info updates, current metadata, categories and YouTube broadcasts |
 //! | [`RateLimits::exports`] | user | "Download my data" and its stream history (heavy reads) |
@@ -311,8 +311,8 @@ pub async fn limit_requests(
     next: Next,
 ) -> Response {
     let path = request.uri().path();
-    // Stripe retries on its own and may send bursts; the signature guards it.
-    if path == "/billing/webhook" {
+    // They may send bursts, and GitHub doesn't retry; the signature guards them.
+    if matches!(path, "/billing/webhook" | "/billing/github/webhook") {
         return next.run(request).await;
     }
 

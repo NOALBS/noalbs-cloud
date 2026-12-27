@@ -238,16 +238,17 @@ pub async fn apply_subscription(
     Ok(Some(PlanChange { before, after }))
 }
 
-/// Derives `plan_code` from the live subscription: its plan item, else a plan
-/// still held until the end of the period, else `free`. Returns the new plan.
-async fn set_plan_from_billing(
+/// Derives `plan_code` from the live subscription (its plan item, else a plan
+/// still held until the end of the period) and the GitHub sponsorship paying for
+/// the workspace: the better plan of the two, else `free`. Returns the new plan.
+pub(crate) async fn set_plan_from_billing(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     workspace_id: Uuid,
     before: &str,
 ) -> Result<String> {
     let after = sqlx::query_scalar::<_, String>(
         "
-        SELECT COALESCE(
+        WITH subscribed AS (SELECT COALESCE(
             (SELECT plans.code
              FROM subscriptions
              JOIN subscription_items ON subscription_items.subscription_id = subscriptions.id
@@ -261,6 +262,17 @@ async fn set_plan_from_billing(
                  AND subscription_holds.kind = 'plan' AND subscription_holds.until > now()
              JOIN plans ON plans.code = subscription_holds.code
              WHERE subscriptions.workspace_id = $1 AND subscriptions.status = ANY($2)
+             LIMIT 1)
+        ) AS code)
+        SELECT COALESCE(
+            (SELECT plans.code
+             FROM plans
+             WHERE plans.code IN (
+                 SELECT code FROM subscribed
+                 UNION ALL
+                 SELECT plan_code FROM github_sponsors WHERE workspace_id = $1
+             )
+             ORDER BY plans.position DESC, plans.max_switchers DESC
              LIMIT 1),
             'free'
         )

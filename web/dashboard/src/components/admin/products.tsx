@@ -37,7 +37,13 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { codeFromName, fromCents, toCents, validCode } from "@/lib/admin";
-import { addonStatusLabels, countUnits, formatPrice, intervalWord } from "@/lib/billing";
+import {
+  addonStatusLabels,
+  countUnits,
+  formatPrice,
+  formatSponsorship,
+  intervalWord,
+} from "@/lib/billing";
 import { errorMessage } from "@/lib/errors";
 
 type Kind = "plan" | "addon";
@@ -139,6 +145,10 @@ export function PlanDialog({ plan, children }: { plan?: AdminPlan; children: Rea
   const isFree = plan?.code === "free";
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
 
+  const sponsorsCents = toCents(form.sponsors);
+  const sponsorsValid =
+    form.sponsors.trim() === "" || (sponsorsCents != null && sponsorsCents % 100 === 0);
+
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     const body = {
@@ -151,6 +161,7 @@ export function PlanDialog({ plan, children }: { plan?: AdminPlan; children: Rea
       max_members: form.max_members,
       history_days: form.history_days,
       custom_chat_bot: form.custom_chat_bot,
+      sponsors_cents: sponsorsCents,
     };
     change.mutate(
       () =>
@@ -163,6 +174,7 @@ export function PlanDialog({ plan, children }: { plan?: AdminPlan; children: Rea
   const valid =
     form.name.trim() !== "" &&
     (plan != null || validCode(form.code)) &&
+    sponsorsValid &&
     [form.max_switchers, form.max_stream_servers, form.max_members, form.history_days].every(
       (n) => n >= 1,
     );
@@ -250,6 +262,19 @@ export function PlanDialog({ plan, children }: { plan?: AdminPlan; children: Rea
               onChange={(event) => set({ position: Number.parseInt(event.target.value, 10) || 0 })}
             />
           </Field>
+          {!isFree && (
+            <Field
+              label={t`GitHub Sponsors, US dollars per month`}
+              hint={t`Sponsors of this much or more get the plan. Whole dollars, matching a tier on GitHub. Empty: not sold there. Current sponsors keep the plan when you raise it.`}
+            >
+              <Input
+                value={form.sponsors}
+                onChange={(event) => set({ sponsors: event.target.value })}
+                inputMode="numeric"
+                aria-invalid={!sponsorsValid}
+              />
+            </Field>
+          )}
           <ToggleRow
             label={t`Own chat bot`}
             hint={t`Workspaces may connect their own bot account instead of the shared NOALBS bot.`}
@@ -290,6 +315,7 @@ function initialPlan(plan?: AdminPlan) {
     max_members: plan?.max_members ?? 3,
     history_days: plan?.history_days ?? 7,
     custom_chat_bot: plan?.custom_chat_bot ?? false,
+    sponsors: plan?.sponsors_cents ? fromCents(plan.sponsors_cents) : "",
   };
 }
 
@@ -836,10 +862,12 @@ export function PlanProduct({
   plan,
   currency,
   billingEnabled,
+  sponsorsEnabled,
 }: {
   plan: AdminPlan;
   currency: string | null | undefined;
   billingEnabled: boolean;
+  sponsorsEnabled: boolean;
 }) {
   const free = plan.code === "free";
   return (
@@ -887,6 +915,13 @@ export function PlanProduct({
             {!free && t`, ${plan.subscribers} paying`}
           </span>
           {archivedNote(plan.archived_prices)}
+          {plan.sponsors_cents != null && (
+            <span>
+              {sponsorsEnabled
+                ? t`${formatSponsorship(plan.sponsors_cents)} a month with GitHub Sponsors`
+                : t`${formatSponsorship(plan.sponsors_cents)} a month with GitHub Sponsors, which isn’t set up on this server`}
+            </span>
+          )}
         </>
       }
     >

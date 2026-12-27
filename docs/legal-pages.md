@@ -18,7 +18,7 @@ A new static page needs: the file, an `input` entry and a short URL in `vite.con
 
 - we store new personal data, or stop storing some;
 - a retention period changes (history days per plan, sessions, logs, payment records);
-- we add or change a service that handles personal data (hosting, Cloudflare, Stripe, email (Migadu), logs and
+- we add or change a service that handles personal data (hosting, Cloudflare, Stripe, GitHub, email (Migadu), logs and
   traces (Grafana Labs and Axiom, whatever Alloy in the cluster sends to), chat platforms,
   BELABOX, Moblin, ...);
 - support or staff powers change (support access, suspension, break-glass);

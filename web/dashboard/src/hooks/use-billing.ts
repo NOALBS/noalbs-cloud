@@ -30,10 +30,13 @@ export type BillingChange =
   | { kind: "plan"; plan_code: string }
   | { kind: "addon"; code: string; quantity: number }
   | { kind: "interval"; interval: BillingInterval }
-  | { kind: "resume" };
+  | { kind: "resume" }
+  | { kind: "github-refresh" }
+  | { kind: "github-disconnect" };
 
 /**
- * Changes the existing subscription (add-ons, plan, billing period, resuming).
+ * Changes the existing subscription (add-ons, plan, billing period, resuming) or
+ * the connected GitHub sponsorship.
  * The API answers with the workspace's plan as it is now.
  */
 export function useBillingChange(successMessage?: string) {
@@ -68,6 +71,14 @@ export function useBillingChange(successMessage?: string) {
         case "resume":
           return unwrap(
             api.POST("/workspaces/{workspace_id}/billing/resume", { params: { path } }),
+          );
+        case "github-refresh":
+          return unwrap(
+            api.POST("/workspaces/{workspace_id}/billing/github/refresh", { params: { path } }),
+          );
+        case "github-disconnect":
+          return unwrap(
+            api.DELETE("/workspaces/{workspace_id}/billing/github", { params: { path } }),
           );
       }
     },

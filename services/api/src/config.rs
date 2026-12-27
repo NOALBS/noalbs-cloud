@@ -60,6 +60,9 @@ pub struct Config {
     /// billing endpoints answer `billing_disabled`.
     pub stripe: Option<StripeConfig>,
 
+    /// Selling plans through GitHub Sponsors, with or without Stripe. Off without it.
+    pub github_sponsors: Option<GithubSponsorsConfig>,
+
     /// Where the dashboard is served, for Stripe Checkout and portal return URLs.
     pub dashboard_url: String,
 
@@ -102,6 +105,7 @@ impl Default for Config {
             oauth_kick: None,
             oauth_youtube: None,
             stripe: None,
+            github_sponsors: None,
             dashboard_url: "http://localhost:5173".into(),
             dev_login: false,
             allow_private_stats_urls: false,
@@ -126,6 +130,35 @@ pub struct StripeConfig {
 
 fn default_stripe_api_base() -> String {
     "https://api.stripe.com".into()
+}
+
+/// The GitHub account that is sponsored, and the OAuth app people connect theirs with.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct GithubSponsorsConfig {
+    /// The account with the GitHub Sponsors profile.
+    pub login: String,
+    /// A personal access token (classic) of that account with the `read:user`
+    /// scope, to read who sponsors it.
+    pub token: String,
+    pub client_id: String,
+    pub client_secret: String,
+    /// The secret of the webhook on the sponsors profile. Without it, changes are
+    /// seen when the sponsorships are next read.
+    #[serde(default)]
+    pub webhook_secret: Option<String>,
+    /// GitHub's sign-in and API addresses. Only for tests against a fake.
+    #[serde(default = "default_github_auth_base")]
+    pub auth_base: String,
+    #[serde(default = "default_github_api_base")]
+    pub api_base: String,
+}
+
+fn default_github_auth_base() -> String {
+    "https://github.com".into()
+}
+
+fn default_github_api_base() -> String {
+    "https://api.github.com".into()
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]

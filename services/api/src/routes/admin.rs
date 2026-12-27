@@ -761,6 +761,8 @@ pub struct AdminPlanDto {
     pub history_days: i32,
     /// Workspaces on it may connect their own chat bot.
     pub custom_chat_bot: bool,
+    /// The least a monthly GitHub sponsorship has to be for it, in US cents.
+    pub sponsors_cents: Option<i32>,
     /// What new subscribers pay (at most one per interval).
     pub prices: Vec<AdminPriceDto>,
     /// Earlier prices, still paid by the subscriptions on them.
@@ -795,6 +797,8 @@ pub struct AdminAddonDto {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct AdminProductsDto {
     pub billing_enabled: bool,
+    /// Whether GitHub Sponsors is set up (plans can have a price there either way).
+    pub github_sponsors_enabled: bool,
     /// The currency prices use (Checkout can't mix currencies in one subscription).
     pub currency: Option<String>,
     pub plans: Vec<AdminPlanDto>,
@@ -833,6 +837,7 @@ async fn products_dto(state: &ApiState) -> ApiResult<AdminProductsDto> {
     let subscribers = db::admin::subscribers(&state.db).await?;
     let on_plan = db::admin::overview(&state.db).await?.plans;
     let currencies = db::prices::currencies_in_use(&state.db).await?;
+    let sponsors = db::github_sponsors::prices(&state.db).await?;
     let mut blocked = std::collections::HashMap::new();
     for (kind, code) in plans
         .iter()
@@ -857,6 +862,7 @@ async fn products_dto(state: &ApiState) -> ApiResult<AdminProductsDto> {
 
     Ok(AdminProductsDto {
         billing_enabled: state.billing.is_some(),
+        github_sponsors_enabled: state.github_sponsors.is_some(),
         currency: currencies.into_iter().next(),
         plans: plans
             .into_iter()
@@ -876,6 +882,7 @@ async fn products_dto(state: &ApiState) -> ApiResult<AdminProductsDto> {
                     ),
                     prices: active,
                     archived_prices: archived,
+                    sponsors_cents: sponsors.get(&plan.code).copied(),
                     code: plan.code,
                     name: plan.name,
                     description: plan.description,
@@ -970,6 +977,9 @@ pub struct PlanInput {
     pub history_days: i32,
     #[serde(default)]
     pub custom_chat_bot: bool,
+    /// The least a monthly GitHub sponsorship has to be for it, in US cents.
+    /// `null`: not sold through GitHub Sponsors.
+    pub sponsors_cents: Option<i32>,
 }
 
 impl PlanInput {
@@ -987,6 +997,16 @@ impl PlanInput {
             return Err(ApiError::bad_request(
                 "invalid_limits",
                 "Switchers, stream servers, members and days of history must be at least 1.",
+            ));
+        }
+        // GitHub's tiers are whole dollars, up to $12,000 a month.
+        if self
+            .sponsors_cents
+            .is_some_and(|cents| !(100..=1_200_000).contains(&cents) || cents % 100 != 0)
+        {
+            return Err(ApiError::bad_request(
+                "invalid_sponsors_price",
+                "A GitHub Sponsors price is whole dollars, from $1 to $12,000 a month.",
             ));
         }
         Ok(())
@@ -1029,6 +1049,7 @@ async fn admin_create_plan(
     request.plan.check()?;
     // Its Stripe product is made with its first price (or adopted from a linked one).
     db::plans::create(&state.db, &request.code, &request.plan.fields()).await?;
+    db::github_sponsors::set_price(&state.db, &request.code, request.plan.sponsors_cents).await?;
     Ok(Json(products_dto(&state).await?))
 }
 
@@ -1051,12 +1072,19 @@ async fn admin_update_plan(
             "The Free plan is where workspaces land without a subscription; it stays offered.",
         ));
     }
+    if code == db::plans::FREE && request.sponsors_cents.is_some() {
+        return Err(ApiError::bad_request(
+            "free_plan",
+            "The Free plan can't have a price.",
+        ));
+    }
     let before = db::plans::get_by_code(&state.db, &code)
         .await?
         .ok_or_else(|| ApiError::not_found("Plan not found"))?;
     let plan = db::plans::update(&state.db, &code, &request.fields())
         .await?
         .ok_or_else(|| ApiError::not_found("Plan not found"))?;
+    db::github_sponsors::set_price(&state.db, &code, request.sponsors_cents).await?;
 
     if let (Some(billing), Some(product)) = (&state.billing, &plan.stripe_product_id) {
         billing

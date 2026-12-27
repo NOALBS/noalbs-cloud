@@ -16,7 +16,7 @@ use crate::{
         user_display_name,
     },
     routes::{
-        ApiError, ApiResult, ErrorBody, organization_audit::record_in_client,
+        ApiError, ApiResult, ErrorBody, github_sponsors, organization_audit::record_in_client,
         workspaces::WorkspaceRole,
     },
 };
@@ -263,7 +263,8 @@ pub fn check_transfer(actor: Actor, target: WorkspaceRoleEnum, past_due: bool) -
 /// Make another member the owner; the current owner becomes an admin. With
 /// Stripe billing, the workspace's cards, billing email, address and tax IDs are
 /// removed first (a subscription keeps running until its period ends; the new
-/// owner adds a card to renew it), and if that fails nothing changes.
+/// owner adds a card to renew it), and if that fails nothing changes. A GitHub
+/// sponsorship stops paying for the workspace.
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/transfer", tag = "members",
     params(("workspace_id" = Uuid, Path)),
     request_body = TransferOwnership,
@@ -327,6 +328,9 @@ async fn transfer_ownership(
     if !transferred {
         return Err(ApiError::not_found("Member not found"));
     }
+    // The previous owner's sponsorship was theirs to give.
+    let changes = db::github_sponsors::release_workspace(&state.db, workspace.id).await?;
+    github_sponsors::announce(&state, changes).await;
     tracing::info!(workspace_id = %workspace.id, new_owner = %request.user_id, by = %access.user.id(), "Transferred a workspace");
 
     Ok(StatusCode::NO_CONTENT)

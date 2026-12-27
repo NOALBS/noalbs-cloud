@@ -10,6 +10,7 @@ pub mod error;
 pub mod export;
 pub mod feed_shares;
 pub mod feeds;
+pub mod github_sponsors;
 pub mod invites;
 pub mod notices;
 pub mod oauth2_connections;

@@ -61,6 +61,7 @@ export type RawPoint = Schemas["RawPointDto"];
 export type BillingInterval = Schemas["BillingInterval"];
 export type PlanPrice = Schemas["PlanPriceDto"];
 export type Subscription = Schemas["SubscriptionDto"];
+export type GithubSponsor = Schemas["GithubSponsorDto"];
 export type Addon = Schemas["AddonDto"];
 export type WorkspaceAddon = Schemas["WorkspaceAddonDto"];
 export type AdminOverview = Schemas["AdminOverviewDto"];
