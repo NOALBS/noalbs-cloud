@@ -675,7 +675,7 @@ dependencies = [
 
 [[package]]
 name = "connect-core"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2571,7 +2571,7 @@ dependencies = [
 
 [[package]]
 name = "noalbs-connect"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "chrono",
  "common",
