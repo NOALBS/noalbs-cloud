@@ -97,6 +97,14 @@ export function FeedSharesDialog({
             </Trans>
           </DialogDescription>
         </DialogHeader>
+        {!feed.stream_server_id && (
+          <p className="rounded-xl border border-divider bg-sunken px-4 py-3 text-sm">
+            <Trans>
+              This feed has no stream server, so NOALBS can’t switch to it for the people you share
+              it with. Choose a stream server for it first if you want that.
+            </Trans>
+          </p>
+        )}
         <form className="grid gap-3" onSubmit={submit}>
           <div className="grid gap-1.5">
             <Label htmlFor="feed-share-label">

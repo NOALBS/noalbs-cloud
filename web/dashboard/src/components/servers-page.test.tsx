@@ -150,12 +150,22 @@ it.each([true, false])(
     const host = await renderServers(servers, false);
     const add = await vi.waitFor(() => {
       const button = Array.from(host.querySelectorAll("button")).find(
-        (button) => button.textContent === "Add server",
+        (button) => button.textContent === "Add",
       );
-      if (!button || button.disabled) throw new Error("Missing enabled Add server button");
+      if (!button) throw new Error("Missing Add button");
       return button;
     });
-    await act(() => add.click());
+    await act(() =>
+      add.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
+    );
+    const item = await vi.waitFor(() => {
+      const item = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
+        (item) => item.textContent === "Stream server" && !item.hasAttribute("data-disabled"),
+      );
+      if (!item) throw new Error("Missing enabled Stream server item");
+      return item;
+    });
+    await act(() => item.click());
     const dialog = document.querySelector('[role="dialog"]');
     const option = dialog?.querySelector<HTMLInputElement>('input[type="checkbox"]');
     const stats = dialog?.querySelector<HTMLInputElement>("#server-stats-url");
@@ -186,7 +196,7 @@ it.each([true, false])(
     }
 
     await vi.waitFor(() => {
-      expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("New camera");
+      expect(document.querySelector("#feed-name")).toBeNull();
       expect(document.querySelector("button#feed-playback")).not.toBeNull();
       const switcher = document.querySelector<HTMLButtonElement>(
         '[role="dialog"] [aria-label="Switcher"]',
