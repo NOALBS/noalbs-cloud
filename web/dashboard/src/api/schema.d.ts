@@ -3178,12 +3178,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A media, VLC, browser or text source's settings, for editing. Members who manage
+         * A source's settings, for editing. Members who manage
          *     switchers only: what it plays can hold a key.
          */
         get: operations["obs_input"];
         /**
-         * Change a media, VLC, browser or text source's settings and name. Saving makes it
+         * Change a source's settings and name. Saving makes it
          *     reload what it plays. Logged in the activity feed (without its URL).
          *     Members who manage switchers only.
          */
@@ -3205,7 +3205,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Add a media, VLC, browser or text source to a scene, on top. Logged in the
+         * Add a source to a scene, on top. Logged in the
          *     activity feed. Members who manage switchers only.
          */
         post: operations["create_source"];
@@ -4492,16 +4492,10 @@ export interface components {
          */
         Anchor: "top_left" | "top" | "top_right" | "left" | "center" | "right" | "bottom_left" | "bottom" | "bottom_right";
         AttachFeed: {
-            /** Format: int32 */
-            buffering_mb: number;
-            hw_decode: boolean;
             name: string;
-            /** Format: int32 */
-            network_caching_ms: number;
-            /** Format: int32 */
-            reconnect_delay_sec: number;
             scene: string;
-            vlc?: boolean;
+            /** @description The new source's settings. What it plays is filled in with the feed. */
+            settings: components["schemas"]["SourceSettings"];
         };
         AudioUpdate: {
             inputs: components["schemas"]["InputLevels"][];
@@ -5603,7 +5597,7 @@ export interface components {
          * @description A kind of source that can be added and edited here.
          * @enum {string}
          */
-        EditableKind: "media" | "vlc" | "browser" | "text";
+        EditableKind: "media" | "vlc" | "irl" | "smooth_media" | "browser" | "text";
         /** @description Staff opening the workspace without its permission. */
         EmergencyAccessDto: {
             /** @description An owner or admin has marked it as seen. */
@@ -6282,6 +6276,29 @@ export interface components {
         };
         /** @enum {string} */
         InviteStatus: "open" | "expired" | "revoked" | "used";
+        /** @description The settings of the IRL Source plugin that matter on stream; its others stay. */
+        IrlSettings: {
+            /** @description Play slightly faster or slower to keep the delay near the target. */
+            adaptive_latency: boolean;
+            /** @description Show nothing while disconnected (rather than the last frame). */
+            clear_on_disconnect: boolean;
+            /** @description Close the stream while the source isn't shown. */
+            close_when_inactive: boolean;
+            /** @description Play audio as it arrives, without the buffer. */
+            low_latency_audio: boolean;
+            /**
+             * Format: int32
+             * @description Seconds before reconnecting after the stream drops, 1 to 60.
+             */
+            reconnect_delay_sec: number;
+            /**
+             * Format: int32
+             * @description How much audio it holds to ride out a bad connection, 20 to 8,000 ms.
+             */
+            target_buffer_ms: number;
+            /** @description The stream it plays. Read as `null` when it plays something else. */
+            url?: string | null;
+        };
         JoinedOrganization: {
             url_slug: string;
         };
@@ -6971,7 +6988,7 @@ export interface components {
             uuid?: string | null;
         };
         ObsSourceKindsDto: {
-            /** @description What can be added: media and browser sources, VLC if OBS has its plugin. */
+            /** @description What can be added. VLC, IRL Source and Smooth Media Source need their plugin in OBS. */
             kinds: components["schemas"]["EditableKind"][];
         };
         ObsSourcesDto: {
@@ -7331,7 +7348,7 @@ export interface components {
             /** Format: int64 */
             switchers: number;
         };
-        /** @description A Media or VLC source in OBS. */
+        /** @description A source in OBS that plays streams. */
         PlaybackSourceDto: {
             kind: components["schemas"]["EditableKind"];
             name: string;
@@ -7848,6 +7865,24 @@ export interface components {
             message?: string | null;
         };
         /**
+         * @description How much delay Smooth Media Source keeps to ride out a bad connection.
+         * @enum {string}
+         */
+        SmoothMediaProfile: "low" | "balanced" | "steady" | "custom";
+        /**
+         * @description The settings of the Smooth Media Source plugin that matter on stream; its
+         *     others stay.
+         */
+        SmoothMediaSettings: {
+            /** @description Close the stream while the source isn't shown. */
+            close_when_inactive: boolean;
+            /** @description Decode on the GPU when it can. */
+            hw_decode: boolean;
+            profile: components["schemas"]["SmoothMediaProfile"];
+            /** @description The stream it plays. Read as `null` when it plays something else. */
+            url?: string | null;
+        };
+        /**
          * @description A source's settings, by kind. Reading gives every field; when writing, a
          *     `None` URL or playlist keeps what the source plays.
          */
@@ -7857,6 +7892,12 @@ export interface components {
         }) | (components["schemas"]["VlcSettings"] & {
             /** @enum {string} */
             kind: "vlc";
+        }) | (components["schemas"]["IrlSettings"] & {
+            /** @enum {string} */
+            kind: "irl";
+        }) | (components["schemas"]["SmoothMediaSettings"] & {
+            /** @enum {string} */
+            kind: "smooth_media";
         }) | (components["schemas"]["BrowserSettings"] & {
             /** @enum {string} */
             kind: "browser";

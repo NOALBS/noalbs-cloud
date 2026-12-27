@@ -380,6 +380,19 @@ export const obsScenesQuery = (workspaceId: string, switcherId: string) =>
     staleTime: 10_000,
   });
 
+/** The kinds of source that can be added to the switcher's OBS. */
+export const obsSourceKindsQuery = (workspaceId: string, switcherId: string) =>
+  queryOptions({
+    queryKey: [...queryKeys.obsScenes(workspaceId, switcherId), "source-kinds"],
+    queryFn: () =>
+      unwrap(
+        api.GET("/workspaces/{workspace_id}/switchers/{switcher_id}/obs/source-kinds", {
+          params: { path: { workspace_id: workspaceId, switcher_id: switcherId } },
+        }),
+      ),
+    retry: false,
+  });
+
 /**
  * What's on the scene on air (or `sceneUuid` when inspecting a cued Preview scene).
  * `scene` (UUID or name) is part of the key, so switching scenes fetches the new one's sources.

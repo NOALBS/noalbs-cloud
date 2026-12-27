@@ -68,7 +68,10 @@ export type SourceKind =
   | "other";
 
 const KINDS: [SourceKind, (kind: string) => boolean][] = [
-  ["media", (kind) => ["ffmpeg_source", "vlc_source", "irl_source"].includes(kind)],
+  [
+    "media",
+    (kind) => ["ffmpeg_source", "vlc_source", "irl_source", "smooth_media_source"].includes(kind),
+  ],
   [
     "camera",
     (kind) =>
@@ -188,7 +191,7 @@ export function keptSections(sections: SourceSection[], removed: Set<string>): S
     .filter((section) => section.items.length > 0);
 }
 
-export type EditableKind = "media" | "vlc" | "browser" | "text";
+export type EditableKind = "media" | "vlc" | "irl" | "smooth_media" | "browser" | "text";
 
 /** Whether a source can be edited from the dashboard, and as what. */
 export function editableKind(source: ObsSource): EditableKind | null {
@@ -197,6 +200,10 @@ export function editableKind(source: ObsSource): EditableKind | null {
       return "media";
     case "vlc_source":
       return "vlc";
+    case "irl_source":
+      return "irl";
+    case "smooth_media_source":
+      return "smooth_media";
     case "browser_source":
       return "browser";
     default:

@@ -4,6 +4,8 @@ import type { EditableKind } from "@/lib/obs-sources";
 export type SourceSettings = components["schemas"]["SourceSettings"];
 export type MediaSettings = Extract<SourceSettings, { kind: "media" }>;
 export type VlcSettings = Extract<SourceSettings, { kind: "vlc" }>;
+export type IrlSettings = Extract<SourceSettings, { kind: "irl" }>;
+export type SmoothMediaSettings = Extract<SourceSettings, { kind: "smooth_media" }>;
 export type BrowserSettings = Extract<SourceSettings, { kind: "browser" }>;
 export type TextSettings = Extract<SourceSettings, { kind: "text" }>;
 
@@ -39,6 +41,25 @@ function defaults(kind: EditableKind): SourceSettings {
         playback: "stop_restart",
         network_caching_ms: 400,
       };
+    case "irl":
+      return {
+        kind,
+        url: "",
+        target_buffer_ms: 120,
+        reconnect_delay_sec: 2,
+        adaptive_latency: true,
+        low_latency_audio: false,
+        close_when_inactive: false,
+        clear_on_disconnect: true,
+      };
+    case "smooth_media":
+      return {
+        kind,
+        url: "",
+        profile: "balanced",
+        hw_decode: false,
+        close_when_inactive: false,
+      };
     case "browser":
       return {
         kind,
@@ -63,6 +84,23 @@ function defaults(kind: EditableKind): SourceSettings {
         color: "#ffffff",
         outline: false,
       };
+  }
+}
+
+/** The kinds of source a feed can play in. */
+export type FeedSourceKind = Exclude<EditableKind, "browser" | "text">;
+
+/** A new source for a feed: it reconnects fast, and doesn't use the stream while it isn't shown. */
+export function newFeedSettings(kind: FeedSourceKind): SourceSettings {
+  const settings = defaults(kind);
+  switch (settings.kind) {
+    case "media":
+      return { ...settings, reconnect_delay_sec: 2, close_when_inactive: true };
+    case "irl":
+    case "smooth_media":
+      return { ...settings, close_when_inactive: true };
+    default:
+      return settings;
   }
 }
 

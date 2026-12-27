@@ -427,14 +427,7 @@ impl SourceSwap {
             Some((feed.updated_at, url))
         }) {
             Some((at, url)) => {
-                let original = match original {
-                    Playback::Media { input_format, .. } => Playback::Media {
-                        is_local_file: false,
-                        input: url,
-                        input_format,
-                    },
-                    Playback::Vlc { .. } => Playback::stream(url, true),
-                };
+                let original = original.moved_to(url);
                 next.original =
                     Some(data_key.encrypt_to_string(&serde_json::to_string(&original)?));
                 next.original_feed_at = Some(at);
@@ -452,7 +445,7 @@ impl SourceSwap {
                 link.latency_ms,
                 vlc,
             )? {
-                Ok(url) => (Playback::stream(url, vlc), Some(link.feed_id)),
+                Ok(url) => (current.playing(url), Some(link.feed_id)),
                 Err(unsupported) => {
                     next.problem = Some(
                         match unsupported {
@@ -1033,6 +1026,36 @@ mod tests {
             setup.row().await.unwrap().problem.as_deref(),
             Some("vlc_stream_id")
         );
+    }
+
+    #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn swaps_plugin_sources_and_puts_their_options_back(pool: PgPool) {
+        let mut setup = Setup::new(pool).await;
+        let (own, guest) = (setup.own, setup.guest);
+        for (kind, key) in [("irl_source", "url"), ("smooth_media_source", "input")] {
+            let settings = json!({ key: OWN, "ffmpeg_options": "mode=listener", "volume": 1 });
+            {
+                let mut source = setup.source();
+                source.kind = kind;
+                source.settings = settings.clone();
+            }
+            setup.ticks(3, true, &[own]).await;
+            assert_eq!(setup.source().settings, settings, "{kind}");
+            setup.ticks(3, true, &[guest]).await;
+            assert_eq!(setup.source().settings[key], GUEST);
+            // `mode=listener` would keep the friend's feed from connecting.
+            assert_eq!(setup.source().settings["ffmpeg_options"], "");
+            setup.ticks(3, true, &[own]).await;
+            for (setting, value) in settings.as_object().unwrap() {
+                assert_eq!(&setup.source().settings[setting], value, "{kind}");
+            }
+            // The next kind is another source, with nothing saved yet.
+            sqlx::query("UPDATE swapped_sources SET original = NULL")
+                .execute(&setup.pool)
+                .await
+                .unwrap();
+            setup.restart().await;
+        }
     }
 
     #[test]

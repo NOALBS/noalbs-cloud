@@ -11251,7 +11251,7 @@
         "tags": [
           "live"
         ],
-        "summary": "A media, VLC, browser or text source's settings, for editing. Members who manage\nswitchers only: what it plays can hold a key.",
+        "summary": "A source's settings, for editing. Members who manage\nswitchers only: what it plays can hold a key.",
         "operationId": "obs_input",
         "parameters": [
           {
@@ -11338,7 +11338,7 @@
         "tags": [
           "live"
         ],
-        "summary": "Change a media, VLC, browser or text source's settings and name. Saving makes it\nreload what it plays. Logged in the activity feed (without its URL).\nMembers who manage switchers only.",
+        "summary": "Change a source's settings and name. Saving makes it\nreload what it plays. Logged in the activity feed (without its URL).\nMembers who manage switchers only.",
         "operationId": "edit_source",
         "parameters": [
           {
@@ -11448,7 +11448,7 @@
         "tags": [
           "live"
         ],
-        "summary": "Add a media, VLC, browser or text source to a scene, on top. Logged in the\nactivity feed. Members who manage switchers only.",
+        "summary": "Add a source to a scene, on top. Logged in the\nactivity feed. Members who manage switchers only.",
         "operationId": "create_source",
         "parameters": [
           {
@@ -16660,38 +16660,18 @@
         "required": [
           "scene",
           "name",
-          "reconnect_delay_sec",
-          "buffering_mb",
-          "hw_decode",
-          "network_caching_ms"
+          "settings"
         ],
         "properties": {
-          "buffering_mb": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
-          },
-          "hw_decode": {
-            "type": "boolean"
-          },
           "name": {
             "type": "string"
-          },
-          "network_caching_ms": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
-          },
-          "reconnect_delay_sec": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
           },
           "scene": {
             "type": "string"
           },
-          "vlc": {
-            "type": "boolean"
+          "settings": {
+            "$ref": "#/components/schemas/SourceSettings",
+            "description": "The new source's settings. What it plays is filled in with the feed."
           }
         }
       },
@@ -20161,6 +20141,8 @@
         "enum": [
           "media",
           "vlc",
+          "irl",
+          "smooth_media",
           "browser",
           "text"
         ]
@@ -22677,6 +22659,55 @@
           "used"
         ]
       },
+      "IrlSettings": {
+        "type": "object",
+        "description": "The settings of the IRL Source plugin that matter on stream; its others stay.",
+        "required": [
+          "target_buffer_ms",
+          "reconnect_delay_sec",
+          "adaptive_latency",
+          "low_latency_audio",
+          "close_when_inactive",
+          "clear_on_disconnect"
+        ],
+        "properties": {
+          "adaptive_latency": {
+            "type": "boolean",
+            "description": "Play slightly faster or slower to keep the delay near the target."
+          },
+          "clear_on_disconnect": {
+            "type": "boolean",
+            "description": "Show nothing while disconnected (rather than the last frame)."
+          },
+          "close_when_inactive": {
+            "type": "boolean",
+            "description": "Close the stream while the source isn't shown."
+          },
+          "low_latency_audio": {
+            "type": "boolean",
+            "description": "Play audio as it arrives, without the buffer."
+          },
+          "reconnect_delay_sec": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Seconds before reconnecting after the stream drops, 1 to 60.",
+            "minimum": 0
+          },
+          "target_buffer_ms": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How much audio it holds to ride out a bad connection, 20 to 8,000 ms.",
+            "minimum": 0
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The stream it plays. Read as `null` when it plays something else."
+          }
+        }
+      },
       "JoinedOrganization": {
         "type": "object",
         "required": [
@@ -24336,7 +24367,7 @@
             "items": {
               "$ref": "#/components/schemas/EditableKind"
             },
-            "description": "What can be added: media and browser sources, VLC if OBS has its plugin."
+            "description": "What can be added. VLC, IRL Source and Smooth Media Source need their plugin in OBS."
           }
         }
       },
@@ -25275,7 +25306,7 @@
       },
       "PlaybackSourceDto": {
         "type": "object",
-        "description": "A Media or VLC source in OBS.",
+        "description": "A source in OBS that plays streams.",
         "required": [
           "uuid",
           "name",
@@ -26748,6 +26779,45 @@
           }
         }
       },
+      "SmoothMediaProfile": {
+        "type": "string",
+        "description": "How much delay Smooth Media Source keeps to ride out a bad connection.",
+        "enum": [
+          "low",
+          "balanced",
+          "steady",
+          "custom"
+        ]
+      },
+      "SmoothMediaSettings": {
+        "type": "object",
+        "description": "The settings of the Smooth Media Source plugin that matter on stream; its\nothers stay.",
+        "required": [
+          "profile",
+          "hw_decode",
+          "close_when_inactive"
+        ],
+        "properties": {
+          "close_when_inactive": {
+            "type": "boolean",
+            "description": "Close the stream while the source isn't shown."
+          },
+          "hw_decode": {
+            "type": "boolean",
+            "description": "Decode on the GPU when it can."
+          },
+          "profile": {
+            "$ref": "#/components/schemas/SmoothMediaProfile"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The stream it plays. Read as `null` when it plays something else."
+          }
+        }
+      },
       "SourceSettings": {
         "oneOf": [
           {
@@ -26786,6 +26856,48 @@
                     "type": "string",
                     "enum": [
                       "vlc"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IrlSettings"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "irl"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SmoothMediaSettings"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "smooth_media"
                     ]
                   }
                 }

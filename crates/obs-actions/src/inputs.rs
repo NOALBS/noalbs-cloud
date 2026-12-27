@@ -1,8 +1,10 @@
 //! Adding and editing the sources an IRL scene is built from, from the
 //! dashboard: media sources (`ffmpeg_source`), VLC video sources
-//! (`vlc_source`, when OBS has the VLC plugin), browser sources and text
-//! sources (GDI+ on Windows, FreeType 2 elsewhere: one set of settings for
-//! both), plus moving any item up or down its scene or group.
+//! (`vlc_source`, when OBS has the VLC plugin), IRL Source (`irl_source`) and
+//! Smooth Media Source (`smooth_media_source`) when their plugins are
+//! installed, browser sources and text sources (GDI+ on Windows, FreeType 2
+//! elsewhere: one set of settings for both), plus moving any item up or down
+//! its scene or group.
 //!
 //! OBS names some kinds with a version (`text_gdiplus_v3`): they're matched
 //! without it, and new sources get the newest version OBS has.
@@ -39,6 +41,7 @@ pub struct PlaybackChanges {
     /// Inputs to leave alone whatever they play, by OBS's UUID: obs-link swaps
     /// what plays in them and puts it back.
     pub skip: HashSet<Uuid>,
+    /// For every kind but VLC: they all open URLs with FFmpeg.
     pub media: HashMap<String, String>,
     pub vlc: HashMap<String, String>,
 }
@@ -99,6 +102,8 @@ pub const MAX_BROWSER_FPS: u32 = 60;
 pub const MAX_BUFFERING_MB: u32 = 16;
 /// A media source's reconnect delay, seconds.
 pub const RECONNECT_DELAY_SEC: std::ops::RangeInclusive<u32> = 1..=60;
+/// An IRL Source's target buffer, ms.
+pub const TARGET_BUFFER_MS: std::ops::RangeInclusive<u32> = 20..=8000;
 /// VLC's network caching, ms.
 pub const NETWORK_CACHING_MS: std::ops::RangeInclusive<u32> = 100..=60_000;
 pub const MAX_TEXT_CHARS: usize = 10_000;
@@ -110,7 +115,7 @@ pub const FONT_SIZE: std::ops::RangeInclusive<u32> = 1..=1024;
 const FONT_BOLD: i64 = 1;
 const FONT_ITALIC: i64 = 2;
 
-/// What media and VLC sources may play: streams, never files.
+/// What the sources that play video may play: streams, never files.
 const STREAM_SCHEMES: [&str; 11] = [
     "srt", "rist", "rtmp", "rtmps", "rtsp", "rtsps", "rtp", "udp", "tcp", "http", "https",
 ];
@@ -126,6 +131,10 @@ pub enum EditableKind {
     Media,
     /// VLC Video Source (needs OBS's VLC plugin).
     Vlc,
+    /// IRL Source, a plugin (irlserver/obs-irl-source).
+    Irl,
+    /// Smooth Media Source, a plugin (sniffingpickles/obs-smooth-media).
+    SmoothMedia,
     Browser,
     /// Text (GDI+) on Windows, Text (FreeType 2) elsewhere.
     Text,
@@ -139,7 +148,30 @@ pub struct PlaybackInput {
 }
 
 impl EditableKind {
-    pub const ALL: [Self; 4] = [Self::Media, Self::Vlc, Self::Browser, Self::Text];
+    pub const ALL: [Self; 6] = [
+        Self::Media,
+        Self::Vlc,
+        Self::Irl,
+        Self::SmoothMedia,
+        Self::Browser,
+        Self::Text,
+    ];
+
+    /// The setting with the one URL an input of this kind plays, if that's what
+    /// it does: not for playlists, nor while it plays a file.
+    fn url_setting(self, settings: &Value) -> Option<&'static str> {
+        match self {
+            // OBS's default is a local file.
+            Self::Media => (settings["is_local_file"] == false).then_some("input"),
+            Self::Irl => Some("url"),
+            Self::SmoothMedia => Some("input"),
+            Self::Vlc | Self::Browser | Self::Text => None,
+        }
+    }
+
+    fn plays_streams(self) -> bool {
+        !matches!(self, Self::Browser | Self::Text)
+    }
 
     /// Where a new one goes: feeds and pages fill the screen (keeping their
     /// shape, whatever their resolution), text sits in the bottom left.
@@ -161,6 +193,8 @@ impl EditableKind {
         match self {
             Self::Media => &["ffmpeg_source"],
             Self::Vlc => &["vlc_source"],
+            Self::Irl => &["irl_source"],
+            Self::SmoothMedia => &["smooth_media_source"],
             Self::Browser => &["browser_source"],
             Self::Text => &[GDIPLUS, FREETYPE],
         }
@@ -218,6 +252,8 @@ fn version(kind: &str) -> u32 {
 pub enum SourceSettings {
     Media(MediaSettings),
     Vlc(VlcSettings),
+    Irl(IrlSettings),
+    SmoothMedia(SmoothMediaSettings),
     Browser(BrowserSettings),
     Text(TextSettings),
 }
@@ -227,6 +263,8 @@ impl SourceSettings {
         match self {
             Self::Media(_) => EditableKind::Media,
             Self::Vlc(_) => EditableKind::Vlc,
+            Self::Irl(_) => EditableKind::Irl,
+            Self::SmoothMedia(_) => EditableKind::SmoothMedia,
             Self::Browser(_) => EditableKind::Browser,
             Self::Text(_) => EditableKind::Text,
         }
@@ -287,6 +325,76 @@ pub struct VlcSettings {
     pub network_caching_ms: u32,
 }
 
+/// The settings of the IRL Source plugin that matter on stream; its others stay.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct IrlSettings {
+    /// The stream it plays. Read as `null` when it plays something else.
+    pub url: Option<String>,
+    /// How much audio it holds to ride out a bad connection, 20 to 8,000 ms.
+    pub target_buffer_ms: u32,
+    /// Seconds before reconnecting after the stream drops, 1 to 60.
+    pub reconnect_delay_sec: u32,
+    /// Play slightly faster or slower to keep the delay near the target.
+    pub adaptive_latency: bool,
+    /// Play audio as it arrives, without the buffer.
+    pub low_latency_audio: bool,
+    /// Close the stream while the source isn't shown.
+    pub close_when_inactive: bool,
+    /// Show nothing while disconnected (rather than the last frame).
+    pub clear_on_disconnect: bool,
+}
+
+/// The settings of the Smooth Media Source plugin that matter on stream; its
+/// others stay.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct SmoothMediaSettings {
+    /// The stream it plays. Read as `null` when it plays something else.
+    pub url: Option<String>,
+    pub profile: SmoothMediaProfile,
+    /// Decode on the GPU when it can.
+    pub hw_decode: bool,
+    /// Close the stream while the source isn't shown.
+    pub close_when_inactive: bool,
+}
+
+/// How much delay Smooth Media Source keeps to ride out a bad connection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum SmoothMediaProfile {
+    /// 80 ms to 1 s.
+    Low,
+    /// 150 ms to 2 s (the plugin's default).
+    Balanced,
+    /// 0.5 to 5 s.
+    Steady,
+    /// The values set in OBS.
+    Custom,
+}
+
+impl SmoothMediaProfile {
+    fn as_obs(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Balanced => "balanced",
+            Self::Steady => "steady",
+            Self::Custom => "custom",
+        }
+    }
+
+    /// The plugin treats a profile it doesn't know as custom.
+    fn from_obs(value: &str) -> Self {
+        match value {
+            "low" => Self::Low,
+            "balanced" => Self::Balanced,
+            "steady" => Self::Steady,
+            _ => Self::Custom,
+        }
+    }
+}
+
 /// What a VLC source does while it isn't shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -345,7 +453,7 @@ pub enum Invalid {
     Name,
     #[error("a new source needs a URL")]
     MissingUrl,
-    #[error("media and VLC sources play stream URLs (srt://, rtmp://, https://, …)")]
+    #[error("these sources play stream URLs (srt://, rtmp://, https://, …)")]
     StreamUrl,
     #[error("browser sources show http:// or https:// pages")]
     WebUrl,
@@ -355,6 +463,8 @@ pub enum Invalid {
     Buffering,
     #[error("the reconnect delay is 1 to 60 seconds")]
     ReconnectDelay,
+    #[error("the target buffer is 20 to 8,000 ms")]
+    TargetBuffer,
     #[error("the input format is letters, digits and _ only")]
     InputFormat,
     #[error("network caching is 100 to 60,000 ms")]
@@ -409,6 +519,15 @@ fn url_allowed(url: &str, schemes: &[&str]) -> bool {
         && schemes.contains(&scheme.to_ascii_lowercase().as_str())
 }
 
+/// Checks what a source plays; a new one (`creating`) must have a URL.
+pub fn check_stream(url: Option<&str>, creating: bool) -> std::result::Result<(), Invalid> {
+    match url {
+        Some(url) => check_url(url, &STREAM_SCHEMES, Invalid::StreamUrl),
+        None if creating => Err(Invalid::MissingUrl),
+        None => Ok(()),
+    }
+}
+
 fn check_url(url: &str, schemes: &[&str], invalid: Invalid) -> std::result::Result<(), Invalid> {
     url_allowed(url, schemes).then_some(()).ok_or(invalid)
 }
@@ -418,11 +537,7 @@ impl SourceSettings {
     pub fn check(&self, creating: bool) -> std::result::Result<(), Invalid> {
         match self {
             Self::Media(media) => {
-                match &media.url {
-                    Some(url) => check_url(url, &STREAM_SCHEMES, Invalid::StreamUrl)?,
-                    None if creating => return Err(Invalid::MissingUrl),
-                    None => {}
-                }
+                check_stream(media.url.as_deref(), creating)?;
                 if media.buffering_mb > MAX_BUFFERING_MB {
                     return Err(Invalid::Buffering);
                 }
@@ -455,6 +570,16 @@ impl SourceSettings {
                     return Err(Invalid::NetworkCaching);
                 }
             }
+            Self::Irl(irl) => {
+                check_stream(irl.url.as_deref(), creating)?;
+                if !TARGET_BUFFER_MS.contains(&irl.target_buffer_ms) {
+                    return Err(Invalid::TargetBuffer);
+                }
+                if !RECONNECT_DELAY_SEC.contains(&irl.reconnect_delay_sec) {
+                    return Err(Invalid::ReconnectDelay);
+                }
+            }
+            Self::SmoothMedia(smooth) => check_stream(smooth.url.as_deref(), creating)?,
             Self::Browser(browser) => {
                 match &browser.url {
                     Some(url) => check_url(url, &WEB_SCHEMES, Invalid::WebUrl)?,
@@ -542,6 +667,28 @@ impl SourceSettings {
                 out.insert("playback_behavior".into(), vlc.playback.as_obs().into());
                 out.insert("network_caching".into(), vlc.network_caching_ms.into());
             }
+            Self::Irl(irl) => {
+                if let Some(url) = &irl.url {
+                    out.insert("url".into(), url.as_str().into());
+                }
+                out.insert("buffer_target_ms".into(), irl.target_buffer_ms.into());
+                out.insert("reconnect_delay".into(), irl.reconnect_delay_sec.into());
+                out.insert("adaptive_speed".into(), irl.adaptive_latency.into());
+                out.insert("low_latency_audio".into(), irl.low_latency_audio.into());
+                out.insert("close_when_inactive".into(), irl.close_when_inactive.into());
+                out.insert("clear_on_disconnect".into(), irl.clear_on_disconnect.into());
+            }
+            Self::SmoothMedia(smooth) => {
+                if let Some(url) = &smooth.url {
+                    out.insert("input".into(), url.as_str().into());
+                }
+                out.insert("profile".into(), smooth.profile.as_obs().into());
+                out.insert("hw_decode".into(), smooth.hw_decode.into());
+                out.insert(
+                    "close_when_inactive".into(),
+                    smooth.close_when_inactive.into(),
+                );
+            }
             Self::Browser(browser) => {
                 if let Some(url) = &browser.url {
                     out.insert("is_local_file".into(), false.into());
@@ -628,6 +775,12 @@ impl SourceSettings {
             (!flag("is_local_file", false) && url_allowed(&url, schemes)).then_some(url)
         };
 
+        // The plugins have no file setting: an empty URL just isn't set yet.
+        let plugin_url = |key: &str| {
+            let url = text(key);
+            (url.is_empty() || url_allowed(&url, &STREAM_SCHEMES)).then_some(url)
+        };
+
         match kind {
             EditableKind::Media => Self::Media(MediaSettings {
                 // OBS's default is a local file.
@@ -663,6 +816,21 @@ impl SourceSettings {
                     network_caching_ms: number("network_caching", 400),
                 })
             }
+            EditableKind::Irl => Self::Irl(IrlSettings {
+                url: plugin_url("url"),
+                target_buffer_ms: number("buffer_target_ms", 120),
+                reconnect_delay_sec: number("reconnect_delay", 2),
+                adaptive_latency: flag("adaptive_speed", true),
+                low_latency_audio: flag("low_latency_audio", false),
+                close_when_inactive: flag("close_when_inactive", false),
+                clear_on_disconnect: flag("clear_on_disconnect", true),
+            }),
+            EditableKind::SmoothMedia => Self::SmoothMedia(SmoothMediaSettings {
+                url: plugin_url("input"),
+                profile: SmoothMediaProfile::from_obs(&text("profile")),
+                hw_decode: flag("hw_decode", false),
+                close_when_inactive: flag("close_when_inactive", false),
+            }),
             EditableKind::Browser => Self::Browser(BrowserSettings {
                 url: url("url", &WEB_SCHEMES),
                 width: number("width", 800),
@@ -728,7 +896,7 @@ impl<CT: ClientTransport> ObsClient<CT> {
         Ok(defaults.default_input_settings)
     }
 
-    /// The kinds this OBS can add (VLC needs its plugin).
+    /// The kinds this OBS can add (some need a plugin).
     pub async fn editable_kinds(&self) -> Result<Vec<EditableKind>> {
         let available = self.input_kinds().await?;
         Ok(EditableKind::ALL
@@ -779,10 +947,8 @@ impl<CT: ClientTransport> ObsClient<CT> {
             .sort_by_key(|input| input.input_name.to_lowercase());
         let sources = list.inputs.into_iter().filter(|input| {
             !input.input_uuid.is_some_and(|uuid| skip.contains(&uuid))
-                && matches!(
-                    EditableKind::from_input_kind(&input.input_kind),
-                    Some(EditableKind::Media | EditableKind::Vlc)
-                )
+                && EditableKind::from_input_kind(&input.input_kind)
+                    .is_some_and(EditableKind::plays_streams)
         });
         let settings: Vec<Option<_>> = stream::iter(sources)
             .map(|input| async move {
@@ -805,7 +971,7 @@ impl<CT: ClientTransport> ObsClient<CT> {
         Ok(settings.into_iter().flatten().collect())
     }
 
-    /// Only network entries from Media Sources and VLC playlists.
+    /// Every network URL the sources that play streams have.
     pub async fn playback_inputs(&self) -> Result<Vec<PlaybackInput>> {
         let mut entries = Vec::new();
         for (input, current) in self.playback_settings(&HashSet::new()).await? {
@@ -820,18 +986,22 @@ impl<CT: ClientTransport> ObsClient<CT> {
                     });
                 }
             };
-            match EditableKind::from_input_kind(&current.input_kind) {
-                Some(EditableKind::Media) if settings["is_local_file"] == false => {
-                    push(EditableKind::Media, None, &settings["input"]);
-                }
-                Some(EditableKind::Vlc) => {
+            let Some(kind) = EditableKind::from_input_kind(&current.input_kind) else {
+                continue;
+            };
+            match kind {
+                EditableKind::Vlc => {
                     if let Some(playlist) = settings["playlist"].as_array() {
                         for (index, entry) in playlist.iter().enumerate() {
                             push(EditableKind::Vlc, Some(index + 1), &entry["value"]);
                         }
                     }
                 }
-                _ => {}
+                kind => {
+                    if let Some(key) = kind.url_setting(&settings) {
+                        push(kind, None, &settings[key]);
+                    }
+                }
             }
         }
         Ok(entries)
@@ -841,9 +1011,12 @@ impl<CT: ClientTransport> ObsClient<CT> {
         for (input, current) in self.playback_settings(&changes.skip).await? {
             let input_name = &input.input_name;
             let mut settings = current.input_settings;
-            let request = match EditableKind::from_input_kind(&current.input_kind) {
-                Some(EditableKind::Media) if settings["is_local_file"] == false => {
-                    let Some(url) = settings["input"].as_str() else {
+            let Some(kind) = EditableKind::from_input_kind(&current.input_kind) else {
+                continue;
+            };
+            let request = match kind {
+                kind if let Some(key) = kind.url_setting(&settings) => {
+                    let Some(url) = settings[key].as_str() else {
                         continue;
                     };
                     let url = playback_match_key(url);
@@ -853,13 +1026,13 @@ impl<CT: ClientTransport> ObsClient<CT> {
                     } else if let Some(replacement) = changes.replacement(url, &changes.media) {
                         RequestKind::SetInputSettings {
                             input_name,
-                            input_settings: json!({ "input": replacement }),
+                            input_settings: json!({ key: replacement }),
                         }
                     } else {
                         continue;
                     }
                 }
-                Some(EditableKind::Vlc) => {
+                EditableKind::Vlc => {
                     let Some(playlist) = settings.get_mut("playlist").and_then(Value::as_array_mut)
                     else {
                         continue;
@@ -1325,6 +1498,120 @@ mod tests {
                 &settings.to_obs("vlc_source", &json!({}))
             ),
             settings
+        );
+    }
+
+    #[test]
+    fn plugin_settings_round_trip_under_the_plugins_own_names() {
+        let irl = SourceSettings::Irl(IrlSettings {
+            url: Some("srt://a:1".into()),
+            target_buffer_ms: 500,
+            reconnect_delay_sec: 5,
+            adaptive_latency: false,
+            low_latency_audio: true,
+            close_when_inactive: true,
+            clear_on_disconnect: false,
+        });
+        let smooth = SourceSettings::SmoothMedia(SmoothMediaSettings {
+            url: Some("srt://a:1".into()),
+            profile: SmoothMediaProfile::Steady,
+            hw_decode: true,
+            close_when_inactive: true,
+        });
+        for (settings, input_kind, written) in [
+            (
+                irl,
+                "irl_source",
+                json!({
+                    "url": "srt://a:1", "buffer_target_ms": 500, "reconnect_delay": 5,
+                    "adaptive_speed": false, "low_latency_audio": true,
+                    "close_when_inactive": true, "clear_on_disconnect": false,
+                }),
+            ),
+            (
+                smooth,
+                "smooth_media_source",
+                json!({
+                    "input": "srt://a:1", "profile": "steady", "hw_decode": true,
+                    "close_when_inactive": true,
+                }),
+            ),
+        ] {
+            let kind = EditableKind::from_input_kind(input_kind).unwrap();
+            assert_eq!(kind, settings.kind());
+            assert_eq!(settings.to_obs(input_kind, &json!({})), written);
+            assert_eq!(
+                SourceSettings::from_obs(kind, input_kind, &written),
+                settings
+            );
+        }
+
+        let url = |value: &str| {
+            let read =
+                SourceSettings::from_obs(EditableKind::Irl, "irl_source", &json!({ "url": value }));
+            let SourceSettings::Irl(irl) = read else {
+                unreachable!()
+            };
+            irl.url
+        };
+        assert_eq!(url("C:/Users/kate/intro.mp4"), None);
+        assert_eq!(url(""), Some(String::new()), "not set yet");
+    }
+
+    #[tokio::test]
+    async fn plugin_sources_are_imported_updated_and_cleaned_up() {
+        let obs = client(|kind, data| match kind {
+            "GetInputList" => json!({"inputs": [
+                {"inputName": "Ended", "inputKind": "irl_source"},
+                {"inputName": "IRL", "inputKind": "irl_source"},
+                {"inputName": "Smooth", "inputKind": "smooth_media_source"}
+            ]}),
+            "GetInputSettings" => match data["inputName"].as_str().unwrap() {
+                "Ended" => {
+                    json!({"inputKind": "irl_source", "inputSettings": {"url": "srt://ended:1"}})
+                }
+                "IRL" => {
+                    json!({"inputKind": "irl_source", "inputSettings": {"url": "srt://old:1"}})
+                }
+                _ => json!({"inputKind": "smooth_media_source",
+                    "inputSettings": {"input": "srt://old:1"}}),
+            },
+            "SetInputSettings" | "RemoveInput" => Value::Null,
+            _ => panic!("unexpected OBS request: {kind}"),
+        });
+        let inputs = obs.playback_inputs().await.unwrap();
+        assert_eq!(
+            inputs
+                .iter()
+                .map(|input| (input.kind, input.url.as_str()))
+                .collect::<Vec<_>>(),
+            [
+                (EditableKind::Irl, "srt://ended:1"),
+                (EditableKind::Irl, "srt://old:1"),
+                (EditableKind::SmoothMedia, "srt://old:1"),
+            ]
+        );
+
+        obs.change_playback_inputs(&PlaybackChanges {
+            remove: ["srt://ended:1".into()].into(),
+            media: [("srt://old:1".into(), "srt://new:1".into())].into(),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            obs.asked(&["SetInputSettings", "RemoveInput"]),
+            [
+                ("RemoveInput".into(), json!({"inputName": "Ended"})),
+                (
+                    "SetInputSettings".into(),
+                    json!({"inputName": "IRL", "inputSettings": {"url": "srt://new:1"}})
+                ),
+                (
+                    "SetInputSettings".into(),
+                    json!({"inputName": "Smooth", "inputSettings": {"input": "srt://new:1"}})
+                ),
+            ]
         );
     }
 

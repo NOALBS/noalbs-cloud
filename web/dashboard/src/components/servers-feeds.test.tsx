@@ -413,7 +413,7 @@ it("replaces the saved passphrase when an address is imported from OBS", async (
   const host = await renderServers();
   await vi.waitFor(() => expect(host.querySelector("#feed-linked-playback")).not.toBeNull());
   await press(host, "Import from OBS");
-  await select("OBS playback source", "Second camera — Media Source");
+  await select("OBS playback source", "Second camera — Media source");
   await press(host, "Save server");
   expect(saveFeed).toHaveBeenCalledWith(
     expect.any(String),
@@ -733,7 +733,7 @@ it("fills an empty name from the server without replacing a pasted playback URL"
 it("imports an OBS source with its URL masked and transport options prefilled", async () => {
   await openEditor();
   await select("OBS import switcher", "Studio");
-  await select("OBS playback source", "Camera — Media Source (already saved)");
+  await select("OBS playback source", "Camera — Media source (already saved)");
   expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("Camera");
   expect(document.querySelector<HTMLInputElement>("#feed-passphrase")?.value).toBe("watch+secret");
   expect(document.querySelector<HTMLInputElement>("#feed-latency")?.value).toBe("120");
@@ -746,7 +746,7 @@ it("imports an OBS source with its URL masked and transport options prefilled", 
   expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("Camera");
   expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");
 
-  await select("OBS playback source", "Second camera — Media Source");
+  await select("OBS playback source", "Second camera — Media source");
   expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("Second camera");
   expect(playbackInput()).toBeNull();
   await revealSuggestion();
@@ -764,7 +764,7 @@ it("shows the linked server and retains the link when OBS is imported afterward"
   await select("Switcher", "Mobile");
   expect(selectTrigger("Stream server")?.textContent).toBe("first · Studio");
   await select("OBS import switcher", "Studio");
-  await select("OBS playback source", "Camera — Media Source (already saved)");
+  await select("OBS playback source", "Camera — Media source (already saved)");
   expect(selectTrigger("Stream server")?.textContent).toBe("first · Studio");
   await revealSuggestion();
   expect(playbackInput()?.value).toBe("srt://obs.example:9000?streamid=read:camera");

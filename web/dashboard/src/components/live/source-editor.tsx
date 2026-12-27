@@ -5,7 +5,7 @@ import { Plus, X } from "lucide-react";
 import { type SubmitEvent, useId, useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
-import { obsScenesQuery, queryKeys } from "@/api/queries";
+import { obsScenesQuery, obsSourceKindsQuery, queryKeys } from "@/api/queries";
 import type { ObsSource } from "@/api/types";
 import { Field, MoreSettings, NumberField, Toggle } from "@/components/live/source-fields";
 import { SOURCE_ICONS } from "@/components/live/source-icons";
@@ -33,9 +33,11 @@ import { errorMessage } from "@/lib/errors";
 import { copyName, type EditableKind, inputKind } from "@/lib/obs-sources";
 import {
   type BrowserSettings,
+  type IrlSettings,
   type MediaSettings,
   newSettings,
   playsLocalFile,
+  type SmoothMediaSettings,
   type SourceSettings,
   settingsToSave,
   type TextSettings,
@@ -56,15 +58,17 @@ export type EditorTarget =
   | { mode: "duplicate"; source: ObsSource; scene: string; taken: string[] }
   | { mode: "position"; source: ObsSource; sceneUuid?: string };
 
-const kindLabels = (): Record<EditableKind, string> => ({
+export const kindLabels = (): Record<EditableKind, string> => ({
   media: t`Media source`,
   vlc: t`VLC video source`,
+  irl: t`IRL Source`,
+  smooth_media: t`Smooth Media Source`,
   browser: t`Browser source`,
   text: t`Text`,
 });
 
 /**
- * Adds a media, VLC, browser or text source to a scene, or edits one: what it plays
+ * Adds a source to a scene, or edits one: what it plays
  * (stream URLs only, shown hidden: they can hold keys) and OBS's settings for
  * it that matter on stream. A source playing a file on the OBS computer keeps
  * it unless a URL replaces it.
@@ -425,20 +429,11 @@ function DuplicateSource({
   );
 }
 
-/** A new media, VLC, browser or text source. */
+/** A new source, of a kind this OBS has. */
 function NewSource({ path, scene, onDone }: { path: Path; scene: string; onDone: () => void }) {
   const ids = useId();
   const saved = useSourceSaved(path, onDone);
-  const kinds = useQuery({
-    queryKey: [...queryKeys.obsScenes(path.workspace_id, path.switcher_id), "source-kinds"],
-    queryFn: () =>
-      unwrap(
-        api.GET("/workspaces/{workspace_id}/switchers/{switcher_id}/obs/source-kinds", {
-          params: { path },
-        }),
-      ),
-    retry: false,
-  });
+  const kinds = useQuery(obsSourceKindsQuery(path.workspace_id, path.switcher_id));
   const [sceneName, setSceneName] = useState(scene);
   const [name, setName] = useState("");
   const [enabled, setEnabled] = useState(true);
@@ -466,6 +461,10 @@ function NewSource({ path, scene, onDone }: { path: Path; scene: string; onDone:
 
   const available = kinds.data?.kinds ?? [];
   const labels = kindLabels();
+  // The plugins' own are only listed when OBS has them.
+  const shown = (["media", "vlc", "irl", "smooth_media", "browser", "text"] as const).filter(
+    (kind) => (kind !== "irl" && kind !== "smooth_media") || available.includes(kind),
+  );
 
   return (
     <form onSubmit={submit} className="flex min-h-0 flex-col gap-4">
@@ -479,8 +478,13 @@ function NewSource({ path, scene, onDone }: { path: Path; scene: string; onDone:
           ) : kinds.isError ? (
             <p className="text-sm text-destructive">{errorMessage(kinds.error)}</p>
           ) : (
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {(["media", "vlc", "browser", "text"] as const).map((kind) => {
+            <div
+              className={cn(
+                "grid grid-cols-2 gap-1.5",
+                shown.length > 4 ? "sm:grid-cols-3" : "sm:grid-cols-4",
+              )}
+            >
+              {shown.map((kind) => {
                 const has = available.includes(kind);
                 return (
                   <button
@@ -525,6 +529,8 @@ function NewSource({ path, scene, onDone }: { path: Path; scene: string; onDone:
               {
                 media: t`Backup SRT`,
                 vlc: t`Backup SRT`,
+                irl: t`Backup SRT`,
+                smooth_media: t`Backup SRT`,
                 browser: t`Chat overlay`,
                 text: t`Status`,
               }[settings.kind]
@@ -717,7 +723,7 @@ function EditForm({
 }
 
 /** The fields of one kind of source. What it plays shows only while `replacing`. */
-function SettingsFields({
+export function SettingsFields({
   settings,
   onChange,
   replacing,
@@ -740,6 +746,24 @@ function SettingsFields({
       );
     case "vlc":
       return <VlcFields settings={settings} onChange={onChange} replacing={replacing} />;
+    case "irl":
+      return (
+        <IrlFields
+          settings={settings}
+          onChange={onChange}
+          replacing={replacing}
+          creating={creating}
+        />
+      );
+    case "smooth_media":
+      return (
+        <SmoothMediaFields
+          settings={settings}
+          onChange={onChange}
+          replacing={replacing}
+          creating={creating}
+        />
+      );
     case "browser":
       return (
         <BrowserFields
@@ -839,6 +863,35 @@ function TextFields({
   );
 }
 
+function StreamUrlField({
+  id,
+  value,
+  onChange,
+  creating,
+}: {
+  id: string;
+  value: string;
+  onChange: (url: string) => void;
+  creating: boolean;
+}) {
+  return (
+    <Field
+      id={id}
+      label={t`Stream URL`}
+      hint={t`An srt://, rtmp://, rist://, udp:// or https:// address.`}
+    >
+      <SecretUrlInput
+        id={id}
+        label={t`stream URL`}
+        value={value}
+        onChange={onChange}
+        placeholder="srt://127.0.0.1:4000?streamid=play/live/stream"
+        startRevealed={creating}
+      />
+    </Field>
+  );
+}
+
 function MediaFields({
   settings,
   onChange,
@@ -856,20 +909,12 @@ function MediaFields({
   return (
     <>
       {replacing && (
-        <Field
+        <StreamUrlField
           id={`${ids}-url`}
-          label={t`Stream URL`}
-          hint={t`An srt://, rtmp://, rist://, udp:// or https:// address.`}
-        >
-          <SecretUrlInput
-            id={`${ids}-url`}
-            label={t`stream URL`}
-            value={settings.url ?? ""}
-            onChange={(url) => set("url", url)}
-            placeholder="srt://127.0.0.1:4000?streamid=play/live/stream"
-            startRevealed={creating}
-          />
-        </Field>
+          value={settings.url ?? ""}
+          onChange={(url) => set("url", url)}
+          creating={creating}
+        />
       )}
       <MoreSettings>
         <Field
@@ -920,6 +965,138 @@ function MediaFields({
           label={t`Show nothing when playback ends`}
           checked={settings.clear_on_media_end}
           onChange={(value) => set("clear_on_media_end", value)}
+        />
+        <Toggle
+          id={`${ids}-hw`}
+          label={t`Use hardware decoding when available`}
+          checked={settings.hw_decode}
+          onChange={(value) => set("hw_decode", value)}
+        />
+      </MoreSettings>
+    </>
+  );
+}
+
+function IrlFields({
+  settings,
+  onChange,
+  replacing,
+  creating,
+}: {
+  settings: IrlSettings;
+  onChange: (settings: IrlSettings) => void;
+  replacing: boolean;
+  creating: boolean;
+}) {
+  const ids = useId();
+  const set = <K extends keyof IrlSettings>(key: K, value: IrlSettings[K]) =>
+    onChange({ ...settings, [key]: value });
+  return (
+    <>
+      {replacing && (
+        <StreamUrlField
+          id={`${ids}-url`}
+          value={settings.url ?? ""}
+          onChange={(url) => set("url", url)}
+          creating={creating}
+        />
+      )}
+      <MoreSettings>
+        <div className="grid grid-cols-2 gap-3">
+          <NumberField
+            id={`${ids}-buffer`}
+            label={t`Target buffer (ms)`}
+            value={settings.target_buffer_ms}
+            min={20}
+            max={8000}
+            onChange={(value) => set("target_buffer_ms", value)}
+          />
+          <NumberField
+            id={`${ids}-reconnect`}
+            label={t`Reconnect delay (s)`}
+            value={settings.reconnect_delay_sec}
+            min={1}
+            max={60}
+            onChange={(value) => set("reconnect_delay_sec", value)}
+          />
+        </div>
+        <Toggle
+          id={`${ids}-adaptive`}
+          label={t`Speed playback up or down to keep the delay steady`}
+          checked={settings.adaptive_latency}
+          onChange={(value) => set("adaptive_latency", value)}
+        />
+        <Toggle
+          id={`${ids}-low-latency`}
+          label={t`Low latency audio (no buffer)`}
+          checked={settings.low_latency_audio}
+          onChange={(value) => set("low_latency_audio", value)}
+        />
+        <Toggle
+          id={`${ids}-close`}
+          label={t`Close the stream while it isn’t shown`}
+          checked={settings.close_when_inactive}
+          onChange={(value) => set("close_when_inactive", value)}
+        />
+        <Toggle
+          id={`${ids}-clear`}
+          label={t`Show nothing when the stream ends`}
+          checked={settings.clear_on_disconnect}
+          onChange={(value) => set("clear_on_disconnect", value)}
+        />
+      </MoreSettings>
+    </>
+  );
+}
+
+function SmoothMediaFields({
+  settings,
+  onChange,
+  replacing,
+  creating,
+}: {
+  settings: SmoothMediaSettings;
+  onChange: (settings: SmoothMediaSettings) => void;
+  replacing: boolean;
+  creating: boolean;
+}) {
+  const ids = useId();
+  // Its values can only be set in OBS, so it's no choice for a source that doesn't have it.
+  const [custom] = useState(settings.profile === "custom");
+  const set = <K extends keyof SmoothMediaSettings>(key: K, value: SmoothMediaSettings[K]) =>
+    onChange({ ...settings, [key]: value });
+  return (
+    <>
+      {replacing && (
+        <StreamUrlField
+          id={`${ids}-url`}
+          value={settings.url ?? ""}
+          onChange={(url) => set("url", url)}
+          creating={creating}
+        />
+      )}
+      <Field id={`${ids}-profile`} label={t`Latency profile`}>
+        <Select
+          value={settings.profile}
+          onValueChange={(value) => set("profile", value as SmoothMediaSettings["profile"])}
+        >
+          <SelectTrigger id={`${ids}-profile`} className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="low">{t`Low latency, for strong connections`}</SelectItem>
+            <SelectItem value="balanced">{t`Balanced, for most IRL streams`}</SelectItem>
+            <SelectItem value="steady">{t`Rock solid, for weak connections`}</SelectItem>
+            {custom && <SelectItem value="custom">{t`Custom, as set in OBS`}</SelectItem>}
+          </SelectContent>
+        </Select>
+      </Field>
+      <MoreSettings>
+        <Toggle
+          id={`${ids}-close`}
+          label={t`Close the stream while it isn’t shown`}
+          checked={settings.close_when_inactive}
+          onChange={(value) => set("close_when_inactive", value)}
         />
         <Toggle
           id={`${ids}-hw`}
