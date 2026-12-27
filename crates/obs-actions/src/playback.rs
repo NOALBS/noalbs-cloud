@@ -1,4 +1,4 @@
-//! What a Media or VLC source plays: a feed's address as each of them needs
+//! What a source that plays streams plays: a feed's address as each of them needs
 //! it, and reading and replacing it whole.
 
 use std::collections::HashSet;
@@ -24,7 +24,8 @@ pub enum VlcUnsupported {
     Passphrase,
 }
 
-/// The URL that plays a feed in a Media Source, or in a VLC source (`vlc`).
+/// The URL that plays a feed in a VLC source (`vlc`), or in any of the others:
+/// they all open it with FFmpeg.
 pub fn feed_url(
     playback_url: &str,
     srt: bool,
@@ -92,6 +93,16 @@ pub enum Playback {
         /// As OBS stores it: `value` is what to play, the rest is its list's own.
         playlist: Vec<Value>,
     },
+    Irl {
+        url: String,
+        /// `key=value` pairs that can change what the URL means (`mode=listener`).
+        ffmpeg_options: String,
+    },
+    SmoothMedia {
+        input: String,
+        input_format: String,
+        ffmpeg_options: String,
+    },
 }
 
 /// Playback URLs can hold keys, so they never end up in a log.
@@ -100,23 +111,67 @@ impl std::fmt::Debug for Playback {
         f.write_str(match self {
             Self::Media { .. } => "Playback::Media(..)",
             Self::Vlc { .. } => "Playback::Vlc(..)",
+            Self::Irl { .. } => "Playback::Irl(..)",
+            Self::SmoothMedia { .. } => "Playback::SmoothMedia(..)",
         })
     }
 }
 
 impl Playback {
-    /// A source that plays only `url`.
-    pub fn stream(url: String, vlc: bool) -> Self {
-        if vlc {
-            Self::Vlc {
-                playlist: vec![json!({ "value": url, "hidden": false, "selected": false })],
-            }
-        } else {
-            Self::Media {
+    /// The same kind of source, playing only `url`.
+    pub fn playing(&self, url: String) -> Self {
+        match self {
+            Self::Media { .. } => Self::Media {
                 is_local_file: false,
                 input: url,
                 input_format: String::new(),
-            }
+            },
+            Self::Vlc { .. } => Self::Vlc {
+                playlist: vec![json!({ "value": url, "hidden": false, "selected": false })],
+            },
+            Self::Irl { .. } => Self::Irl {
+                url,
+                ffmpeg_options: String::new(),
+            },
+            Self::SmoothMedia { .. } => Self::SmoothMedia {
+                input: url,
+                input_format: String::new(),
+                ffmpeg_options: String::new(),
+            },
+        }
+    }
+
+    /// The same stream at its new address: how it's opened stays.
+    pub fn moved_to(self, new: String) -> Self {
+        match self {
+            Self::Media { input_format, .. } => Self::Media {
+                is_local_file: false,
+                input: new,
+                input_format,
+            },
+            Self::Vlc { .. } => self.playing(new),
+            Self::Irl { ffmpeg_options, .. } => Self::Irl {
+                url: new,
+                ffmpeg_options,
+            },
+            Self::SmoothMedia {
+                input_format,
+                ffmpeg_options,
+                ..
+            } => Self::SmoothMedia {
+                input: new,
+                input_format,
+                ffmpeg_options,
+            },
+        }
+    }
+
+    pub fn kind(&self) -> EditableKind {
+        match self {
+            Self::Media { .. } => EditableKind::Media,
+            Self::Vlc { .. } => EditableKind::Vlc,
+            Self::Irl { .. } => EditableKind::Irl,
+            Self::SmoothMedia { .. } => EditableKind::SmoothMedia,
         }
     }
 
@@ -133,6 +188,7 @@ impl Playback {
                 ..
             } => Some(input),
             Self::Media { .. } => None,
+            Self::Irl { url: input, .. } | Self::SmoothMedia { input, .. } => Some(input),
             Self::Vlc { playlist } => match playlist.as_slice() {
                 [only] => only["value"].as_str(),
                 _ => None,
@@ -152,6 +208,7 @@ impl Playback {
             Self::Vlc { playlist } => playlist
                 .iter()
                 .any(|entry| entry["value"].as_str().is_some_and(same)),
+            Self::Irl { url: input, .. } | Self::SmoothMedia { input, .. } => same(input),
         }
     }
 
@@ -183,6 +240,32 @@ impl Playback {
             (Self::Vlc { playlist: a }, Self::Vlc { playlist: b }) => {
                 a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a["value"] == b["value"])
             }
+            (
+                Self::Irl {
+                    url: a,
+                    ffmpeg_options: a_options,
+                },
+                Self::Irl {
+                    url: b,
+                    ffmpeg_options: b_options,
+                },
+            ) => playback_match_key(a) == playback_match_key(b) && a_options == b_options,
+            (
+                Self::SmoothMedia {
+                    input: a,
+                    input_format: a_format,
+                    ffmpeg_options: a_options,
+                },
+                Self::SmoothMedia {
+                    input: b,
+                    input_format: b_format,
+                    ffmpeg_options: b_options,
+                },
+            ) => {
+                playback_match_key(a) == playback_match_key(b)
+                    && a_format == b_format
+                    && a_options == b_options
+            }
             _ => false,
         }
     }
@@ -198,6 +281,15 @@ impl Playback {
             }),
             EditableKind::Vlc => Some(Self::Vlc {
                 playlist: settings["playlist"].as_array().cloned().unwrap_or_default(),
+            }),
+            EditableKind::Irl => Some(Self::Irl {
+                url: text("url"),
+                ffmpeg_options: text("ffmpeg_options"),
+            }),
+            EditableKind::SmoothMedia => Some(Self::SmoothMedia {
+                input: text("input"),
+                input_format: text("input_format"),
+                ffmpeg_options: text("ffmpeg_options"),
             }),
             EditableKind::Browser | EditableKind::Text => None,
         }
@@ -215,18 +307,31 @@ impl Playback {
                 "input_format": input_format,
             }),
             Self::Vlc { playlist } => json!({ "playlist": playlist }),
+            Self::Irl {
+                url,
+                ffmpeg_options,
+            } => json!({ "url": url, "ffmpeg_options": ffmpeg_options }),
+            Self::SmoothMedia {
+                input,
+                input_format,
+                ffmpeg_options,
+            } => json!({
+                "input": input,
+                "input_format": input_format,
+                "ffmpeg_options": ffmpeg_options,
+            }),
         }
     }
 }
 
 pub struct PlaybackSource {
     pub name: String,
-    /// `None` if it isn't a Media or VLC source.
+    /// `None` if it isn't a source that plays streams.
     pub playback: Option<Playback>,
 }
 
 impl<CT: ClientTransport> ObsClient<CT> {
-    /// Every Media and VLC source by its UUID, which OBS sends from version 30.
+    /// Every source that plays streams by its UUID, which OBS sends from version 30.
     pub async fn playback_sources(&self) -> Result<Vec<(Uuid, String, Playback)>> {
         Ok(self
             .playback_settings(&HashSet::new())
@@ -286,18 +391,54 @@ mod tests {
 
     #[test]
     fn compares_what_is_played_not_how_obs_wrote_it() {
-        let media = |url: &str| Playback::stream(url.into(), false);
+        let media = |url: &str| Playback::Media {
+            is_local_file: false,
+            input: url.into(),
+            input_format: String::new(),
+        };
+        let vlc = Playback::Vlc {
+            playlist: vec![json!({ "value": "srt://a:1", "hidden": false })],
+        };
         assert!(
             media("srt://a:1?latency=5&streamid=x")
                 .same_as(&media("srt://a:1?streamid=x&latency=5"))
         );
         assert!(!media("srt://a:1").same_as(&media("srt://b:1")));
-        assert!(!media("srt://a:1").same_as(&Playback::stream("srt://a:1".into(), true)));
+        assert!(!media("srt://a:1").same_as(&vlc));
         let selected = Playback::Vlc {
             playlist: vec![json!({ "value": "srt://a:1", "selected": true })],
         };
-        assert!(selected.same_as(&Playback::stream("srt://a:1".into(), true)));
+        assert!(selected.same_as(&vlc));
         assert!(!format!("{:?}", media("srt://secret:1")).contains("secret"));
+    }
+
+    #[test]
+    fn plugin_sources_drop_their_ffmpeg_options_for_another_feed_only() {
+        for (kind, key) in [
+            (EditableKind::Irl, "url"),
+            (EditableKind::SmoothMedia, "input"),
+        ] {
+            let own = Playback::from_obs(
+                kind,
+                &json!({ key: "srt://0.0.0.0:9000", "ffmpeg_options": "mode=listener" }),
+            )
+            .unwrap();
+            assert_eq!(own.kind(), kind);
+            assert!(own.plays("srt://0.0.0.0:9000"));
+
+            let friend = own.playing("srt://friend:1".into());
+            assert_eq!(friend.only_url(), Some("srt://friend:1"));
+            assert_eq!(friend.to_obs()["ffmpeg_options"], "");
+            assert!(!friend.same_as(&own) && friend.same_as(&friend.clone()));
+
+            let moved = own.clone().moved_to("srt://0.0.0.0:9001".into()).to_obs();
+            assert_eq!(moved[key], "srt://0.0.0.0:9001");
+            assert_eq!(moved["ffmpeg_options"], "mode=listener");
+
+            // What's saved before a swap has to come back the same.
+            let saved = serde_json::to_string(&own).unwrap();
+            assert!(own == serde_json::from_str(&saved).unwrap());
+        }
     }
 
     #[tokio::test]

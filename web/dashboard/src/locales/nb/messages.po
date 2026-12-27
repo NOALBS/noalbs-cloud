@@ -917,10 +917,6 @@ msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, one {# kolonne} other {# kolonner}}"
 
 #: src/components/feed-editor.tsx
-msgid "{name} — Media Source"
-msgstr "{name} — Mediekilde"
-
-#: src/components/feed-editor.tsx
 msgid "{name} — VLC playlist item {position}"
 msgstr "{name} — Element {position} i VLC-spillelisten"
 
@@ -2012,6 +2008,10 @@ msgstr "Reserve-SRT"
 msgid "Bad checks in a row before leaving LIVE; one check per second."
 msgstr "Dårlige kontroller på rad før LIVE forlates; én kontroll per sekund."
 
+#: src/components/live/source-editor.tsx
+msgid "Balanced, for most IRL streams"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Band"
 msgstr "Bånd"
@@ -2298,10 +2298,6 @@ msgstr "Lenke til nettleserkilde"
 msgid "Browsers signed in to your account. Sign out any you don’t recognise."
 msgstr "Nettlesere som er logget inn på kontoen din. Logg ut dem du ikke kjenner igjen."
 
-#: src/components/feed-dialogs.tsx
-msgid "Buffering (MB)"
-msgstr "Bufring (MB)"
-
 #. placeholder {0}: countUnits(quantity, addon.unit)
 #: src/components/billing/addon-card.tsx
 msgid "Buy {0}"
@@ -2523,16 +2519,16 @@ msgid "Changes"
 msgstr "Endringer"
 
 #: src/components/live/source-list.tsx
-msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
-msgstr "Endringer her skjer i OBS med en gang. Flytt kilder opp for å vise dem over de andre, eller rediger medie-, VLC-, nettleser- og tekstkilder."
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, browser and text sources."
+msgstr ""
 
 #: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS right away. Move sources up to show them over the others."
 msgstr "Endringer her skjer i OBS med en gang. Flytt kilder opp for å vise dem over de andre."
 
 #: src/components/live/source-list.tsx
-msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
-msgstr "Endringer her gjøres i OBS, mens det strømmes. Flytt kilder opp for å vise dem over de andre, eller rediger medie-, VLC-, nettleser- og tekstkilder."
+msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, browser and text sources."
+msgstr ""
 
 #: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others."
@@ -3349,6 +3345,10 @@ msgstr "Egen CSS er på høyst 20 000 tegn."
 #: src/components/feed-shares-dialog.tsx
 msgid "Custom date"
 msgstr "Egendefinert dato"
+
+#: src/components/live/source-editor.tsx
+msgid "Custom, as set in OBS"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
@@ -4716,6 +4716,10 @@ msgstr "Invitasjoner utløper etter 1 til 30 dager"
 msgid "Invites expire, so ask for a new one if it doesn’t work."
 msgstr "Invitasjoner utløper, så be om en ny hvis den ikke virker."
 
+#: src/components/live/source-editor.tsx
+msgid "IRL Source"
+msgstr ""
+
 #: src/routes/_app/admin/notices.tsx
 msgid "It disappears from this list. The audit log keeps that it existed."
 msgstr "Den forsvinner fra denne listen. Revisjonsloggen beholder at den fantes."
@@ -5041,6 +5045,10 @@ msgstr "Forsinkelse"
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Latency (RTT) triggers"
 msgstr "Forsinkelsesutløsere (RTT)"
+
+#: src/components/live/source-editor.tsx
+msgid "Latency profile"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
@@ -5428,6 +5436,14 @@ msgstr "Lav bitrate"
 msgid "LOW BITRATE"
 msgstr "LAV BITRATE"
 
+#: src/components/live/source-editor.tsx
+msgid "Low latency audio (no buffer)"
+msgstr ""
+
+#: src/components/live/source-editor.tsx
+msgid "Low latency, for strong connections"
+msgstr ""
+
 #. placeholder {0}: addon.name
 #: src/components/billing/addon-card.tsx
 msgid "Lower {0}"
@@ -5600,10 +5616,6 @@ msgstr "Måler…"
 
 #: src/components/live/source-editor.tsx
 msgid "Media source"
-msgstr "Mediekilde"
-
-#: src/components/feed-dialogs.tsx
-msgid "Media Source"
 msgstr "Mediekilde"
 
 #: src/lib/obs-preview.ts
@@ -6056,7 +6068,6 @@ msgstr "Nettverksbuffer (MB)"
 msgid "Network buffering is 0 to 16 MB."
 msgstr "Nettverksbufferen er 0 til 16 MB."
 
-#: src/components/feed-dialogs.tsx
 #: src/components/live/source-editor.tsx
 msgid "Network caching (ms)"
 msgstr "Nettverksbufring (ms)"
@@ -7020,7 +7031,7 @@ msgid "OBS has no audio source by that name anymore. Reload the list."
 msgstr "OBS har ikke lenger en lydkilde med det navnet. Last inn listen på nytt."
 
 #: src/components/play-in-source.tsx
-msgid "OBS has no Media or VLC source to choose. This needs OBS 30 or newer."
+msgid "OBS has no source that can play a feed, like a Media Source. This needs OBS 30 or newer."
 msgstr ""
 
 #: src/lib/api-messages.ts
@@ -7335,10 +7346,6 @@ msgstr "Bare faste priser over null kan kobles til."
 #: src/components/support/break-glass-dialog.tsx
 msgid "Only for abuse, a legal obligation or a security problem, for one hour. Members, billing and secrets stay off-limits. Its owners and admins see your name, the level and this reason until they mark it as seen, and everything you do is in their log."
 msgstr "Bare ved misbruk, en juridisk forpliktelse eller et sikkerhetsproblem, i én time. Medlemmer, fakturering og hemmeligheter forblir utilgjengelige. Eierne og adminene ser navnet ditt, nivået og denne begrunnelsen til de merker det som sett, og alt du gjør, står i loggen deres."
-
-#: src/lib/api-messages.ts
-msgid "Only media, VLC, browser and text sources can be edited here. Change this one in OBS."
-msgstr "Her kan bare medie-, VLC-, nettleser- og tekstkilder redigeres. Endre denne i OBS."
 
 #: src/lib/api-messages.ts
 msgid "Only members of the workspace can do this"
@@ -8154,7 +8161,6 @@ msgstr "Mottakere kan se avspillingsadressen. Del den bare med folk du stoler p�
 msgid "Reconnect"
 msgstr "Koble til igjen"
 
-#: src/components/feed-dialogs.tsx
 #: src/components/live/source-editor.tsx
 msgid "Reconnect delay (s)"
 msgstr "Ventetid før ny tilkobling (s)"
@@ -8699,6 +8705,10 @@ msgstr "Høyre"
 #: src/lib/stream-server-kinds.ts
 msgid "RIST receiver"
 msgstr "RIST-mottaker"
+
+#: src/components/live/source-editor.tsx
+msgid "Rock solid, for weak connections"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Role"
@@ -9383,6 +9393,10 @@ msgstr "Vis den med en gang"
 msgid "Show nothing when playback ends"
 msgstr "Vis ingenting når avspillingen er ferdig"
 
+#: src/components/live/source-editor.tsx
+msgid "Show nothing when the stream ends"
+msgstr ""
+
 #: src/components/support-access.tsx
 #: src/routes/_app/admin/audit.tsx
 msgid "Show older"
@@ -9555,6 +9569,10 @@ msgstr "Størrelse"
 msgid "slot"
 msgstr "plass"
 
+#: src/components/live/source-editor.tsx
+msgid "Smooth Media Source"
+msgstr ""
+
 #: src/components/history/raw-explorer.tsx
 msgid "Snapshot"
 msgstr "Øyeblikksbilde"
@@ -9631,6 +9649,10 @@ msgstr "Kilder vises når OBS er tilkoblet."
 #: src/components/live/live-header.tsx
 msgid "Space"
 msgstr "Mellomrom"
+
+#: src/components/live/source-editor.tsx
+msgid "Speed playback up or down to keep the delay steady"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Sponsor on GitHub"
@@ -10388,6 +10410,10 @@ msgstr "Trykk på kilder for å vise eller skjule dem her. Bare denne nettlesere
 msgid "Tap to switch"
 msgstr "Trykk for å bytte"
 
+#: src/components/live/source-editor.tsx
+msgid "Target buffer (ms)"
+msgstr ""
+
 #: src/components/orgs/org-shell.tsx
 #: src/routes/_app/$workspace/overview.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
@@ -10942,6 +10968,10 @@ msgstr "Switcheren strømmer ikke. Markører settes på den pågående strømmen
 msgid "The switcher uses it ({0}): pick another on the Scenes page first."
 msgstr "Switcheren bruker den ({0}): velg en annen på Scener-siden først."
 
+#: src/lib/api-messages.ts
+msgid "The target buffer is 20 to 8,000 ms."
+msgstr ""
+
 #: src/components/admin/organization-limits-form.tsx
 msgid "The team isn't counted."
 msgstr "Teamet telles ikke."
@@ -11142,13 +11172,13 @@ msgstr "Dette er switcherens Oppdater-scene. Velg en annen på Scener-siden før
 msgid "This is the switcher's Starting scene. Pick another one on the Scenes page first."
 msgstr "Dette er switcherens Start-scene. Velg en annen på Scener-siden først."
 
-#: src/components/play-in-source.tsx
-msgid "This isn’t a Media or VLC source anymore. Choose another one."
-msgstr ""
-
 #: src/routes/integrate-stream-server.tsx
 msgid "This kind has no other settings."
 msgstr "Denne typen har ingen andre innstillinger."
+
+#: src/lib/api-messages.ts
+msgid "This kind of source can't be edited here. Change it in OBS."
+msgstr ""
 
 #: src/components/transfer-ownership.tsx
 msgid "this member"
@@ -11233,6 +11263,10 @@ msgstr "Denne delte strømmen er allerede knyttet til denne svitsjeren"
 #: src/components/play-in-source.tsx
 #: src/lib/api-messages.ts
 msgid "This source already plays a shared feed. Choose one with your own video."
+msgstr ""
+
+#: src/components/play-in-source.tsx
+msgid "This source can’t play streams. Choose another one."
 msgstr ""
 
 #: src/components/live/activity-feed.tsx
@@ -11681,10 +11715,6 @@ msgstr "Bruk standard"
 msgid "Use different scenes while this server is the one in use."
 msgstr "Bruk andre scener mens denne serveren er den som er i bruk."
 
-#: src/components/feed-dialogs.tsx
-msgid "Use hardware decoding"
-msgstr "Bruk maskinvaredekoding"
-
 #: src/components/live/source-editor.tsx
 msgid "Use hardware decoding when available"
 msgstr "Bruk maskinvaredekoding når det er mulig"
@@ -11805,10 +11835,6 @@ msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
-msgstr "VLC-videokilde"
-
-#: src/components/feed-dialogs.tsx
-msgid "VLC Video Source"
 msgstr "VLC-videokilde"
 
 #: src/components/live/source-editor.tsx

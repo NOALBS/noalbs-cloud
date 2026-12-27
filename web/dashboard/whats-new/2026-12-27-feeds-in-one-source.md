@@ -1,6 +1,6 @@
 ---
 title: Play every feed in one OBS source
-summary: Choose a Media or VLC source, and NOALBS plays the feed of whichever server is in use in it. Feeds shared with you now join your stream servers on their own.
+summary: Choose a source, and NOALBS plays the feed of whichever server is in use in it. Feeds shared with you now join your stream servers on their own.
 image: images/2026-12-27-feeds-in-one-source.webp
 image_alt: A stream server's settings with its video feed set to play in the OBS source Backpack camera
 ---
@@ -15,8 +15,9 @@ Choose the same source for a friend's shared feed. When your own stream drops an
 your source. When they stop, or the share ends, NOALBS puts back what you had. The order of your stream servers
 decides who goes first.
 
-Works with **Media Source** and **VLC Video Source**, and needs OBS 30 or newer. If you change the source in OBS while
-a feed plays in it, NOALBS leaves it alone until another server is in use.
+Works with **Media Source** and **VLC Video Source**, and with the **IRL Source** and **Smooth Media Source** plugins.
+It needs OBS 30 or newer. If you change the source in OBS while a feed plays in it, NOALBS leaves it alone until
+another server is in use.
 
 ## Feeds moved to Stream servers
 

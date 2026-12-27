@@ -95,7 +95,7 @@ const REFRESH_MS = 10_000;
  * from the card for this viewer (by source, so on every scene), like the scene grid.
  *
  * "Edit" changes OBS itself: sources move up and down their scene or group,
- * and media, VLC, browser and text sources can be added and edited. Moving is only
+ * and the kinds in `EditableKind` can be added and edited. Moving is only
  * possible there, so a tap on a phone can't rearrange the scene by accident.
  */
 export function SourceList({
@@ -570,12 +570,12 @@ export function SourceList({
               isOffAirPreview ? (
                 <Trans>
                   Changes here are made in OBS right away. Move sources up to show them over the
-                  others, or edit media, VLC, browser and text sources.
+                  others, or edit media, browser and text sources.
                 </Trans>
               ) : (
                 <Trans>
                   Changes here are made in OBS, on stream. Move sources up to show them over the
-                  others, or edit media, VLC, browser and text sources.
+                  others, or edit media, browser and text sources.
                 </Trans>
               )
             ) : isOffAirPreview ? (

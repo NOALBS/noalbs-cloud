@@ -917,10 +917,6 @@ msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, one {# colonne} other {# colonnes}}"
 
 #: src/components/feed-editor.tsx
-msgid "{name} — Media Source"
-msgstr "{name} — Source média"
-
-#: src/components/feed-editor.tsx
 msgid "{name} — VLC playlist item {position}"
 msgstr "{name} — Élément {position} de la liste de lecture VLC"
 
@@ -2012,6 +2008,10 @@ msgstr "SRT de secours"
 msgid "Bad checks in a row before leaving LIVE; one check per second."
 msgstr "Vérifications négatives consécutives avant de quitter LIVE ; une vérification par seconde."
 
+#: src/components/live/source-editor.tsx
+msgid "Balanced, for most IRL streams"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Band"
 msgstr "Bande"
@@ -2298,10 +2298,6 @@ msgstr "Lien de la source navigateur"
 msgid "Browsers signed in to your account. Sign out any you don’t recognise."
 msgstr "Navigateurs connectés à votre compte. Déconnectez ceux que vous ne reconnaissez pas."
 
-#: src/components/feed-dialogs.tsx
-msgid "Buffering (MB)"
-msgstr "Mise en mémoire tampon (Mo)"
-
 #. placeholder {0}: countUnits(quantity, addon.unit)
 #: src/components/billing/addon-card.tsx
 msgid "Buy {0}"
@@ -2523,16 +2519,16 @@ msgid "Changes"
 msgstr "Modifications"
 
 #: src/components/live/source-list.tsx
-msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
-msgstr "Les modifications ici sont appliquées immédiatement dans OBS. Montez les sources pour les afficher au-dessus des autres, ou modifiez les sources média, VLC, navigateur et texte."
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, browser and text sources."
+msgstr ""
 
 #: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS right away. Move sources up to show them over the others."
 msgstr "Les modifications ici sont appliquées immédiatement dans OBS. Montez les sources pour les afficher au-dessus des autres."
 
 #: src/components/live/source-list.tsx
-msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
-msgstr "Les changements faits ici le sont dans OBS, en direct. Montez les sources pour les afficher par-dessus les autres, ou modifiez les sources média, VLC, navigateur et texte."
+msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, browser and text sources."
+msgstr ""
 
 #: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others."
@@ -3349,6 +3345,10 @@ msgstr "Le CSS personnalisé fait au plus 20 000 caractères."
 #: src/components/feed-shares-dialog.tsx
 msgid "Custom date"
 msgstr "Date personnalisée"
+
+#: src/components/live/source-editor.tsx
+msgid "Custom, as set in OBS"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
@@ -4716,6 +4716,10 @@ msgstr "Les invitations expirent après 1 à 30 jours"
 msgid "Invites expire, so ask for a new one if it doesn’t work."
 msgstr "Les invitations expirent : demandez-en une nouvelle si celle-ci ne fonctionne pas."
 
+#: src/components/live/source-editor.tsx
+msgid "IRL Source"
+msgstr ""
+
 #: src/routes/_app/admin/notices.tsx
 msgid "It disappears from this list. The audit log keeps that it existed."
 msgstr "Elle disparaît de cette liste. Le journal d’audit garde la trace de son existence."
@@ -5041,6 +5045,10 @@ msgstr "Latence"
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Latency (RTT) triggers"
 msgstr "Paliers de latence (RTT)"
+
+#: src/components/live/source-editor.tsx
+msgid "Latency profile"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
@@ -5428,6 +5436,14 @@ msgstr "Débit faible"
 msgid "LOW BITRATE"
 msgstr "DÉBIT FAIBLE"
 
+#: src/components/live/source-editor.tsx
+msgid "Low latency audio (no buffer)"
+msgstr ""
+
+#: src/components/live/source-editor.tsx
+msgid "Low latency, for strong connections"
+msgstr ""
+
 #. placeholder {0}: addon.name
 #: src/components/billing/addon-card.tsx
 msgid "Lower {0}"
@@ -5600,10 +5616,6 @@ msgstr "Mesure…"
 
 #: src/components/live/source-editor.tsx
 msgid "Media source"
-msgstr "Source média"
-
-#: src/components/feed-dialogs.tsx
-msgid "Media Source"
 msgstr "Source média"
 
 #: src/lib/obs-preview.ts
@@ -6056,7 +6068,6 @@ msgstr "Mise en mémoire tampon réseau (Mo)"
 msgid "Network buffering is 0 to 16 MB."
 msgstr "La mise en mémoire tampon réseau va de 0 à 16 Mo."
 
-#: src/components/feed-dialogs.tsx
 #: src/components/live/source-editor.tsx
 msgid "Network caching (ms)"
 msgstr "Cache réseau (ms)"
@@ -7020,7 +7031,7 @@ msgid "OBS has no audio source by that name anymore. Reload the list."
 msgstr "OBS n’a plus de source audio à ce nom. Rechargez la liste."
 
 #: src/components/play-in-source.tsx
-msgid "OBS has no Media or VLC source to choose. This needs OBS 30 or newer."
+msgid "OBS has no source that can play a feed, like a Media Source. This needs OBS 30 or newer."
 msgstr ""
 
 #: src/lib/api-messages.ts
@@ -7335,10 +7346,6 @@ msgstr "Seuls les prix forfaitaires supérieurs à zéro peuvent être associés
 #: src/components/support/break-glass-dialog.tsx
 msgid "Only for abuse, a legal obligation or a security problem, for one hour. Members, billing and secrets stay off-limits. Its owners and admins see your name, the level and this reason until they mark it as seen, and everything you do is in their log."
 msgstr "Uniquement en cas d’abus, d’obligation légale ou de problème de sécurité, pendant une heure. Les membres, la facturation et les secrets restent inaccessibles. Ses propriétaires et admins voient votre nom, le niveau et ce motif jusqu’à ce qu’ils le marquent comme vu, et tout ce que vous faites figure dans leur journal."
-
-#: src/lib/api-messages.ts
-msgid "Only media, VLC, browser and text sources can be edited here. Change this one in OBS."
-msgstr "Seules les sources média, VLC, navigateur et texte se modifient ici. Modifiez celle-ci dans OBS."
 
 #: src/lib/api-messages.ts
 msgid "Only members of the workspace can do this"
@@ -8154,7 +8161,6 @@ msgstr "Les destinataires peuvent voir l’adresse de lecture. Partagez-la uniqu
 msgid "Reconnect"
 msgstr "Reconnecter"
 
-#: src/components/feed-dialogs.tsx
 #: src/components/live/source-editor.tsx
 msgid "Reconnect delay (s)"
 msgstr "Délai de reconnexion (s)"
@@ -8699,6 +8705,10 @@ msgstr "Droite"
 #: src/lib/stream-server-kinds.ts
 msgid "RIST receiver"
 msgstr "Récepteur RIST"
+
+#: src/components/live/source-editor.tsx
+msgid "Rock solid, for weak connections"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Role"
@@ -9383,6 +9393,10 @@ msgstr "L’afficher tout de suite"
 msgid "Show nothing when playback ends"
 msgstr "Ne rien afficher à la fin de la lecture"
 
+#: src/components/live/source-editor.tsx
+msgid "Show nothing when the stream ends"
+msgstr ""
+
 #: src/components/support-access.tsx
 #: src/routes/_app/admin/audit.tsx
 msgid "Show older"
@@ -9555,6 +9569,10 @@ msgstr "Taille"
 msgid "slot"
 msgstr "emplacement"
 
+#: src/components/live/source-editor.tsx
+msgid "Smooth Media Source"
+msgstr ""
+
 #: src/components/history/raw-explorer.tsx
 msgid "Snapshot"
 msgstr "Instantané"
@@ -9631,6 +9649,10 @@ msgstr "Les sources apparaissent une fois OBS connecté."
 #: src/components/live/live-header.tsx
 msgid "Space"
 msgstr "Espace"
+
+#: src/components/live/source-editor.tsx
+msgid "Speed playback up or down to keep the delay steady"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Sponsor on GitHub"
@@ -10388,6 +10410,10 @@ msgstr "Touchez des sources pour les afficher ou les masquer ici. Seul ce naviga
 msgid "Tap to switch"
 msgstr "Toucher pour basculer"
 
+#: src/components/live/source-editor.tsx
+msgid "Target buffer (ms)"
+msgstr ""
+
 #: src/components/orgs/org-shell.tsx
 #: src/routes/_app/$workspace/overview.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
@@ -10942,6 +10968,10 @@ msgstr "Le switcher n’est pas en stream. Les marqueurs se posent sur le stream
 msgid "The switcher uses it ({0}): pick another on the Scenes page first."
 msgstr "Le switcher l’utilise ({0}) : choisissez-en d’abord une autre sur la page Scènes."
 
+#: src/lib/api-messages.ts
+msgid "The target buffer is 20 to 8,000 ms."
+msgstr ""
+
 #: src/components/admin/organization-limits-form.tsx
 msgid "The team isn't counted."
 msgstr "L’équipe n’est pas comptée."
@@ -11142,13 +11172,13 @@ msgstr "C’est la scène Rafraîchir du switcher. Choisissez-en d’abord une a
 msgid "This is the switcher's Starting scene. Pick another one on the Scenes page first."
 msgstr "C’est la scène Début du switcher. Choisissez-en d’abord une autre sur la page Scènes."
 
-#: src/components/play-in-source.tsx
-msgid "This isn’t a Media or VLC source anymore. Choose another one."
-msgstr ""
-
 #: src/routes/integrate-stream-server.tsx
 msgid "This kind has no other settings."
 msgstr "Ce type n’a pas d’autres réglages."
+
+#: src/lib/api-messages.ts
+msgid "This kind of source can't be edited here. Change it in OBS."
+msgstr ""
 
 #: src/components/transfer-ownership.tsx
 msgid "this member"
@@ -11233,6 +11263,10 @@ msgstr "Ce flux partagé est déjà lié à ce sélecteur"
 #: src/components/play-in-source.tsx
 #: src/lib/api-messages.ts
 msgid "This source already plays a shared feed. Choose one with your own video."
+msgstr ""
+
+#: src/components/play-in-source.tsx
+msgid "This source can’t play streams. Choose another one."
 msgstr ""
 
 #: src/components/live/activity-feed.tsx
@@ -11681,10 +11715,6 @@ msgstr "Utiliser la valeur par défaut"
 msgid "Use different scenes while this server is the one in use."
 msgstr "Utiliser des scènes différentes quand ce serveur est celui en service."
 
-#: src/components/feed-dialogs.tsx
-msgid "Use hardware decoding"
-msgstr "Utiliser le décodage matériel"
-
 #: src/components/live/source-editor.tsx
 msgid "Use hardware decoding when available"
 msgstr "Utiliser le décodage matériel si possible"
@@ -11805,10 +11835,6 @@ msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
-msgstr "Source vidéo VLC"
-
-#: src/components/feed-dialogs.tsx
-msgid "VLC Video Source"
 msgstr "Source vidéo VLC"
 
 #: src/components/live/source-editor.tsx

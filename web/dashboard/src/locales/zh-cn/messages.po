@@ -917,10 +917,6 @@ msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, other {# 列}}"
 
 #: src/components/feed-editor.tsx
-msgid "{name} — Media Source"
-msgstr "{name} — 媒体源"
-
-#: src/components/feed-editor.tsx
 msgid "{name} — VLC playlist item {position}"
 msgstr "{name} — VLC 播放列表第 {position} 项"
 
@@ -2012,6 +2008,10 @@ msgstr "备用 SRT"
 msgid "Bad checks in a row before leaving LIVE; one check per second."
 msgstr "离开 LIVE 前需连续失败的检查次数；每秒检查一次。"
 
+#: src/components/live/source-editor.tsx
+msgid "Balanced, for most IRL streams"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Band"
 msgstr "频段"
@@ -2298,10 +2298,6 @@ msgstr "浏览器来源链接"
 msgid "Browsers signed in to your account. Sign out any you don’t recognise."
 msgstr "已登录你账号的浏览器。如有你不认识的，请将其退出登录。"
 
-#: src/components/feed-dialogs.tsx
-msgid "Buffering (MB)"
-msgstr "缓冲（MB）"
-
 #. placeholder {0}: countUnits(quantity, addon.unit)
 #: src/components/billing/addon-card.tsx
 msgid "Buy {0}"
@@ -2523,16 +2519,16 @@ msgid "Changes"
 msgstr "变更"
 
 #: src/components/live/source-list.tsx
-msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
-msgstr "此处的更改会立即应用到 OBS。向上移动源以将其显示在其他源上方，或编辑媒体、VLC、浏览器和文本源。"
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, browser and text sources."
+msgstr ""
 
 #: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS right away. Move sources up to show them over the others."
 msgstr "此处的更改会立即应用到 OBS。向上移动源以将其显示在其他源上方。"
 
 #: src/components/live/source-list.tsx
-msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
-msgstr "这里的修改会直接作用于直播中的 OBS。把来源往上移，可显示在其他来源之上；也可以编辑媒体源、VLC 源、浏览器源和文本源。"
+msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, browser and text sources."
+msgstr ""
 
 #: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others."
@@ -3349,6 +3345,10 @@ msgstr "自定义 CSS 最多 20,000 个字符。"
 #: src/components/feed-shares-dialog.tsx
 msgid "Custom date"
 msgstr "自定义日期"
+
+#: src/components/live/source-editor.tsx
+msgid "Custom, as set in OBS"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
@@ -4716,6 +4716,10 @@ msgstr "邀请的有效期为 1 至 30 天"
 msgid "Invites expire, so ask for a new one if it doesn’t work."
 msgstr "邀请会过期，如果无法使用，请索取新的邀请。"
 
+#: src/components/live/source-editor.tsx
+msgid "IRL Source"
+msgstr ""
+
 #: src/routes/_app/admin/notices.tsx
 msgid "It disappears from this list. The audit log keeps that it existed."
 msgstr "它会从此列表中消失。审计日志会保留其存在记录。"
@@ -5041,6 +5045,10 @@ msgstr "延迟"
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Latency (RTT) triggers"
 msgstr "延迟（RTT）触发值"
+
+#: src/components/live/source-editor.tsx
+msgid "Latency profile"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
@@ -5428,6 +5436,14 @@ msgstr "低码率"
 msgid "LOW BITRATE"
 msgstr "低码率"
 
+#: src/components/live/source-editor.tsx
+msgid "Low latency audio (no buffer)"
+msgstr ""
+
+#: src/components/live/source-editor.tsx
+msgid "Low latency, for strong connections"
+msgstr ""
+
 #. placeholder {0}: addon.name
 #: src/components/billing/addon-card.tsx
 msgid "Lower {0}"
@@ -5600,10 +5616,6 @@ msgstr "测量中……"
 
 #: src/components/live/source-editor.tsx
 msgid "Media source"
-msgstr "媒体源"
-
-#: src/components/feed-dialogs.tsx
-msgid "Media Source"
 msgstr "媒体源"
 
 #: src/lib/obs-preview.ts
@@ -6056,7 +6068,6 @@ msgstr "网络缓冲（MB）"
 msgid "Network buffering is 0 to 16 MB."
 msgstr "网络缓冲为 0 到 16 MB。"
 
-#: src/components/feed-dialogs.tsx
 #: src/components/live/source-editor.tsx
 msgid "Network caching (ms)"
 msgstr "网络缓存（毫秒）"
@@ -7020,7 +7031,7 @@ msgid "OBS has no audio source by that name anymore. Reload the list."
 msgstr "OBS 中已没有该名称的音频来源。请重新加载列表。"
 
 #: src/components/play-in-source.tsx
-msgid "OBS has no Media or VLC source to choose. This needs OBS 30 or newer."
+msgid "OBS has no source that can play a feed, like a Media Source. This needs OBS 30 or newer."
 msgstr ""
 
 #: src/lib/api-messages.ts
@@ -7335,10 +7346,6 @@ msgstr "只能关联大于零的固定费率价格。"
 #: src/components/support/break-glass-dialog.tsx
 msgid "Only for abuse, a legal obligation or a security problem, for one hour. Members, billing and secrets stay off-limits. Its owners and admins see your name, the level and this reason until they mark it as seen, and everything you do is in their log."
 msgstr "仅限滥用、法律义务或安全问题，时限一小时。成员、账单和密钥仍不可访问。其所有者和管理员会看到你的姓名、访问级别和此原因，直到他们标记为已查看；你的所有操作都会记录在他们的日志中。"
-
-#: src/lib/api-messages.ts
-msgid "Only media, VLC, browser and text sources can be edited here. Change this one in OBS."
-msgstr "这里只能编辑媒体源、VLC 源、浏览器源和文本源。请在 OBS 中修改这个来源。"
 
 #: src/lib/api-messages.ts
 msgid "Only members of the workspace can do this"
@@ -8154,7 +8161,6 @@ msgstr "接收者可以看到播放地址。请只与信任的人共享。"
 msgid "Reconnect"
 msgstr "重新连接"
 
-#: src/components/feed-dialogs.tsx
 #: src/components/live/source-editor.tsx
 msgid "Reconnect delay (s)"
 msgstr "重连等待时间（秒）"
@@ -8699,6 +8705,10 @@ msgstr "右侧"
 #: src/lib/stream-server-kinds.ts
 msgid "RIST receiver"
 msgstr "RIST 接收端"
+
+#: src/components/live/source-editor.tsx
+msgid "Rock solid, for weak connections"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Role"
@@ -9383,6 +9393,10 @@ msgstr "立即显示"
 msgid "Show nothing when playback ends"
 msgstr "播放结束后不显示任何内容"
 
+#: src/components/live/source-editor.tsx
+msgid "Show nothing when the stream ends"
+msgstr ""
+
 #: src/components/support-access.tsx
 #: src/routes/_app/admin/audit.tsx
 msgid "Show older"
@@ -9555,6 +9569,10 @@ msgstr "尺寸"
 msgid "slot"
 msgstr "名额"
 
+#: src/components/live/source-editor.tsx
+msgid "Smooth Media Source"
+msgstr ""
+
 #: src/components/history/raw-explorer.tsx
 msgid "Snapshot"
 msgstr "快照"
@@ -9631,6 +9649,10 @@ msgstr "连接 OBS 后会显示来源。"
 #: src/components/live/live-header.tsx
 msgid "Space"
 msgstr "空格"
+
+#: src/components/live/source-editor.tsx
+msgid "Speed playback up or down to keep the delay steady"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Sponsor on GitHub"
@@ -10388,6 +10410,10 @@ msgstr "点按来源以在此处显示或隐藏。仅此浏览器会记住，不
 msgid "Tap to switch"
 msgstr "点按切换"
 
+#: src/components/live/source-editor.tsx
+msgid "Target buffer (ms)"
+msgstr ""
+
 #: src/components/orgs/org-shell.tsx
 #: src/routes/_app/$workspace/overview.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
@@ -10942,6 +10968,10 @@ msgstr "切换器未在直播。标记只能添加到进行中的直播。"
 msgid "The switcher uses it ({0}): pick another on the Scenes page first."
 msgstr "切换器正在使用它（{0}）：请先在“场景”页面选择另一个。"
 
+#: src/lib/api-messages.ts
+msgid "The target buffer is 20 to 8,000 ms."
+msgstr ""
+
 #: src/components/admin/organization-limits-form.tsx
 msgid "The team isn't counted."
 msgstr "团队不计入在内。"
@@ -11142,13 +11172,13 @@ msgstr "这是切换器的刷新场景。请先在“场景”页面选择另一
 msgid "This is the switcher's Starting scene. Pick another one on the Scenes page first."
 msgstr "这是切换器的开场场景。请先在“场景”页面选择另一个。"
 
-#: src/components/play-in-source.tsx
-msgid "This isn’t a Media or VLC source anymore. Choose another one."
-msgstr ""
-
 #: src/routes/integrate-stream-server.tsx
 msgid "This kind has no other settings."
 msgstr "此类型没有其他设置。"
+
+#: src/lib/api-messages.ts
+msgid "This kind of source can't be edited here. Change it in OBS."
+msgstr ""
 
 #: src/components/transfer-ownership.tsx
 msgid "this member"
@@ -11233,6 +11263,10 @@ msgstr "此共享源已关联到这个切换器"
 #: src/components/play-in-source.tsx
 #: src/lib/api-messages.ts
 msgid "This source already plays a shared feed. Choose one with your own video."
+msgstr ""
+
+#: src/components/play-in-source.tsx
+msgid "This source can’t play streams. Choose another one."
 msgstr ""
 
 #: src/components/live/activity-feed.tsx
@@ -11681,10 +11715,6 @@ msgstr "使用默认值"
 msgid "Use different scenes while this server is the one in use."
 msgstr "使用此服务器时使用不同的场景。"
 
-#: src/components/feed-dialogs.tsx
-msgid "Use hardware decoding"
-msgstr "使用硬件解码"
-
 #: src/components/live/source-editor.tsx
 msgid "Use hardware decoding when available"
 msgstr "尽量使用硬件解码"
@@ -11805,10 +11835,6 @@ msgstr ""
 
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
-msgstr "VLC 视频源"
-
-#: src/components/feed-dialogs.tsx
-msgid "VLC Video Source"
 msgstr "VLC 视频源"
 
 #: src/components/live/source-editor.tsx

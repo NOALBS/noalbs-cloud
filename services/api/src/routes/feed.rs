@@ -483,7 +483,7 @@ pub fn control_error(error: control::Error) -> ApiError {
         control::Error::NotEditable => ApiError::new(
             StatusCode::CONFLICT,
             "not_editable",
-            "Only media, VLC, browser and text sources can be edited here. Change this one in OBS.",
+            "This kind of source can't be edited here. Change it in OBS.",
         ),
         control::Error::KindUnavailable => ApiError::new(
             StatusCode::CONFLICT,
@@ -1354,7 +1354,7 @@ fn scene_in_use_message(role: control::SceneRole) -> &'static str {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ObsSourceKindsDto {
-    /// What can be added: media and browser sources, VLC if OBS has its plugin.
+    /// What can be added. VLC, IRL Source and Smooth Media Source need their plugin in OBS.
     pub kinds: Vec<EditableKind>,
 }
 
@@ -1367,7 +1367,7 @@ pub struct ObsSourceKindsDto {
     ))]
 async fn obs_source_kinds(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherControl>,
 ) -> ApiResult<Json<ObsSourceKindsDto>> {
     let kinds = state
         .control()
@@ -1391,7 +1391,7 @@ pub struct ObsInputDto {
     pub settings: SourceSettings,
 }
 
-/// A media, VLC, browser or text source's settings, for editing. Members who manage
+/// A source's settings, for editing. Members who manage
 /// switchers only: what it plays can hold a key.
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/input", tag = "live",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), InputQuery),
@@ -1452,7 +1452,7 @@ pub struct SavedSourceDto {
     pub name: String,
 }
 
-/// Add a media, VLC, browser or text source to a scene, on top. Logged in the
+/// Add a source to a scene, on top. Logged in the
 /// activity feed. Members who manage switchers only.
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/inputs", tag = "live",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
@@ -1488,7 +1488,7 @@ async fn create_source(
     Ok((StatusCode::CREATED, Json(SavedSourceDto { name })))
 }
 
-/// Change a media, VLC, browser or text source's settings and name. Saving makes it
+/// Change a source's settings and name. Saving makes it
 /// reload what it plays. Logged in the activity feed (without its URL).
 /// Members who manage switchers only.
 #[utoipa::path(put, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/input", tag = "live",
@@ -1539,6 +1539,7 @@ fn invalid_source_message(invalid: Invalid) -> &'static str {
         Invalid::Playlist => "A VLC source plays 1 to 50 URLs.",
         Invalid::Buffering => "Network buffering is 0 to 16 MB.",
         Invalid::ReconnectDelay => "The reconnect delay is 1 to 60 seconds.",
+        Invalid::TargetBuffer => "The target buffer is 20 to 8,000 ms.",
         Invalid::InputFormat => {
             "The input format is letters, digits and underscores only, like mpegts."
         }

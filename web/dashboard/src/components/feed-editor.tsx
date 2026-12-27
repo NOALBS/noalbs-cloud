@@ -14,6 +14,7 @@ import {
   feedNameOf,
   needsRegion,
 } from "@/components/feed-address-fields";
+import { kindLabels } from "@/components/live/source-editor";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -386,7 +387,7 @@ export function ObsImport({
             const label =
               draft.kind === "vlc"
                 ? t`${name} — VLC playlist item ${position}`
-                : t`${name} — Media Source`;
+                : `${name} — ${kindLabels()[draft.kind]}`;
             return (
               <SelectItem key={`${name}-${position ?? "media"}`} value={String(index)}>
                 {draft.already_saved ? t`${label} (already saved)` : label}

@@ -81,7 +81,7 @@ pub enum Error {
     NotBrowserSource,
     #[error("that's NOALBS Cloud's own browser source")]
     LinkSource,
-    #[error("only media, VLC, browser and text sources can be edited here")]
+    #[error("this kind of source can't be edited here")]
     NotEditable,
     #[error("OBS doesn't have that kind of source")]
     KindUnavailable,
@@ -785,15 +785,15 @@ impl Control {
         Ok(item.source_name)
     }
 
-    /// The kinds of source this OBS can add from the dashboard (VLC needs OBS's
-    /// VLC plugin). Allowed while paused: it only reads.
+    /// The kinds of source this OBS can add from the dashboard (some need a
+    /// plugin). Allowed while paused: it only reads.
     pub async fn source_kinds(&self, switcher_id: Uuid) -> Result<Vec<EditableKind>> {
         let obs = self.connected_obs(switcher_id).await?;
         Ok(obs.editable_kinds().await?)
     }
 
     /// A source's settings, for editing; [`Error::NotEditable`] unless it's a
-    /// media, VLC, browser or text source. Allowed while paused: it only reads.
+    /// one of [`EditableKind`]. Allowed while paused: it only reads.
     pub async fn source_details(&self, switcher_id: Uuid, name: &str) -> Result<InputDetails> {
         let obs = self.connected_obs(switcher_id).await?;
         obs.input_details(name)
@@ -890,7 +890,7 @@ impl Control {
         result
     }
 
-    /// Changes a media, VLC, browser or text source's settings (a `None` URL keeps
+    /// Changes a source's settings (a `None` URL keeps
     /// what it plays) and renames it to `new_name` if that differs, then logs it.
     /// Returns its name now.
     pub async fn edit_source(

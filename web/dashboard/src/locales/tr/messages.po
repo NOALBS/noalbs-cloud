@@ -917,10 +917,6 @@ msgid "{n, plural, one {# column} other {# columns}}"
 msgstr "{n, plural, one {# sütun} other {# sütun}}"
 
 #: src/components/feed-editor.tsx
-msgid "{name} — Media Source"
-msgstr "{name} — Medya Kaynağı"
-
-#: src/components/feed-editor.tsx
 msgid "{name} — VLC playlist item {position}"
 msgstr "{name} — VLC oynatma listesi öğesi {position}"
 
@@ -2012,6 +2008,10 @@ msgstr "Yedek SRT"
 msgid "Bad checks in a row before leaving LIVE; one check per second."
 msgstr "LIVE sahnesinden çıkmadan önce üst üste kaç kötü kontrol gerektiği; saniyede bir kontrol yapılır."
 
+#: src/components/live/source-editor.tsx
+msgid "Balanced, for most IRL streams"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Band"
 msgstr "Bant"
@@ -2298,10 +2298,6 @@ msgstr "Tarayıcı kaynağı bağlantısı"
 msgid "Browsers signed in to your account. Sign out any you don’t recognise."
 msgstr "Hesabına giriş yapmış tarayıcılar. Tanımadıklarından çıkış yap."
 
-#: src/components/feed-dialogs.tsx
-msgid "Buffering (MB)"
-msgstr "Arabelleğe alma (MB)"
-
 #. placeholder {0}: countUnits(quantity, addon.unit)
 #: src/components/billing/addon-card.tsx
 msgid "Buy {0}"
@@ -2523,16 +2519,16 @@ msgid "Changes"
 msgstr "Değişiklikler"
 
 #: src/components/live/source-list.tsx
-msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
-msgstr "Buradaki değişiklikler OBS’de hemen uygulanır. Diğerlerinin üzerinde göstermek için kaynakları yukarı taşıyın veya medya, VLC, tarayıcı ve metin kaynaklarını düzenleyin."
+msgid "Changes here are made in OBS right away. Move sources up to show them over the others, or edit media, browser and text sources."
+msgstr ""
 
 #: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS right away. Move sources up to show them over the others."
 msgstr "Buradaki değişiklikler OBS’de hemen uygulanır. Diğerlerinin üzerinde göstermek için kaynakları yukarı taşıyın."
 
 #: src/components/live/source-list.tsx
-msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, VLC, browser and text sources."
-msgstr "Buradaki değişiklikler OBS’te, yayındayken yapılır. Kaynakları diğerlerinin üstünde göstermek için yukarı taşı veya medya, VLC, tarayıcı ve metin kaynaklarını düzenle."
+msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others, or edit media, browser and text sources."
+msgstr ""
 
 #: src/components/live/source-list.tsx
 msgid "Changes here are made in OBS, on stream. Move sources up to show them over the others."
@@ -3349,6 +3345,10 @@ msgstr "Özel CSS en fazla 20.000 karakterdir."
 #: src/components/feed-shares-dialog.tsx
 msgid "Custom date"
 msgstr "Özel tarih"
+
+#: src/components/live/source-editor.tsx
+msgid "Custom, as set in OBS"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Customer"
@@ -4716,6 +4716,10 @@ msgstr "Davet süresi 1 ile 30 gün arasında olmalı"
 msgid "Invites expire, so ask for a new one if it doesn’t work."
 msgstr "Davetlerin süresi dolar, çalışmazsa yenisini iste."
 
+#: src/components/live/source-editor.tsx
+msgid "IRL Source"
+msgstr ""
+
 #: src/routes/_app/admin/notices.tsx
 msgid "It disappears from this list. The audit log keeps that it existed."
 msgstr "Bu listeden kaybolur. Denetim günlüğünde var olduğunun kaydı kalır."
@@ -5041,6 +5045,10 @@ msgstr "Gecikme"
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Latency (RTT) triggers"
 msgstr "Gecikme (RTT) tetikleri"
+
+#: src/components/live/source-editor.tsx
+msgid "Latency profile"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
@@ -5428,6 +5436,14 @@ msgstr "Düşük bitrate"
 msgid "LOW BITRATE"
 msgstr "DÜŞÜK BITRATE"
 
+#: src/components/live/source-editor.tsx
+msgid "Low latency audio (no buffer)"
+msgstr ""
+
+#: src/components/live/source-editor.tsx
+msgid "Low latency, for strong connections"
+msgstr ""
+
 #. placeholder {0}: addon.name
 #: src/components/billing/addon-card.tsx
 msgid "Lower {0}"
@@ -5601,10 +5617,6 @@ msgstr "Ölçülüyor…"
 #: src/components/live/source-editor.tsx
 msgid "Media source"
 msgstr "Medya kaynağı"
-
-#: src/components/feed-dialogs.tsx
-msgid "Media Source"
-msgstr "Medya Kaynağı"
 
 #: src/lib/obs-preview.ts
 msgid "Medium"
@@ -6056,7 +6068,6 @@ msgstr "Ağ arabelleği (MB)"
 msgid "Network buffering is 0 to 16 MB."
 msgstr "Ağ arabelleği 0 ile 16 MB arasındadır."
 
-#: src/components/feed-dialogs.tsx
 #: src/components/live/source-editor.tsx
 msgid "Network caching (ms)"
 msgstr "Ağ önbelleği (ms)"
@@ -7020,7 +7031,7 @@ msgid "OBS has no audio source by that name anymore. Reload the list."
 msgstr "OBS’te artık bu adda bir ses kaynağı yok. Listeyi yenile."
 
 #: src/components/play-in-source.tsx
-msgid "OBS has no Media or VLC source to choose. This needs OBS 30 or newer."
+msgid "OBS has no source that can play a feed, like a Media Source. This needs OBS 30 or newer."
 msgstr ""
 
 #: src/lib/api-messages.ts
@@ -7335,10 +7346,6 @@ msgstr "Yalnızca sıfırdan büyük sabit fiyatlar bağlanabilir."
 #: src/components/support/break-glass-dialog.tsx
 msgid "Only for abuse, a legal obligation or a security problem, for one hour. Members, billing and secrets stay off-limits. Its owners and admins see your name, the level and this reason until they mark it as seen, and everything you do is in their log."
 msgstr "Yalnızca kötüye kullanım, yasal zorunluluk veya güvenlik sorunu için, bir saatliğine. Üyeler, faturalandırma ve gizli bilgiler erişime kapalı kalır. Sahipleri ve yöneticileri görüldü olarak işaretleyene kadar adını, seviyeyi ve bu nedeni görür; yaptığın her şey günlüklerine yazılır."
-
-#: src/lib/api-messages.ts
-msgid "Only media, VLC, browser and text sources can be edited here. Change this one in OBS."
-msgstr "Burada yalnızca medya, VLC, tarayıcı ve metin kaynakları düzenlenebilir. Bunu OBS’te değiştir."
 
 #: src/lib/api-messages.ts
 msgid "Only members of the workspace can do this"
@@ -8154,7 +8161,6 @@ msgstr "Alıcılar oynatma adresini görebilir. Yalnızca güvendiğiniz kişile
 msgid "Reconnect"
 msgstr "Yeniden bağlan"
 
-#: src/components/feed-dialogs.tsx
 #: src/components/live/source-editor.tsx
 msgid "Reconnect delay (s)"
 msgstr "Yeniden bağlanma gecikmesi (sn)"
@@ -8699,6 +8705,10 @@ msgstr "Sağ"
 #: src/lib/stream-server-kinds.ts
 msgid "RIST receiver"
 msgstr "RIST alıcısı"
+
+#: src/components/live/source-editor.tsx
+msgid "Rock solid, for weak connections"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/members.tsx
 msgid "Role"
@@ -9383,6 +9393,10 @@ msgstr "Hemen göster"
 msgid "Show nothing when playback ends"
 msgstr "Oynatma bittiğinde hiçbir şey gösterme"
 
+#: src/components/live/source-editor.tsx
+msgid "Show nothing when the stream ends"
+msgstr ""
+
 #: src/components/support-access.tsx
 #: src/routes/_app/admin/audit.tsx
 msgid "Show older"
@@ -9555,6 +9569,10 @@ msgstr "Boyut"
 msgid "slot"
 msgstr "slot"
 
+#: src/components/live/source-editor.tsx
+msgid "Smooth Media Source"
+msgstr ""
+
 #: src/components/history/raw-explorer.tsx
 msgid "Snapshot"
 msgstr "Anlık görüntü"
@@ -9631,6 +9649,10 @@ msgstr "Kaynaklar, OBS bağlanınca görünür."
 #: src/components/live/live-header.tsx
 msgid "Space"
 msgstr "Boşluk"
+
+#: src/components/live/source-editor.tsx
+msgid "Speed playback up or down to keep the delay steady"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Sponsor on GitHub"
@@ -10388,6 +10410,10 @@ msgstr "Burada göstermek veya gizlemek için kaynaklara dokun. Bunu yalnızca b
 msgid "Tap to switch"
 msgstr "Geçmek için dokun"
 
+#: src/components/live/source-editor.tsx
+msgid "Target buffer (ms)"
+msgstr ""
+
 #: src/components/orgs/org-shell.tsx
 #: src/routes/_app/$workspace/overview.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
@@ -10942,6 +10968,10 @@ msgstr "Switcher yayında değil. İşaretçiler çalışan yayına eklenir."
 msgid "The switcher uses it ({0}): pick another on the Scenes page first."
 msgstr "Switcher bunu kullanıyor ({0}): önce Sahneler sayfasından başka birini seç."
 
+#: src/lib/api-messages.ts
+msgid "The target buffer is 20 to 8,000 ms."
+msgstr ""
+
 #: src/components/admin/organization-limits-form.tsx
 msgid "The team isn't counted."
 msgstr "Ekip sayılmaz."
@@ -11142,13 +11172,13 @@ msgstr "Bu, switcher’ın Yenile sahnesi. Önce Sahneler sayfasından başka bi
 msgid "This is the switcher's Starting scene. Pick another one on the Scenes page first."
 msgstr "Bu, switcher’ın Başlangıç sahnesi. Önce Sahneler sayfasından başka birini seç."
 
-#: src/components/play-in-source.tsx
-msgid "This isn’t a Media or VLC source anymore. Choose another one."
-msgstr ""
-
 #: src/routes/integrate-stream-server.tsx
 msgid "This kind has no other settings."
 msgstr "Bu türün başka ayarı yok."
+
+#: src/lib/api-messages.ts
+msgid "This kind of source can't be edited here. Change it in OBS."
+msgstr ""
 
 #: src/components/transfer-ownership.tsx
 msgid "this member"
@@ -11233,6 +11263,10 @@ msgstr "Bu paylaşılan akış zaten bu değiştiriciye bağlı"
 #: src/components/play-in-source.tsx
 #: src/lib/api-messages.ts
 msgid "This source already plays a shared feed. Choose one with your own video."
+msgstr ""
+
+#: src/components/play-in-source.tsx
+msgid "This source can’t play streams. Choose another one."
 msgstr ""
 
 #: src/components/live/activity-feed.tsx
@@ -11681,10 +11715,6 @@ msgstr "Varsayılanı kullan"
 msgid "Use different scenes while this server is the one in use."
 msgstr "Bu sunucu kullanımdayken farklı sahneler kullan."
 
-#: src/components/feed-dialogs.tsx
-msgid "Use hardware decoding"
-msgstr "Donanım kod çözmeyi kullan"
-
 #: src/components/live/source-editor.tsx
 msgid "Use hardware decoding when available"
 msgstr "Mümkün olduğunda donanım kod çözmeyi kullan"
@@ -11806,10 +11836,6 @@ msgstr ""
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
 msgstr "VLC video kaynağı"
-
-#: src/components/feed-dialogs.tsx
-msgid "VLC Video Source"
-msgstr "VLC Video Kaynağı"
 
 #: src/components/live/source-editor.tsx
 msgid "VLC video sources need OBS’s VLC plugin and VLC installed."

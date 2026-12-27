@@ -18,7 +18,7 @@ function problemText(problem: string): string {
     case "missing":
       return t`OBS doesn’t have this source right now, so the feed doesn’t play. It may be in another scene collection.`;
     case "not_playable":
-      return t`This isn’t a Media or VLC source anymore. Choose another one.`;
+      return t`This source can’t play streams. Choose another one.`;
     case "shared_feed":
       return t`This source already plays a shared feed. Choose one with your own video.`;
     case "vlc_stream_id":
@@ -29,7 +29,7 @@ function problemText(problem: string): string {
   }
 }
 
-/** Picks the streamer's Media or VLC source that a feed plays in while its server is in use. */
+/** Picks the streamer's source that a feed plays in while its server is in use. */
 export function PlayInSource({
   id,
   path,
@@ -85,7 +85,7 @@ export function PlayInSource({
         {sources.isError
           ? t`Connect OBS to choose a source.`
           : sources.data?.length === 0
-            ? t`OBS has no Media or VLC source to choose. This needs OBS 30 or newer.`
+            ? t`OBS has no source that can play a feed, like a Media Source. This needs OBS 30 or newer.`
             : t`While this server is in use, NOALBS plays the feed in this OBS source, then puts back what you had.`}
       </p>
       {problem && (

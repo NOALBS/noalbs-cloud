@@ -213,9 +213,13 @@ describe("withMovedTo", () => {
 });
 
 describe("editableKind", () => {
-  it("knows media, VLC and browser sources only", () => {
+  it("knows the kinds that can be edited only", () => {
     expect(editableKind(source("SRT", 0, true))).toBe("media");
     expect(editableKind(source("VLC", 0, true, { input_kind: "vlc_source" }))).toBe("vlc");
+    expect(editableKind(source("IRL", 0, true, { input_kind: "irl_source" }))).toBe("irl");
+    const smooth = source("Smooth", 0, true, { input_kind: "smooth_media_source" });
+    expect(editableKind(smooth)).toBe("smooth_media");
+    expect(sourceKind(smooth)).toBe("media");
     expect(editableKind(source("Chat", 0, true, { input_kind: "browser_source" }))).toBe("browser");
     expect(editableKind(source("Logo", 0, true, { input_kind: "image_source" }))).toBeNull();
     expect(editableKind(source("Cams", 0, true, { input_kind: null, is_scene: true }))).toBeNull();

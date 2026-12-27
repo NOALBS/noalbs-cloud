@@ -5,7 +5,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
 import { type Feed, feedItemPath, refreshFeeds } from "@/api/feeds";
-import { obsScenesQuery, queryKeys } from "@/api/queries";
+import { obsScenesQuery, obsSourceKindsQuery, queryKeys } from "@/api/queries";
+import { kindLabels, SettingsFields } from "@/components/live/source-editor";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,6 +26,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { errorMessage } from "@/lib/errors";
+import {
+  type FeedSourceKind,
+  newFeedSettings,
+  type SourceSettings,
+  settingsToSave,
+} from "@/lib/source-editor";
 
 /** Creates a new OBS source on this switcher that plays the feed. */
 export function AddToSceneDialog({
@@ -41,12 +48,9 @@ export function AddToSceneDialog({
   const client = useQueryClient();
   const [scene, setScene] = useState("");
   const [name, setName] = useState(feed.name);
-  const [vlc, setVlc] = useState(false);
-  const [buffering, setBuffering] = useState(2);
-  const [reconnect, setReconnect] = useState(2);
-  const [cache, setCache] = useState(400);
-  const [hwDecode, setHwDecode] = useState(false);
+  const [settings, setSettings] = useState<SourceSettings>(newFeedSettings("media"));
   const scenes = useQuery(obsScenesQuery(workspace, switcher));
+  const kinds = useQuery(obsSourceKindsQuery(workspace, switcher));
   const attach = useMutation({
     mutationFn: () =>
       unwrap(
@@ -55,11 +59,7 @@ export function AddToSceneDialog({
           body: {
             scene,
             name,
-            vlc,
-            buffering_mb: buffering,
-            reconnect_delay_sec: reconnect,
-            hw_decode: hwDecode,
-            network_caching_ms: cache,
+            settings: settingsToSave(settings, false),
           },
         }),
       ),
@@ -120,79 +120,28 @@ export function AddToSceneDialog({
               <Trans>Source type</Trans>
             </Label>
             <Select
-              value={vlc ? "vlc" : "media"}
-              onValueChange={(value) => setVlc(value === "vlc")}
+              value={settings.kind}
+              onValueChange={(kind) => setSettings(newFeedSettings(kind as FeedSourceKind))}
             >
               <SelectTrigger id="feed-source-kind" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="media">
-                  <Trans>Media Source</Trans>
-                </SelectItem>
-                <SelectItem value="vlc">
-                  <Trans>VLC Video Source</Trans>
-                </SelectItem>
+                {(["media", "vlc", "irl", "smooth_media"] as const)
+                  // The plugins' own are only listed when OBS has them.
+                  .filter(
+                    (kind) =>
+                      kind === "media" || kind === "vlc" || kinds.data?.kinds.includes(kind),
+                  )
+                  .map((kind) => (
+                    <SelectItem key={kind} value={kind}>
+                      {kindLabels()[kind]}
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
           </div>
-          {vlc ? (
-            <div className="grid gap-1.5">
-              <Label htmlFor="feed-cache">
-                <Trans>Network caching (ms)</Trans>
-              </Label>
-              <Input
-                id="feed-cache"
-                type="number"
-                required
-                min={100}
-                max={60000}
-                value={cache}
-                onChange={(event) => setCache(event.target.valueAsNumber)}
-              />
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="feed-buffer">
-                    <Trans>Buffering (MB)</Trans>
-                  </Label>
-                  <Input
-                    id="feed-buffer"
-                    type="number"
-                    required
-                    min={0}
-                    max={16}
-                    value={buffering}
-                    onChange={(event) => setBuffering(event.target.valueAsNumber)}
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="feed-reconnect">
-                    <Trans>Reconnect delay (s)</Trans>
-                  </Label>
-                  <Input
-                    id="feed-reconnect"
-                    type="number"
-                    required
-                    min={1}
-                    max={60}
-                    value={reconnect}
-                    onChange={(event) => setReconnect(event.target.valueAsNumber)}
-                  />
-                </div>
-              </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={hwDecode}
-                  onChange={(event) => setHwDecode(event.target.checked)}
-                />
-                <Trans>Use hardware decoding</Trans>
-              </label>
-            </>
-          )}
+          <SettingsFields settings={settings} onChange={setSettings} replacing={false} />
           {(attach.error || scenes.error) && (
             <p role="alert" className="text-sm text-destructive">
               {errorMessage(attach.error ?? scenes.error)}

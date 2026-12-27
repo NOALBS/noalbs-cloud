@@ -19,8 +19,8 @@ use db::{
 use futures_util::{StreamExt, stream};
 use obs_actions::{
     inputs::{
-        EditableKind, MediaSettings, PlaybackChanges, PlaybackInput, SourceSettings, VlcPlayback,
-        VlcSettings, playback_match_key,
+        EditableKind, PlaybackChanges, PlaybackInput, SourceSettings, check_stream,
+        playback_match_key,
     },
     playback::{VlcUnsupported, feed_url},
 };
@@ -125,19 +125,6 @@ fn publish_url(url: &Url) -> bool {
         .is_some_and(|mut parts| parts.any(|part| part == "publish" || part.starts_with("ik_")))
 }
 
-fn media(url: String, reconnect: u32, buffering: u32, hw_decode: bool) -> SourceSettings {
-    SourceSettings::Media(MediaSettings {
-        url: Some(url),
-        input_format: String::new(),
-        buffering_mb: buffering,
-        reconnect_delay_sec: reconnect,
-        hw_decode,
-        restart_on_activate: true,
-        close_when_inactive: true,
-        clear_on_media_end: true,
-    })
-}
-
 fn invalid_url() -> ApiError {
     ApiError::bad_request(
         "invalid_playback_url",
@@ -163,9 +150,7 @@ fn parse_playback_url(raw: &str) -> ApiResult<Url> {
     if url.host().is_none() || url.fragment().is_some() {
         return Err(invalid_url());
     }
-    media(raw.to_owned(), 2, 2, false)
-        .check(true)
-        .map_err(|_| invalid_url())?;
+    check_stream(Some(raw), true).map_err(|_| invalid_url())?;
     Ok(url)
 }
 
@@ -607,11 +592,11 @@ fn obs_feed_draft(
                     && let Ok(value) = value.parse::<i64>()
                     && value >= 0
                 {
-                    let ms = if input.kind == EditableKind::Media {
+                    let ms = if input.kind == EditableKind::Vlc {
+                        value
+                    } else {
                         // FFmpeg divides by 1000 before setting the SRT socket option.
                         value / 1000
-                    } else {
-                        value
                     };
                     let ms = u16::try_from(ms).ok()?;
                     latency_ms.get_or_insert(i32::from(ms));
@@ -766,12 +751,20 @@ async fn adopt(
 struct AttachFeed {
     scene: String,
     name: String,
-    #[serde(default)]
-    vlc: bool,
-    reconnect_delay_sec: u32,
-    buffering_mb: u32,
-    hw_decode: bool,
-    network_caching_ms: u32,
+    /// The new source's settings. What it plays is filled in with the feed.
+    settings: SourceSettings,
+}
+
+/// Makes a new source's `settings` play `url`; `false` for a kind that can't.
+fn play_url(settings: &mut SourceSettings, url: String) -> bool {
+    match settings {
+        SourceSettings::Media(media) => media.url = Some(url),
+        SourceSettings::Vlc(vlc) => vlc.playlist = Some(vec![url]),
+        SourceSettings::Irl(irl) => irl.url = Some(url),
+        SourceSettings::SmoothMedia(smooth) => smooth.url = Some(url),
+        SourceSettings::Browser(_) | SourceSettings::Text(_) => return false,
+    }
+    true
 }
 
 /// A feed of the workspace, or one shared with it.
@@ -1179,7 +1172,7 @@ async fn list_feed_sources(
     ))
 }
 
-/// A Media or VLC source in OBS.
+/// A source in OBS that plays streams.
 #[derive(Serialize, ToSchema)]
 struct PlaybackSourceDto {
     uuid: Uuid,
@@ -1220,11 +1213,7 @@ async fn playback_sources(
         .map(|(uuid, name, playback)| PlaybackSourceDto {
             uuid,
             name,
-            kind: if playback.is_vlc() {
-                EditableKind::Vlc
-            } else {
-                EditableKind::Media
-            },
+            kind: playback.kind(),
             plays_shared_feed: !swapped.contains(&uuid)
                 && shared.iter().any(|url| playback.plays(url)),
         })
@@ -1321,29 +1310,20 @@ async fn add_to_scene(
     State(state): State<ApiState>,
     access: SwitcherAuthorized<SwitcherControl>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
-    Json(input): Json<AttachFeed>,
+    Json(mut input): Json<AttachFeed>,
 ) -> ApiResult<StatusCode> {
     let access = access.into_access();
     access.workspace.members_only()?;
     let workspace = access.workspace.workspace_id;
     let feed = usable_feed(&state, workspace, path.2).await?;
-    let url = usable_feed_url(&state, &feed, input.vlc)?;
-    let settings = if input.vlc {
-        SourceSettings::Vlc(VlcSettings {
-            playlist: Some(vec![url]),
-            loop_playlist: true,
-            shuffle: false,
-            playback: VlcPlayback::StopRestart,
-            network_caching_ms: input.network_caching_ms,
-        })
-    } else {
-        media(
-            url,
-            input.reconnect_delay_sec,
-            input.buffering_mb,
-            input.hw_decode,
-        )
-    };
+    let vlc = input.settings.kind() == EditableKind::Vlc;
+    let url = usable_feed_url(&state, &feed, vlc)?;
+    if !play_url(&mut input.settings, url) {
+        return Err(ApiError::bad_request(
+            "not_playable",
+            "This kind of source can't play a feed.",
+        ));
+    }
     let by = access.workspace.display_name(&state).await?;
     state
         .control()
@@ -1351,7 +1331,7 @@ async fn add_to_scene(
             access.switcher.id,
             &input.scene,
             &input.name,
-            &settings,
+            &input.settings,
             &by,
         )
         .await
@@ -1523,13 +1503,40 @@ mod tests {
     }
 
     #[test]
-    fn attached_media_source_closes_when_inactive() {
-        let settings = media("srt://example.com:4000".into(), 2, 2, false);
-        let obs = settings.to_obs(
-            "ffmpeg_source",
-            &serde_json::json!({ "close_when_inactive": false }),
-        );
-        assert_eq!(obs["close_when_inactive"], true);
+    fn a_new_source_plays_the_feed_whatever_the_request_says() {
+        for (input_kind, key, settings) in [
+            (
+                "irl_source",
+                "url",
+                serde_json::json!({
+                    "kind": "irl", "url": "srt://elsewhere:1", "target_buffer_ms": 120,
+                    "reconnect_delay_sec": 2, "adaptive_latency": true, "low_latency_audio": false,
+                    "close_when_inactive": true, "clear_on_disconnect": true,
+                }),
+            ),
+            (
+                "smooth_media_source",
+                "input",
+                serde_json::json!({
+                    "kind": "smooth_media", "url": null, "profile": "balanced",
+                    "hw_decode": false, "close_when_inactive": true,
+                }),
+            ),
+        ] {
+            let mut settings: SourceSettings = serde_json::from_value(settings).unwrap();
+            assert!(play_url(&mut settings, "srt://example.com:4000".into()));
+            assert_eq!(settings.check(true), Ok(()));
+            let obs = settings.to_obs(input_kind, &serde_json::json!({}));
+            assert_eq!(obs[key], "srt://example.com:4000");
+            assert_eq!(obs["close_when_inactive"], true);
+        }
+
+        let mut text: SourceSettings = serde_json::from_value(serde_json::json!({
+            "kind": "text", "text": "Hi", "font_face": "", "font_size": 96, "bold": false,
+            "italic": false, "color": "#ffffff", "outline": false,
+        }))
+        .unwrap();
+        assert!(!play_url(&mut text, "srt://example.com:4000".into()));
     }
 
     #[test]
@@ -1539,6 +1546,8 @@ mod tests {
         for (kind, latency, password) in [
             (EditableKind::Media, 120_000, "watch%2Bsecret"),
             (EditableKind::Vlc, 120, "watch+secret"),
+            (EditableKind::Irl, 120_000, "watch%2Bsecret"),
+            (EditableKind::SmoothMedia, 120_000, "watch%2Bsecret"),
         ] {
             let draft = obs_feed_draft(
                 PlaybackInput {
