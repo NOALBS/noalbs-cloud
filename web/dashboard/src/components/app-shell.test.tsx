@@ -98,41 +98,20 @@ async function renderShell({ withSwitcher = false, support = false } = {}) {
   return host;
 }
 
-it.each([false, true])(
-  "matches the mobile tab columns to visible links (support: %s)",
-  async (support) => {
-    const host = await renderShell({ support });
-    const tabs = host.querySelector('nav[aria-label="Primary"]');
-    const count = support ? 3 : 4;
-    expect(tabs?.classList.contains(`grid-cols-${count}`)).toBe(true);
-    expect(tabs?.querySelectorAll("a")).toHaveLength(count);
-    expect(Boolean(tabs?.querySelector(feedsLink))).toBe(!support);
-  },
-);
-
-it.each([false, true])(
-  "offers Feeds in the workspace sheet with an open switcher (support: %s)",
-  async (support) => {
-    const host = await renderShell({ withSwitcher: true, support });
-    expect(host.querySelector('nav[aria-label="Primary"]')?.classList.contains("grid-cols-3")).toBe(
-      true,
-    );
-    expect(host.querySelector('nav[aria-label="Primary"]')?.querySelector(feedsLink)).toBeNull();
-    await act(() =>
-      host.querySelector<HTMLButtonElement>('button[aria-label="Switch workspace"]')?.click(),
-    );
-    const sheet = document.querySelector('[role="dialog"]');
-    expect(sheet).not.toBeNull();
-    expect(sheet?.classList.contains("overflow-y-auto")).toBe(true);
-    const workspaceLink = sheet?.querySelector('a[href="/studio"]');
-    expect(workspaceLink?.textContent).toContain("Studio");
-    expect(workspaceLink?.closest(".overflow-y-auto")).toBe(sheet);
-    expect(sheet?.querySelector('a[href="/studio/settings/general"]')).not.toBeNull();
-    const feeds = sheet?.querySelector<HTMLAnchorElement>(feedsLink);
-    expect(Boolean(feeds)).toBe(!support);
-    if (feeds) {
-      await act(() => feeds.click());
-      expect(document.querySelector('[role="dialog"]')).toBeNull();
-    }
-  },
-);
+it.each([false, true])("has no Feeds page to link to (switcher open: %s)", async (withSwitcher) => {
+  const host = await renderShell({ withSwitcher });
+  const tabs = host.querySelector('nav[aria-label="Primary"]');
+  expect(tabs?.classList.contains("grid-cols-3")).toBe(true);
+  expect(tabs?.querySelectorAll("a")).toHaveLength(3);
+  await act(() =>
+    host.querySelector<HTMLButtonElement>('button[aria-label="Switch workspace"]')?.click(),
+  );
+  const sheet = document.querySelector('[role="dialog"]');
+  expect(sheet?.classList.contains("overflow-y-auto")).toBe(true);
+  const workspaceLink = sheet?.querySelector<HTMLAnchorElement>('a[href="/studio"]');
+  expect(workspaceLink?.textContent).toContain("Studio");
+  expect(sheet?.querySelector('a[href="/studio/settings/general"]')).not.toBeNull();
+  expect(document.querySelector(feedsLink)).toBeNull();
+  await act(() => workspaceLink?.click());
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+});

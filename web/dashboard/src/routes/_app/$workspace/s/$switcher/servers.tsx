@@ -18,10 +18,11 @@ import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { GripVertical, Info, Plus, Server } from "lucide-react";
-import { type SubmitEvent, useState } from "react";
+import { ChevronDown, GripVertical, Info, Plus, Server } from "lucide-react";
+import { type ReactNode, type SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
+import { type Feed, feedsQuery, refreshFeeds } from "@/api/feeds";
 import {
   obsScenesQuery,
   queryKeys,
@@ -32,7 +33,24 @@ import {
 import type { StreamServer, StreamServerKind } from "@/api/types";
 import { AddFeedOption } from "@/components/add-feed-option";
 import { DocsLink } from "@/components/docs-link";
+import {
+  type FeedAccess,
+  type FeedAction,
+  FeedActions,
+  FeedDetails,
+  type FeedDraft,
+  FeedFields,
+  feedDraft,
+  SharedFeed,
+  sameFeed,
+  saveFeed,
+  serverElsewhere,
+  validFeed,
+} from "@/components/feed-details";
+import { AddToSceneDialog, RemoveFeedDialog } from "@/components/feed-dialogs";
 import { FeedEditor, type FeedServer } from "@/components/feed-editor";
+import { FeedSharesDialog } from "@/components/feed-shares-dialog";
+import { KindBadge } from "@/components/kind-badge";
 import { ScenePicker } from "@/components/scene-picker";
 import { SecretUrlInput } from "@/components/secret-url-input";
 import {
@@ -55,7 +73,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,15 +82,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useCreateStreamServer } from "@/hooks/use-create-stream-server";
@@ -82,7 +98,7 @@ import { useNow } from "@/hooks/use-now";
 import { useSwitcher } from "@/hooks/use-switcher";
 import { errorMessage } from "@/lib/errors";
 import { formatKbps } from "@/lib/live-format";
-import { isSupport } from "@/lib/permissions";
+import { can, isSupport } from "@/lib/permissions";
 import { SCENE_ROLES } from "@/lib/scene-roles";
 import { ruleLabel, rulesWithServer } from "@/lib/scene-rules";
 import { maskUrl } from "@/lib/secret-url";
@@ -116,13 +132,34 @@ function ServersPage() {
   const desktop = useMediaQuery(DESKTOP);
   const [adding, setAdding] = useState(false);
   const [feedServer, setFeedServer] = useState<FeedServer | null>(null);
-  const [linking, setLinking] = useState(false);
+  const [addingFeed, setAddingFeed] = useState(false);
+  const [action, setAction] = useState<FeedAction | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // On phones the editor opens as a dialog instead of the side pane.
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const selected =
-    servers.data?.find((server) => server.id === selectedId) ?? servers.data?.[0] ?? null;
+  // Feeds are for the workspace's own people: NOALBS support never sees them.
+  const seesFeeds = !isSupport(actor);
+  const access: FeedAccess = {
+    manages: seesFeeds && canManage,
+    controls: seesFeeds && can(actor, "switcher.control"),
+  };
+  const feeds = useQuery({ ...feedsQuery(workspace.id), enabled: seesFeeds });
+  const feedsOf = (server: StreamServer) =>
+    feeds.data?.filter((feed) => belongsTo(feed, server)) ?? [];
+  // Until the servers are known, any feed could be one of theirs.
+  const otherFeeds = servers.data
+    ? (feeds.data?.filter((feed) => !servers.data.some((server) => belongsTo(feed, server))) ?? [])
+    : [];
+  const loose = otherFeeds.filter((feed) => !feed.stream_server_id);
+  const elsewhere = otherFeeds.filter((feed) => feed.stream_server_id);
+
+  const selectedFeed =
+    otherFeeds.find((feed) => feed.id === selectedId) ??
+    (servers.data?.length === 0 ? (loose[0] ?? elsewhere[0]) : undefined);
+  const selected = selectedFeed
+    ? null
+    : (servers.data?.find((server) => server.id === selectedId) ?? servers.data?.[0] ?? null);
   const status = live.status && !isStale(live.status) ? live.status : null;
 
   const readingOf = (server: StreamServer): Reading => {
@@ -182,36 +219,95 @@ function ServersPage() {
     if (!desktop) setDialogOpen(true);
   };
 
-  const editor = selected && (
-    <ServerEditor
-      key={selected.id}
-      server={selected}
-      path={path}
-      canManage={canManage}
-      onRemoved={() => {
-        setSelectedId(null);
-        setDialogOpen(false);
-      }}
+  const asFeedServer = (server: StreamServer): FeedServer => ({
+    id: server.id,
+    name: server.name,
+    switcherId: switcher.id,
+    switcherName: switcher.name,
+  });
+
+  const feedRow = (feed: Feed) => (
+    <FeedRow
+      key={feed.id}
+      feed={feed}
+      selected={desktop && feed.id === selectedFeed?.id}
+      onSelect={() => select(feed.id)}
     />
+  );
+
+  const editor = selectedFeed ? (
+    <FeedDetails
+      key={selectedFeed.id}
+      feed={selectedFeed}
+      servers={servers.data ?? []}
+      path={path}
+      full={full}
+      {...access}
+      onAction={setAction}
+      onLinked={setSelectedId}
+    />
+  ) : (
+    selected && (
+      <ServerEditor
+        key={selected.id}
+        server={selected}
+        path={path}
+        canManage={canManage}
+        feeds={feedsOf(selected)}
+        access={access}
+        onFeedAction={setAction}
+        onAddFeed={
+          access.manages && feeds.isSuccess
+            ? () => setFeedServer(asFeedServer(selected))
+            : undefined
+        }
+        onRemoved={() => {
+          setSelectedId(null);
+          setDialogOpen(false);
+        }}
+      />
+    )
   );
 
   return (
     <SwitcherPage
       title={t`Stream servers`}
-      description={t`Where your encoder sends video. NOALBS uses the first one in the list that is receiving.`}
+      description={t`Where your video comes from. NOALBS uses the first one in the list that is receiving.`}
       backToSettings
       actions={
         canManage && (
           <div className="flex flex-wrap gap-2">
-            {!isSupport(actor) && (
-              <Button variant="outline" onClick={() => setLinking(true)} disabled={full}>
-                <Trans>Add from a shared feed</Trans>
+            {access.manages ? (
+              <>
+                <Button asChild variant="outline">
+                  <Link to="/feeds/accept">
+                    <Trans>Accept a shared feed</Trans>
+                  </Link>
+                </Button>
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button>
+                      <Plus />
+                      <Trans>Add</Trans>
+                      <ChevronDown />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem disabled={full} onSelect={() => setAdding(true)}>
+                      <Trans>Stream server</Trans>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setAddingFeed(true)}>
+                      <Trans>Feed without a server</Trans>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            ) : (
+              <Button onClick={() => setAdding(true)} disabled={full}>
+                <Plus />
+                <Trans>Add server</Trans>
               </Button>
             )}
-            <Button onClick={() => setAdding(true)} disabled={full}>
-              <Plus />
-              <Trans>Add server</Trans>
-            </Button>
           </div>
         )
       }
@@ -262,41 +358,71 @@ function ServersPage() {
         </div>
       )}
 
-      {servers.data && servers.data.length > 0 && (
+      {feeds.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage(feeds.error)}
+        </p>
+      )}
+
+      {servers.data && servers.data.length + otherFeeds.length > 0 && (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-          <section aria-label={t`Server order`} className="flex flex-col gap-2.5 lg:col-span-5">
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-              <SortableContext
-                items={servers.data.map((server) => server.id)}
-                strategy={verticalListSortingStrategy}
+          <div className="flex flex-col gap-6 lg:col-span-5">
+            {servers.data.length > 0 && (
+              <section aria-label={t`Server order`} className="flex flex-col gap-2.5">
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={onDragEnd}
+                >
+                  <SortableContext
+                    items={servers.data.map((server) => server.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <ol className="flex flex-col gap-2.5">
+                      {servers.data.map((server, index) => (
+                        <ServerRow
+                          key={server.id}
+                          server={server}
+                          position={index + 1}
+                          reading={readingOf(server)}
+                          selected={desktop && server.id === selected?.id}
+                          canManage={canManage}
+                          path={path}
+                          onSelect={() => select(server.id)}
+                        />
+                      ))}
+                    </ol>
+                  </SortableContext>
+                </DndContext>
+                <p className="flex gap-2 pt-1 text-[13px] leading-relaxed text-muted-foreground">
+                  <Info className="mt-0.5 size-4 shrink-0" />
+                  {servers.data.length === 1
+                    ? t`Tip: add a second server as a backup uplink so NOALBS can fail over.`
+                    : t`Each server can override the LIVE, LOW and BRB scenes, e.g. a different overlay for a backup uplink.`}
+                </p>
+              </section>
+            )}
+            {loose.length > 0 && (
+              <FeedSection
+                title={t`Feeds without a server`}
+                description={t`NOALBS doesn’t switch to these on this switcher. Add them to scenes yourself.`}
               >
-                <ol className="flex flex-col gap-2.5">
-                  {servers.data.map((server, index) => (
-                    <ServerRow
-                      key={server.id}
-                      server={server}
-                      position={index + 1}
-                      reading={readingOf(server)}
-                      selected={desktop && server.id === selected?.id}
-                      canManage={canManage}
-                      path={path}
-                      onSelect={() => select(server.id)}
-                    />
-                  ))}
-                </ol>
-              </SortableContext>
-            </DndContext>
-            <p className="flex gap-2 pt-1 text-[13px] leading-relaxed text-muted-foreground">
-              <Info className="mt-0.5 size-4 shrink-0" />
-              {servers.data.length === 1
-                ? t`Tip: add a second server as a backup uplink so NOALBS can fail over.`
-                : t`Each server can override the LIVE, LOW and BRB scenes, e.g. a different overlay for a backup uplink.`}
-            </p>
-          </section>
+                {loose.map(feedRow)}
+              </FeedSection>
+            )}
+            {elsewhere.length > 0 && (
+              <FeedSection
+                title={t`Feeds on other switchers`}
+                description={t`These belong to a stream server on another switcher.`}
+              >
+                {elsewhere.map(feedRow)}
+              </FeedSection>
+            )}
+          </div>
 
           {desktop && (
             <section
-              aria-label={t`Server details`}
+              aria-label={selectedFeed ? t`Feed details` : t`Server details`}
               className="flex flex-col rounded-2xl border bg-card lg:col-span-7"
             >
               {editor}
@@ -306,12 +432,17 @@ function ServersPage() {
       )}
 
       {!desktop && (
-        <Dialog open={dialogOpen && selected != null} onOpenChange={setDialogOpen}>
+        <Dialog
+          open={dialogOpen && (selectedFeed ?? selected) != null}
+          onOpenChange={setDialogOpen}
+        >
           <DialogContent className="max-h-[90dvh] gap-0 overflow-y-auto p-0">
             <DialogHeader className="sr-only">
-              <DialogTitle>{selected?.name}</DialogTitle>
+              <DialogTitle>{(selectedFeed ?? selected)?.name}</DialogTitle>
               <DialogDescription>
-                <Trans>Change how NOALBS reaches this server.</Trans>
+                {selectedFeed
+                  ? t`Change where this feed plays from.`
+                  : t`Change how NOALBS reaches this server.`}
               </DialogDescription>
             </DialogHeader>
             {editor}
@@ -324,179 +455,119 @@ function ServersPage() {
           open={adding}
           onOpenChange={setAdding}
           path={path}
-          canAddFeed={!isSupport(actor)}
+          canAddFeed={access.manages}
           onAdded={(server, addFeed) => {
             setSelectedId(server.id);
-            if (addFeed) {
-              setFeedServer({
-                id: server.id,
-                name: server.name,
-                switcherId: switcher.id,
-                switcherName: switcher.name,
-              });
-            }
+            if (addFeed) setFeedServer(asFeedServer(server));
           }}
         />
       )}
-      {canManage && !isSupport(actor) && feedServer && (
+      {(feedServer || addingFeed) && (
         <FeedEditor
           workspace={workspace.id}
-          server={feedServer}
-          close={() => setFeedServer(null)}
+          server={feedServer ?? undefined}
+          close={() => {
+            setFeedServer(null);
+            setAddingFeed(false);
+          }}
         />
       )}
-      {linking && (
-        <LinkFeedDialog
-          path={path}
-          servers={servers.data ?? []}
-          close={() => setLinking(false)}
-          onAdded={(id) => setSelectedId(id)}
+      {action?.kind === "scene" && (
+        <AddToSceneDialog
+          workspace={workspace.id}
+          switcher={switcher.id}
+          feed={action.feed}
+          close={() => setAction(null)}
+        />
+      )}
+      {action?.kind === "share" && (
+        <FeedSharesDialog
+          workspace={workspace.id}
+          feed={action.feed}
+          close={() => setAction(null)}
+        />
+      )}
+      {action?.kind === "remove" && (
+        <RemoveFeedDialog
+          workspace={workspace.id}
+          feed={action.feed}
+          close={() => setAction(null)}
+          onRemoved={() => {
+            setSelectedId(null);
+            setDialogOpen(false);
+          }}
         />
       )}
     </SwitcherPage>
   );
 }
 
-function LinkFeedDialog({
-  path,
-  servers,
-  close,
-  onAdded,
-}: {
-  path: Path;
-  servers: StreamServer[];
-  close: () => void;
-  onAdded: (id: string) => void;
-}) {
-  const queryClient = useQueryClient();
-  const [feedId, setFeedId] = useState("");
-  const [name, setName] = useState("");
-  const feeds = useQuery({
-    queryKey: ["workspaces", path.workspace_id, "feeds"],
-    queryFn: () =>
-      unwrap(
-        api.GET("/workspaces/{workspace_id}/feeds", {
-          params: { path: { workspace_id: path.workspace_id } },
-        }),
-      ),
-  });
-  const eligible =
-    feeds.data?.filter(
-      (feed) =>
-        feed.switching_available &&
-        !servers.some((server) => server.shared_from_feed_id === feed.id),
-    ) ?? [];
-  const add = useMutation({
-    mutationFn: () =>
-      unwrap(
-        api.POST("/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/link-feed", {
-          params: { path },
-          body: { feed_id: feedId, name: name.trim() },
-        }),
-      ),
-    onSuccess: async (server) => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.streamServers(path.workspace_id, path.switcher_id),
-        }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.switchers(path.workspace_id) }),
-      ]);
-      onAdded(server.id);
-      close();
-    },
-  });
+/** Whether this is the feed OBS plays from the server. */
+const belongsTo = (feed: Feed, server: StreamServer) =>
+  feed.shared_by == null
+    ? feed.stream_server_id === server.id
+    : server.shared_from_feed_id === feed.id;
 
+function FeedSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
+    <section aria-label={title} className="flex flex-col gap-2.5">
+      <div>
+        <h2 className="text-[15px] font-semibold">{title}</h2>
+        <p className="text-[13px] text-muted-foreground">{description}</p>
+      </div>
+      <ul className="flex flex-col gap-2.5">{children}</ul>
+    </section>
+  );
+}
+
+function FeedRow({
+  feed,
+  selected,
+  onSelect,
+}: {
+  feed: Feed;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <li
+      className={cn(
+        "rounded-2xl border bg-card",
+        selected && "border-2 border-primary bg-primary-soft",
+      )}
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <Trans>Add from a shared feed</Trans>
-          </DialogTitle>
-          <DialogDescription>
-            <Trans>Use a shared feed for switching. The feed owner manages its connection.</Trans>
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            add.mutate();
-          }}
-        >
-          {eligible.length > 0 ? (
-            <>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="switching-feed">
-                  <Trans>Shared feed</Trans>
-                </Label>
-                <Select
-                  value={feedId}
-                  onValueChange={(id) => {
-                    setFeedId(id);
-                    setName(eligible.find((feed) => feed.id === id)?.name ?? "");
-                    add.reset();
-                  }}
-                >
-                  <SelectTrigger id="switching-feed">
-                    <SelectValue placeholder={t`Choose a shared feed`} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {eligible.map((feed) => (
-                      <SelectItem key={feed.id} value={feed.id}>
-                        {feed.name} · {feed.shared_by}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="switching-feed-name">
-                  <Trans>Name</Trans>
-                </Label>
-                <Input
-                  id="switching-feed-name"
-                  value={name}
-                  maxLength={60}
-                  onChange={(event) => setName(event.target.value)}
-                />
-              </div>
-            </>
-          ) : feeds.isPending ? (
-            <Skeleton className="h-10" />
-          ) : (
-            !feeds.error && (
-              <p className="text-sm text-muted-foreground">
-                <Trans>No shared feeds with a stream server are available to add.</Trans>
-              </p>
-            )
-          )}
-          {(feeds.error || add.error) && (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(feeds.error ?? add.error)}
-            </p>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={close}>
-              <Trans>Cancel</Trans>
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                !eligible.some((feed) => feed.id === feedId) || !name.trim() || add.isPending
-              }
-            >
-              <Trans>Add server</Trans>
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={selected || undefined}
+        className="flex w-full min-w-0 flex-col gap-1.5 px-4 py-3.5 text-start"
+      >
+        <span className="flex w-full items-center justify-between gap-2">
+          <span className="truncate text-[15px] font-semibold">{feed.name}</span>
+          <KindBadge
+            label={feed.shared_by != null ? t`Shared feed` : feed.protocol.toUpperCase()}
+          />
+        </span>
+        {(feed.shared_by != null || feed.stream_server_id) && (
+          <span className="text-[13px] text-muted-foreground">
+            {feed.shared_by != null ? t`Shared by ${feed.shared_by}` : serverElsewhere(feed)}
+          </span>
+        )}
+        {feed.looks_like_publish_url && (
+          <span className="text-[13px] text-destructive">
+            <Trans>This URL looks like it contains a publish key.</Trans>
+          </span>
+        )}
+      </button>
+    </li>
   );
 }
 
@@ -607,14 +678,6 @@ function ServerRow({
   );
 }
 
-function KindBadge({ label }: { label: string }) {
-  return (
-    <Badge className="bg-primary-soft text-[11px] tracking-wider text-primary-soft-foreground uppercase">
-      {label}
-    </Badge>
-  );
-}
-
 function useToggleServer(server: StreamServer, path: Path) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -636,16 +699,26 @@ function useToggleServer(server: StreamServer, path: Path) {
   });
 }
 
-/** One server's settings: name, stats URL with a connection test, scene overrides. */
+/** One server's settings: name, stats URL with a connection test, its video feed, scene overrides. */
 function ServerEditor({
   server,
   path,
   canManage,
+  feeds,
+  access,
+  onFeedAction,
+  onAddFeed,
   onRemoved,
 }: {
   server: StreamServer;
   path: Path;
   canManage: boolean;
+  /** What OBS can play from this server. */
+  feeds: Feed[];
+  access: FeedAccess;
+  onFeedAction: (action: FeedAction) => void;
+  /** Left out for people who can’t, and while the feeds are loading. */
+  onAddFeed?: () => void;
   onRemoved: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -654,6 +727,12 @@ function ServerEditor({
   const [overrides, setOverrides] = useState(server.overrides);
   const savedDetails = detailsForm(server.details);
   const [details, setDetails] = useState(savedDetails);
+  // Edited feeds by ID; the others are as saved.
+  const [drafts, setDrafts] = useState<Record<string, FeedDraft>>({});
+  const changedFeeds = feeds.flatMap((feed) => {
+    const draft = drafts[feed.id];
+    return draft && !sameFeed(draft, feed) ? [{ feed, draft }] : [];
+  });
   const linked = server.shared_from_feed_id != null;
   const detailsChanged = !linked && !sameDetails(details, savedDetails);
   const obs = useQuery(obsScenesQuery(path.workspace_id, path.switcher_id));
@@ -665,40 +744,38 @@ function ServerEditor({
   const toggle = useToggleServer(server, path);
   const info = kindInfo(server.kind);
   const serverPath = { ...path, stream_server_id: server.id };
-  const dirty =
+  const serverDirty =
     name !== server.name ||
     (!linked && statsUrl !== (server.stats_url ?? "")) ||
     JSON.stringify(overrides) !== JSON.stringify(server.overrides) ||
     detailsChanged;
-  const canSave = canManage && dirty && !!name.trim() && (linked || !!statsUrl.trim());
+  const canSave =
+    canManage &&
+    (serverDirty || changedFeeds.length > 0) &&
+    !!name.trim() &&
+    (linked || !!statsUrl.trim()) &&
+    changedFeeds.every(({ draft }) => validFeed(draft));
 
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.streamServers(path.workspace_id, path.switcher_id),
-      }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.switchers(path.workspace_id) }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.sceneRules(path.workspace_id, path.switcher_id),
-      }),
-    ]);
+  const refresh = () => refreshFeeds(queryClient, path.workspace_id);
 
   const update = useMutation({
     mutationFn: async () => {
-      await unwrap(
-        api.PATCH(
-          "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/{stream_server_id}",
-          {
-            params: { path: serverPath },
-            body: {
-              name,
-              ...(linked ? {} : { stats_url: statsUrl }),
-              // Only when changed, so stored secrets stay as they are.
-              ...(detailsChanged ? { details: detailsInput(details) } : {}),
+      if (serverDirty) {
+        await unwrap(
+          api.PATCH(
+            "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/{stream_server_id}",
+            {
+              params: { path: serverPath },
+              body: {
+                name,
+                ...(linked ? {} : { stats_url: statsUrl }),
+                // Only when changed, so stored secrets stay as they are.
+                ...(detailsChanged ? { details: detailsInput(details) } : {}),
+              },
             },
-          },
-        ),
-      );
+          ),
+        );
+      }
       if (JSON.stringify(overrides) !== JSON.stringify(server.overrides)) {
         await unwrap(
           api.PUT(
@@ -707,9 +784,13 @@ function ServerEditor({
           ),
         );
       }
+      for (const { feed, draft } of changedFeeds) await saveFeed(path.workspace_id, feed, draft);
     },
+    // Part of it may be saved by the time something fails.
+    onError: () => void refresh(),
     onSuccess: async () => {
       await refresh();
+      setDrafts({});
       // Typed secrets are saved now; start the fields over.
       setDetails((current) => ({
         ...current,
@@ -735,6 +816,13 @@ function ServerEditor({
       await refresh();
       toast.success(t`Removed ${server.name}`);
     },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const unlink = useMutation({
+    mutationFn: (feed: Feed) =>
+      saveFeed(path.workspace_id, feed, { ...feedDraft(feed), serverId: null }),
+    onSuccess: refresh,
     onError: (error) => toast.error(errorMessage(error)),
   });
 
@@ -815,6 +903,57 @@ function ServerEditor({
           />
         )}
 
+        {(feeds.length > 0 || (onAddFeed && !linked)) && (
+          <fieldset className="flex flex-col gap-4">
+            <legend className="mb-2 text-[15px] font-semibold">
+              {linked ? t`Video feed` : t`Video feed (optional)`}
+            </legend>
+            {!linked && (
+              <p className="text-[13px] text-muted-foreground">
+                <Trans>
+                  The address OBS plays from this server. Save it to add it to scenes or share it;
+                  switching works without it.
+                </Trans>
+              </p>
+            )}
+            {feeds.length === 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="self-start"
+                onClick={onAddFeed}
+              >
+                <Plus />
+                <Trans>Add feed</Trans>
+              </Button>
+            )}
+            {feeds.map((feed) => (
+              <div key={feed.id} className="grid gap-3">
+                {feed.shared_by != null ? (
+                  <SharedFeed feed={feed} />
+                ) : access.manages ? (
+                  <FeedFields
+                    feed={feed}
+                    draft={drafts[feed.id] ?? feedDraft(feed)}
+                    onChange={(draft) => setDrafts({ ...drafts, [feed.id]: draft })}
+                    path={path}
+                    nameLabel={t`Feed name`}
+                  />
+                ) : (
+                  <p className="text-sm">{feed.name}</p>
+                )}
+                <FeedActions
+                  feed={feed}
+                  {...access}
+                  onAction={onFeedAction}
+                  onUnlink={feed.shared_by == null ? () => unlink.mutate(feed) : undefined}
+                />
+              </div>
+            ))}
+          </fieldset>
+        )}
+
         <fieldset className="flex flex-col gap-2.5">
           <legend className="text-[15px] font-semibold">
             <Trans>Scene overrides</Trans>
@@ -850,46 +989,64 @@ function ServerEditor({
 
       {canManage && (
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-divider px-5 py-4 lg:px-5.5">
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+          <span className="flex flex-wrap gap-2">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-destructive/50 text-destructive-foreground"
+                >
+                  <Trans>Remove server</Trans>
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    <Trans>Remove {server.name}</Trans>?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    <Trans>NOALBS stops reading this server’s stats.</Trans>
+                    {feeds.length > 0 && (
+                      <>
+                        {" "}
+                        <Trans>Its video feed moves to “Feeds without a server”.</Trans>
+                      </>
+                    )}
+                    {goingRules.length > 0 && (
+                      <>
+                        {" "}
+                        <Plural
+                          value={goingRules.length}
+                          one="The server combination it is in goes too:"
+                          other="The # server combinations it is in go too:"
+                        />{" "}
+                        {goingRules.join(", ")}.
+                      </>
+                    )}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>
+                    <Trans>Cancel</Trans>
+                  </AlertDialogCancel>
+                  <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
+                    <Trans>Remove</Trans>
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            {linked && access.manages && feeds[0] && (
               <Button
                 type="button"
                 variant="outline"
                 className="border-destructive/50 text-destructive-foreground"
+                onClick={() => onFeedAction({ kind: "remove", feed: feeds[0] as Feed })}
               >
-                <Trans>Remove server</Trans>
+                <Trans>Leave feed</Trans>
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  <Trans>Remove {server.name}</Trans>?
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  <Trans>NOALBS stops reading this server’s stats.</Trans>
-                  {goingRules.length > 0 && (
-                    <>
-                      {" "}
-                      <Plural
-                        value={goingRules.length}
-                        one="The server combination it is in goes too:"
-                        other="The # server combinations it is in go too:"
-                      />{" "}
-                      {goingRules.join(", ")}.
-                    </>
-                  )}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>
-                  <Trans>Cancel</Trans>
-                </AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
-                  <Trans>Remove</Trans>
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            )}
+          </span>
           <Button type="submit" disabled={!canSave || update.isPending}>
             {update.isPending ? t`Saving…` : t`Save server`}
           </Button>

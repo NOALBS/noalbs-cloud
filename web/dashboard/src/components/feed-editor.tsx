@@ -3,10 +3,16 @@ import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, useState } from "react";
 import { api, unwrap } from "@/api/client";
-import { feedItemPath, feedPath, feedsKey } from "@/api/feeds";
+import { feedPath, feedsKey, refreshFeeds } from "@/api/feeds";
 import { streamServersQuery, switchersQuery } from "@/api/queries";
 import type { components } from "@/api/schema";
-import { SecretUrlInput } from "@/components/secret-url-input";
+import {
+  emptyAddress,
+  type FeedAddress,
+  FeedAddressFields,
+  feedAddressBody,
+  needsRegion,
+} from "@/components/feed-address-fields";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,7 +33,6 @@ import {
 } from "@/components/ui/select";
 import { errorMessage } from "@/lib/errors";
 
-type Feed = components["schemas"]["FeedDto"];
 type SaveFeed = components["schemas"]["SaveFeed"];
 type ObsFeedDraft = components["schemas"]["ObsFeedDraft"];
 
@@ -46,14 +51,13 @@ function adoptServer(workspace: string, id: string) {
   );
 }
 
+/** Adds a feed, optionally one for `server`. */
 export function FeedEditor({
   workspace,
-  feed,
   server,
   close,
 }: {
   workspace: string;
-  feed?: Feed;
   server?: FeedServer;
   close: () => void;
 }) {
@@ -71,7 +75,9 @@ export function FeedEditor({
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{feed ? t`Edit feed` : t`Add feed`}</DialogTitle>
+          <DialogTitle>
+            <Trans>Add feed</Trans>
+          </DialogTitle>
           <DialogDescription>
             <Trans>
               Use the address you would open in OBS to watch the feed, not the address your encoder
@@ -86,7 +92,6 @@ export function FeedEditor({
         ) : (
           <FeedForm
             workspace={workspace}
-            feed={feed}
             server={server}
             suggestion={suggestion.data}
             suggestionError={suggestion.error}
@@ -100,44 +105,33 @@ export function FeedEditor({
 
 function FeedForm({
   workspace,
-  feed,
   server,
   suggestion,
   suggestionError,
   close,
 }: {
   workspace: string;
-  feed?: Feed;
   server?: FeedServer;
   suggestion?: Awaited<ReturnType<typeof adoptServer>>;
   suggestionError: Error | null;
   close: () => void;
 }) {
   const client = useQueryClient();
-  const [name, setName] = useState(feed?.name ?? server?.name ?? "");
+  const [name, setName] = useState(server?.name ?? "");
+  const [address, setAddress] = useState({
+    ...emptyAddress,
+    url: suggestion?.playback_url ?? "",
+  });
   const [playback, setPlayback] = useState({
-    url: feed?.playback_url ?? suggestion?.playback_url ?? "",
     suggestion: suggestion?.playback_url ?? "",
     source: (server ? "server" : "manual") as "manual" | "server" | "obs",
     importRevision: 0,
   });
-  const { url } = playback;
-  const needsBelaboxRegion = url.includes("<region>");
-  const [passphrase, setPassphrase] = useState("");
-  const [clear, setClear] = useState(false);
-  const [latency, setLatency] = useState(feed?.latency_ms?.toString() ?? "");
-  const [linked, setLinked] = useState(
-    feed?.stream_server_id
-      ? {
-          id: feed.stream_server_id,
-          name: feed.stream_server_name ?? null,
-          switcherName: feed.switcher_name ?? null,
-        }
-      : (server ?? null),
-  );
+  const [linked, setLinked] = useState<
+    (Pick<FeedServer, "id" | "switcherName"> & { name: string | null }) | null
+  >(server ?? null);
   const [importWarning, setImportWarning] = useState(false);
   const [switcher, setSwitcher] = useState(server?.switcherId ?? "");
-  const isSrt = /^srt:\/\//i.test(url.trim());
   const switchers = useQuery(switchersQuery(workspace));
   const servers = useQuery({ ...streamServersQuery(workspace, switcher), enabled: !!switcher });
   const adoptableServers =
@@ -147,66 +141,45 @@ function FeedForm({
     onSuccess: (draft, { switcherName }) => {
       setLinked({ id: draft.stream_server_id, name: draft.name, switcherName });
       setName((current) => (current.trim() ? current : draft.name));
-      setPlayback((current) => {
-        if (current.url.trim() && current.source !== "server") {
-          return current;
-        }
-        const suggestion = draft.playback_url ?? "";
-        return { ...current, url: suggestion, suggestion, source: "server" };
-      });
+      if (address.url.trim() && playback.source !== "server") return;
+      const suggestion = draft.playback_url ?? "";
+      setAddress((current) => ({ ...current, url: suggestion }));
+      setPlayback((current) => ({ ...current, suggestion, source: "server" }));
     },
   });
   const save = useMutation({
     mutationFn: (body: SaveFeed) =>
-      feed
-        ? unwrap(
-            api.PUT(feedItemPath, {
-              params: { path: { workspace_id: workspace, feed_id: feed.id } },
-              body,
-            }),
-          )
-        : unwrap(api.POST(feedPath, { params: { path: { workspace_id: workspace } }, body })),
+      unwrap(api.POST(feedPath, { params: { path: { workspace_id: workspace } }, body })),
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: feedsKey(workspace), exact: true });
+      await refreshFeeds(client, workspace);
       close();
     },
   });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (needsBelaboxRegion) return;
-    save.mutate({
-      name,
-      playback_url: url,
-      passphrase: isSrt && passphrase ? passphrase : null,
-      clear_passphrase: isSrt && clear,
-      latency_ms: isSrt && latency ? Number(latency) : null,
-      stream_server_id: linked?.id ?? null,
-    });
+    if (needsRegion(address.url)) return;
+    save.mutate({ name, ...feedAddressBody(address), stream_server_id: linked?.id ?? null });
   };
   const draft = adopt.data ?? suggestion;
   const linkError =
     adopt.error ?? servers.error ?? (linked?.id === server?.id && !adopt.data && suggestionError);
   return (
     <form className="grid gap-4" onSubmit={submit}>
-      {!feed && (
-        <ObsImport
-          workspace={workspace}
-          switchers={switchers.data}
-          disabled={adopt.isPending}
-          onPick={(draft) => {
-            setName(draft.name);
-            setPlayback((current) => ({
-              url: draft.playback_url,
-              suggestion: draft.playback_url,
-              source: "obs",
-              importRevision: current.importRevision + 1,
-            }));
-            setPassphrase(draft.passphrase ?? "");
-            setLatency(draft.latency_ms?.toString() ?? "");
-            setImportWarning(draft.looks_like_publish_url);
-          }}
-        />
-      )}
+      <ObsImport
+        workspace={workspace}
+        switchers={switchers.data}
+        disabled={adopt.isPending}
+        onPick={(draft) => {
+          setName(draft.name);
+          setAddress(importedAddress(draft));
+          setPlayback((current) => ({
+            suggestion: draft.playback_url,
+            source: "obs",
+            importRevision: current.importRevision + 1,
+          }));
+          setImportWarning(draft.looks_like_publish_url);
+        }}
+      />
       <fieldset className="grid gap-2 rounded-md border p-3">
         <legend className="px-1 text-sm font-medium">
           <Trans>Link a stream server (optional)</Trans>
@@ -282,77 +255,19 @@ function FeedForm({
           onChange={(event) => setName(event.target.value)}
         />
       </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor="feed-playback">
-          <Trans>Playback URL</Trans>
-        </Label>
-        <SecretUrlInput
-          key={`${playback.importRevision}:${playback.suggestion}`}
-          id="feed-playback"
-          label={t`playback URL`}
-          value={url}
-          onChange={(url) => {
-            setPlayback((current) => ({ ...current, url, source: "manual" }));
-            setImportWarning(false);
-          }}
-          placeholder="srt://…"
-          startRevealed={!feed && !playback.suggestion}
-        />
-        {needsBelaboxRegion && (
-          <p className="text-sm text-muted-foreground">
-            <Trans>
-              Replace &lt;region&gt; with the location from your BELABOX Cloud ingest address (e.g.
-              usw).
-            </Trans>
-          </p>
-        )}
-        {(importWarning || (feed?.looks_like_publish_url && feed.playback_url === url)) && (
-          <p className="text-sm text-destructive">
-            <Trans>This URL looks like it contains a publish key.</Trans>
-          </p>
-        )}
-      </div>
-      {isSrt && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="feed-passphrase">
-              <Trans>SRT passphrase</Trans>
-            </Label>
-            <Input
-              id="feed-passphrase"
-              type="password"
-              autoComplete="new-password"
-              value={passphrase}
-              onChange={(event) => setPassphrase(event.target.value)}
-              placeholder={feed?.has_passphrase && !clear ? t`Keep saved passphrase` : t`Optional`}
-            />
-            {feed?.has_passphrase && !passphrase && (
-              <label className="flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={clear}
-                  onChange={(event) => setClear(event.target.checked)}
-                />
-                <Trans>Remove saved passphrase</Trans>
-              </label>
-            )}
-          </div>
-          <div className="grid content-start gap-1.5">
-            <Label htmlFor="feed-latency">
-              <Trans>SRT latency (ms)</Trans>
-            </Label>
-            <Input
-              id="feed-latency"
-              type="number"
-              min={0}
-              max={65535}
-              value={latency}
-              onChange={(event) => setLatency(event.target.value)}
-              placeholder={t`Optional`}
-            />
-          </div>
-        </div>
-      )}
+      <FeedAddressFields
+        key={`${playback.importRevision}:${playback.suggestion}`}
+        idPrefix="feed"
+        address={address}
+        onChange={(next) => {
+          setAddress(next);
+          if (next.url === address.url) return;
+          setPlayback((current) => ({ ...current, source: "manual" }));
+          setImportWarning(false);
+        }}
+        publishWarning={importWarning}
+        startRevealed={!playback.suggestion}
+      />
       {save.error && (
         <p role="alert" className="text-sm text-destructive">
           {errorMessage(save.error)}
@@ -364,7 +279,9 @@ function FeedForm({
         </Button>
         <Button
           type="submit"
-          disabled={save.isPending || adopt.isPending || !url.trim() || needsBelaboxRegion}
+          disabled={
+            save.isPending || adopt.isPending || !address.url.trim() || needsRegion(address.url)
+          }
         >
           <Trans>Save feed</Trans>
         </Button>
@@ -373,18 +290,29 @@ function FeedForm({
   );
 }
 
-function ObsImport({
+/** A feed's address as an OBS source has it. */
+export const importedAddress = (draft: ObsFeedDraft): FeedAddress => ({
+  ...emptyAddress,
+  url: draft.playback_url,
+  passphrase: draft.passphrase ?? "",
+  latency: draft.latency_ms?.toString() ?? "",
+});
+
+/** Picks a playback source from OBS: from any of `switchers`, or only from `from`. */
+export function ObsImport({
   workspace,
+  from,
   switchers,
   disabled,
   onPick,
 }: {
   workspace: string;
-  switchers: { id: string; name: string }[] | undefined;
-  disabled: boolean;
+  from?: string;
+  switchers?: { id: string; name: string }[] | undefined;
+  disabled?: boolean;
   onPick: (draft: ObsFeedDraft) => void;
 }) {
-  const [switcher, setSwitcher] = useState("");
+  const [switcher, setSwitcher] = useState(from ?? "");
   const [picked, setPicked] = useState("");
   const sources = useQuery({
     queryKey: ["workspaces", workspace, "feeds", "obs-import", switcher],
@@ -406,15 +334,17 @@ function ObsImport({
       <legend className="px-1 text-sm font-medium">
         <Trans>Import from OBS</Trans>
       </legend>
-      <SwitcherSelect
-        label={t`OBS import switcher`}
-        value={switcher}
-        onChange={(value) => {
-          setSwitcher(value);
-          setPicked("");
-        }}
-        switchers={switchers}
-      />
+      {!from && (
+        <SwitcherSelect
+          label={t`OBS import switcher`}
+          value={switcher}
+          onChange={(value) => {
+            setSwitcher(value);
+            setPicked("");
+          }}
+          switchers={switchers}
+        />
+      )}
       <Select
         disabled={disabled || !sources.data?.length}
         value={picked}
@@ -475,7 +405,7 @@ function ObsImport({
   );
 }
 
-export function SwitcherSelect({
+function SwitcherSelect({
   label,
   value,
   onChange,

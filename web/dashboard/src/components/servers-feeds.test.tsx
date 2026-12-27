@@ -4,9 +4,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { Route } from "@/routes/_app/$workspace/feeds";
+import { Route } from "@/routes/_app/$workspace/s/$switcher/servers";
 
-const { saveFeed, createShare } = vi.hoisted(() => ({
+const { saveFeed, removeFeed, createShare, current } = vi.hoisted(() => ({
+  current: { role: "admin", staff: false },
+  removeFeed: vi.fn(async (_path: string, _input: unknown) => ({ response: { ok: true } })),
   saveFeed: vi.fn(async (_path: string, _input: unknown) => ({ response: { ok: true }, data: {} })),
   createShare: vi.fn(
     async (
@@ -22,8 +24,18 @@ const { saveFeed, createShare } = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("@/hooks/use-workspace", () => ({
-  useWorkspace: () => ({ workspace: { id: "workspace" }, actor: { role: "admin", staff: false } }),
+vi.mock("@/hooks/use-switcher", () => ({
+  useSwitcher: () => ({
+    workspace: { id: "workspace", url_slug: "workspace" },
+    switcher: { id: "studio", name: "Studio" },
+    actor: current,
+    canManage: current.role === "admin",
+    path: { workspace_id: "workspace", switcher_id: "studio" },
+  }),
+}));
+vi.mock("@/hooks/use-media-query", () => ({ DESKTOP: "", useMediaQuery: () => true }));
+vi.mock("@/live/use-switcher-live", () => ({
+  useSwitcherLive: () => ({ status: null, history: {} }),
 }));
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
@@ -38,12 +50,17 @@ vi.mock("@/api/client", async (importOriginal) => ({
   api: {
     POST: (path: string, input: unknown) =>
       path.endsWith("/shares") ? createShare(input) : saveFeed(path, input),
-    DELETE: async () => ({ response: { ok: true }, data: undefined }),
+    PUT: saveFeed,
+    DELETE: removeFeed,
     GET: async (
       path: string,
       options: { params: { path: { stream_server_id?: string; switcher_id?: string } } },
     ) => {
       const response = { ok: true };
+      if (path.endsWith("/plan"))
+        return { response, data: { plan: { name: "Pro", max_stream_servers: 10 } } };
+      if (path.endsWith("/obs/scenes")) return { response, data: { scenes: [] } };
+      if (path.endsWith("/scene-rules")) return { response, data: [] };
       if (path.endsWith("/shares"))
         return {
           response,
@@ -66,10 +83,10 @@ vi.mock("@/api/client", async (importOriginal) => ({
           data:
             options.params.path.switcher_id === "studio"
               ? [
-                  ...["first", "second", "manual", "belabox"].map((id) => ({ id, name: id })),
-                  { id: "shared-server", name: "Guest camera", shared_from_feed_id: "received" },
+                  ...["first", "second", "manual", "belabox"].map((id) => server(id, id)),
+                  { ...server("shared-server", "Guest camera"), shared_from_feed_id: "received" },
                 ]
-              : [{ id: "backup", name: "first" }],
+              : [server("backup", "first")],
         };
       }
       if (path.endsWith("/feeds")) {
@@ -80,11 +97,35 @@ vi.mock("@/api/client", async (importOriginal) => ({
               id: "linked",
               name: "Linked feed",
               protocol: "srt",
+              playback_url: "srt://first.example:9000",
+              has_passphrase: true,
               stream_server_id: "first",
               stream_server_name: "first",
               switcher_name: "Studio",
             },
-            { id: "unlinked", name: "Unlinked feed", protocol: "srt" },
+            {
+              id: "unlinked",
+              name: "Unlinked feed",
+              protocol: "rtsp",
+              playback_url: "rtsp://desk.example/live",
+            },
+            {
+              id: "elsewhere",
+              name: "Mobile feed",
+              protocol: "srt",
+              playback_url: "srt://mobile.example:9000",
+              stream_server_id: "backup",
+              stream_server_name: "first",
+              switcher_name: "Mobile",
+            },
+            {
+              id: "available",
+              name: "River camera",
+              protocol: "srt",
+              shared_by: "River workspace",
+              playback_url: "srt://river.example:9000",
+              switching_available: true,
+            },
             {
               id: "received",
               name: "Received camera",
@@ -140,8 +181,24 @@ vi.mock("@/api/client", async (importOriginal) => ({
   },
 }));
 
+function server(id: string, name: string) {
+  return {
+    id,
+    name,
+    kind: "sls",
+    priority: 0,
+    enabled: true,
+    stats_url: `https://${id}.example/stats`,
+    overrides: { live: null, low: null, offline: null },
+  };
+}
+
 let cleanup: (() => void) | undefined;
-afterEach(() => cleanup?.());
+afterEach(() => {
+  cleanup?.();
+  current.role = "admin";
+  vi.clearAllMocks();
+});
 
 function selectTrigger(label: string) {
   return document.querySelector<HTMLButtonElement>(`[role="combobox"][aria-label="${label}"]`);
@@ -175,8 +232,16 @@ async function revealSuggestion() {
   act(() => document.querySelector<HTMLButtonElement>("button#feed-playback")?.click());
 }
 
-async function renderFeeds() {
+async function renderServers() {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
   const client = new QueryClient();
   const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
@@ -197,7 +262,7 @@ async function renderFeeds() {
     vi.unstubAllGlobals();
   };
   const Page = Route.options.component;
-  if (!Page) throw new Error("Missing Feeds component");
+  if (!Page) throw new Error("Missing Stream servers page");
   await Page.preload?.();
   await act(() =>
     root.render(
@@ -213,154 +278,225 @@ async function renderFeeds() {
   return host;
 }
 
-async function openEditor() {
-  const host = await renderFeeds();
-  const add = await vi.waitFor(() => {
-    const button = Array.from(host.querySelectorAll("button")).find(
-      (button) => button.textContent === "Add feed",
+async function button(parent: ParentNode, text: string) {
+  return vi.waitFor(() => {
+    const match = Array.from(parent.querySelectorAll("button")).find(
+      (element) => element.textContent === text && !element.disabled,
     );
-    if (!button) throw new Error("Missing Add feed");
-    return button;
+    if (!match) throw new Error(`Missing enabled ${text} button`);
+    return match;
   });
-  await act(() => add.click());
 }
 
-async function openFeedMenu(name: string) {
-  const trigger = await vi.waitFor(() => {
-    const button = document.querySelector<HTMLButtonElement>(
-      `button[aria-label="Actions for ${name}"]`,
-    );
-    if (!button) throw new Error(`Missing actions for ${name}`);
-    return button;
-  });
+async function press(parent: ParentNode, text: string) {
+  const control = await button(parent, text);
+  await act(() => control.click());
+}
+
+async function openMenu(trigger: HTMLElement) {
   await act(() =>
     trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
   );
   return vi.waitFor(() => {
     const menu = document.querySelector('[role="menu"]');
-    if (!menu) throw new Error("Missing feed actions menu");
+    if (!menu) throw new Error("Missing menu");
     return menu;
   });
 }
 
-async function openShareDialog() {
-  const menu = await openFeedMenu("Linked feed");
-  const share = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
-    (item) => item.textContent === "Share",
+async function chooseItem(menu: Element, text: string) {
+  const item = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
+    (item) => item.textContent === text,
   );
-  if (!share) throw new Error("Missing Share menu item");
-  await act(() => share.click());
+  if (!item) throw new Error(`Missing ${text} menu item`);
+  await act(() => item.click());
 }
 
-it("keeps page actions above separate feed cards with their own headers", async () => {
-  const host = await renderFeeds();
-  const accept = host.querySelector('a[href="/feeds/accept"]');
-  expect(accept?.textContent).toBe("Accept a shared feed");
-  const actions = accept?.parentElement;
-  expect(actions?.querySelector("button")?.textContent).toBe("Add feed");
-  expect(actions?.closest("header")?.querySelector("h1")?.textContent).toBe("Feeds");
-  await vi.waitFor(() => {
-    const card = (title: string) =>
-      Array.from(host.querySelectorAll("section.bg-card")).find(
-        (section) => section.querySelector("h2")?.textContent === title,
-      );
-    const owned = card("Your feeds");
-    const shared = card("Shared with you");
-    expect(owned?.querySelectorAll("li")).toHaveLength(2);
-    expect(owned?.textContent).not.toContain("Received camera");
-    expect(shared?.querySelectorAll("li")).toHaveLength(1);
-    expect(shared?.textContent).toContain("Received camera");
-  });
-});
+async function openEditor() {
+  const host = await renderServers();
+  await chooseItem(await openMenu(await button(host, "Add")), "Feed without a server");
+}
 
-it("keeps attachment visible and puts only permitted actions in each feed menu", async () => {
-  const host = await renderFeeds();
+/** Opens a server's or feed's details from its row. */
+async function openDetails(host: ParentNode, name: string) {
   const row = await vi.waitFor(() => {
-    const item = Array.from(host.querySelectorAll("li")).find((li) =>
-      li.textContent?.includes("Received camera"),
+    const match = Array.from(host.querySelectorAll<HTMLButtonElement>("li button")).find((item) =>
+      Array.from(item.querySelectorAll("span")).some((span) => span.textContent === name),
     );
-    if (!item) throw new Error("Missing received feed");
-    return item;
+    if (!match) throw new Error(`Missing ${name}`);
+    return match;
   });
-  expect(row.textContent).toContain("Shared by Guest workspace");
-  expect(Array.from(row.querySelectorAll("button"), (button) => button.textContent)).toContain(
-    "Add to scene",
+  await act(() => row.click());
+  return vi.waitFor(() => {
+    const pane = host.querySelector('[aria-label="Feed details"], [aria-label="Server details"]');
+    if (!pane?.textContent?.startsWith(name)) throw new Error(`Missing details of ${name}`);
+    return pane;
+  });
+}
+
+async function openShareDialog() {
+  await vi.waitFor(() => expect(document.querySelector("#feed-linked-name")).not.toBeNull());
+  await press(document, "Share");
+}
+
+function type(input: HTMLInputElement | null, value: string) {
+  if (!input) throw new Error("Missing input");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+it("lists feeds with their server, and the others in sections of their own", async () => {
+  const host = await renderServers();
+  expect(host.querySelector('header a[href="/feeds/accept"]')?.textContent).toBe(
+    "Accept a shared feed",
   );
-  expect(row.textContent).not.toContain("Leave feed");
-  expect(row.textContent).not.toContain("streamid=watch");
-  const received = await openFeedMenu("Received camera");
-  const items = (menu: Element) =>
-    Array.from(menu.querySelectorAll('[role="menuitem"]'), (item) => item.textContent);
-  expect(items(received)).toEqual(["Leave feed"]);
-  await act(() =>
-    received.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  const names = (section: string) =>
+    Array.from(
+      host.querySelectorAll(`section[aria-label="${section}"] li .font-semibold`),
+      (item) => item.textContent,
+    );
+  await vi.waitFor(() =>
+    expect(names("Feeds without a server")).toEqual(["Unlinked feed", "River camera"]),
   );
-  const owned = await openFeedMenu("Linked feed");
-  expect(items(owned)).toEqual(["Share", "Edit", "Delete"]);
+  expect(names("Feeds on other switchers")).toEqual(["Mobile feed"]);
+  expect(names("Server order")).toEqual(["first", "second", "manual", "belabox", "Guest camera"]);
+  const other = host.querySelector('section[aria-label="Feeds on other switchers"]');
+  expect(other?.textContent).toContain("first · Mobile");
 });
 
-it("shows the received address beside the labels and can copy it while masked", async () => {
-  const host = await renderFeeds();
-  const url = "srt://guest.example:9000?streamid=watch";
-  const input = await vi.waitFor(() => {
-    const element = host.querySelector<HTMLInputElement>('input[aria-label="Playback URL"]');
-    if (!element) throw new Error("Missing received address");
-    return element;
+it("saves a server's feed without touching the server", async () => {
+  const host = await renderServers();
+  await vi.waitFor(() => expect(host.querySelector("#feed-linked-latency")).not.toBeNull());
+  type(host.querySelector("#feed-linked-latency"), "300");
+  await press(host, "Save server");
+  // The other call is the connection test, which runs by itself.
+  expect(saveFeed.mock.calls.filter(([path]) => !path.endsWith("/test"))).toEqual([
+    [
+      "/workspaces/{workspace_id}/feeds/{feed_id}",
+      {
+        params: { path: { workspace_id: "workspace", feed_id: "linked" } },
+        body: {
+          name: "Linked feed",
+          playback_url: "srt://first.example:9000",
+          passphrase: null,
+          clear_passphrase: false,
+          latency_ms: 300,
+          stream_server_id: "first",
+        },
+      },
+    ],
+  ]);
+});
+
+it("replaces the saved passphrase when an address is imported from OBS", async () => {
+  const host = await renderServers();
+  await vi.waitFor(() => expect(host.querySelector("#feed-linked-name")).not.toBeNull());
+  await press(host, "Import from OBS");
+  await select("OBS playback source", "Second camera — Media Source");
+  await press(host, "Save server");
+  expect(saveFeed).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      body: expect.objectContaining({
+        name: "Linked feed",
+        playback_url: "srt://obs.example:9000?streamid=read:camera",
+        passphrase: null,
+        clear_passphrase: true,
+      }),
+    }),
+  );
+});
+
+it("links a feed to a server from its details", async () => {
+  const host = await renderServers();
+  await openDetails(host, "Unlinked feed");
+  const trigger = host.querySelector<HTMLButtonElement>("#feed-details-server");
+  trigger?.setAttribute("aria-label", "Linked server");
+  await select("Linked server", "second");
+  await press(host, "Save feed");
+  expect(saveFeed).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      body: expect.objectContaining({ name: "Unlinked feed", stream_server_id: "second" }),
+    }),
+  );
+});
+
+it("adds a shared feed to the servers, and leaves it", async () => {
+  const host = await renderServers();
+  await openDetails(host, "River camera");
+  saveFeed.mockResolvedValueOnce({ response: { ok: true }, data: { id: "second" } });
+  await press(host, "Add to stream servers");
+  expect(saveFeed).toHaveBeenCalledWith(
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/link-feed",
+    {
+      params: { path: { workspace_id: "workspace", switcher_id: "studio" } },
+      body: { feed_id: "available", name: "River camera" },
+    },
+  );
+  await openDetails(host, "Guest camera");
+  await press(host, "Leave feed");
+  const dialog = document.querySelector('[role="dialog"]');
+  if (!dialog) throw new Error("Missing dialog");
+  await press(dialog, "Leave feed");
+  expect(removeFeed).toHaveBeenCalledWith("/workspaces/{workspace_id}/feeds/{feed_id}/received", {
+    params: { path: { workspace_id: "workspace", feed_id: "received" } },
   });
-  const field = input.parentElement;
-  const fieldColumn = field?.parentElement;
-  const attachmentRow = fieldColumn?.parentElement;
-  const row = attachmentRow?.parentElement;
-  expect(field?.classList.contains("border")).toBe(true);
-  expect(attachmentRow?.previousElementSibling?.textContent).toContain(
-    "SRT · Shared by Guest workspace",
+});
+
+it("lets operators add feeds to scenes but not change them", async () => {
+  current.role = "operator";
+  const host = await renderServers();
+  await button(host, "Add to scene");
+  const pane = await openDetails(host, "Unlinked feed");
+  const labels = Array.from(pane.querySelectorAll("button"), (item) => item.textContent);
+  expect(labels).toEqual(["Add to scene"]);
+  expect(pane.querySelector("input")).toBeNull();
+});
+
+it("warns when sharing a feed that has no stream server", async () => {
+  const host = await renderServers();
+  const warning = "This feed has no stream server";
+  await openShareDialog();
+  expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain(warning);
+  await act(() =>
+    document
+      .querySelector('[role="dialog"]')
+      ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
   );
-  expect(fieldColumn?.nextElementSibling?.textContent).toContain("Add to scene");
-  expect(attachmentRow?.classList.contains("order-2")).toBe(true);
-  expect(attachmentRow?.classList.contains("lg:order-none")).toBe(true);
-  expect(row?.querySelector('button[aria-label="Actions for Received camera"]')).not.toBeNull();
-  expect(attachmentRow?.querySelector('button[aria-haspopup="menu"]')).toBeNull();
-  expect(input.readOnly).toBe(true);
-  expect(input.value).toBe("srt://••••••••");
-  expect(field?.outerHTML).not.toContain(url);
-  const copy = Array.from(field?.querySelectorAll("button") ?? []).find(
-    (button) => button.textContent === "Copy",
-  );
-  const reveal = field?.querySelector<HTMLButtonElement>('button[aria-label="Show Playback URL"]');
-  if (!copy || !reveal) throw new Error("Missing address controls");
-  expect(reveal.textContent).toBe("");
+  const pane = await openDetails(host, "Unlinked feed");
+  await press(pane, "Share");
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain(warning);
+});
+
+it("keeps a received address masked until shown, and copies it while masked", async () => {
+  const host = await renderServers();
+  const pane = await openDetails(host, "Guest camera");
+  const url = "srt://guest.example:9000?streamid=watch";
+  const input = pane.querySelector<HTMLInputElement>('input[aria-label="Playback URL"]');
+  expect(pane.textContent).toContain("Shared by Guest workspace");
+  expect(input?.value).toBe("srt://••••••••");
+  expect(pane.outerHTML).not.toContain(url);
   const writeText = vi.fn(async (_value: string) => {});
   const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
   try {
-    await act(() => copy.click());
+    await press(pane, "Copy");
     expect(writeText.mock.calls).toEqual([[url]]);
-    expect(input.value).not.toContain(url);
   } finally {
     if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
     else Reflect.deleteProperty(navigator, "clipboard");
   }
-  const sizing = [input.className, fieldColumn?.className, attachmentRow?.className];
-  await act(() => reveal.click());
-  expect(input.value).toBe(url);
-  expect([input.className, fieldColumn?.className, attachmentRow?.className]).toEqual(sizing);
-  input.setSelectionRange(url.length - 5, url.length);
-  expect(input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0)).toBe("watch");
-  await act(() => reveal.click());
-  expect(input.value).toBe("srt://••••••••");
-  expect(field?.outerHTML).not.toContain(url);
+  await act(() =>
+    pane.querySelector<HTMLButtonElement>('button[aria-label="Show Playback URL"]')?.click(),
+  );
+  expect(input?.value).toBe(url);
 });
 
 it("only clears the displayed code when its own share is revoked", async () => {
-  await renderFeeds();
-  const button = async (parent: ParentNode, text: string) =>
-    vi.waitFor(() => {
-      const match = Array.from(parent.querySelectorAll("button")).find(
-        (element) => element.textContent === text && !element.disabled,
-      );
-      if (!match) throw new Error(`Missing enabled ${text} button`);
-      return match;
-    });
+  await renderServers();
   await openShareDialog();
   const create = await button(document, "Create share");
   await act(() => create.click());
@@ -419,7 +555,7 @@ it("only clears the displayed code when its own share is revoked", async () => {
 });
 
 it("defaults new shares to one use and allows unlimited uses by clearing the field", async () => {
-  await renderFeeds();
+  await renderServers();
   await openShareDialog();
   const maxUses = document.querySelector<HTMLInputElement>("#feed-share-uses");
   const submit = document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
@@ -451,7 +587,7 @@ it("shows the active share limit when creating a share is rejected", async () =>
     response: { ok: false, status: 403 },
     error: { error: { code: "feed_share_limit", message } },
   });
-  await renderFeeds();
+  await renderServers();
   await openShareDialog();
   const submit = document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');
   await act(() => submit?.click());
@@ -573,10 +709,6 @@ it("shows the linked server and retains the link when OBS is imported afterward"
     .find((legend) => legend.textContent === "Link a stream server (optional)")
     ?.closest("fieldset");
   expect(linkSection?.textContent).toContain("Selecting a server links it to this feed");
-  await vi.waitFor(() => {
-    expect(document.body.textContent).toContain("Linked to first · Studio");
-    expect(document.body.textContent).toContain("Video only");
-  });
   await select("Switcher", "Studio");
   await select("Stream server", "first");
   await select("Switcher", "Mobile");

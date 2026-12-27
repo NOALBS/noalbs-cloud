@@ -5,7 +5,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
-import { meQuery, queryKeys, switchersQuery, workspacesQuery } from "@/api/queries";
+import { refreshFeeds } from "@/api/feeds";
+import { meQuery, switchersQuery, workspacesQuery } from "@/api/queries";
 import { MinimalHeader } from "@/components/minimal-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +46,7 @@ function AcceptFeedPage() {
   const workspace = eligible.find(({ id }) => id === choice) ?? eligible[0];
   const switchers = useQuery({
     ...switchersQuery(workspace?.id ?? ""),
-    enabled: Boolean(workspace && addServer),
+    enabled: Boolean(workspace),
   });
   const switcher =
     switchers.data?.find(({ id }) => id === switcherChoice) ??
@@ -85,15 +86,19 @@ function AcceptFeedPage() {
     },
     onSuccess: async (server, { workspaceId, workspaceSlug, switcherId }) => {
       clearFeedShareCode();
-      await client.invalidateQueries({ queryKey: ["workspaces", workspaceId, "feeds"] });
+      await refreshFeeds(client, workspaceId);
       if (server && switcherId) {
-        await client.invalidateQueries({ queryKey: queryKeys.switchers(workspaceId) });
         toast.success(t`Added ${server.name}`);
         await navigate({
           to: "/$workspace/s/$switcher/servers",
           params: { workspace: workspaceSlug, switcher: switcherId },
         });
       } else {
+        if (switchers.data?.length === 0) {
+          toast.success(t`Feed accepted`, {
+            description: t`Add a switcher to use it. The feed is on its Stream servers page.`,
+          });
+        }
         await navigate({ to: "/$workspace/feeds", params: { workspace: workspaceSlug } });
       }
     },
