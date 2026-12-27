@@ -51,6 +51,7 @@ opentelemetry-otlp = { version = "0.33.1", features = ["gzip-http", "reqwest-rus
 opentelemetry-appender-tracing = { version = "0.33.1", features = ["experimental_span_attributes"] }
 tracing-opentelemetry = "0.34.0"
 time = "0.3.55"
+url = "2.5.9"
 uuid = "1.29.3"
 axum = "0.8.9"
 axum-extra = { version = "0.12.6", features = ["cookie-private", "cookie-key-expansion"] }

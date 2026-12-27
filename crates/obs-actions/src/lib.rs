@@ -16,6 +16,7 @@ mod fake;
 pub mod fix;
 pub mod inputs;
 pub mod placement;
+pub mod playback;
 pub mod reuse;
 pub mod sources;
 pub use error::Error;

@@ -20,6 +20,7 @@ use std::{
 use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use uuid::Uuid;
 
 use crate::{
     ClientTransport, Error, ObsClient,
@@ -35,6 +36,9 @@ use crate::{
 pub struct PlaybackChanges {
     pub remove: HashSet<String>,
     pub blocked: HashSet<String>,
+    /// Inputs to leave alone whatever they play, by OBS's UUID: obs-link swaps
+    /// what plays in them and puts it back.
+    pub skip: HashSet<Uuid>,
     pub media: HashMap<String, String>,
     pub vlc: HashMap<String, String>,
 }
@@ -766,15 +770,19 @@ impl<CT: ClientTransport> ObsClient<CT> {
         )
     }
 
-    async fn playback_settings(&self) -> Result<Vec<(String, GetInputSettings)>> {
+    async fn playback_settings(
+        &self,
+        skip: &HashSet<Uuid>,
+    ) -> Result<Vec<(String, GetInputSettings)>> {
         let mut list: GetInputList = self.send_request(RequestKind::GetInputList).await?;
         list.inputs
             .sort_by_key(|input| input.input_name.to_lowercase());
         let sources = list.inputs.into_iter().filter(|input| {
-            matches!(
-                EditableKind::from_input_kind(&input.input_kind),
-                Some(EditableKind::Media | EditableKind::Vlc)
-            )
+            !input.input_uuid.is_some_and(|uuid| skip.contains(&uuid))
+                && matches!(
+                    EditableKind::from_input_kind(&input.input_kind),
+                    Some(EditableKind::Media | EditableKind::Vlc)
+                )
         });
         let settings: Vec<Option<_>> = stream::iter(sources)
             .map(|input| async move {
@@ -799,7 +807,7 @@ impl<CT: ClientTransport> ObsClient<CT> {
     /// Only network entries from Media Sources and VLC playlists.
     pub async fn playback_inputs(&self) -> Result<Vec<PlaybackInput>> {
         let mut entries = Vec::new();
-        for (name, current) in self.playback_settings().await? {
+        for (name, current) in self.playback_settings(&HashSet::new()).await? {
             let settings = current.input_settings;
             let mut push = |kind, playlist_position, url: &Value| {
                 if let Some(url) = url.as_str().filter(|url| url_allowed(url, &STREAM_SCHEMES)) {
@@ -829,7 +837,7 @@ impl<CT: ClientTransport> ObsClient<CT> {
     }
 
     pub async fn change_playback_inputs(&self, changes: &PlaybackChanges) -> Result<()> {
-        for (name, current) in self.playback_settings().await? {
+        for (name, current) in self.playback_settings(&changes.skip).await? {
             let input_name = &name;
             let mut settings = current.input_settings;
             let request = match EditableKind::from_input_kind(&current.input_kind) {
@@ -1481,6 +1489,7 @@ mod tests {
                 ("blocked-target".into(), "pending".into()),
             ]
             .into(),
+            ..Default::default()
         })
         .await
         .unwrap();
@@ -1505,6 +1514,38 @@ mod tests {
                     }})
                 ),
             ],
+        );
+    }
+
+    #[tokio::test]
+    async fn feed_cleanup_leaves_swapped_sources_alone() {
+        const SHARED: &str = "srt://example.com:9000";
+        let obs = client(|kind, data| match kind {
+            "GetInputList" => json!({"inputs": [
+                {"inputName": "Swapped", "inputKind": "ffmpeg_source",
+                 "inputUuid": "00000000-0000-0000-0000-000000000001"},
+                {"inputName": "Added", "inputKind": "ffmpeg_source",
+                 "inputUuid": "00000000-0000-0000-0000-000000000002"}
+            ]}),
+            "GetInputSettings" => {
+                assert_eq!(data["inputName"], "Added");
+                json!({"inputKind": "ffmpeg_source", "inputSettings": {
+                    "is_local_file": false, "input": SHARED
+                }})
+            }
+            "RemoveInput" => Value::Null,
+            _ => panic!("unexpected OBS request: {kind}"),
+        });
+        obs.change_playback_inputs(&PlaybackChanges {
+            remove: [SHARED.into()].into(),
+            skip: [Uuid::from_u128(1)].into(),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            obs.asked(&["RemoveInput"]),
+            [("RemoveInput".into(), json!({"inputName": "Added"}))]
         );
     }
 

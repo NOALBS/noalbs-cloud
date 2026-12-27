@@ -25,6 +25,7 @@ pub mod stream_markers;
 pub mod stream_servers;
 pub mod streams;
 pub mod support;
+pub mod swapped_sources;
 pub mod switcher_events;
 pub mod switchers;
 pub mod users;

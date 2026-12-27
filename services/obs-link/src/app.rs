@@ -525,6 +525,8 @@ struct Session {
     attribution: SharedAttribution,
     /// See `switcher::Deps::paused_by_scene_control`.
     paused_by_scene_control: Arc<AtomicBool>,
+    /// See `switcher::Deps::source_turn`.
+    source_turn: Arc<tokio::sync::Mutex<crate::source_swap::Turn>>,
     /// See `switcher::Deps::handover`.
     handover: Arc<std::sync::Mutex<Option<(Uuid, live::FeedState)>>>,
     aitum_follow: Arc<tokio::sync::Mutex<switcher::AitumFollow>>,
@@ -1113,6 +1115,7 @@ impl Connection {
             attribution,
             paused_by_scene_control: Arc::default(),
             handover: Arc::default(),
+            source_turn: Arc::default(),
             aitum_follow: Arc::default(),
             aitum_enabled: switcher.aitum_enabled,
             obs_connected: false,
@@ -1223,6 +1226,7 @@ impl Connection {
             attribution: session.attribution.clone(),
             paused_by_scene_control: session.paused_by_scene_control.clone(),
             handover: session.handover.clone(),
+            source_turn: session.source_turn.clone(),
             aitum_follow: session.aitum_follow.clone(),
             data_key: self.shared.data_key.clone(),
             belabox: session.belabox.as_ref().map(belabox::Link::handle),
