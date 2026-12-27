@@ -70,12 +70,20 @@ const NOT_PERSONAL: &[(&str, &str)] = &[
         "feed_obs_updates",
         "transient retry jobs for updating OBS inputs, derived from feeds",
     ),
+    (
+        "feed_sources",
+        "which OBS source a feed plays in, derived from feeds and stream servers",
+    ),
     ("noalbs_chat_commands", "the command catalogue"),
     ("organization_role_permissions", "what each role may do"),
     ("organization_roles", "the role catalogue"),
     ("permissions", "the permission catalogue"),
     ("plans", "the plan catalogue"),
     ("prices", "the price list"),
+    (
+        "swapped_sources",
+        "obs-link's own record of what to put back in an OBS source, encrypted",
+    ),
     ("workspace_role_permissions", "what each role may do"),
     ("workspace_roles", "the role catalogue"),
 ];

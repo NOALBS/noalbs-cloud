@@ -11,11 +11,14 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use common::crypto::DataKey;
-use db::{feed_shares, feeds, stream_servers::StreamServerKind};
+use db::{feed_shares, feeds, stream_servers::StreamServerKind, swapped_sources};
 use futures_util::{StreamExt, stream};
-use obs_actions::inputs::{
-    EditableKind, MediaSettings, PlaybackChanges, PlaybackInput, SourceSettings, VlcPlayback,
-    VlcSettings, playback_match_key,
+use obs_actions::{
+    inputs::{
+        EditableKind, MediaSettings, PlaybackChanges, PlaybackInput, SourceSettings, VlcPlayback,
+        VlcSettings, playback_match_key,
+    },
+    playback::{VlcUnsupported, feed_url},
 };
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
@@ -755,58 +758,16 @@ fn input_url_with_options(
     passphrase: Option<&str>,
     vlc: bool,
 ) -> ApiResult<String> {
-    // VLC strips the literal hash before opening the SRT access module, which
-    // does not decode a percent-escaped hash either.
-    if vlc
-        && srt
-        && save_url(playback_url)?
-            .query_pairs()
-            .any(|(key, value)| key == "streamid" && value.starts_with("#!::"))
-    {
-        return Err(ApiError::bad_request(
+    feed_url(playback_url, srt, latency_ms, passphrase, vlc).map_err(|error| match error {
+        VlcUnsupported::StreamId => ApiError::bad_request(
             "vlc_stream_id",
             "Use Media Source for SRT stream IDs beginning with #!::.",
-        ));
-    }
-    if passphrase.is_none() && latency_ms.is_none() {
-        return Ok(playback_url.to_owned());
-    }
-    let (endpoint, query) = playback_url.split_once('?').unwrap_or((playback_url, ""));
-    let mut options: Vec<_> = query
-        .split('&')
-        .filter(|option| {
-            !option.is_empty()
-                && (latency_ms.is_none()
-                    || !option
-                        .split('=')
-                        .next()
-                        .unwrap_or_default()
-                        .eq_ignore_ascii_case("latency"))
-        })
-        .map(str::to_owned)
-        .collect();
-    if let Some(latency) = latency_ms {
-        let latency = i64::from(latency) * if vlc { 1 } else { 1000 };
-        options.push(format!("latency={latency}"));
-    }
-    if let Some(passphrase) = passphrase {
-        if vlc {
-            if passphrase.contains(['&', '#']) || passphrase.chars().any(char::is_whitespace) {
-                return Err(ApiError::bad_request(
-                    "vlc_passphrase",
-                    "Use Media Source for an SRT passphrase containing whitespace, & or #.",
-                ));
-            }
-            options.push(format!("passphrase={passphrase}"));
-        } else {
-            let mut option = Url::parse("srt://localhost").expect("constant URL");
-            option
-                .query_pairs_mut()
-                .append_pair("passphrase", passphrase);
-            options.push(option.query().expect("passphrase query").to_owned());
-        }
-    }
-    Ok(format!("{endpoint}?{}", options.join("&")))
+        ),
+        VlcUnsupported::Passphrase => ApiError::bad_request(
+            "vlc_passphrase",
+            "Use Media Source for an SRT passphrase containing whitespace, & or #.",
+        ),
+    })
 }
 
 fn playback_matches(
@@ -909,30 +870,34 @@ async fn clean_switcher(
     if state.leadership.epoch() != Some(epoch) {
         return;
     }
-    let applied = if changes.has_actions() {
+    // Read last, so a source swapped just now is known.
+    let applied = if !changes.has_actions() {
+        true
+    } else if let Ok(swapped) = swapped_sources::saved_inputs(&state.db, switcher_id).await {
+        changes.skip = swapped.into_iter().collect();
         state
             .control()
             .change_playback_inputs(switcher_id, &changes)
             .await
+            .is_ok()
     } else {
-        Ok(())
+        false
     };
-    match applied {
-        Ok(()) => {
-            for (id, is_update) in pending {
-                if is_update {
-                    if feed_shares::finish_playback_update(&state.db, id)
-                        .await
-                        .is_err()
-                    {
-                        tracing::warn!(%id, "Could not complete OBS feed update");
-                    }
-                } else {
-                    finish_cleanup(state, id).await;
+    if applied {
+        for (id, is_update) in pending {
+            if is_update {
+                if feed_shares::finish_playback_update(&state.db, id)
+                    .await
+                    .is_err()
+                {
+                    tracing::warn!(%id, "Could not complete OBS feed update");
                 }
+            } else {
+                finish_cleanup(state, id).await;
             }
         }
-        Err(_) => retry.extend(pending.into_iter().map(|(id, _)| id)),
+    } else {
+        retry.extend(pending.into_iter().map(|(id, _)| id));
     }
     if !retry.is_empty() && feed_shares::retry_cleanup(&state.db, &retry).await.is_err() {
         tracing::warn!(%switcher_id, "Could not reschedule OBS feed jobs");

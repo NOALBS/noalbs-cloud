@@ -33,3 +33,6 @@ tracing = { workspace = true }
 opentelemetry = { workspace = true }
 telemetry = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
+
+[dev-dependencies]
+sqlx.workspace = true

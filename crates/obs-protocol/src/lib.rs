@@ -388,6 +388,8 @@ pub struct InputListItem {
     pub input_name: String,
     #[serde(default)]
     pub input_kind: String,
+    /// OBS 30 and later.
+    pub input_uuid: Option<uuid::Uuid>,
 }
 
 /// `CreateSceneItem`'s answer.

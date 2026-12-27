@@ -31,6 +31,7 @@ use crate::{
     decide::{self, Memory, Observation, Reading, RoleScenes, Stop},
     error::{Error, Result},
     history::{Flush, Recorder},
+    source_swap::{SourceSwap, Turn},
     status::StatusHandle,
     stream_servers as ss,
 };
@@ -172,6 +173,9 @@ pub struct Deps {
     /// Kept by the connection: a config change (e.g. turning a server combination
     /// off) restarts the switcher, which must still be able to leave that scene.
     pub handover: Arc<std::sync::Mutex<Option<(Uuid, FeedState)>>>,
+    /// The server swapped sources play for. Kept like `handover`, so a settings
+    /// save doesn't make them wait or change.
+    pub source_turn: Arc<tokio::sync::Mutex<Turn>>,
     /// Survives a switcher restart or an OBS reconnect within this relay session.
     pub aitum_follow: Arc<tokio::sync::Mutex<AitumFollow>>,
     /// Decrypts stream server secrets (e.g. a MediaMTX password).
@@ -240,6 +244,7 @@ struct Runtime {
     streaming: bool,
     recording: bool,
     recording_paused: bool,
+    source_swap: SourceSwap,
     server_tasks: Vec<tokio::task::JoinHandle<()>>,
     /// Detached timeout stops ([`Self::stop_for_timeout`]), so a restart
     /// cancels one still waiting for its claim.
@@ -310,6 +315,7 @@ async fn run_until_config_change(
         streaming: false,
         recording: false,
         recording_paused: false,
+        source_swap: SourceSwap::default(),
         server_tasks: Vec::new(),
         stop_tasks: Vec::new(),
         started: Instant::now(),
@@ -320,6 +326,7 @@ async fn run_until_config_change(
     };
 
     runtime.sync_from_obs().await?;
+    runtime.reload_sources().await;
 
     let (stats_tx, mut stats_rx) = mpsc::unbounded_channel();
     runtime.spawn_server_tasks(&stats_tx);
@@ -349,6 +356,11 @@ async fn run_until_config_change(
                         Err(error) => tracing::warn!(%error, "Couldn't revalidate stream servers"),
                         Ok(_) => {}
                     }
+                }
+                // An ended share or changed address isn't always announced.
+                let source_ticks = if runtime.source_swap.is_empty() { SCENE_REFRESH_TICKS } else { 5 };
+                if ticks.is_multiple_of(source_ticks) {
+                    runtime.reload_sources().await;
                 }
                 if ticks.is_multiple_of(SCENE_REFRESH_TICKS) {
                     match runtime.refresh_scenes().await {
@@ -574,6 +586,13 @@ impl Runtime {
             .unwrap_or_else(|| uuid.to_string())
     }
 
+    async fn reload_sources(&mut self) {
+        let switcher = self.id();
+        if let Err(error) = self.source_swap.reload(&self.deps.db, switcher).await {
+            tracing::warn!(%error, "Couldn't read which feeds play in which sources");
+        }
+    }
+
     fn spawn_server_tasks(&mut self, stats_tx: &mpsc::UnboundedSender<ss::StreamServerStats>) {
         self.server_tasks = ss::spawn_all(
             &self.servers,
@@ -644,6 +663,23 @@ impl Runtime {
         {
             self.write_history(flush);
         }
+
+        // Before the scene, so it doesn't come on air with the previous video.
+        self.source_swap
+            .on_tick(
+                &mut *self.deps.source_turn.lock().await,
+                &self.config,
+                self.streaming,
+                &readings,
+                outcome.switch_to.is_some(),
+                (
+                    &self.deps.db,
+                    &self.deps.data_key,
+                    &self.obs,
+                    self.deps.switcher_id,
+                ),
+            )
+            .await;
 
         if let Some(target) = outcome.switch_to {
             let cause = outcome.active_server.and_then(|id| {
