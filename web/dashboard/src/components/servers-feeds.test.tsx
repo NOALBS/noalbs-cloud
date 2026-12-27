@@ -51,6 +51,7 @@ vi.mock("@/api/client", async (importOriginal) => ({
     POST: (path: string, input: unknown) =>
       path.endsWith("/shares") ? createShare(input) : saveFeed(path, input),
     PUT: saveFeed,
+    PATCH: async () => ({ response: { ok: true } }),
     DELETE: removeFeed,
     GET: async (
       path: string,
@@ -335,7 +336,7 @@ async function openDetails(host: ParentNode, name: string) {
 }
 
 async function openShareDialog() {
-  await vi.waitFor(() => expect(document.querySelector("#feed-linked-name")).not.toBeNull());
+  await vi.waitFor(() => expect(document.querySelector("#feed-linked-playback")).not.toBeNull());
   await press(document, "Share");
 }
 
@@ -378,7 +379,7 @@ it("saves a server's feed without touching the server", async () => {
       {
         params: { path: { workspace_id: "workspace", feed_id: "linked" } },
         body: {
-          name: "Linked feed",
+          name: "first",
           playback_url: "srt://first.example:9000",
           passphrase: null,
           clear_passphrase: false,
@@ -392,7 +393,7 @@ it("saves a server's feed without touching the server", async () => {
 
 it("replaces the saved passphrase when an address is imported from OBS", async () => {
   const host = await renderServers();
-  await vi.waitFor(() => expect(host.querySelector("#feed-linked-name")).not.toBeNull());
+  await vi.waitFor(() => expect(host.querySelector("#feed-linked-playback")).not.toBeNull());
   await press(host, "Import from OBS");
   await select("OBS playback source", "Second camera — Media Source");
   await press(host, "Save server");
@@ -400,11 +401,42 @@ it("replaces the saved passphrase when an address is imported from OBS", async (
     expect.any(String),
     expect.objectContaining({
       body: expect.objectContaining({
-        name: "Linked feed",
+        name: "first",
         playback_url: "srt://obs.example:9000?streamid=read:camera",
         passphrase: null,
         clear_passphrase: true,
       }),
+    }),
+  );
+});
+
+it("renames the feed with its server, and says which switcher when the name is taken", async () => {
+  const host = await renderServers();
+  await vi.waitFor(() => expect(host.querySelector("#feed-linked-playback")).not.toBeNull());
+  type(host.querySelector("#server-editor-name"), "Unlinked feed");
+  await press(host, "Save server");
+  expect(saveFeed).toHaveBeenCalledWith(
+    "/workspaces/{workspace_id}/feeds/{feed_id}",
+    expect.objectContaining({
+      body: expect.objectContaining({ name: "Unlinked feed (Studio)", clear_passphrase: false }),
+    }),
+  );
+});
+
+it("removes a saved passphrase on save, unless it's kept after all", async () => {
+  const host = await renderServers();
+  await press(host, "Remove passphrase");
+  await press(host, "Keep passphrase");
+  expect((await button(host, "Remove passphrase")).disabled).toBe(false);
+  await press(host, "Remove passphrase");
+  expect(host.querySelector("#feed-linked-passphrase")?.getAttribute("placeholder")).toBe(
+    "Removed when you save",
+  );
+  await press(host, "Save server");
+  expect(saveFeed).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      body: expect.objectContaining({ passphrase: null, clear_passphrase: true }),
     }),
   );
 });

@@ -1318,11 +1318,6 @@ msgstr "账号设置"
 msgid "Actions"
 msgstr "操作"
 
-#. placeholder {0}: feed.name
-#: src/components/feed-details.tsx
-msgid "Actions for {0}"
-msgstr "{0} 的操作"
-
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "活动"
@@ -4132,10 +4127,6 @@ msgstr "已将源添加到 OBS"
 msgid "Feed details"
 msgstr ""
 
-#: src/routes/_app/$workspace/s/$switcher/servers.tsx
-msgid "Feed name"
-msgstr ""
-
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
 msgstr "信号离线"
@@ -4913,6 +4904,10 @@ msgstr "保留"
 msgid "Keep its shape when resizing"
 msgstr "调整大小时保持形状"
 
+#: src/components/feed-address-fields.tsx
+msgid "Keep passphrase"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Keep playing"
 msgstr "继续播放"
@@ -4920,10 +4915,6 @@ msgstr "继续播放"
 #: src/components/live/quick-actions.tsx
 msgid "Keep recording"
 msgstr "继续录制"
-
-#: src/components/feed-address-fields.tsx
-msgid "Keep saved passphrase"
-msgstr "保留已保存的密码短语"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
@@ -8317,6 +8308,10 @@ msgstr "从 {0} 中移除…"
 msgid "Remove missing"
 msgstr "移除缺失项"
 
+#: src/components/feed-address-fields.tsx
+msgid "Remove passphrase"
+msgstr ""
+
 #: src/components/obs-connection-form.tsx
 msgid "Remove password"
 msgstr "移除密码"
@@ -8329,10 +8324,6 @@ msgstr "移除程序？"
 #: src/components/live/pane-layout.tsx
 msgid "Remove row {0}"
 msgstr "移除第 {0} 行"
-
-#: src/components/feed-address-fields.tsx
-msgid "Remove saved passphrase"
-msgstr "移除已保存的密码短语"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
@@ -8419,6 +8410,10 @@ msgstr "已移除场景 {0}"
 #: src/lib/support.ts
 msgid "Removed the workspace’s chat bot"
 msgstr "移除了工作区的聊天机器人"
+
+#: src/components/feed-address-fields.tsx
+msgid "Removed when you save"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Removes this switcher and its stream servers. The browser source in OBS stops working."
@@ -8788,6 +8783,7 @@ msgstr "保存服务器"
 
 #: src/components/belabox-settings.tsx
 #: src/components/connect-settings.tsx
+#: src/components/feed-address-fields.tsx
 #: src/components/feed-details.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/obs-connection-form.tsx
@@ -11456,6 +11452,9 @@ msgid "Unlink everywhere"
 msgstr "全部解除关联"
 
 #: src/components/feed-details.tsx
+msgid "Unlink from server"
+msgstr ""
+
 #: src/components/feed-editor.tsx
 msgid "Unlink stream server"
 msgstr "取消关联推流服务器"
@@ -11696,6 +11695,7 @@ msgstr "使用 BELABOX？可以在“直播”页面查看其调制解调器，�
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "使用你自己的机器人？出现提示时请以机器人账号登录，而不是你自己的账号。"
 
+#: src/components/feed-details.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Video feed"
 msgstr ""

@@ -196,7 +196,7 @@ it.each([true, false])(
     }
 
     await vi.waitFor(() => {
-      expect(document.querySelector<HTMLInputElement>("#feed-name")?.value).toBe("New camera");
+      expect(document.querySelector("#feed-name")).toBeNull();
       expect(document.querySelector("button#feed-playback")).not.toBeNull();
       const switcher = document.querySelector<HTMLButtonElement>(
         '[role="dialog"] [aria-label="Switcher"]',

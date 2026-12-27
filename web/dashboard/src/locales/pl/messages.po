@@ -1318,11 +1318,6 @@ msgstr "Ustawienia konta"
 msgid "Actions"
 msgstr "Akcje"
 
-#. placeholder {0}: feed.name
-#: src/components/feed-details.tsx
-msgid "Actions for {0}"
-msgstr "Działania dla {0}"
-
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "Aktywna"
@@ -4132,10 +4127,6 @@ msgstr "Dodano źródło do OBS"
 msgid "Feed details"
 msgstr ""
 
-#: src/routes/_app/$workspace/s/$switcher/servers.tsx
-msgid "Feed name"
-msgstr ""
-
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
 msgstr "Obraz offline"
@@ -4913,6 +4904,10 @@ msgstr "Zachowaj"
 msgid "Keep its shape when resizing"
 msgstr "Zachowaj kształt przy zmianie rozmiaru"
 
+#: src/components/feed-address-fields.tsx
+msgid "Keep passphrase"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Keep playing"
 msgstr "Odtwarzaj dalej"
@@ -4920,10 +4915,6 @@ msgstr "Odtwarzaj dalej"
 #: src/components/live/quick-actions.tsx
 msgid "Keep recording"
 msgstr "Nagrywaj dalej"
-
-#: src/components/feed-address-fields.tsx
-msgid "Keep saved passphrase"
-msgstr "Zachowaj zapisane hasło"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
@@ -8317,6 +8308,10 @@ msgstr "Usuń z {0}…"
 msgid "Remove missing"
 msgstr "Usuń brakujące"
 
+#: src/components/feed-address-fields.tsx
+msgid "Remove passphrase"
+msgstr ""
+
 #: src/components/obs-connection-form.tsx
 msgid "Remove password"
 msgstr "Usuń hasło"
@@ -8329,10 +8324,6 @@ msgstr "Usunąć program?"
 #: src/components/live/pane-layout.tsx
 msgid "Remove row {0}"
 msgstr "Usuń wiersz {0}"
-
-#: src/components/feed-address-fields.tsx
-msgid "Remove saved passphrase"
-msgstr "Usuń zapisane hasło"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
@@ -8419,6 +8410,10 @@ msgstr "Usunięto scenę {0}"
 #: src/lib/support.ts
 msgid "Removed the workspace’s chat bot"
 msgstr "Usunięto bota czatu workspace’u"
+
+#: src/components/feed-address-fields.tsx
+msgid "Removed when you save"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Removes this switcher and its stream servers. The browser source in OBS stops working."
@@ -8788,6 +8783,7 @@ msgstr "Zapisz serwer"
 
 #: src/components/belabox-settings.tsx
 #: src/components/connect-settings.tsx
+#: src/components/feed-address-fields.tsx
 #: src/components/feed-details.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/obs-connection-form.tsx
@@ -11456,6 +11452,9 @@ msgid "Unlink everywhere"
 msgstr "Odłącz wszędzie"
 
 #: src/components/feed-details.tsx
+msgid "Unlink from server"
+msgstr ""
+
 #: src/components/feed-editor.tsx
 msgid "Unlink stream server"
 msgstr "Usuń powiązanie z serwerem transmisji"
@@ -11696,6 +11695,7 @@ msgstr "Używasz BELABOX? Zobacz jego modemy na stronie Na żywo, steruj nim z p
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Używasz własnego bota? Gdy pojawi się prośba, zaloguj się na konto bota, a nie na swoje."
 
+#: src/components/feed-details.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Video feed"
 msgstr ""

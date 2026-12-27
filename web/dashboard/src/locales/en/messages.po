@@ -1318,11 +1318,6 @@ msgstr "Account settings"
 msgid "Actions"
 msgstr "Actions"
 
-#. placeholder {0}: feed.name
-#: src/components/feed-details.tsx
-msgid "Actions for {0}"
-msgstr "Actions for {0}"
-
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "Active"
@@ -4132,10 +4127,6 @@ msgstr "Feed added to OBS"
 msgid "Feed details"
 msgstr "Feed details"
 
-#: src/routes/_app/$workspace/s/$switcher/servers.tsx
-msgid "Feed name"
-msgstr "Feed name"
-
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
 msgstr "Feed offline"
@@ -4913,6 +4904,10 @@ msgstr "Keep it"
 msgid "Keep its shape when resizing"
 msgstr "Keep its shape when resizing"
 
+#: src/components/feed-address-fields.tsx
+msgid "Keep passphrase"
+msgstr "Keep passphrase"
+
 #: src/components/live/source-editor.tsx
 msgid "Keep playing"
 msgstr "Keep playing"
@@ -4920,10 +4915,6 @@ msgstr "Keep playing"
 #: src/components/live/quick-actions.tsx
 msgid "Keep recording"
 msgstr "Keep recording"
-
-#: src/components/feed-address-fields.tsx
-msgid "Keep saved passphrase"
-msgstr "Keep saved passphrase"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
@@ -8317,6 +8308,10 @@ msgstr "Remove from {0}…"
 msgid "Remove missing"
 msgstr "Remove missing"
 
+#: src/components/feed-address-fields.tsx
+msgid "Remove passphrase"
+msgstr "Remove passphrase"
+
 #: src/components/obs-connection-form.tsx
 msgid "Remove password"
 msgstr "Remove password"
@@ -8329,10 +8324,6 @@ msgstr "Remove program?"
 #: src/components/live/pane-layout.tsx
 msgid "Remove row {0}"
 msgstr "Remove row {0}"
-
-#: src/components/feed-address-fields.tsx
-msgid "Remove saved passphrase"
-msgstr "Remove saved passphrase"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
@@ -8419,6 +8410,10 @@ msgstr "Removed the scene {0}"
 #: src/lib/support.ts
 msgid "Removed the workspace’s chat bot"
 msgstr "Removed the workspace’s chat bot"
+
+#: src/components/feed-address-fields.tsx
+msgid "Removed when you save"
+msgstr "Removed when you save"
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Removes this switcher and its stream servers. The browser source in OBS stops working."
@@ -8788,6 +8783,7 @@ msgstr "Save server"
 
 #: src/components/belabox-settings.tsx
 #: src/components/connect-settings.tsx
+#: src/components/feed-address-fields.tsx
 #: src/components/feed-details.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/obs-connection-form.tsx
@@ -11456,6 +11452,9 @@ msgid "Unlink everywhere"
 msgstr "Unlink everywhere"
 
 #: src/components/feed-details.tsx
+msgid "Unlink from server"
+msgstr "Unlink from server"
+
 #: src/components/feed-editor.tsx
 msgid "Unlink stream server"
 msgstr "Unlink stream server"
@@ -11696,6 +11695,7 @@ msgstr "Using a BELABOX? See its modems on the Live page, control it from the da
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Using your own bot? Sign in as the bot account when asked, not as yourself."
 
+#: src/components/feed-details.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Video feed"
 msgstr "Video feed"

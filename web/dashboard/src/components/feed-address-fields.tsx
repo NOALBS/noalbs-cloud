@@ -3,6 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import type { Feed } from "@/api/feeds";
 import type { components } from "@/api/schema";
 import { SecretUrlInput } from "@/components/secret-url-input";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -28,6 +29,26 @@ export const feedAddress = (feed: Feed): FeedAddress => ({
   url: feed.playback_url ?? "",
   latency: feed.latency_ms?.toString() ?? "",
 });
+
+const NAME_MAX = 60;
+
+/**
+ * A server's feed goes by the server's name. Feed names are unique in a
+ * workspace, unlike those of servers, so a taken one gets the switcher's too.
+ */
+export function feedNameOf(
+  server: { name: string; switcherName: string | null },
+  feeds: Feed[],
+  feedId?: string,
+): string {
+  const name = server.name.trim();
+  const taken = feeds.some(
+    (feed) => feed.shared_by == null && feed.id !== feedId && feed.name === name,
+  );
+  return taken && server.switcherName
+    ? `${name} (${server.switcherName})`.slice(0, NAME_MAX)
+    : name;
+}
 
 const isSrt = (url: string) => /^srt:\/\//i.test(url.trim());
 
@@ -92,7 +113,7 @@ export function FeedAddressFields({
       </div>
       {isSrt(address.url) && (
         <div className="grid gap-2 sm:grid-cols-2">
-          <div className="grid gap-1.5">
+          <div className="grid content-start gap-1.5">
             <Label htmlFor={`${idPrefix}-passphrase`}>
               <Trans>SRT passphrase</Trans>
             </Label>
@@ -103,20 +124,23 @@ export function FeedAddressFields({
               value={address.passphrase}
               onChange={(event) => onChange({ ...address, passphrase: event.target.value })}
               placeholder={
-                hasPassphrase && !address.clearPassphrase ? t`Keep saved passphrase` : t`Optional`
+                !hasPassphrase
+                  ? t`Optional`
+                  : address.clearPassphrase
+                    ? t`Removed when you save`
+                    : t`Saved`
               }
             />
             {hasPassphrase && !address.passphrase && (
-              <label className="flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={address.clearPassphrase}
-                  onChange={(event) =>
-                    onChange({ ...address, clearPassphrase: event.target.checked })
-                  }
-                />
-                <Trans>Remove saved passphrase</Trans>
-              </label>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => onChange({ ...address, clearPassphrase: !address.clearPassphrase })}
+              >
+                {address.clearPassphrase ? t`Keep passphrase` : t`Remove passphrase`}
+              </Button>
             )}
           </div>
           <div className="grid content-start gap-1.5">

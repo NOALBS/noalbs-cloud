@@ -1,8 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Ellipsis } from "lucide-react";
-import { type SubmitEvent, useState } from "react";
+import { type ReactNode, type SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
 import { type Feed, feedItemPath, refreshFeeds } from "@/api/feeds";
@@ -18,12 +17,6 @@ import {
 import { importedAddress, ObsImport } from "@/components/feed-editor";
 import { KindBadge } from "@/components/kind-badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -78,50 +71,66 @@ export const saveFeed = (workspace: string, feed: Feed, draft: FeedDraft) =>
     }),
   );
 
-/** An own feed's name and address, with a shortcut to take the address from OBS. */
+/** "Video feed", with what can be done about it at the end of the line. */
+export function FeedHeading({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <h3 className="text-[15px] font-semibold wrap-anywhere">{title}</h3>
+        {action}
+      </div>
+      {description && <p className="text-[13px] text-muted-foreground">{description}</p>}
+    </div>
+  );
+}
+
+/** An own feed's address, which can be taken from OBS. */
 export function FeedFields({
   feed,
   draft,
   onChange,
   path,
-  nameLabel,
+  title,
+  description,
 }: {
   feed: Feed;
   draft: FeedDraft;
   onChange: (draft: FeedDraft) => void;
   path: Path;
-  nameLabel: string;
+  title: string;
+  description?: ReactNode;
 }) {
   const [importing, setImporting] = useState(false);
   // Hides the URL again when it was filled in from OBS.
   const [imports, setImports] = useState(0);
   const [importWarning, setImportWarning] = useState(false);
-  const idPrefix = `feed-${feed.id}`;
 
   return (
     <>
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${idPrefix}-name`}>{nameLabel}</Label>
-        <Input
-          id={`${idPrefix}-name`}
-          value={draft.name}
-          onChange={(event) => onChange({ ...draft, name: event.target.value })}
-        />
-      </div>
-      <FeedAddressFields
-        key={imports}
-        idPrefix={idPrefix}
-        address={draft.address}
-        onChange={(address) => {
-          if (address.url !== draft.address.url) setImportWarning(false);
-          onChange({ ...draft, address });
-        }}
-        hasPassphrase={feed.has_passphrase}
-        publishWarning={
-          importWarning || (feed.looks_like_publish_url && draft.address.url === feed.playback_url)
+      <FeedHeading
+        title={title}
+        description={description}
+        action={
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-expanded={importing}
+            onClick={() => setImporting(!importing)}
+          >
+            <Trans>Import from OBS</Trans>
+          </Button>
         }
       />
-      {importing ? (
+      {importing && (
         <ObsImport
           workspace={path.workspace_id}
           from={path.switcher_id}
@@ -139,17 +148,20 @@ export function FeedFields({
             setImports(imports + 1);
           }}
         />
-      ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="justify-self-start"
-          onClick={() => setImporting(true)}
-        >
-          <Trans>Import from OBS</Trans>
-        </Button>
       )}
+      <FeedAddressFields
+        key={imports}
+        idPrefix={`feed-${feed.id}`}
+        address={draft.address}
+        onChange={(address) => {
+          if (address.url !== draft.address.url) setImportWarning(false);
+          onChange({ ...draft, address });
+        }}
+        hasPassphrase={feed.has_passphrase}
+        publishWarning={
+          importWarning || (feed.looks_like_publish_url && draft.address.url === feed.playback_url)
+        }
+      />
     </>
   );
 }
@@ -163,7 +175,7 @@ export function FeedActions({
 }: FeedAccess & {
   feed: Feed;
   onAction: (action: FeedAction) => void;
-  /** Offered for a feed shown with its stream server. */
+  /** Offered, with deleting it, for a feed shown with its stream server. */
   onUnlink?: () => void;
 }) {
   if (!controls && !manages) return null;
@@ -190,29 +202,20 @@ export function FeedActions({
         </Button>
       )}
       {manages && onUnlink && (
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t`Actions for ${feed.name}`}
-            >
-              <Ellipsis />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={onUnlink}>
-              <Trans>Unlink stream server</Trans>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={() => onAction({ kind: "remove", feed })}
-            >
-              <Trans>Delete feed</Trans>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <>
+          <Button type="button" size="sm" variant="outline" onClick={onUnlink}>
+            <Trans>Unlink from server</Trans>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="border-destructive/50 text-destructive-foreground"
+            onClick={() => onAction({ kind: "remove", feed })}
+          >
+            <Trans>Delete feed</Trans>
+          </Button>
+        </>
       )}
     </div>
   );
@@ -299,13 +302,25 @@ export function FeedDetails({
       </div>
       <div className="grid gap-5 px-5 py-5 lg:px-5.5">
         {owned && manages && (
-          <FeedFields
-            feed={feed}
-            draft={draft}
-            onChange={setEdited}
-            path={path}
-            nameLabel={t`Name`}
-          />
+          <>
+            <div className="grid gap-2">
+              <Label htmlFor="feed-details-name">
+                <Trans>Name</Trans>
+              </Label>
+              <Input
+                id="feed-details-name"
+                value={draft.name}
+                onChange={(event) => setEdited({ ...draft, name: event.target.value })}
+              />
+            </div>
+            <FeedFields
+              feed={feed}
+              draft={draft}
+              onChange={setEdited}
+              path={path}
+              title={t`Video feed`}
+            />
+          </>
         )}
         {owned && manages && (
           <div className="grid gap-1.5">

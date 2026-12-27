@@ -1318,11 +1318,6 @@ msgstr "Hesap ayarları"
 msgid "Actions"
 msgstr "Eylemler"
 
-#. placeholder {0}: feed.name
-#: src/components/feed-details.tsx
-msgid "Actions for {0}"
-msgstr "{0} için işlemler"
-
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "Etkin"
@@ -4132,10 +4127,6 @@ msgstr "Akış OBS’ye eklendi"
 msgid "Feed details"
 msgstr ""
 
-#: src/routes/_app/$workspace/s/$switcher/servers.tsx
-msgid "Feed name"
-msgstr ""
-
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
 msgstr "Yayın akışı çevrimdışı"
@@ -4913,6 +4904,10 @@ msgstr "Kalsın"
 msgid "Keep its shape when resizing"
 msgstr "Boyutlandırırken şeklini koru"
 
+#: src/components/feed-address-fields.tsx
+msgid "Keep passphrase"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Keep playing"
 msgstr "Oynatmaya devam et"
@@ -4920,10 +4915,6 @@ msgstr "Oynatmaya devam et"
 #: src/components/live/quick-actions.tsx
 msgid "Keep recording"
 msgstr "Kayda devam"
-
-#: src/components/feed-address-fields.tsx
-msgid "Keep saved passphrase"
-msgstr "Kayıtlı parola ifadesini koru"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
@@ -8317,6 +8308,10 @@ msgstr "{0} sahnesinden kaldır…"
 msgid "Remove missing"
 msgstr "Eksikleri kaldır"
 
+#: src/components/feed-address-fields.tsx
+msgid "Remove passphrase"
+msgstr ""
+
 #: src/components/obs-connection-form.tsx
 msgid "Remove password"
 msgstr "Şifreyi kaldır"
@@ -8329,10 +8324,6 @@ msgstr "Program kaldırılsın mı?"
 #: src/components/live/pane-layout.tsx
 msgid "Remove row {0}"
 msgstr "{0}. satırı kaldır"
-
-#: src/components/feed-address-fields.tsx
-msgid "Remove saved passphrase"
-msgstr "Kayıtlı parola ifadesini kaldır"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
@@ -8419,6 +8410,10 @@ msgstr "{0} sahnesi kaldırıldı"
 #: src/lib/support.ts
 msgid "Removed the workspace’s chat bot"
 msgstr "Çalışma alanının sohbet botunu kaldırdı"
+
+#: src/components/feed-address-fields.tsx
+msgid "Removed when you save"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Removes this switcher and its stream servers. The browser source in OBS stops working."
@@ -8788,6 +8783,7 @@ msgstr "Sunucuyu kaydet"
 
 #: src/components/belabox-settings.tsx
 #: src/components/connect-settings.tsx
+#: src/components/feed-address-fields.tsx
 #: src/components/feed-details.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/obs-connection-form.tsx
@@ -11456,6 +11452,9 @@ msgid "Unlink everywhere"
 msgstr "Her yerden kaldır"
 
 #: src/components/feed-details.tsx
+msgid "Unlink from server"
+msgstr ""
+
 #: src/components/feed-editor.tsx
 msgid "Unlink stream server"
 msgstr "Yayın sunucusunun bağlantısını kaldır"
@@ -11696,6 +11695,7 @@ msgstr "BELABOX mu kullanıyorsun? Modemlerini Canlı sayfasında gör, panelden
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "Kendi botunu mu kullanıyorsun? Sorulduğunda kendin olarak değil, bot hesabıyla giriş yap."
 
+#: src/components/feed-details.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Video feed"
 msgstr ""

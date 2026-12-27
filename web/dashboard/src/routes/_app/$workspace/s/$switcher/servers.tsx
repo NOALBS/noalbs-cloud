@@ -33,6 +33,7 @@ import {
 import type { StreamServer, StreamServerKind } from "@/api/types";
 import { AddFeedOption } from "@/components/add-feed-option";
 import { DocsLink } from "@/components/docs-link";
+import { feedNameOf } from "@/components/feed-address-fields";
 import {
   type FeedAccess,
   type FeedAction,
@@ -40,6 +41,7 @@ import {
   FeedDetails,
   type FeedDraft,
   FeedFields,
+  FeedHeading,
   feedDraft,
   SharedFeed,
   sameFeed,
@@ -255,6 +257,9 @@ function ServersPage() {
         canManage={canManage}
         feeds={feedsOf(selected)}
         access={access}
+        feedName={(name, id) =>
+          feedNameOf({ name, switcherName: switcher.name }, feeds.data ?? [], id)
+        }
         onFeedAction={setAction}
         onAddFeed={
           access.manages && feeds.isSuccess
@@ -706,6 +711,7 @@ function ServerEditor({
   canManage,
   feeds,
   access,
+  feedName,
   onFeedAction,
   onAddFeed,
   onRemoved,
@@ -716,6 +722,8 @@ function ServerEditor({
   /** What OBS can play from this server. */
   feeds: Feed[];
   access: FeedAccess;
+  /** What the feed is to be called when the server is called `name`. */
+  feedName: (name: string, feedId: string) => string;
   onFeedAction: (action: FeedAction) => void;
   /** Left out for people who can’t, and while the feeds are loading. */
   onAddFeed?: () => void;
@@ -784,7 +792,16 @@ function ServerEditor({
           ),
         );
       }
-      for (const { feed, draft } of changedFeeds) await saveFeed(path.workspace_id, feed, draft);
+      for (const feed of feeds) {
+        if (feed.shared_by != null || !access.manages) continue;
+        const draft = drafts[feed.id] ?? feedDraft(feed);
+        // Several feeds of one server keep their own names.
+        const renamed =
+          feeds.length === 1 && (name !== server.name || !sameFeed(draft, feed))
+            ? { ...draft, name: feedName(name, feed.id) }
+            : draft;
+        if (!sameFeed(renamed, feed)) await saveFeed(path.workspace_id, feed, renamed);
+      }
     },
     // Part of it may be saved by the time something fails.
     onError: () => void refresh(),
@@ -830,6 +847,8 @@ function ServerEditor({
     event.preventDefault();
     if (canSave && !update.isPending) update.mutate();
   };
+
+  const feedHelp = t`The address OBS plays from this server. Save it to add it to scenes or share it; switching works without it.`;
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col">
@@ -904,54 +923,47 @@ function ServerEditor({
         )}
 
         {(feeds.length > 0 || (onAddFeed && !linked)) && (
-          <fieldset className="flex flex-col gap-4">
-            <legend className="mb-2 text-[15px] font-semibold">
-              {linked ? t`Video feed` : t`Video feed (optional)`}
-            </legend>
-            {!linked && (
-              <p className="text-[13px] text-muted-foreground">
-                <Trans>
-                  The address OBS plays from this server. Save it to add it to scenes or share it;
-                  switching works without it.
-                </Trans>
-              </p>
-            )}
+          <section aria-label={t`Video feed`} className="flex flex-col gap-5">
             {feeds.length === 0 && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="self-start"
-                onClick={onAddFeed}
-              >
-                <Plus />
-                <Trans>Add feed</Trans>
-              </Button>
+              <FeedHeading
+                title={t`Video feed (optional)`}
+                description={feedHelp}
+                action={
+                  <Button type="button" size="sm" variant="outline" onClick={onAddFeed}>
+                    <Plus />
+                    <Trans>Add feed</Trans>
+                  </Button>
+                }
+              />
             )}
-            {feeds.map((feed) => (
-              <div key={feed.id} className="grid gap-3">
-                {feed.shared_by != null ? (
-                  <SharedFeed feed={feed} />
-                ) : access.manages ? (
-                  <FeedFields
+            {feeds.map((feed) => {
+              const title =
+                feeds.length > 1 ? feed.name : linked ? t`Video feed` : t`Video feed (optional)`;
+              return (
+                <div key={feed.id} className="grid gap-3">
+                  {feed.shared_by == null && access.manages ? (
+                    <FeedFields
+                      feed={feed}
+                      draft={drafts[feed.id] ?? feedDraft(feed)}
+                      onChange={(draft) => setDrafts({ ...drafts, [feed.id]: draft })}
+                      path={path}
+                      title={title}
+                      description={feedHelp}
+                    />
+                  ) : (
+                    <FeedHeading title={title} />
+                  )}
+                  {feed.shared_by != null && <SharedFeed feed={feed} />}
+                  <FeedActions
                     feed={feed}
-                    draft={drafts[feed.id] ?? feedDraft(feed)}
-                    onChange={(draft) => setDrafts({ ...drafts, [feed.id]: draft })}
-                    path={path}
-                    nameLabel={t`Feed name`}
+                    {...access}
+                    onAction={onFeedAction}
+                    onUnlink={feed.shared_by == null ? () => unlink.mutate(feed) : undefined}
                   />
-                ) : (
-                  <p className="text-sm">{feed.name}</p>
-                )}
-                <FeedActions
-                  feed={feed}
-                  {...access}
-                  onAction={onFeedAction}
-                  onUnlink={feed.shared_by == null ? () => unlink.mutate(feed) : undefined}
-                />
-              </div>
-            ))}
-          </fieldset>
+                </div>
+              );
+            })}
+          </section>
         )}
 
         <fieldset className="flex flex-col gap-2.5">

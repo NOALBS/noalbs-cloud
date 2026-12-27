@@ -3,7 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, useState } from "react";
 import { api, unwrap } from "@/api/client";
-import { feedPath, feedsKey, refreshFeeds } from "@/api/feeds";
+import { feedPath, feedsKey, feedsQuery, refreshFeeds } from "@/api/feeds";
 import { streamServersQuery, switchersQuery } from "@/api/queries";
 import type { components } from "@/api/schema";
 import {
@@ -11,6 +11,7 @@ import {
   type FeedAddress,
   FeedAddressFields,
   feedAddressBody,
+  feedNameOf,
   needsRegion,
 } from "@/components/feed-address-fields";
 import { Button } from "@/components/ui/button";
@@ -155,10 +156,24 @@ function FeedForm({
       close();
     },
   });
+  const feeds = useQuery({ ...feedsQuery(workspace), enabled: !!server });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (needsRegion(address.url)) return;
-    save.mutate({ name, ...feedAddressBody(address), stream_server_id: linked?.id ?? null });
+    save.mutate({
+      // Added from a server, it goes by the server's name.
+      name: server
+        ? feedNameOf(
+            {
+              name: linked?.name ?? server.name,
+              switcherName: linked?.switcherName ?? server.switcherName,
+            },
+            feeds.data ?? [],
+          )
+        : name,
+      ...feedAddressBody(address),
+      stream_server_id: linked?.id ?? null,
+    });
   };
   const draft = adopt.data ?? suggestion;
   const linkError =
@@ -244,17 +259,19 @@ function FeedForm({
           </p>
         )}
       </fieldset>
-      <div className="grid gap-1.5">
-        <Label htmlFor="feed-name">
-          <Trans>Name</Trans>
-        </Label>
-        <Input
-          id="feed-name"
-          required
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </div>
+      {!server && (
+        <div className="grid gap-1.5">
+          <Label htmlFor="feed-name">
+            <Trans>Name</Trans>
+          </Label>
+          <Input
+            id="feed-name"
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+      )}
       <FeedAddressFields
         key={`${playback.importRevision}:${playback.suggestion}`}
         idPrefix="feed"
@@ -280,7 +297,11 @@ function FeedForm({
         <Button
           type="submit"
           disabled={
-            save.isPending || adopt.isPending || !address.url.trim() || needsRegion(address.url)
+            save.isPending ||
+            feeds.isLoading ||
+            adopt.isPending ||
+            !address.url.trim() ||
+            needsRegion(address.url)
           }
         >
           <Trans>Save feed</Trans>

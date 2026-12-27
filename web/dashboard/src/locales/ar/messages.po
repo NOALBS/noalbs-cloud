@@ -1321,11 +1321,6 @@ msgstr "إعدادات الحساب"
 msgid "Actions"
 msgstr "الإجراءات"
 
-#. placeholder {0}: feed.name
-#: src/components/feed-details.tsx
-msgid "Actions for {0}"
-msgstr "إجراءات {0}"
-
 #: src/components/live/scene-grid.tsx
 msgid "Active"
 msgstr "نشط"
@@ -4135,10 +4130,6 @@ msgstr "أُضيفت الإشارة إلى OBS"
 msgid "Feed details"
 msgstr ""
 
-#: src/routes/_app/$workspace/s/$switcher/servers.tsx
-msgid "Feed name"
-msgstr ""
-
 #: src/components/switcher-status.tsx
 msgid "Feed offline"
 msgstr "إشارة البث منقطعة"
@@ -4916,6 +4907,10 @@ msgstr "الإبقاء عليه"
 msgid "Keep its shape when resizing"
 msgstr "الحفاظ على نسبة الأبعاد عند تغيير الحجم"
 
+#: src/components/feed-address-fields.tsx
+msgid "Keep passphrase"
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "Keep playing"
 msgstr "متابعة التشغيل"
@@ -4923,10 +4918,6 @@ msgstr "متابعة التشغيل"
 #: src/components/live/quick-actions.tsx
 msgid "Keep recording"
 msgstr "متابعة التسجيل"
-
-#: src/components/feed-address-fields.tsx
-msgid "Keep saved passphrase"
-msgstr "الإبقاء على عبارة المرور المحفوظة"
 
 #: src/components/live/belabox-card.tsx
 #: src/components/live/moblin-card.tsx
@@ -8320,6 +8311,10 @@ msgstr "إزالة من {0}…"
 msgid "Remove missing"
 msgstr "إزالة العناصر المفقودة"
 
+#: src/components/feed-address-fields.tsx
+msgid "Remove passphrase"
+msgstr ""
+
 #: src/components/obs-connection-form.tsx
 msgid "Remove password"
 msgstr "إزالة كلمة المرور"
@@ -8332,10 +8327,6 @@ msgstr "إزالة البرنامج؟"
 #: src/components/live/pane-layout.tsx
 msgid "Remove row {0}"
 msgstr "احذف الصف {0}"
-
-#: src/components/feed-address-fields.tsx
-msgid "Remove saved passphrase"
-msgstr "أزل عبارة المرور المحفوظة"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Remove server"
@@ -8422,6 +8413,10 @@ msgstr "أُزيل المشهد {0}"
 #: src/lib/support.ts
 msgid "Removed the workspace’s chat bot"
 msgstr "أُزيل بوت دردشة مساحة العمل"
+
+#: src/components/feed-address-fields.tsx
+msgid "Removed when you save"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Removes this switcher and its stream servers. The browser source in OBS stops working."
@@ -8791,6 +8786,7 @@ msgstr "حفظ الخادم"
 
 #: src/components/belabox-settings.tsx
 #: src/components/connect-settings.tsx
+#: src/components/feed-address-fields.tsx
 #: src/components/feed-details.tsx
 #: src/components/moblin-settings.tsx
 #: src/components/obs-connection-form.tsx
@@ -11459,6 +11455,9 @@ msgid "Unlink everywhere"
 msgstr "إلغاء الربط في جميع مساحات العمل"
 
 #: src/components/feed-details.tsx
+msgid "Unlink from server"
+msgstr ""
+
 #: src/components/feed-editor.tsx
 msgid "Unlink stream server"
 msgstr "إلغاء ربط خادم البث"
@@ -11699,6 +11698,7 @@ msgstr "هل تستخدم BELABOX؟ اعرض أجهزة المودم في صفح
 msgid "Using your own bot? Sign in as the bot account when asked, not as yourself."
 msgstr "هل تستخدم بوتًا خاصًا بك؟ سجّل الدخول بحساب البوت عند مطالبتك بذلك، لا بحسابك الشخصي."
 
+#: src/components/feed-details.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Video feed"
 msgstr ""
