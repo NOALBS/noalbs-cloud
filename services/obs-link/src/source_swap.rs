@@ -880,6 +880,26 @@ mod tests {
     }
 
     #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn a_service_restart_doesnt_interrupt_the_feed(pool: PgPool) {
+        let mut setup = Setup::swapped(pool).await;
+        let guest = setup.guest;
+        let changes = setup.source().changes;
+        setup.turn = Turn::default();
+        setup.restart().await;
+        setup.ticks(6, true, &[guest]).await;
+        assert_eq!(
+            (setup.input().as_str(), setup.source().changes),
+            (GUEST, changes)
+        );
+
+        // The friend stopped while the service was down.
+        setup.turn = Turn::default();
+        setup.restart().await;
+        setup.ticks(4, true, &[]).await;
+        assert_eq!(setup.input(), OWN);
+    }
+
+    #[sqlx::test(migrator = "db::MIGRATOR")]
     async fn a_change_cut_short_never_loses_the_original(pool: PgPool) {
         for applied in [true, false] {
             let mut setup = Setup::new(pool.clone()).await;
