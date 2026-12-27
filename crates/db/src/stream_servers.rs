@@ -5,6 +5,9 @@ use uuid::Uuid;
 
 use crate::error::Result;
 
+/// What the API accepts for a name.
+const MAX_NAME_CHARS: usize = 60;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(type_name = "stream_server_kind", rename_all = "UPPERCASE")]
 pub enum StreamServerKind {
@@ -274,21 +277,23 @@ pub enum LinkOutcome {
     LimitReached,
 }
 
+/// Without a `name` it gets the feed's, or a variation the switcher doesn't have yet.
 pub async fn link_received(
     pool: &PgPool,
     switcher: Uuid,
     workspace: Uuid,
     feed: Uuid,
-    name: &str,
+    name: Option<&str>,
 ) -> Result<LinkOutcome> {
     let mut tx = pool.begin().await?;
     let has_room = has_room(&mut tx, switcher).await?;
-    let kind: Option<StreamServerKind> = sqlx::query_scalar(
-        "SELECT source.kind FROM received_feeds r
+    let source: Option<(StreamServerKind, String, String)> = sqlx::query_as(
+        "SELECT source.kind, f.name, sharer.name FROM received_feeds r
          JOIN feeds f ON f.id = r.feed_id
          JOIN feed_shares share ON share.id = r.share_id
          JOIN stream_servers source ON source.id = f.stream_server_id
          JOIN switchers owner ON owner.id = source.switcher_id AND owner.workspace_id = f.workspace_id
+         JOIN workspaces sharer ON sharer.id = f.workspace_id
          JOIN switchers recipient ON recipient.id = $1 AND recipient.workspace_id = r.workspace_id
          WHERE r.workspace_id = $2 AND r.feed_id = $3 AND source.shared_from_feed_id IS NULL
            AND (share.expires_at IS NULL OR share.expires_at > statement_timestamp())
@@ -299,7 +304,7 @@ pub async fn link_received(
     .bind(feed)
     .fetch_optional(&mut *tx)
     .await?;
-    let Some(kind) = kind else {
+    let Some((kind, feed_name, shared_by)) = source else {
         return Ok(LinkOutcome::Unavailable);
     };
 
@@ -314,6 +319,17 @@ pub async fn link_received(
     if !has_room {
         return Ok(LinkOutcome::LimitReached);
     }
+    let name = match name {
+        Some(name) => name.to_owned(),
+        None => {
+            let taken: Vec<String> =
+                sqlx::query_scalar("SELECT name FROM stream_servers WHERE switcher_id = $1")
+                    .bind(switcher)
+                    .fetch_all(&mut *tx)
+                    .await?;
+            free_name(&feed_name, &shared_by, &taken)
+        }
+    };
 
     let server = sqlx::query_as(
         "INSERT INTO stream_servers (switcher_id, shared_workspace_id, shared_from_feed_id, name, kind, priority)
@@ -330,6 +346,22 @@ pub async fn link_received(
     .await?;
     tx.commit().await?;
     Ok(LinkOutcome::Created(server))
+}
+
+/// `name`, with whose it is or a number if the switcher has one called that.
+fn free_name(name: &str, shared_by: &str, taken: &[String]) -> String {
+    let with = |suffix: &str| {
+        let room = MAX_NAME_CHARS.saturating_sub(suffix.chars().count());
+        let name: String = name.chars().take(room).collect();
+        format!("{}{suffix}", name.trim_end())
+    };
+    let owner: String = shared_by.chars().take(30).collect();
+    [String::new(), format!(" ({})", owner.trim_end())]
+        .into_iter()
+        .chain((2..).map(|number| format!(" {number}")))
+        .map(|suffix| with(&suffix))
+        .find(|name| !taken.contains(name))
+        .expect("there's always another number")
 }
 
 pub async fn linked_switchers(

@@ -161,6 +161,9 @@ pub struct Workspace {
     pub feed_shares: Vec<ExportedFeedShare>,
     #[sqlx(skip)]
     pub received_feeds: Vec<ReceivedFeed>,
+    /// The OBS sources feeds play in while their stream server is in use.
+    #[sqlx(skip)]
+    pub feed_sources: Vec<FeedSource>,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -173,6 +176,14 @@ pub struct ExportedFeedShare {
     pub max_uses: Option<i32>,
     pub uses: i32,
     pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct FeedSource {
+    pub stream_server_id: Uuid,
+    pub feed_id: Uuid,
+    pub source: String,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -578,6 +589,15 @@ pub async fn account(pool: &PgPool, user_id: Uuid) -> Result<Option<AccountExpor
                 "SELECT r.feed_id, r.share_id FROM received_feeds r JOIN feed_shares s ON s.id = r.share_id
                  WHERE r.workspace_id = $1 AND (s.expires_at IS NULL OR s.expires_at > now())
                  ORDER BY r.feed_id",
+            )
+            .await?;
+            workspace.feed_sources = all(
+                pool,
+                workspace.id,
+                "SELECT link.stream_server_id, link.feed_id, source.input_name AS source
+                 FROM feed_sources link JOIN swapped_sources source ON source.id = link.source_id
+                 JOIN switchers sw ON sw.id = source.switcher_id
+                 WHERE sw.workspace_id = $1 ORDER BY link.stream_server_id, link.feed_id",
             )
             .await?;
         }

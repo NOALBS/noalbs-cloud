@@ -28,7 +28,7 @@ use crate::{
     placement::{Anchor, Fit, Placement},
     types::{
         CreateInput, GetInputDefaultSettings, GetInputKindList, GetInputList, GetInputSettings,
-        RequestKind,
+        InputListItem, RequestKind,
     },
 };
 
@@ -770,10 +770,10 @@ impl<CT: ClientTransport> ObsClient<CT> {
         )
     }
 
-    async fn playback_settings(
+    pub(crate) async fn playback_settings(
         &self,
         skip: &HashSet<Uuid>,
-    ) -> Result<Vec<(String, GetInputSettings)>> {
+    ) -> Result<Vec<(InputListItem, GetInputSettings)>> {
         let mut list: GetInputList = self.send_request(RequestKind::GetInputList).await?;
         list.inputs
             .sort_by_key(|input| input.input_name.to_lowercase());
@@ -786,9 +786,10 @@ impl<CT: ClientTransport> ObsClient<CT> {
         });
         let settings: Vec<Option<_>> = stream::iter(sources)
             .map(|input| async move {
-                let name = input.input_name;
                 let current: GetInputSettings = match self
-                    .send_request(RequestKind::GetInputSettings { input_name: &name })
+                    .send_request(RequestKind::GetInputSettings {
+                        input_name: &input.input_name,
+                    })
                     .await
                 {
                     Ok(settings) => settings,
@@ -796,7 +797,7 @@ impl<CT: ClientTransport> ObsClient<CT> {
                     Err(Error::ObsResponseError { code: 600, .. }) => return Ok(None),
                     Err(error) => return Err(error),
                 };
-                Ok(Some((name, current)))
+                Ok(Some((input, current)))
             })
             .buffered(8)
             .try_collect()
@@ -807,12 +808,12 @@ impl<CT: ClientTransport> ObsClient<CT> {
     /// Only network entries from Media Sources and VLC playlists.
     pub async fn playback_inputs(&self) -> Result<Vec<PlaybackInput>> {
         let mut entries = Vec::new();
-        for (name, current) in self.playback_settings(&HashSet::new()).await? {
+        for (input, current) in self.playback_settings(&HashSet::new()).await? {
             let settings = current.input_settings;
             let mut push = |kind, playlist_position, url: &Value| {
                 if let Some(url) = url.as_str().filter(|url| url_allowed(url, &STREAM_SCHEMES)) {
                     entries.push(PlaybackInput {
-                        name: name.clone(),
+                        name: input.input_name.clone(),
                         kind,
                         playlist_position,
                         url: url.to_owned(),
@@ -837,8 +838,8 @@ impl<CT: ClientTransport> ObsClient<CT> {
     }
 
     pub async fn change_playback_inputs(&self, changes: &PlaybackChanges) -> Result<()> {
-        for (name, current) in self.playback_settings(&changes.skip).await? {
-            let input_name = &name;
+        for (input, current) in self.playback_settings(&changes.skip).await? {
+            let input_name = &input.input_name;
             let mut settings = current.input_settings;
             let request = match EditableKind::from_input_kind(&current.input_kind) {
                 Some(EditableKind::Media) if settings["is_local_file"] == false => {

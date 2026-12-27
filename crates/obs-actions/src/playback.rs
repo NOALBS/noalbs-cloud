@@ -1,6 +1,8 @@
 //! What a Media or VLC source plays: a feed's address as each of them needs
 //! it, and reading and replacing it whole.
 
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use url::{Url, form_urlencoded};
@@ -224,6 +226,20 @@ pub struct PlaybackSource {
 }
 
 impl<CT: ClientTransport> ObsClient<CT> {
+    /// Every Media and VLC source by its UUID, which OBS sends from version 30.
+    pub async fn playback_sources(&self) -> Result<Vec<(Uuid, String, Playback)>> {
+        Ok(self
+            .playback_settings(&HashSet::new())
+            .await?
+            .into_iter()
+            .filter_map(|(input, current)| {
+                let kind = EditableKind::from_input_kind(&current.input_kind)?;
+                let playback = Playback::from_obs(kind, &current.input_settings)?;
+                Some((input.input_uuid?, input.input_name, playback))
+            })
+            .collect())
+    }
+
     /// The source OBS knows as `uuid`, whatever it's called now. `None` if this
     /// scene collection doesn't have it.
     pub async fn playback_source(&self, uuid: Uuid) -> Result<Option<PlaybackSource>> {
@@ -293,13 +309,17 @@ mod tests {
                  "inputUuid": "00000000-0000-0000-0000-000000000007"},
             ]}),
             "GetInputSettings" => {
-                assert_eq!(data["inputName"], "Camera");
+                assert!(data["inputName"].is_string());
                 json!({"inputKind": "ffmpeg_source", "inputSettings": {"local_file": "/a.mp4"}})
             }
             "SetInputSettings" => Value::Null,
             _ => panic!("unexpected OBS request: {kind}"),
         });
         assert!(obs.playback_source(Uuid::nil()).await.unwrap().is_none());
+        // Without a UUID it can't be followed when it's renamed.
+        let sources = obs.playback_sources().await.unwrap();
+        assert_eq!(sources.len(), 1);
+        assert_eq!(sources[0].1, "Camera");
         let source = obs
             .playback_source(Uuid::from_u128(7))
             .await

@@ -2685,6 +2685,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/feed-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_feed_sources"];
+        /** Choose the OBS source a feed plays in while its stream server is in use. */
+        put: operations["set_feed_source"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/import": {
         parameters: {
             query?: never;
@@ -3554,6 +3571,22 @@ export interface paths {
         };
         /** The scene transitions in the switcher's OBS. */
         get: operations["obs_transitions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/playback-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_playback_sources"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6112,6 +6145,28 @@ export interface components {
             /** Format: int32 */
             uses: number;
         };
+        FeedSource: {
+            /** Format: uuid */
+            feed_id: string;
+            source: string;
+            /** Format: uuid */
+            stream_server_id: string;
+        };
+        /** @description The OBS source a feed plays in while its stream server is in use. */
+        FeedSourceDto: {
+            /** Format: uuid */
+            feed_id: string;
+            /**
+             * @description Why it doesn't play there: `missing`, `not_playable`, `shared_feed`,
+             *     `vlc_stream_id` or `vlc_passphrase`.
+             */
+            problem?: string | null;
+            source_name: string;
+            /** Format: uuid */
+            source_uuid: string;
+            /** Format: uuid */
+            stream_server_id: string;
+        };
         /**
          * @description How the feed is doing, and so which scene is (or would be) on air.
          * @enum {string}
@@ -7276,6 +7331,18 @@ export interface components {
             /** Format: int64 */
             switchers: number;
         };
+        /** @description A Media or VLC source in OBS. */
+        PlaybackSourceDto: {
+            kind: components["schemas"]["EditableKind"];
+            name: string;
+            /**
+             * @description It plays a shared feed NOALBS didn't swap in, so there's nothing of the
+             *     streamer's own to go back to.
+             */
+            plays_shared_feed: boolean;
+            /** Format: uuid */
+            uuid: string;
+        };
         PollPairing: {
             device_code: string;
         };
@@ -7364,7 +7431,20 @@ export interface components {
         RedeemedFeed: {
             /** Format: uuid */
             id: string;
+            /** @description Some switcher has no room for another stream server in its plan. */
+            limit_reached: boolean;
             name: string;
+            /**
+             * @description The stream servers it got, one per switcher. None if the feed's owner
+             *     hasn't linked one.
+             */
+            servers: components["schemas"]["RedeemedServer"][];
+        };
+        RedeemedServer: {
+            /** Format: uuid */
+            stream_server_id: string;
+            /** Format: uuid */
+            switcher_id: string;
         };
         /** @description Where to send the browser next. */
         RedirectDto: {
@@ -7640,6 +7720,17 @@ export interface components {
         };
         SetEnabled: {
             enabled: boolean;
+        };
+        SetFeedSource: {
+            /** Format: uuid */
+            feed_id: string;
+            /**
+             * Format: uuid
+             * @description One of the switcher's playback sources; `null` to not play it in any.
+             */
+            source_uuid?: string | null;
+            /** Format: uuid */
+            stream_server_id: string;
         };
         SetInputMuted: {
             /** @description The input's `name` from the mixer. */
@@ -8426,6 +8517,8 @@ export interface components {
             created_at: string;
             created_by_you: boolean;
             feed_shares: components["schemas"]["ExportedFeedShare"][];
+            /** @description The OBS sources feeds play in while their stream server is in use. */
+            feed_sources: components["schemas"]["FeedSource"][];
             /** @description For your own workspaces, without the encrypted passphrase. */
             feeds: components["schemas"]["Feed"][];
             /** Format: uuid */
@@ -14949,6 +15042,78 @@ export interface operations {
             };
         };
     };
+    list_feed_sources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedSourceDto"][];
+                };
+            };
+        };
+    };
+    set_feed_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetFeedSource"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `source_plays_shared_feed`, `vlc_stream_id` or `vlc_passphrase` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `source_taken` when another feed of the server plays there */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     import_from_obs: {
         parameters: {
             query?: never;
@@ -17161,6 +17326,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_playback_sources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+                switcher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackSourceDto"][];
                 };
             };
         };

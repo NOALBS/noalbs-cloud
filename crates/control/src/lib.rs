@@ -25,6 +25,7 @@ use obs_actions::{
         self, EditableKind, InputDetails, PlaybackChanges, PlaybackInput, Removal, SourceSettings,
     },
     placement::{self, Layout, Placement},
+    playback::Playback,
     reuse::{Duplication, ExistingSource},
     sources::SourceItem,
 };
@@ -806,6 +807,17 @@ impl Control {
             .connected_obs(switcher_id)
             .await?
             .playback_inputs()
+            .await?)
+    }
+
+    pub async fn playback_sources(
+        &self,
+        switcher_id: Uuid,
+    ) -> Result<Vec<(Uuid, String, Playback)>> {
+        Ok(self
+            .connected_obs(switcher_id)
+            .await?
+            .playback_sources()
             .await?)
     }
 

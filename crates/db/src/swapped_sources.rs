@@ -1,6 +1,7 @@
 //! OBS sources whose stream NOALBS replaces while a server is in use, and what
-//! it puts back. obs-link is the only writer: the API's jobs for changed and
-//! ended feeds leave these sources alone (see [`saved_inputs`]).
+//! it puts back. The API only sets which feed plays where ([`pick`]); what is
+//! saved about a source is obs-link's, and the API's jobs for changed and ended
+//! feeds leave these sources alone (see [`saved_inputs`]).
 
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -149,4 +150,98 @@ pub async fn saved_inputs(pool: &PgPool, switcher: Uuid) -> Result<Vec<Uuid>> {
     .bind(switcher)
     .fetch_all(pool)
     .await?)
+}
+
+/// A feed's source as the streamer picked it.
+#[derive(sqlx::FromRow)]
+pub struct Pick {
+    pub stream_server_id: Uuid,
+    pub feed_id: Uuid,
+    pub input_uuid: Uuid,
+    pub input_name: String,
+    /// Why it doesn't play there, found while trying.
+    pub problem: Option<String>,
+}
+
+pub async fn picks(pool: &PgPool, switcher: Uuid) -> Result<Vec<Pick>> {
+    Ok(sqlx::query_as(
+        "SELECT link.stream_server_id, link.feed_id, source.input_uuid, source.input_name,
+                source.problem
+         FROM feed_sources link JOIN swapped_sources source ON source.id = link.source_id
+         WHERE source.switcher_id = $1 ORDER BY link.stream_server_id, link.feed_id",
+    )
+    .bind(switcher)
+    .fetch_all(pool)
+    .await?)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum PickOutcome {
+    Saved,
+    /// The switcher has no such server, or this isn't its feed.
+    NotFound,
+    /// Another feed of the same server plays there.
+    Taken,
+}
+
+/// Sets which OBS source (UUID and name) a feed plays in while its server is in
+/// use; `None` for none. obs-link puts back and forgets a source that isn't
+/// used anymore.
+pub async fn pick(
+    pool: &PgPool,
+    switcher: Uuid,
+    server: Uuid,
+    feed: Uuid,
+    input: Option<(Uuid, &str)>,
+) -> Result<PickOutcome> {
+    let mut tx = pool.begin().await?;
+    let known: Option<Uuid> = sqlx::query_scalar(
+        "SELECT server.id FROM stream_servers server
+         JOIN switchers sw ON sw.id = server.switcher_id
+         JOIN feeds f ON f.id = $3
+         WHERE server.id = $2 AND sw.id = $1 AND (
+             (f.workspace_id = sw.workspace_id AND f.stream_server_id = server.id)
+             OR server.shared_from_feed_id = f.id
+         ) FOR UPDATE OF server",
+    )
+    .bind(switcher)
+    .bind(server)
+    .bind(feed)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if known.is_none() {
+        return Ok(PickOutcome::NotFound);
+    }
+    sqlx::query("DELETE FROM feed_sources WHERE stream_server_id = $1 AND feed_id = $2")
+        .bind(server)
+        .bind(feed)
+        .execute(&mut *tx)
+        .await?;
+    if let Some((uuid, name)) = input {
+        let source: Uuid = sqlx::query_scalar(
+            "INSERT INTO swapped_sources (switcher_id, input_uuid, input_name)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (switcher_id, input_uuid) DO UPDATE SET input_name = EXCLUDED.input_name
+             RETURNING id",
+        )
+        .bind(switcher)
+        .bind(uuid)
+        .bind(name)
+        .fetch_one(&mut *tx)
+        .await?;
+        let added = sqlx::query(
+            "INSERT INTO feed_sources (stream_server_id, feed_id, source_id)
+             VALUES ($1, $2, $3) ON CONFLICT (stream_server_id, source_id) DO NOTHING",
+        )
+        .bind(server)
+        .bind(feed)
+        .bind(source)
+        .execute(&mut *tx)
+        .await?;
+        if added.rows_affected() == 0 {
+            return Ok(PickOutcome::Taken);
+        }
+    }
+    tx.commit().await?;
+    Ok(PickOutcome::Saved)
 }

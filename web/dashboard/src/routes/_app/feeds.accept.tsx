@@ -5,9 +5,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
-import { refreshFeeds } from "@/api/feeds";
+import { refreshFeeds, setFeedSource } from "@/api/feeds";
 import { meQuery, switchersQuery, workspacesQuery } from "@/api/queries";
 import { MinimalHeader } from "@/components/minimal-header";
+import { PlayInSource } from "@/components/play-in-source";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +20,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { errorMessage } from "@/lib/errors";
 import { clearFeedShareCode, loadFeedShareCode } from "@/lib/feed-share-link";
 import { lastSwitcherId } from "@/lib/last-switcher";
@@ -35,8 +35,8 @@ function AcceptFeedPage() {
   const { data: workspaces } = useSuspenseQuery(workspacesQuery);
   const [code, setCode] = useState(loadFeedShareCode);
   const [choice, setChoice] = useState("");
-  const [addServer, setAddServer] = useState(false);
   const [switcherChoice, setSwitcherChoice] = useState("");
+  const [source, setSource] = useState<string | null>(null);
   const navigate = useNavigate();
   const client = useQueryClient();
   const eligible = workspaces.filter((workspace) => {
@@ -54,63 +54,77 @@ function AcceptFeedPage() {
     switchers.data?.[0];
 
   const accept = useMutation({
-    mutationFn: async ({
-      workspaceId,
-      token,
-      switcherId,
-    }: {
+    mutationFn: async (request: {
       workspaceId: string;
       workspaceSlug: string;
       token: string;
       switcherId?: string;
+      source: string | null;
     }) => {
+      const { workspaceId, switcherId } = request;
       const feed = await unwrap(
         api.POST("/workspaces/{workspace_id}/feeds/redeem", {
           params: { path: { workspace_id: workspaceId } },
-          body: { code: token },
+          body: { code: request.token },
         }),
       );
-      if (!switcherId) return;
-      try {
-        return await unwrap(
-          api.POST("/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/link-feed", {
-            params: { path: { workspace_id: workspaceId, switcher_id: switcherId } },
-            body: { feed_id: feed.id, name: feed.name },
-          }),
-        );
-      } catch (error) {
-        toast.error(t`Feed accepted, but the stream server couldn’t be added.`, {
-          description: errorMessage(error),
-        });
+      const server = feed.servers.find((server) => server.switcher_id === switcherId);
+      // The feed is accepted by now, whatever happens to the source.
+      let sourceError: unknown = null;
+      if (server && request.source) {
+        try {
+          await setFeedSource(workspaceId, server.switcher_id, {
+            stream_server_id: server.stream_server_id,
+            feed_id: feed.id,
+            source_uuid: request.source,
+          });
+        } catch (error) {
+          sourceError = error;
+        }
       }
+      return { feed, sourceError };
     },
-    onSuccess: async (server, { workspaceId, workspaceSlug, switcherId }) => {
+    onSuccess: async ({ feed, sourceError }, { workspaceId, workspaceSlug, switcherId }) => {
       clearFeedShareCode();
       await refreshFeeds(client, workspaceId);
-      if (server && switcherId) {
-        toast.success(t`Added ${server.name}`);
+      if (sourceError) {
+        toast.error(t`Feed accepted, but its OBS source couldn’t be set.`, {
+          description: errorMessage(sourceError),
+        });
+      } else if (!switcherId) {
+        toast.success(t`Feed accepted`, {
+          description: t`Add a switcher to use it. The feed is on its Stream servers page.`,
+        });
+      } else if (feed.limit_reached) {
+        toast.warning(t`Feed accepted, but not turned on everywhere`, {
+          description: t`Your plan has no room for another stream server. The feed is under “Feeds without a server”.`,
+        });
+      } else if (feed.servers.length === 0) {
+        toast.success(t`Feed accepted`, {
+          description: t`Its owner hasn’t linked a stream server yet. NOALBS adds it to your stream servers once they do.`,
+        });
+      } else {
+        toast.success(t`Added ${feed.name}`);
+      }
+      if (switcherId) {
         await navigate({
           to: "/$workspace/s/$switcher/servers",
           params: { workspace: workspaceSlug, switcher: switcherId },
         });
       } else {
-        if (switchers.data?.length === 0) {
-          toast.success(t`Feed accepted`, {
-            description: t`Add a switcher to use it. The feed is on its Stream servers page.`,
-          });
-        }
         await navigate({ to: "/$workspace/feeds", params: { workspace: workspaceSlug } });
       }
     },
   });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!workspace || !code.trim() || (addServer && !switcher)) return;
+    if (!workspace || !code.trim() || switchers.isPending) return;
     accept.mutate({
       workspaceId: workspace.id,
       workspaceSlug: workspace.url_slug,
       token: code.trim(),
-      switcherId: addServer ? switcher?.id : undefined,
+      switcherId: switcher?.id,
+      source,
     });
   };
   return (
@@ -146,6 +160,7 @@ function AcceptFeedPage() {
                   onValueChange={(id) => {
                     setChoice(id);
                     setSwitcherChoice("");
+                    setSource(null);
                   }}
                   disabled={accept.isPending}
                 >
@@ -161,50 +176,71 @@ function AcceptFeedPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex items-center gap-2">
-                <Switch
-                  id="feed-share-add-server"
-                  checked={addServer}
-                  onCheckedChange={setAddServer}
-                  disabled={accept.isPending}
-                />
-                <Label htmlFor="feed-share-add-server">
-                  <Trans>Also add as a stream server</Trans>
-                </Label>
-              </div>
-              {addServer && (
-                <div className="grid gap-1.5">
-                  <Label htmlFor="feed-share-switcher">
-                    <Trans>Switcher</Trans>
-                  </Label>
-                  {switcher ? (
-                    <Select
-                      value={switcher.id}
-                      onValueChange={setSwitcherChoice}
-                      disabled={accept.isPending}
-                    >
-                      <SelectTrigger id="feed-share-switcher" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {switchers.data?.map(({ id, name, paused }) => (
-                          <SelectItem key={id} value={id}>
-                            {name}
-                            {paused && t` (paused)`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : switchers.isPending ? (
-                    <Skeleton className="h-9" />
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      {switchers.error
-                        ? errorMessage(switchers.error)
-                        : t`This workspace has no switchers yet.`}
+              {switchers.isPending ? (
+                <Skeleton className="h-9" />
+              ) : switcher ? (
+                <>
+                  <p className="text-[13px] text-muted-foreground">
+                    <Trans>
+                      The feed is added at the end of your stream servers and turned on, so NOALBS
+                      switches to it when nothing above it is live.
+                    </Trans>
+                  </p>
+                  {switchers.data && switchers.data.length > 1 && (
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="feed-share-switcher">
+                        <Trans>Switcher</Trans>
+                      </Label>
+                      <Select
+                        value={switcher.id}
+                        onValueChange={(id) => {
+                          setSwitcherChoice(id);
+                          setSource(null);
+                        }}
+                        disabled={accept.isPending}
+                      >
+                        <SelectTrigger id="feed-share-switcher" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {switchers.data.map(({ id, name, paused }) => (
+                            <SelectItem key={id} value={id}>
+                              {name}
+                              {paused && t` (paused)`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-[13px] text-muted-foreground">
+                        <Trans>
+                          Every switcher gets the feed. Choose the source for the others on their
+                          Stream servers page.
+                        </Trans>
+                      </p>
+                    </div>
+                  )}
+                  <PlayInSource
+                    id="feed-share-source"
+                    path={{ workspace_id: workspace.id, switcher_id: switcher.id }}
+                    value={source}
+                    onChange={setSource}
+                    disabled={accept.isPending}
+                  />
+                  {!source && (
+                    <p className="text-[13px] text-low">
+                      <Trans>
+                        Without a source, NOALBS can switch to your LIVE scene while the feed isn’t
+                        in it. You can choose one later.
+                      </Trans>
                     </p>
                   )}
-                </div>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {switchers.error
+                    ? errorMessage(switchers.error)
+                    : t`This workspace has no switchers yet.`}
+                </p>
               )}
               {accept.error && (
                 <p role="alert" className="text-sm text-destructive">
@@ -213,7 +249,7 @@ function AcceptFeedPage() {
               )}
               <Button
                 type="submit"
-                disabled={accept.isPending || !code.trim() || (addServer && !switcher)}
+                disabled={accept.isPending || !code.trim() || switchers.isPending}
               >
                 <Trans>Accept feed</Trans>
               </Button>

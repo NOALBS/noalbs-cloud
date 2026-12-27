@@ -368,6 +368,11 @@ export function FeedDetails({
                 ? t`This feed isn’t in your list of servers, so NOALBS doesn’t switch to it.`
                 : t`The owner hasn’t linked a stream server to this feed, so NOALBS can’t tell when it’s live and never switches to it.`}
             </p>
+            {feed.switching_available && full && (
+              <p className="text-[13px] text-low">
+                <Trans>Your plan has no room for another stream server on this switcher.</Trans>
+              </p>
+            )}
             {feed.switching_available && manages && (
               <Button
                 type="button"

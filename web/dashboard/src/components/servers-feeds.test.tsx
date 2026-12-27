@@ -90,6 +90,24 @@ vi.mock("@/api/client", async (importOriginal) => ({
               : [server("backup", "first")],
         };
       }
+      if (path.endsWith("/feed-sources"))
+        return {
+          response,
+          data: [
+            {
+              stream_server_id: "first",
+              feed_id: "linked",
+              source_uuid: "gone",
+              source_name: "Old camera",
+              problem: "missing",
+            },
+          ],
+        };
+      if (path.endsWith("/playback-sources"))
+        return {
+          response,
+          data: [{ uuid: "camera", name: "Camera", kind: "media", plays_shared_feed: false }],
+        };
       if (path.endsWith("/feeds")) {
         return {
           response,
@@ -764,4 +782,42 @@ it("shows the linked server and retains the link when OBS is imported afterward"
       }),
     }),
   );
+});
+
+it("shows which source a feed plays in, and what's wrong with it", async () => {
+  const host = await renderServers();
+  await vi.waitFor(() =>
+    expect(host.querySelector("#feed-linked-source")?.textContent).toBe("Old camera"),
+  );
+  expect(host.textContent).toContain("OBS doesn’t have this source right now");
+  // A shared feed without one would go live without its video.
+  expect(host.textContent).toContain("Not set to play in an OBS source");
+});
+
+it("changes only the source when that's all that was picked", async () => {
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
+  const host = await renderServers();
+  await vi.waitFor(() => expect(host.querySelector("#feed-linked-source")).not.toBeNull());
+  const key = (element: Element | null | undefined) =>
+    act(() => {
+      element?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+  await key(host.querySelector("#feed-linked-source"));
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (item) => item.textContent === "Camera",
+  );
+  option?.focus();
+  await key(option);
+  await press(host, "Save server");
+  // The connection test goes through the same mock.
+  expect(saveFeed.mock.calls.filter(([path]) => !path.endsWith("/test"))).toEqual([
+    [
+      "/workspaces/{workspace_id}/switchers/{switcher_id}/feed-sources",
+      {
+        params: { path: { workspace_id: "workspace", switcher_id: "studio" } },
+        body: { stream_server_id: "first", feed_id: "linked", source_uuid: "camera" },
+      },
+    ],
+  ]);
 });

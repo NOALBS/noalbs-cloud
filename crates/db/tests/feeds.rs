@@ -71,7 +71,7 @@ async fn received_switching_resolves_current_source_and_removes_combinations(poo
         panic!("expected a share");
     };
     assert!(matches!(
-        servers::link_received(&pool, theirs.id, recipient, feed, "Guest")
+        servers::link_received(&pool, theirs.id, recipient, feed, Some("Guest"))
             .await
             .unwrap(),
         LinkOutcome::Unavailable
@@ -86,7 +86,7 @@ async fn received_switching_resolves_current_source_and_removes_combinations(poo
         })
     );
     let LinkOutcome::Created(link) =
-        servers::link_received(&pool, theirs.id, recipient, feed, "Guest")
+        servers::link_received(&pool, theirs.id, recipient, feed, Some("Guest"))
             .await
             .unwrap()
     else {
@@ -101,7 +101,7 @@ async fn received_switching_resolves_current_source_and_removes_combinations(poo
             .is_none()
     );
     assert!(matches!(
-        servers::link_received(&pool, theirs.id, recipient, feed, "Duplicate")
+        servers::link_received(&pool, theirs.id, recipient, feed, Some("Duplicate"))
             .await
             .unwrap(),
         LinkOutcome::AlreadyLinked
@@ -187,7 +187,7 @@ async fn received_switching_resolves_current_source_and_removes_combinations(poo
         .unwrap()
         .unwrap();
     let LinkOutcome::Created(link) =
-        servers::link_received(&pool, theirs.id, recipient, feed, "Guest")
+        servers::link_received(&pool, theirs.id, recipient, feed, Some("Guest"))
             .await
             .unwrap()
     else {
@@ -805,4 +805,176 @@ async fn feeds_are_workspace_scoped_and_links_clear_on_server_removal(pool: PgPo
     assert!(unlinked.stream_server_name.is_none());
     assert!(unlinked.switcher_name.is_none());
     assert!(feeds::delete(&pool, owner, feed.id).await.unwrap());
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn accepted_feeds_join_every_switcher_once(pool: PgPool) {
+    use stream_servers::{self as servers, StreamServerKind};
+
+    let owner = workspace(&pool, "River").await;
+    let me = workspace(&pool, "me").await;
+    let ours = switchers::create(&pool, owner, "Theirs", b"theirs")
+        .await
+        .unwrap()
+        .id;
+    let first = switchers::create(&pool, me, "First", b"first")
+        .await
+        .unwrap()
+        .id;
+    let full = switchers::create(&pool, me, "Full", b"full")
+        .await
+        .unwrap()
+        .id;
+    let kind = StreamServerKind::Sls;
+    let source = servers::create(&pool, ours, "Source", kind)
+        .await
+        .unwrap()
+        .id;
+    // The first already has a server called that; the second has no room.
+    servers::create(&pool, first, "Camera", kind).await.unwrap();
+    for name in ["One", "Two"] {
+        servers::create(&pool, full, name, kind).await.unwrap();
+    }
+    sqlx::query(
+        "UPDATE plans SET max_stream_servers = 2 WHERE id =
+         (SELECT id FROM workspace_plans WHERE workspace_id = $1)",
+    )
+    .bind(me)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let settings = |server| feeds::Settings {
+        name: "Camera",
+        protocol: "srt",
+        playback_url: "srt://play.example:4001",
+        encrypted_passphrase: None,
+        clear_passphrase: false,
+        latency_ms: None,
+        stream_server_id: server,
+    };
+    let feed = feeds::create(&pool, owner, settings(None))
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    feed_shares::create(&pool, owner, feed, b"join", None, None, None)
+        .await
+        .unwrap();
+    feed_shares::redeem(&pool, me, b"join").await.unwrap();
+
+    // No server yet: it joins once the owner links one.
+    assert_eq!(
+        feed_shares::add_to_switchers(&pool, me, feed)
+            .await
+            .unwrap(),
+        feed_shares::AddedServers::default()
+    );
+    feeds::update(&pool, owner, feed, settings(Some(source)))
+        .await
+        .unwrap();
+    feed_shares::add_waiting(&pool, feed).await.unwrap();
+    let list = servers::by_switcher_id(&pool, first).await.unwrap();
+    assert_eq!(list[1].name, "Camera (River)");
+    assert!(list[1].enabled);
+    assert_eq!(list[1].shared_from_feed_id, Some(feed));
+    assert_eq!(servers::by_switcher_id(&pool, full).await.unwrap().len(), 2);
+
+    // Once: a server the streamer removed doesn't come back.
+    servers::delete(&pool, first, list[1].id).await.unwrap();
+    feed_shares::add_waiting(&pool, feed).await.unwrap();
+    assert_eq!(
+        servers::by_switcher_id(&pool, first).await.unwrap().len(),
+        1
+    );
+
+    // Accepted again with the server linked: right away.
+    feed_shares::leave(&pool, me, feed).await.unwrap();
+    feed_shares::redeem(&pool, me, b"join").await.unwrap();
+    let added = feed_shares::add_to_switchers(&pool, me, feed)
+        .await
+        .unwrap();
+    assert!(added.limit_reached);
+    assert_eq!(added.servers.len(), 1);
+    assert_eq!(added.servers[0].0, first);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_feed_plays_in_a_source_of_its_own_switcher(pool: PgPool) {
+    use db::swapped_sources::{self, PickOutcome};
+    use stream_servers::{self as servers, StreamServerKind};
+
+    let workspace = workspace(&pool, "me").await;
+    let mut switchers_and_servers = Vec::new();
+    for name in ["studio", "mobile"] {
+        let switcher = switchers::create(&pool, workspace, name, name.as_bytes())
+            .await
+            .unwrap()
+            .id;
+        let server = servers::create(&pool, switcher, name, StreamServerKind::Sls)
+            .await
+            .unwrap()
+            .id;
+        switchers_and_servers.push((switcher, server));
+    }
+    let [(studio, server), (mobile, _)] = switchers_and_servers[..] else {
+        unreachable!()
+    };
+    let mut ids = Vec::new();
+    for name in ["Camera", "Backup"] {
+        ids.push(
+            feeds::create(
+                &pool,
+                workspace,
+                feeds::Settings {
+                    name,
+                    protocol: "srt",
+                    playback_url: "srt://play.example:4001",
+                    encrypted_passphrase: None,
+                    clear_passphrase: false,
+                    latency_ms: None,
+                    stream_server_id: Some(server),
+                },
+            )
+            .await
+            .unwrap()
+            .unwrap()
+            .id,
+        );
+    }
+    let [feed, backup] = ids[..] else {
+        unreachable!()
+    };
+    let (one, two) = (Uuid::from_u128(1), Uuid::from_u128(2));
+    let pick = |switcher, feed, input| swapped_sources::pick(&pool, switcher, server, feed, input);
+
+    assert_eq!(
+        pick(mobile, feed, Some((one, "Camera"))).await.unwrap(),
+        PickOutcome::NotFound
+    );
+    assert_eq!(
+        pick(studio, feed, Some((one, "Camera"))).await.unwrap(),
+        PickOutcome::Saved
+    );
+    assert_eq!(
+        pick(studio, backup, Some((one, "Camera"))).await.unwrap(),
+        PickOutcome::Taken
+    );
+    assert_eq!(
+        pick(studio, feed, Some((two, "Other"))).await.unwrap(),
+        PickOutcome::Saved
+    );
+    let picks = swapped_sources::picks(&pool, studio).await.unwrap();
+    assert_eq!(picks.len(), 1);
+    assert_eq!((picks[0].input_uuid, &*picks[0].input_name), (two, "Other"));
+
+    assert_eq!(pick(studio, feed, None).await.unwrap(), PickOutcome::Saved);
+    assert!(
+        swapped_sources::picks(&pool, studio)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    // Left for obs-link, which may have something to put back in them.
+    let left = swapped_sources::list(&pool, studio).await.unwrap();
+    assert!(left.len() == 2 && left.iter().all(|source| !source.wanted));
 }

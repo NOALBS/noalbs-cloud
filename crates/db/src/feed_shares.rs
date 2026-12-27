@@ -2,7 +2,11 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{error::Result, feeds::Feed};
+use crate::{
+    error::Result,
+    feeds::Feed,
+    stream_servers::{self, LinkOutcome},
+};
 
 pub const ACTIVE_SHARE_LIMIT: i64 = 25;
 
@@ -97,8 +101,8 @@ pub async fn redeem(
                 AND (s.max_uses IS NULL OR s.uses < s.max_uses)
              FOR UPDATE OF s
          ), accepted AS (
-             INSERT INTO received_feeds (workspace_id, share_id, feed_id)
-             SELECT $1, id, feed_id FROM eligible ON CONFLICT DO NOTHING
+             INSERT INTO received_feeds (workspace_id, share_id, feed_id, add_when_linked)
+             SELECT $1, id, feed_id, true FROM eligible ON CONFLICT DO NOTHING
              RETURNING share_id, feed_id
          )
          UPDATE feed_shares s SET uses = uses + 1
@@ -110,6 +114,63 @@ pub async fn redeem(
     .bind(code_hash)
     .fetch_optional(pool)
     .await?)
+}
+
+/// What became of an accepted feed on the workspace's switchers.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct AddedServers {
+    /// Switcher and its new stream server.
+    pub servers: Vec<(Uuid, Uuid)>,
+    /// A switcher had no room left in its plan.
+    pub limit_reached: bool,
+}
+
+/// Puts a newly accepted feed at the end of every switcher's servers, once. If
+/// its owner hasn't linked a stream server, that waits until they do
+/// ([`add_waiting`]).
+pub async fn add_to_switchers(pool: &PgPool, workspace: Uuid, feed: Uuid) -> Result<AddedServers> {
+    let switchers: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT sw.id FROM switchers sw JOIN received_feeds r ON r.workspace_id = sw.workspace_id
+         WHERE r.workspace_id = $1 AND r.feed_id = $2 AND r.add_when_linked
+         ORDER BY sw.created_at, sw.id",
+    )
+    .bind(workspace)
+    .bind(feed)
+    .fetch_all(pool)
+    .await?;
+    let mut added = AddedServers::default();
+    for switcher in switchers {
+        match stream_servers::link_received(pool, switcher, workspace, feed, None).await? {
+            LinkOutcome::Created(server) => added.servers.push((switcher, server.id)),
+            LinkOutcome::LimitReached => added.limit_reached = true,
+            LinkOutcome::AlreadyLinked => {}
+            LinkOutcome::Unavailable => return Ok(added),
+        }
+    }
+    sqlx::query(
+        "UPDATE received_feeds r SET add_when_linked = false FROM feeds f
+         WHERE r.workspace_id = $1 AND r.feed_id = $2 AND f.id = r.feed_id
+           AND f.stream_server_id IS NOT NULL",
+    )
+    .bind(workspace)
+    .bind(feed)
+    .execute(pool)
+    .await?;
+    Ok(added)
+}
+
+/// For a feed that just got a stream server: adds it where it was accepted before.
+pub async fn add_waiting(pool: &PgPool, feed: Uuid) -> Result<()> {
+    let workspaces: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT workspace_id FROM received_feeds WHERE feed_id = $1 AND add_when_linked",
+    )
+    .bind(feed)
+    .fetch_all(pool)
+    .await?;
+    for workspace in workspaces {
+        add_to_switchers(pool, workspace, feed).await?;
+    }
+    Ok(())
 }
 
 #[derive(sqlx::FromRow)]

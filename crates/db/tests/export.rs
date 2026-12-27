@@ -19,6 +19,7 @@ const EXPORTED: &[&str] = &[
     "connect_logs",
     "connect_pairings",
     "feed_shares",
+    "feed_sources",
     "feeds",
     "noalbs_chat_command_aliases",
     "noalbs_chat_command_overrides",
@@ -44,6 +45,7 @@ const EXPORTED: &[&str] = &[
     "subscriptions",
     "support_access_log",
     "support_grants",
+    "swapped_sources",
     "switcher_chat_channels",
     "switcher_events",
     "switchers",
@@ -70,20 +72,12 @@ const NOT_PERSONAL: &[(&str, &str)] = &[
         "feed_obs_updates",
         "transient retry jobs for updating OBS inputs, derived from feeds",
     ),
-    (
-        "feed_sources",
-        "which OBS source a feed plays in, derived from feeds and stream servers",
-    ),
     ("noalbs_chat_commands", "the command catalogue"),
     ("organization_role_permissions", "what each role may do"),
     ("organization_roles", "the role catalogue"),
     ("permissions", "the permission catalogue"),
     ("plans", "the plan catalogue"),
     ("prices", "the price list"),
-    (
-        "swapped_sources",
-        "obs-link's own record of what to put back in an OBS source, encrypted",
-    ),
     ("workspace_role_permissions", "what each role may do"),
     ("workspace_roles", "the role catalogue"),
 ];
@@ -411,6 +405,22 @@ async fn fixture(pool: &PgPool) -> Fixture {
     .execute(pool)
     .await
     .unwrap();
+    // Its feed plays in one of Kate's OBS sources.
+    sqlx::query(
+        "WITH source AS (
+             INSERT INTO swapped_sources (switcher_id, input_uuid, input_name, original, written)
+             SELECT sw.id, gen_random_uuid(), 'Kate cam', $2, $2 FROM switchers sw
+             WHERE sw.workspace_id = $1 ORDER BY sw.created_at LIMIT 1 RETURNING id, switcher_id
+         )
+         INSERT INTO feed_sources (stream_server_id, feed_id, source_id)
+         SELECT (SELECT id FROM stream_servers WHERE switcher_id = source.switcher_id LIMIT 1),
+                (SELECT id FROM feeds WHERE workspace_id = $1), source.id FROM source",
+    )
+    .bind(own.id)
+    .bind(SECRET)
+    .execute(pool)
+    .await
+    .unwrap();
     add_stream(pool, sams, sams_server).await;
 
     // An organization Kate is on, which manages a client workspace for her.
@@ -573,6 +583,7 @@ async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
     assert_eq!(own["feeds"][0]["has_passphrase"], true);
     assert_eq!(own["feed_shares"][0]["label"], "Guest share");
     assert!(own["feed_shares"][0].get("code_hash").is_none());
+    assert_eq!(own["feed_sources"][0]["source"], "Kate cam");
     assert_eq!(own["billing"]["stripe_customer_id"], "cus_1");
     assert_eq!(
         own["billing"]["subscriptions"][0]["items"][0]["code"],
