@@ -129,8 +129,44 @@ fn is_running_with(program: &Program, system: &sysinfo::System) -> bool {
     let Ok(expected) = path.canonicalize() else {
         return false;
     };
-    supervisor::non_thread_processes(system)
-        .any(|(_, process)| supervisor::process_executable_matches(process, &path, &expected))
+    supervisor::non_thread_processes(system).any(|(_, process)| {
+        supervisor::process_executable_matches(process, &path, &expected)
+            || runs_batch_file(process, &path)
+    })
+}
+
+/// Whether this is the `cmd.exe` running a batch file. A batch file has no
+/// process of its own, so its path only shows up on the command line.
+#[cfg(windows)]
+fn runs_batch_file(process: &sysinfo::Process, path: &Path) -> bool {
+    process.name().eq_ignore_ascii_case("cmd.exe") && batch_command_matches(process.cmd(), path)
+}
+
+#[cfg(not(windows))]
+fn runs_batch_file(_process: &sysinfo::Process, _path: &Path) -> bool {
+    false
+}
+
+/// Whether a `cmd.exe` command line has `path` as the batch file it runs:
+/// `cmd.exe /e:ON /v:OFF /d /c ""C:\dir\file.bat" args"`. The quotes don't
+/// follow the usual rules, so they are ignored.
+#[cfg(any(windows, test))]
+fn batch_command_matches(command: &[OsString], path: &Path) -> bool {
+    let normalize = |text: &str| text.replace('"', "").replace('/', "\\").to_lowercase();
+    let path = normalize(&path.to_string_lossy());
+    if !path.ends_with(".bat") && !path.ends_with(".cmd") {
+        return false;
+    }
+    let command = command
+        .iter()
+        .map(|arg| normalize(&arg.to_string_lossy()))
+        .collect::<Vec<_>>()
+        .join(" ");
+    [" \\c ", " \\k "]
+        .iter()
+        .filter_map(|switch| command.split_once(switch))
+        .filter_map(|(_, run)| run.trim_start().strip_prefix(&path))
+        .any(|rest| rest.is_empty() || rest.starts_with(' '))
 }
 
 pub fn start(program: &Program) -> Result<(), ProgramError> {
@@ -236,7 +272,47 @@ pub fn stop(program: &Program, shutdown_grace: Duration) -> Result<(), ProgramEr
     for pid in pids {
         supervisor::terminate_process(pid, shutdown_grace)?;
     }
+    #[cfg(windows)]
+    for (script, children) in batch_file_processes(&system, &path) {
+        // cmd.exe has nothing to save, and given time it would go on to the
+        // file's next line once the program it waits for closes.
+        supervisor::terminate_process(script, Duration::ZERO)?;
+        for child in children {
+            supervisor::terminate_process(child, shutdown_grace)?;
+        }
+    }
     Ok(())
+}
+
+/// Each `cmd.exe` running the batch file, with everything it started.
+#[cfg(windows)]
+fn batch_file_processes(system: &sysinfo::System, path: &Path) -> Vec<(u32, Vec<u32>)> {
+    supervisor::non_thread_processes(system)
+        .filter(|(_, process)| runs_batch_file(process, path))
+        .map(|(pid, _)| (pid.as_u32(), descendants(system, *pid)))
+        .collect()
+}
+
+#[cfg(any(windows, all(test, unix)))]
+fn descendants(system: &sysinfo::System, root: sysinfo::Pid) -> Vec<u32> {
+    let mut found = vec![root];
+    let mut next = 0;
+    while let Some(parent) = found.get(next).copied() {
+        next += 1;
+        let Some(started) = system.process(parent).map(|parent| parent.start_time()) else {
+            continue;
+        };
+        for (pid, process) in supervisor::non_thread_processes(system) {
+            // Windows reuses ids, so an older process isn't really its child.
+            if process.parent() == Some(parent)
+                && process.start_time() >= started
+                && !found.contains(pid)
+            {
+                found.push(*pid);
+            }
+        }
+    }
+    found.into_iter().skip(1).map(|pid| pid.as_u32()).collect()
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -540,6 +616,104 @@ mod tests {
             assert_eq!(is_windowed_exe(&path), expected, "{name}");
         }
         assert!(!is_windowed_exe(&temp.path().join("missing.exe")));
+    }
+
+    #[test]
+    fn batch_files_are_recognised_on_cmds_command_line() {
+        let path = Path::new(r"C:\My Tools\chat.bat");
+        let matches = |command: &[&str]| {
+            let command = command.iter().map(OsString::from).collect::<Vec<_>>();
+            batch_command_matches(&command, path)
+        };
+        assert!(matches(&[
+            "cmd.exe",
+            "/e:ON",
+            "/v:OFF",
+            "/d",
+            "/c",
+            r#""C:\My"#,
+            r#"Tools\chat.bat" --port 1"#,
+        ]));
+        assert!(matches(&[
+            r"C:\WINDOWS\system32\cmd.exe",
+            "/c",
+            r#""c:\my tools\CHAT.bat" "#
+        ]));
+        assert!(matches(&["cmd.exe", "/K", r"C:/My Tools/chat.bat"]));
+        assert!(!matches(&["cmd.exe", "/c", r"C:\My Tools\chat.bat.bat"]));
+        assert!(!matches(&["cmd.exe", "/c", r"copy C:\My Tools\chat.bat x"]));
+        assert!(!matches(&["cmd.exe"]));
+        assert!(!batch_command_matches(
+            &["cmd.exe", "/c", r"C:\tool.exe"].map(OsString::from),
+            Path::new(r"C:\tool.exe")
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn descendants_include_grandchildren_only_of_the_root() {
+        let mut root = Command::new("sh")
+            .args(["-c", "sh -c 'sleep 600; :' ; :"])
+            .spawn()
+            .unwrap();
+        let mut found = Vec::new();
+        for _ in 0..100 {
+            found = descendants(
+                &supervisor::process_snapshot(),
+                sysinfo::Pid::from_u32(root.id()),
+            );
+            if found.len() == 2 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        root.kill().unwrap();
+        root.wait().unwrap();
+        for pid in &found {
+            let _ = nix::sys::signal::kill(
+                nix::unistd::Pid::from_raw(*pid as i32),
+                nix::sys::signal::Signal::SIGKILL,
+            );
+        }
+        assert_eq!(found.len(), 2);
+        assert!(!found.contains(&root.id()));
+        assert!(!found.contains(&std::process::id()));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_running_batch_file_is_not_started_again_and_stops_with_its_program() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path().join("batch files");
+        fs::create_dir(&dir).unwrap();
+        let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
+        let sidecar = dir.join("sidecar.exe");
+        fs::copy(system.join("PING.EXE"), &sidecar).unwrap();
+        let path = dir.join("start sidecar.bat");
+        fs::write(
+            &path,
+            "@echo off\r\n\"%~dp0sidecar.exe\" -n 30 127.0.0.1\r\necho done> \"%~dp0went-on\"\r\n",
+        )
+        .unwrap();
+        let mut batch = program(path);
+        batch.args = vec!["an argument".into()];
+        let sidecar = program(sidecar);
+
+        start(&batch).unwrap();
+        for _ in 0..100 {
+            if is_running(&sidecar) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(is_running(&sidecar));
+        assert!(is_running(&batch));
+        assert!(matches!(start(&batch), Err(ProgramError::AlreadyRunning)));
+
+        stop(&batch, Duration::from_millis(100)).unwrap();
+        assert!(!is_running(&batch));
+        assert!(!is_running(&sidecar));
+        assert!(!dir.join("went-on").exists());
     }
 
     #[cfg(windows)]

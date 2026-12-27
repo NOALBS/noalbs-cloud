@@ -81,6 +81,9 @@ struct AppState {
     processes: SharedProcesses,
     link_sessions: Mutex<HashMap<uuid::Uuid, LinkSession>>,
     obs_actions_running: Arc<Mutex<HashSet<uuid::Uuid>>>,
+    // Setups whose programs a start or restart already started, until the UI
+    // monitor has seen OBS running and would start them again.
+    programs_started: Mutex<HashSet<uuid::Uuid>>,
     pending_verification_urls: Mutex<HashMap<uuid::Uuid, String>>,
     updates: updates::UpdateManager,
 }
@@ -762,6 +765,9 @@ fn apply_obs_process_action(
     };
     set_link_state(state, setup.id, process_state);
     if matches!(&action, ObsAction::Start | ObsAction::Restart) {
+        if let Ok(mut started) = state.programs_started.lock() {
+            started.insert(setup.id);
+        }
         for program in programs::for_obs_action(&setup.programs, ObsLifecycleAction::Start) {
             if !programs::is_running(program)
                 && let Err(error) = programs::start(program)
@@ -772,6 +778,25 @@ fn apply_obs_process_action(
     }
     set_link_programs(state, setup.id);
     Ok(())
+}
+
+/// What the UI monitor should do with the setup's programs. It sees OBS start
+/// after an action too, but the action already started them, and one that
+/// exits at once, like a batch file, can't be told from one that never ran.
+fn monitor_lifecycle_action(
+    state: &AppState,
+    setup_id: uuid::Uuid,
+    previous_running: Option<bool>,
+    current: &PcObsState,
+    watchdog_restarts: bool,
+) -> Option<ObsLifecycleAction> {
+    let already_started = programs::obs_is_running(current)
+        && state
+            .programs_started
+            .lock()
+            .is_ok_and(|mut started| started.remove(&setup_id));
+    programs::lifecycle_for_transition(previous_running, current, watchdog_restarts)
+        .filter(|action| !(already_started && *action == ObsLifecycleAction::Start))
 }
 
 fn set_link_programs(state: &AppState, setup_id: uuid::Uuid) {
@@ -2374,7 +2399,9 @@ fn start_ui_state_monitor(app: &tauri::AppHandle) {
                         sessions.get(&setup_id).map(LinkSession::watchdog_restarts)
                     })
                     .unwrap_or(false);
-                let action = programs::lifecycle_for_transition(
+                let action = monitor_lifecycle_action(
+                    &app_state,
+                    setup_id,
                     previous_running.get(&setup_id).copied(),
                     &lifecycle_state,
                     watchdog_restarts,
@@ -2497,6 +2524,7 @@ fn main() {
             processes: SharedProcesses::new(),
             link_sessions: Mutex::new(HashMap::new()),
             obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
             pending_verification_urls: Mutex::new(HashMap::new()),
             updates: updates::UpdateManager::default(),
         })
@@ -2670,6 +2698,7 @@ mod tests {
             processes: SharedProcesses::new(),
             link_sessions: Mutex::new(HashMap::new()),
             obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
             pending_verification_urls: Mutex::new(HashMap::new()),
             updates: updates::UpdateManager::default(),
         };
@@ -2784,6 +2813,7 @@ mod tests {
             processes: SharedProcesses::new(),
             link_sessions: Mutex::new(HashMap::new()),
             obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
             pending_verification_urls: Mutex::new(HashMap::new()),
             updates: updates::UpdateManager::default(),
         };
@@ -3082,6 +3112,7 @@ mod tests {
             processes: SharedProcesses::new(),
             link_sessions: Mutex::new(HashMap::new()),
             obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
             pending_verification_urls: Mutex::new(HashMap::new()),
             updates: updates::UpdateManager::default(),
         };
@@ -3186,6 +3217,7 @@ mod tests {
             processes: SharedProcesses::new(),
             link_sessions: Mutex::new(HashMap::new()),
             obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
             pending_verification_urls: Mutex::new(HashMap::new()),
             updates: updates::UpdateManager::default(),
         };
@@ -3255,6 +3287,7 @@ mod tests {
             processes: SharedProcesses::new(),
             link_sessions: Mutex::new(HashMap::new()),
             obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
             pending_verification_urls: Mutex::new(HashMap::new()),
             updates: updates::UpdateManager::default(),
         };
@@ -3326,6 +3359,7 @@ mod tests {
             processes: SharedProcesses::new(),
             link_sessions: Mutex::new(HashMap::new()),
             obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
             pending_verification_urls: Mutex::new(HashMap::from([(
                 setup_id,
                 "verification-url".into(),
@@ -3429,6 +3463,7 @@ mod tests {
             processes: SharedProcesses::new(),
             link_sessions: Mutex::new(HashMap::new()),
             obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
             pending_verification_urls: Mutex::new(HashMap::from([(
                 setup_id,
                 "verification-url".into(),
@@ -3481,6 +3516,83 @@ mod tests {
         tokio::task::yield_now().await;
         assert!(link_task_abort.is_finished());
         assert!(command_consumer_abort.is_finished());
+        std::fs::remove_dir_all(test_dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn starting_obs_opens_its_programs_once() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let test_dir =
+            std::env::temp_dir().join(format!("noalbs-connect-test-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&test_dir).unwrap();
+        let script = |name: &str, body: &str| {
+            let path = test_dir.join(name);
+            std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            path
+        };
+        let opened = test_dir.join("opened");
+        let mut setup = Setup::new("Launcher".into());
+        setup.obs.install_kind = connect_core::config::InstallKind::CustomBinary;
+        setup.obs.binary_path = Some(script(
+            "fake-obs",
+            "trap 'exit 0' TERM\nwhile :; do sleep 0.05; done",
+        ));
+        // Like a batch file, it is gone before anyone can see it running.
+        setup.programs.push(common::programs::Program {
+            id: uuid::Uuid::new_v4(),
+            name: "Launcher".into(),
+            path: script(
+                "launcher",
+                &format!("echo opened >> '{}'", opened.display()),
+            ),
+            args: Vec::new(),
+            start_with_obs: true,
+            stop_with_obs: false,
+            close_when_idle: false,
+            added_from_dashboard_by: None,
+        });
+        let state = AppState {
+            config: Mutex::new(AppConfig {
+                setups: vec![setup.clone()],
+                ..Default::default()
+            }),
+            startup_error: None,
+            store: ConfigStore::new(test_dir.join("config.json")),
+            tokens: TokenStore::new(test_dir.clone()),
+            supervisor: Mutex::new(Supervisor::with_shutdown_grace(Duration::from_secs(1))),
+            processes: SharedProcesses::new(),
+            link_sessions: Mutex::new(HashMap::new()),
+            obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
+            pending_verification_urls: Mutex::new(HashMap::new()),
+            updates: updates::UpdateManager::default(),
+        };
+
+        apply_obs_process_action(&state, &setup, ObsAction::Start, Ok(()), |_| {}).unwrap();
+        let running = state.supervisor.lock().unwrap().state(&setup);
+        let next = |previous, current| {
+            monitor_lifecycle_action(&state, setup.id, previous, &current, false)
+        };
+        assert_eq!(next(Some(false), running), None);
+        for _ in 0..100 {
+            if opened.exists() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(std::fs::read_to_string(&opened).unwrap(), "opened\n");
+
+        // OBS closed and opened by hand is a new start.
+        assert_eq!(
+            next(Some(true), PcObsState::NotRunning),
+            Some(ObsLifecycleAction::Stop)
+        );
+        assert_eq!(next(Some(false), running), Some(ObsLifecycleAction::Start));
+
+        Supervisor::stop_shared(&state.supervisor, &setup).unwrap();
         std::fs::remove_dir_all(test_dir).unwrap();
     }
 
@@ -3552,6 +3664,7 @@ mod tests {
             processes: SharedProcesses::new(),
             link_sessions: Mutex::new(HashMap::new()),
             obs_actions_running: Arc::default(),
+            programs_started: Mutex::default(),
             pending_verification_urls: Mutex::new(HashMap::new()),
             updates: updates::UpdateManager::default(),
         };
