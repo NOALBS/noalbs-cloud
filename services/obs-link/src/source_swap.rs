@@ -669,11 +669,15 @@ mod tests {
             feed_shares::redeem(&pool, workspace, b"code")
                 .await
                 .unwrap();
-            let stream_servers::LinkOutcome::Created(guest) =
-                stream_servers::link_received(&pool, switcher, workspace, guest_feed, "Guest")
-                    .await
-                    .unwrap()
-            else {
+            let stream_servers::LinkOutcome::Created(guest) = stream_servers::link_received(
+                &pool,
+                switcher,
+                workspace,
+                guest_feed,
+                Some("Guest"),
+            )
+            .await
+            .unwrap() else {
                 panic!("expected a linked server");
             };
             let source: Uuid = sqlx::query_scalar(

@@ -22,7 +22,14 @@ import { ChevronDown, GripVertical, Info, Plus, Server } from "lucide-react";
 import { type ReactNode, type SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
-import { type Feed, feedsQuery, refreshFeeds } from "@/api/feeds";
+import {
+  type Feed,
+  type FeedSource,
+  feedSourcesQuery,
+  feedsQuery,
+  refreshFeeds,
+  setFeedSource,
+} from "@/api/feeds";
 import {
   obsScenesQuery,
   queryKeys,
@@ -53,6 +60,7 @@ import { AddToSceneDialog, RemoveFeedDialog } from "@/components/feed-dialogs";
 import { FeedEditor, type FeedServer } from "@/components/feed-editor";
 import { FeedSharesDialog } from "@/components/feed-shares-dialog";
 import { KindBadge } from "@/components/kind-badge";
+import { PlayInSource } from "@/components/play-in-source";
 import { ScenePicker } from "@/components/scene-picker";
 import { SecretUrlInput } from "@/components/secret-url-input";
 import {
@@ -149,6 +157,20 @@ function ServersPage() {
   const feeds = useQuery({ ...feedsQuery(workspace.id), enabled: seesFeeds });
   const feedsOf = (server: StreamServer) =>
     feeds.data?.filter((feed) => belongsTo(feed, server)) ?? [];
+  const sources = useQuery({
+    ...feedSourcesQuery(workspace.id, switcher.id),
+    enabled: seesFeeds,
+  });
+  const sourcesOf = (server: StreamServer) =>
+    sources.data?.filter((source) => source.stream_server_id === server.id) ?? [];
+  /** Why a shared feed would put a scene on air without its video. */
+  const warningOf = (server: StreamServer) => {
+    if (!server.shared_from_feed_id || !server.enabled || !sources.data) return null;
+    const [source] = sourcesOf(server);
+    if (source) return source.problem ? t`Can’t play in ${source.source_name}` : null;
+    // With a scene of its own, it's probably in there.
+    return server.overrides.live ? null : t`Not set to play in an OBS source`;
+  };
   // Until the servers are known, any feed could be one of theirs.
   const otherFeeds = servers.data
     ? (feeds.data?.filter((feed) => !servers.data.some((server) => belongsTo(feed, server))) ?? [])
@@ -256,6 +278,7 @@ function ServersPage() {
         path={path}
         canManage={canManage}
         feeds={feedsOf(selected)}
+        sources={sources.data ? sourcesOf(selected) : undefined}
         access={access}
         feedName={(name, id) =>
           feedNameOf({ name, switcherName: switcher.name }, feeds.data ?? [], id)
@@ -390,6 +413,7 @@ function ServersPage() {
                           server={server}
                           position={index + 1}
                           reading={readingOf(server)}
+                          warning={warningOf(server)}
                           selected={desktop && server.id === selected?.id}
                           canManage={canManage}
                           path={path}
@@ -580,6 +604,7 @@ function ServerRow({
   server,
   position,
   reading,
+  warning,
   selected,
   canManage,
   path,
@@ -588,6 +613,7 @@ function ServerRow({
   server: StreamServer;
   position: number;
   reading: Reading;
+  warning: string | null;
   selected: boolean;
   canManage: boolean;
   path: Path;
@@ -668,6 +694,7 @@ function ServerRow({
           />
           <span className="font-mono tabular">{reading.text}</span>
         </span>
+        {warning && <span className="text-[13px] text-low">{warning}</span>}
       </button>
       {canManage && (
         <span className="flex items-center pe-4 lg:hidden">
@@ -710,6 +737,7 @@ function ServerEditor({
   path,
   canManage,
   feeds,
+  sources,
   access,
   feedName,
   onFeedAction,
@@ -721,6 +749,8 @@ function ServerEditor({
   canManage: boolean;
   /** What OBS can play from this server. */
   feeds: Feed[];
+  /** The OBS sources they play in, once loaded. */
+  sources?: FeedSource[];
   access: FeedAccess;
   /** What the feed is to be called when the server is called `name`. */
   feedName: (name: string, feedId: string) => string;
@@ -741,6 +771,15 @@ function ServerEditor({
     const draft = drafts[feed.id];
     return draft && !sameFeed(draft, feed) ? [{ feed, draft }] : [];
   });
+  // Newly picked OBS sources by feed ID, `null` for none.
+  const [picks, setPicks] = useState<Record<string, string | null>>({});
+  const sourceOf = (feed: Feed) => sources?.find((source) => source.feed_id === feed.id);
+  const changedPicks = feeds.flatMap((feed) => {
+    const pick = picks[feed.id];
+    return pick !== undefined && pick !== (sourceOf(feed)?.source_uuid ?? null)
+      ? [{ feed, pick }]
+      : [];
+  });
   const linked = server.shared_from_feed_id != null;
   const detailsChanged = !linked && !sameDetails(details, savedDetails);
   const obs = useQuery(obsScenesQuery(path.workspace_id, path.switcher_id));
@@ -759,7 +798,7 @@ function ServerEditor({
     detailsChanged;
   const canSave =
     canManage &&
-    (serverDirty || changedFeeds.length > 0) &&
+    (serverDirty || changedFeeds.length > 0 || changedPicks.length > 0) &&
     !!name.trim() &&
     (linked || !!statsUrl.trim()) &&
     changedFeeds.every(({ draft }) => validFeed(draft));
@@ -802,12 +841,23 @@ function ServerEditor({
             : draft;
         if (!sameFeed(renamed, feed)) await saveFeed(path.workspace_id, feed, renamed);
       }
+      // Sources let go of first, so another feed can take one over.
+      for (const { feed, pick } of changedPicks.toSorted(
+        (a, b) => Number(a.pick !== null) - Number(b.pick !== null),
+      )) {
+        await setFeedSource(path.workspace_id, path.switcher_id, {
+          stream_server_id: server.id,
+          feed_id: feed.id,
+          source_uuid: pick,
+        });
+      }
     },
     // Part of it may be saved by the time something fails.
     onError: () => void refresh(),
     onSuccess: async () => {
       await refresh();
       setDrafts({});
+      setPicks({});
       // Typed secrets are saved now; start the fields over.
       setDetails((current) => ({
         ...current,
@@ -954,6 +1004,18 @@ function ServerEditor({
                     <FeedHeading title={title} />
                   )}
                   {feed.shared_by != null && <SharedFeed feed={feed} />}
+                  {sources && access.manages && (
+                    <PlayInSource
+                      id={`feed-${feed.id}-source`}
+                      path={path}
+                      value={
+                        picks[feed.id] ??
+                        (feed.id in picks ? null : (sourceOf(feed)?.source_uuid ?? null))
+                      }
+                      saved={sourceOf(feed)}
+                      onChange={(uuid) => setPicks({ ...picks, [feed.id]: uuid })}
+                    />
+                  )}
                   <FeedActions
                     feed={feed}
                     {...access}

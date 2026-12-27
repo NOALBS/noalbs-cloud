@@ -9582,6 +9582,111 @@
         }
       }
     },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/feed-sources": {
+      "get": {
+        "operationId": "list_feed_sources",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedSourceDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Choose the OBS source a feed plays in while its stream server is in use.",
+        "operationId": "set_feed_source",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFeedSource"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "description": "`source_plays_shared_feed`, `vlc_stream_id` or `vlc_passphrase`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`source_taken` when another feed of the server plays there",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/import": {
       "get": {
         "operationId": "import_from_obs",
@@ -12935,6 +13040,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{workspace_id}/switchers/{switcher_id}/playback-sources": {
+      "get": {
+        "operationId": "list_playback_sources",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "switcher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlaybackSourceDto"
+                  }
                 }
               }
             }
@@ -22145,6 +22289,61 @@
           }
         }
       },
+      "FeedSource": {
+        "type": "object",
+        "required": [
+          "stream_server_id",
+          "feed_id",
+          "source"
+        ],
+        "properties": {
+          "feed_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string"
+          },
+          "stream_server_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "FeedSourceDto": {
+        "type": "object",
+        "description": "The OBS source a feed plays in while its stream server is in use.",
+        "required": [
+          "stream_server_id",
+          "feed_id",
+          "source_uuid",
+          "source_name"
+        ],
+        "properties": {
+          "feed_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it doesn't play there: `missing`, `not_playable`, `shared_feed`,\n`vlc_stream_id` or `vlc_passphrase`."
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "source_uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stream_server_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "FeedState": {
         "type": "string",
         "description": "How the feed is doing, and so which scene is (or would be) on air.",
@@ -25074,6 +25273,32 @@
           }
         }
       },
+      "PlaybackSourceDto": {
+        "type": "object",
+        "description": "A Media or VLC source in OBS.",
+        "required": [
+          "uuid",
+          "name",
+          "kind",
+          "plays_shared_feed"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EditableKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plays_shared_feed": {
+            "type": "boolean",
+            "description": "It plays a shared feed NOALBS didn't swap in, so there's nothing of the\nstreamer's own to go back to."
+          },
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "PollPairing": {
         "type": "object",
         "required": [
@@ -25353,15 +25578,45 @@
         "type": "object",
         "required": [
           "id",
-          "name"
+          "name",
+          "servers",
+          "limit_reached"
         ],
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
+          "limit_reached": {
+            "type": "boolean",
+            "description": "Some switcher has no room for another stream server in its plan."
+          },
           "name": {
             "type": "string"
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedeemedServer"
+            },
+            "description": "The stream servers it got, one per switcher. None if the feed's owner\nhasn't linked one."
+          }
+        }
+      },
+      "RedeemedServer": {
+        "type": "object",
+        "required": [
+          "switcher_id",
+          "stream_server_id"
+        ],
+        "properties": {
+          "stream_server_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "switcher_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -26142,6 +26397,31 @@
         "properties": {
           "enabled": {
             "type": "boolean"
+          }
+        }
+      },
+      "SetFeedSource": {
+        "type": "object",
+        "required": [
+          "stream_server_id",
+          "feed_id"
+        ],
+        "properties": {
+          "feed_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_uuid": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "One of the switcher's playback sources; `null` to not play it in any."
+          },
+          "stream_server_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -28447,7 +28727,8 @@
           "switchers",
           "feeds",
           "feed_shares",
-          "received_feeds"
+          "received_feeds",
+          "feed_sources"
         ],
         "properties": {
           "billing": {
@@ -28473,6 +28754,13 @@
             "items": {
               "$ref": "#/components/schemas/ExportedFeedShare"
             }
+          },
+          "feed_sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedSource"
+            },
+            "description": "The OBS sources feeds play in while their stream server is in use."
           },
           "feeds": {
             "type": "array",

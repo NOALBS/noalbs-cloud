@@ -405,6 +405,11 @@ msgstr "{0} · liste kendiliğinden yenilenir; yeniden bakmak için tara."
 msgid "{0} (customer)"
 msgstr "{0} (son müşteri)"
 
+#. placeholder {0}: source.name
+#: src/components/play-in-source.tsx
+msgid "{0} (plays a shared feed)"
+msgstr ""
+
 #. placeholder {0}: availableSelectedNames.slice(0, 2).join(", ")
 #. placeholder {1}: availableSelectedNames.length - 2
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
@@ -1515,6 +1520,7 @@ msgid "Add-ons sold"
 msgstr "Satılan eklentiler"
 
 #. placeholder {0}: event.data.source
+#. placeholder {0}: feed.name
 #. placeholder {0}: server.name
 #: src/hooks/use-create-stream-server.ts
 #: src/lib/live-format.ts
@@ -1712,10 +1718,6 @@ msgstr "İzin verildi: {0}{1}. {2}"
 msgid "Already paid for this period, so nothing is charged now."
 msgstr "Bu dönem için zaten ödendi, şimdi ücret alınmaz."
 
-#: src/routes/_app/feeds.accept.tsx
-msgid "Also add as a stream server"
-msgstr "Yayın sunucusu olarak da ekle"
-
 #: src/lib/organizations.ts
 msgid "Also creates and deletes clients, and manages the team."
 msgstr "Ayrıca müşteri oluşturur, siler ve ekibi yönetir."
@@ -1751,6 +1753,10 @@ msgstr "srt://, rtmp://, rist://, udp:// veya https:// adresi."
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Announce raids"
 msgstr "Raid’leri duyur"
+
+#: src/lib/api-messages.ts
+msgid "Another feed of this server already plays in that source."
+msgstr ""
 
 #: src/components/scene-rules-section.tsx
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
@@ -2318,6 +2324,11 @@ msgstr "Devam ederek <0>hizmet şartlarını</0> ve <1>gizlilik politikasını</
 msgid "By name"
 msgstr "Ada göre"
 
+#. placeholder {0}: source.source_name
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Can’t play in {0}"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Can't remove {name}: {blockedBy}"
 msgstr "{name} kaldırılamıyor: {blockedBy}"
@@ -2842,6 +2853,10 @@ msgstr "OBS’i bağla"
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Connect OBS and your stream server to {0}, and optionally your BELABOX or Moblin."
 msgstr "OBS’ini, yayın sunucunu ve istersen BELABOX veya Moblin’ini şuna bağla: {0}."
+
+#: src/components/play-in-source.tsx
+msgid "Connect OBS to choose a source."
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Connect OBS to choose scenes for this server."
@@ -4035,6 +4050,10 @@ msgstr "Tüm müşterilerin switcher’ları devam eder, sohbet yeniden çalış
 msgid "Every stream from start to stop: how the feed held up, and what switched."
 msgstr "Her yayın, başından sonuna: yayın akışı nasıl dayandı, hangi geçişler oldu."
 
+#: src/routes/_app/feeds.accept.tsx
+msgid "Every switcher gets the feed. Choose the source for the others on their Stream servers page."
+msgstr ""
+
 #: src/routes/_app/workspaces/live.tsx
 msgid "Every switcher of every workspace you’re a member of that is connected now, live ones first."
 msgstr "Üyesi olduğun tüm çalışma alanlarında şu anda bağlı olan tüm switcher’lar, önce yayındakiler."
@@ -4116,8 +4135,12 @@ msgid "Feed accepted"
 msgstr ""
 
 #: src/routes/_app/feeds.accept.tsx
-msgid "Feed accepted, but the stream server couldn’t be added."
-msgstr "Akış kabul edildi, ancak yayın sunucusu eklenemedi."
+msgid "Feed accepted, but its OBS source couldn’t be set."
+msgstr ""
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Feed accepted, but not turned on everywhere"
+msgstr ""
 
 #: src/components/feed-dialogs.tsx
 msgid "Feed added to OBS"
@@ -4798,6 +4821,10 @@ msgstr "Gerisini kendi yöneticileri yönetir. İlk daveti burada oluştur ve ba
 #: src/components/live/source-position.tsx
 msgid "Its own size."
 msgstr "Kendi boyutu."
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Its owner hasn’t linked a stream server yet. NOALBS adds it to your stream servers once they do."
+msgstr ""
 
 #: src/components/live/monitors.tsx
 msgid "Its picture is private until it’s on air"
@@ -6605,6 +6632,7 @@ msgstr "yok"
 
 #: src/components/feed-details.tsx
 #: src/components/live/moblin-card.tsx
+#: src/components/play-in-source.tsx
 msgid "None"
 msgstr "Yok"
 
@@ -6747,6 +6775,10 @@ msgstr "Ulaşılamıyor"
 #: src/components/scene-picker.tsx
 msgid "Not set"
 msgstr "Ayarlanmadı"
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Not set to play in an OBS source"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Not sold"
@@ -6958,9 +6990,17 @@ msgstr "OBS bağlantısı kesildi · geçerli sahne verisi yok"
 msgid "OBS disconnected · stream state unknown"
 msgstr "OBS bağlantısı kesildi · yayın durumu bilinmiyor"
 
+#: src/lib/api-messages.ts
+msgid "OBS doesn't have that source anymore."
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "OBS doesn’t have the VLC plugin"
 msgstr "OBS’te VLC eklentisi yok"
+
+#: src/components/play-in-source.tsx
+msgid "OBS doesn’t have this source right now, so the feed doesn’t play. It may be in another scene collection."
+msgstr ""
 
 #: src/components/live/source-position.tsx
 msgid "OBS doesn’t know its own size yet (it isn’t showing anything), so this can’t be drawn. It still works once it shows something."
@@ -6978,6 +7018,10 @@ msgstr "OBS, şu anda yayındaki sahneyle{0} yayına başlar."
 #: src/lib/api-messages.ts
 msgid "OBS has no audio source by that name anymore. Reload the list."
 msgstr "OBS’te artık bu adda bir ses kaynağı yok. Listeyi yenile."
+
+#: src/components/play-in-source.tsx
+msgid "OBS has no Media or VLC source to choose. This needs OBS 30 or newer."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "OBS hasn't reported its scene yet."
@@ -7797,6 +7841,10 @@ msgstr "Planlar şu anda kullanılamıyor"
 #: src/components/chat/chat-links.tsx
 msgid "Platform"
 msgstr "Platform"
+
+#: src/components/play-in-source.tsx
+msgid "Play in this source"
+msgstr ""
 
 #: src/components/feed-address-fields.tsx
 msgid "playback URL"
@@ -9563,6 +9611,10 @@ msgstr "Kaynak"
 msgid "Source name"
 msgstr "Kaynak adı"
 
+#: src/components/play-in-source.tsx
+msgid "Source not in OBS"
+msgstr ""
+
 #: src/components/feed-dialogs.tsx
 msgid "Source type"
 msgstr "Kaynak türü"
@@ -9961,6 +10013,10 @@ msgstr "Yayın sunucusu"
 #: src/lib/api-messages.ts
 msgid "Stream server not found"
 msgstr "Yayın sunucusu bulunamadı"
+
+#: src/lib/api-messages.ts
+msgid "Stream server or feed not found"
+msgstr ""
 
 #: src/components/live/pane-layout-model.ts
 #: src/components/settings-hub.tsx
@@ -10606,9 +10662,17 @@ msgstr "Bitiş zaman aşımı 1 ile 1440 dakika arasında olmalı"
 msgid "The ending timeout must be between 1 and 1440 minutes."
 msgstr "Bitiş zaman aşımı 1 ile 1440 dakika arasında olmalı."
 
+#: src/components/play-in-source.tsx
+msgid "The feed can’t play in this source. Choose another one."
+msgstr ""
+
 #: src/lib/live-format.ts
 msgid "the feed changed"
 msgstr "yayın akışı değişti"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "The feed is added at the end of your stream servers and turned on, so NOALBS switches to it when nothing above it is live."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "The feed owner manages this stream server's connection"
@@ -11078,6 +11142,10 @@ msgstr "Bu, switcher’ın Yenile sahnesi. Önce Sahneler sayfasından başka bi
 msgid "This is the switcher's Starting scene. Pick another one on the Scenes page first."
 msgstr "Bu, switcher’ın Başlangıç sahnesi. Önce Sahneler sayfasından başka birini seç."
 
+#: src/components/play-in-source.tsx
+msgid "This isn’t a Media or VLC source anymore. Choose another one."
+msgstr ""
+
 #: src/routes/integrate-stream-server.tsx
 msgid "This kind has no other settings."
 msgstr "Bu türün başka ayarı yok."
@@ -11161,6 +11229,11 @@ msgstr "Bu sunucu bu yayın sırasında hiç istatistik bildirmedi."
 #: src/lib/api-messages.ts
 msgid "This shared feed is already linked to this switcher"
 msgstr "Bu paylaşılan akış zaten bu değiştiriciye bağlı"
+
+#: src/components/play-in-source.tsx
+#: src/lib/api-messages.ts
+msgid "This source already plays a shared feed. Choose one with your own video."
+msgstr ""
 
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-stats-popover.tsx
@@ -11726,6 +11799,10 @@ msgstr "Şiddet veya grafik içerik"
 msgid "VIPs"
 msgstr "VIP’ler"
 
+#: src/components/play-in-source.tsx
+msgid "VLC can’t play this feed’s address. Choose a Media Source instead."
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
 msgstr "VLC video kaynağı"
@@ -11928,6 +12005,10 @@ msgstr "Gösterilmediği sürece"
 msgid "While these servers are live, NOALBS goes back to using the top server’s scenes."
 msgstr "Bu sunucular canlıyken NOALBS yeniden en üstteki sunucunun sahnelerini kullanır."
 
+#: src/components/play-in-source.tsx
+msgid "While this server is in use, NOALBS plays the feed in this OBS source, then puts back what you had."
+msgstr ""
+
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "While you’re live, everyone in the workspace sees the preview on the Live page, the same picture your viewers get. When you’re not live, OBS might still show something private, like your webcam at home, so you choose who sees it then. NOALBS support never does."
 msgstr "Yayındayken çalışma alanındaki herkes önizlemeyi Canlı sayfasında görür, izleyicilerinin gördüğü görüntünün aynısını. Yayında değilken OBS hâlâ özel bir şey gösteriyor olabilir, örneğin evdeki web kameran, bu yüzden o zaman kimlerin göreceğini sen seçersin. NOALBS desteği asla görmez."
@@ -12001,6 +12082,10 @@ msgstr "Kaldırılacak"
 #: src/lib/support.ts
 msgid "With permission"
 msgstr "İzinle"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Without a source, NOALBS can switch to your LIVE scene while the feed isn’t in it. You can choose one later."
+msgstr ""
 
 #: src/lib/support.ts
 msgid "Without permission"
@@ -12354,6 +12439,14 @@ msgstr "Dönemin bugün yeniden başlar. Mevcut dönemin kullanılmayan kısmı 
 #: src/lib/chat.ts
 msgid "Your plan doesn’t include your own chat bot."
 msgstr "Planın kendi sohbet botunu içermiyor."
+
+#: src/components/feed-details.tsx
+msgid "Your plan has no room for another stream server on this switcher."
+msgstr ""
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Your plan has no room for another stream server. The feed is under “Feeds without a server”."
+msgstr ""
 
 #: src/lib/stream-server-kinds.ts
 msgid "Your relay’s stats URL from BELABOX Cloud; it starts with https://stats.srt.belabox.net/. Not the remote secret URL: that one goes under Settings → BELABOX Cloud."

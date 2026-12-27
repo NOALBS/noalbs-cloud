@@ -11,7 +11,11 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use common::crypto::DataKey;
-use db::{feed_shares, feeds, stream_servers::StreamServerKind, swapped_sources};
+use db::{
+    feed_shares, feeds,
+    stream_servers::StreamServerKind,
+    swapped_sources::{self, PickOutcome},
+};
 use futures_util::{StreamExt, stream};
 use obs_actions::{
     inputs::{
@@ -45,6 +49,8 @@ pub fn router() -> OpenApiRouter<ApiState> {
         .routes(routes!(adopt))
         .routes(routes!(import_from_obs))
         .routes(routes!(add_to_scene))
+        .routes(routes!(list_feed_sources, set_feed_source))
+        .routes(routes!(list_playback_sources))
         .routes(routes!(list_shares, create_share))
         .routes(routes!(revoke_share))
         .routes(routes!(redeem_share))
@@ -302,6 +308,11 @@ async fn update(
     let previous = feeds::get(&state.db, access.workspace_id, path.1).await?;
     let saved = save(&state, access.workspace_id, Some(path.1), input).await?;
     if previous.and_then(|feed| feed.stream_server_id) != saved.stream_server_id {
+        if saved.stream_server_id.is_some()
+            && let Err(error) = feed_shares::add_waiting(&state.db, saved.id).await
+        {
+            tracing::warn!(%error, "Couldn't add a shared feed to its recipients' servers");
+        }
         state.notify_linked_switchers(Some(saved.id), None).await;
     }
     Ok(Json(saved))
@@ -469,6 +480,17 @@ struct RedeemFeedShare {
 struct RedeemedFeed {
     id: Uuid,
     name: String,
+    /// The stream servers it got, one per switcher. None if the feed's owner
+    /// hasn't linked one.
+    servers: Vec<RedeemedServer>,
+    /// Some switcher has no room for another stream server in its plan.
+    limit_reached: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+struct RedeemedServer {
+    switcher_id: Uuid,
+    stream_server_id: Uuid,
 }
 
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/feeds/redeem",
@@ -494,9 +516,26 @@ async fn redeem_share(
     let feed = feed_shares::redeem(&state.db, access.workspace_id, &common::tokens::hash(code))
         .await?
         .ok_or_else(unavailable)?;
+    // The code is used up by now, so this can't fail the request.
+    let added = feed_shares::add_to_switchers(&state.db, access.workspace_id, feed.id)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, "Couldn't add an accepted feed to the stream servers");
+            Default::default()
+        });
+    state.notify_linked_switchers(Some(feed.id), None).await;
     Ok(Json(RedeemedFeed {
         id: feed.id,
         name: feed.name,
+        servers: added
+            .servers
+            .into_iter()
+            .map(|(switcher_id, stream_server_id)| RedeemedServer {
+                switcher_id,
+                stream_server_id,
+            })
+            .collect(),
+        limit_reached: added.limit_reached,
     }))
 }
 
@@ -620,13 +659,7 @@ async fn import_from_obs(
         .control()
         .playback_inputs(access.switcher.id)
         .await
-        .map_err(|error| match error {
-            control::Error::ObsRefused { code, .. } => control_error(control::Error::ObsRefused {
-                code,
-                comment: None,
-            }),
-            other => control_error(other),
-        })?;
+        .map_err(playback_error)?;
     let saved = feeds::list(&state.db, access.workspace.workspace_id)
         .await?
         .into_iter()
@@ -739,6 +772,33 @@ struct AttachFeed {
     buffering_mb: u32,
     hw_decode: bool,
     network_caching_ms: u32,
+}
+
+/// A feed of the workspace, or one shared with it.
+async fn usable_feed(state: &ApiState, workspace: Uuid, id: Uuid) -> ApiResult<feeds::Feed> {
+    if let Some(feed) = feeds::get(&state.db, workspace, id).await? {
+        return Ok(feed);
+    }
+    feed_shares::received(&state.db, workspace, Some(id))
+        .await?
+        .pop()
+        .map(|received| received.feed)
+        .ok_or_else(|| ApiError::not_found("Feed not found"))
+}
+
+/// What a source plays for a feed from [`usable_feed`].
+fn usable_feed_url(state: &ApiState, feed: &feeds::Feed, vlc: bool) -> ApiResult<String> {
+    let passphrase = feed
+        .encrypted_passphrase
+        .as_deref()
+        .map(|secret| {
+            state
+                .data_key
+                .decrypt_string(secret)
+                .map_err(|_| ApiError::internal())
+        })
+        .transpose()?;
+    input_url(feed, passphrase.as_deref(), vlc)
 }
 
 fn input_url(feed: &feeds::Feed, passphrase: Option<&str>, vlc: bool) -> ApiResult<String> {
@@ -1072,6 +1132,188 @@ pub fn spawn_upkeep(state: ApiState, mut shutdown: common::shutdown::ShutdownHan
     });
 }
 
+/// OBS's own words can hold a playback URL.
+fn playback_error(error: control::Error) -> ApiError {
+    match error {
+        control::Error::ObsRefused { code, .. } => control_error(control::Error::ObsRefused {
+            code,
+            comment: None,
+        }),
+        other => control_error(other),
+    }
+}
+
+/// The OBS source a feed plays in while its stream server is in use.
+#[derive(Serialize, ToSchema)]
+struct FeedSourceDto {
+    stream_server_id: Uuid,
+    feed_id: Uuid,
+    source_uuid: Uuid,
+    source_name: String,
+    /// Why it doesn't play there: `missing`, `not_playable`, `shared_feed`,
+    /// `vlc_stream_id` or `vlc_passphrase`.
+    problem: Option<String>,
+}
+
+#[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/feed-sources",
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
+    responses((status = OK, body = Vec<FeedSourceDto>)))]
+async fn list_feed_sources(
+    State(state): State<ApiState>,
+    authorized: SwitcherAuthorized<SwitcherView>,
+) -> ApiResult<Json<Vec<FeedSourceDto>>> {
+    let access = authorized.into_access();
+    access.workspace.members_only()?;
+    Ok(Json(
+        swapped_sources::picks(&state.db, access.switcher.id)
+            .await?
+            .into_iter()
+            .map(|pick| FeedSourceDto {
+                stream_server_id: pick.stream_server_id,
+                feed_id: pick.feed_id,
+                source_uuid: pick.input_uuid,
+                source_name: pick.input_name,
+                problem: pick.problem,
+            })
+            .collect(),
+    ))
+}
+
+/// A Media or VLC source in OBS.
+#[derive(Serialize, ToSchema)]
+struct PlaybackSourceDto {
+    uuid: Uuid,
+    name: String,
+    kind: EditableKind,
+    /// It plays a shared feed NOALBS didn't swap in, so there's nothing of the
+    /// streamer's own to go back to.
+    plays_shared_feed: bool,
+}
+
+async fn playback_sources(
+    state: &ApiState,
+    workspace: Uuid,
+    switcher: Uuid,
+) -> ApiResult<Vec<PlaybackSourceDto>> {
+    let sources = state
+        .control()
+        .playback_sources(switcher)
+        .await
+        .map_err(playback_error)?;
+    let shared: Vec<String> = feed_shares::received(&state.db, workspace, None)
+        .await?
+        .into_iter()
+        .flat_map(|received| {
+            let feed = received.feed;
+            playback_matches(
+                state,
+                &feed.playback_url,
+                feed.latency_ms,
+                feed.encrypted_passphrase.as_deref(),
+            )
+        })
+        .collect();
+    // These may be playing one right now, with the streamer's own saved.
+    let swapped = swapped_sources::saved_inputs(&state.db, switcher).await?;
+    Ok(sources
+        .into_iter()
+        .map(|(uuid, name, playback)| PlaybackSourceDto {
+            uuid,
+            name,
+            kind: if playback.is_vlc() {
+                EditableKind::Vlc
+            } else {
+                EditableKind::Media
+            },
+            plays_shared_feed: !swapped.contains(&uuid)
+                && shared.iter().any(|url| playback.plays(url)),
+        })
+        .collect())
+}
+
+#[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/playback-sources",
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
+    responses((status = OK, body = Vec<PlaybackSourceDto>)))]
+async fn list_playback_sources(
+    State(state): State<ApiState>,
+    authorized: SwitcherAuthorized<SwitcherManage>,
+) -> ApiResult<Json<Vec<PlaybackSourceDto>>> {
+    let access = authorized.into_access();
+    access.workspace.members_only()?;
+    Ok(Json(
+        playback_sources(&state, access.workspace.workspace_id, access.switcher.id).await?,
+    ))
+}
+
+#[derive(Deserialize, ToSchema)]
+struct SetFeedSource {
+    stream_server_id: Uuid,
+    feed_id: Uuid,
+    /// One of the switcher's playback sources; `null` to not play it in any.
+    source_uuid: Option<Uuid>,
+}
+
+/// Choose the OBS source a feed plays in while its stream server is in use.
+#[utoipa::path(put, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/feed-sources",
+    params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)), request_body = SetFeedSource,
+    responses((status = NO_CONTENT),
+        (status = BAD_REQUEST, description = "`source_plays_shared_feed`, `vlc_stream_id` or `vlc_passphrase`", body = crate::routes::ErrorBody),
+        (status = NOT_FOUND, body = crate::routes::ErrorBody),
+        (status = CONFLICT, description = "`source_taken` when another feed of the server plays there", body = crate::routes::ErrorBody)))]
+async fn set_feed_source(
+    State(state): State<ApiState>,
+    authorized: SwitcherAuthorized<SwitcherManage>,
+    Json(input): Json<SetFeedSource>,
+) -> ApiResult<StatusCode> {
+    let access = authorized.into_access();
+    access.workspace.members_only()?;
+    let (workspace, switcher) = (access.workspace.workspace_id, access.switcher.id);
+    let source = match input.source_uuid {
+        None => None,
+        Some(uuid) => {
+            let source = playback_sources(&state, workspace, switcher)
+                .await?
+                .into_iter()
+                .find(|source| source.uuid == uuid)
+                .ok_or_else(|| ApiError::not_found("OBS doesn't have that source anymore."))?;
+            if source.plays_shared_feed {
+                return Err(ApiError::bad_request(
+                    "source_plays_shared_feed",
+                    "This source already plays a shared feed. Choose one with your own video.",
+                ));
+            }
+            let feed = usable_feed(&state, workspace, input.feed_id).await?;
+            usable_feed_url(&state, &feed, source.kind == EditableKind::Vlc)?;
+            Some(source)
+        }
+    };
+    let picked = source
+        .as_ref()
+        .map(|source| (source.uuid, source.name.as_str()));
+    match swapped_sources::pick(
+        &state.db,
+        switcher,
+        input.stream_server_id,
+        input.feed_id,
+        picked,
+    )
+    .await?
+    {
+        PickOutcome::Saved => {}
+        PickOutcome::NotFound => {
+            return Err(ApiError::not_found("Stream server or feed not found"));
+        }
+        PickOutcome::Taken => {
+            return Err(ApiError::conflict(
+                "source_taken",
+                "Another feed of this server already plays in that source.",
+            ));
+        }
+    }
+    state.notify_config(switcher).await;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/feeds/{feed_id}/scene", request_body = AttachFeed,
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("feed_id" = Uuid, Path)),
     responses((status = NO_CONTENT)))]
@@ -1084,26 +1326,8 @@ async fn add_to_scene(
     let access = access.into_access();
     access.workspace.members_only()?;
     let workspace = access.workspace.workspace_id;
-    let feed = if let Some(feed) = feeds::get(&state.db, workspace, path.2).await? {
-        feed
-    } else {
-        feed_shares::received(&state.db, workspace, Some(path.2))
-            .await?
-            .pop()
-            .map(|received| received.feed)
-            .ok_or_else(|| ApiError::not_found("Feed not found"))?
-    };
-    let passphrase = feed
-        .encrypted_passphrase
-        .as_deref()
-        .map(|secret| {
-            state
-                .data_key
-                .decrypt_string(secret)
-                .map_err(|_| ApiError::internal())
-        })
-        .transpose()?;
-    let url = input_url(&feed, passphrase.as_deref(), input.vlc)?;
+    let feed = usable_feed(&state, workspace, path.2).await?;
+    let url = usable_feed_url(&state, &feed, input.vlc)?;
     let settings = if input.vlc {
         SourceSettings::Vlc(VlcSettings {
             playlist: Some(vec![url]),
@@ -1131,13 +1355,7 @@ async fn add_to_scene(
             &by,
         )
         .await
-        .map_err(|error| match error {
-            control::Error::ObsRefused { code, .. } => control_error(control::Error::ObsRefused {
-                code,
-                comment: None,
-            }),
-            other => control_error(other),
-        })?;
+        .map_err(playback_error)?;
     Ok(StatusCode::NO_CONTENT)
 }
 

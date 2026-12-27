@@ -8,7 +8,9 @@ import { meQuery, switchersQuery, workspacesQuery } from "@/api/queries";
 import { loadFeedShareCode } from "@/lib/feed-share-link";
 import { Route } from "@/routes/_app/feeds.accept";
 
-const { navigate, post, toastError } = vi.hoisted(() => ({
+const { navigate, post, put, toastError, toastWarning } = vi.hoisted(() => ({
+  put: vi.fn(),
+  toastWarning: vi.fn(),
   navigate: vi.fn(),
   post: vi.fn(),
   toastError: vi.fn(),
@@ -22,13 +24,24 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 
 vi.mock("@/components/minimal-header", () => ({ MinimalHeader: () => null }));
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: toastError } }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: toastError, warning: toastWarning },
+}));
 
 vi.mock("@/api/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/client")>()),
   api: {
     POST: post,
-    GET: async () => ({ response: { ok: true }, data: [studio] }),
+    PUT: put,
+    GET: async (path: string) => ({
+      response: { ok: true },
+      data: path.endsWith("/playback-sources")
+        ? [
+            { uuid: "camera", name: "Camera", kind: "media", plays_shared_feed: false },
+            { uuid: "guest", name: "Guest", kind: "media", plays_shared_feed: true },
+          ]
+        : [studio],
+    }),
   },
 }));
 
@@ -47,13 +60,10 @@ const redeemRequest = [
   "/workspaces/{workspace_id}/feeds/redeem",
   { params: { path: { workspace_id: "workspace" } }, body: { code } },
 ];
-const linkRequest = [
-  "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/link-feed",
-  {
-    params: { path: { workspace_id: "workspace", switcher_id: "studio" } },
-    body: { feed_id: "received", name: "Guest camera" },
-  },
-];
+const serversDestination = {
+  to: "/$workspace/s/$switcher/servers",
+  params: { workspace: "receiver", switcher: "studio" },
+};
 
 let cleanup: (() => void) | undefined;
 afterEach(() => {
@@ -111,72 +121,100 @@ async function renderAcceptFeed(hasSwitcher = true) {
       </I18nProvider>,
     ),
   );
-  const toggle = host.querySelector<HTMLButtonElement>('button[role="switch"]');
   const submit = host.querySelector<HTMLButtonElement>('button[type="submit"]');
-  if (!toggle || !submit) throw new Error("Missing accept form controls");
-  return { host, toggle, submit };
+  if (!submit) throw new Error("Missing accept form controls");
+  return { host, submit };
 }
 
-function mockRedemption() {
+function mockRedemption(result: object = {}) {
   post.mockResolvedValueOnce({
     response: { ok: true },
-    data: { id: "received", name: "Guest camera" },
+    data: {
+      id: "received",
+      name: "Guest camera",
+      servers: [{ switcher_id: "studio", stream_server_id: "guest-server" }],
+      limit_reached: false,
+      ...result,
+    },
   });
 }
 
-it("accepts the feed without creating a stream server by default", async () => {
+async function chooseSource(host: HTMLElement, name: string) {
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
+  const trigger = host.querySelector<HTMLButtonElement>("#feed-share-source");
+  await vi.waitFor(() => expect(trigger?.disabled).toBe(false));
+  await act(() =>
+    trigger?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
+  );
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (item) => item.textContent === name,
+  );
+  if (!option) throw new Error(`Missing option ${name}`);
+  option.focus();
+  await act(() =>
+    option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })),
+  );
+}
+
+it("accepts the feed and shows it among the stream servers", async () => {
   mockRedemption();
-  const { toggle, submit } = await renderAcceptFeed();
-  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  const { host, submit } = await renderAcceptFeed();
+  expect(host.textContent).toContain("Without a source");
   await act(() => submit.click());
-  await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(feedsDestination));
+  await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(serversDestination));
   expect(post.mock.calls).toEqual([redeemRequest]);
+  expect(put).not.toHaveBeenCalled();
   expect(loadFeedShareCode()).toBe("");
 });
 
-it("links the accepted feed to the switcher when requested", async () => {
+it("plays the accepted feed in the chosen source", async () => {
   mockRedemption();
-  post.mockResolvedValueOnce({ response: { ok: true }, data: { name: "Guest camera" } });
-  const { host, toggle, submit } = await renderAcceptFeed();
-  await act(() => toggle.click());
-  expect(host.querySelector("#feed-share-switcher")?.textContent).toBe("Studio");
+  put.mockResolvedValueOnce({ response: { ok: true } });
+  const { host, submit } = await renderAcceptFeed();
+  await chooseSource(host, "Camera");
+  expect(host.textContent).not.toContain("Without a source");
   await act(() => submit.click());
-  await vi.waitFor(() =>
-    expect(navigate).toHaveBeenCalledWith({
-      to: "/$workspace/s/$switcher/servers",
-      params: { workspace: "receiver", switcher: "studio" },
-    }),
-  );
-  expect(post.mock.calls).toEqual([redeemRequest, linkRequest]);
+  await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(serversDestination));
+  expect(put.mock.calls).toEqual([
+    [
+      "/workspaces/{workspace_id}/switchers/{switcher_id}/feed-sources",
+      {
+        params: { path: { workspace_id: "workspace", switcher_id: "studio" } },
+        body: { stream_server_id: "guest-server", feed_id: "received", source_uuid: "camera" },
+      },
+    ],
+  ]);
 });
 
-it("keeps the accepted feed and explains when linking fails", async () => {
+it("keeps the accepted feed and explains when the source can't be set", async () => {
   mockRedemption();
-  post.mockResolvedValueOnce({
+  put.mockResolvedValueOnce({
     response: { ok: false, status: 404 },
-    error: { error: { code: "not_found", message: "Shared feed switching is unavailable" } },
+    error: { error: { code: "not_found", message: "OBS doesn't have that source anymore." } },
   });
-  const { toggle, submit } = await renderAcceptFeed();
-  await act(() => toggle.click());
+  const { host, submit } = await renderAcceptFeed();
+  await chooseSource(host, "Camera");
+  await act(() => submit.click());
+  await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(serversDestination));
+  expect(toastError).toHaveBeenCalledWith("Feed accepted, but its OBS source couldn’t be set.", {
+    description: "OBS doesn't have that source anymore.",
+  });
+  expect(loadFeedShareCode()).toBe("");
+});
+
+it("says so when the plan has no room for another server", async () => {
+  mockRedemption({ servers: [], limit_reached: true });
+  const { submit } = await renderAcceptFeed();
+  await act(() => submit.click());
+  await vi.waitFor(() => expect(toastWarning).toHaveBeenCalled());
+});
+
+it("accepts a feed when the workspace has no switcher", async () => {
+  mockRedemption({ servers: [] });
+  const { host, submit } = await renderAcceptFeed(false);
+  expect(host.textContent).toContain("This workspace has no switchers yet.");
   await act(() => submit.click());
   await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(feedsDestination));
-  expect(post.mock.calls).toEqual([redeemRequest, linkRequest]);
-  expect(toastError).toHaveBeenCalledWith(
-    "Feed accepted, but the stream server couldn’t be added.",
-    {
-      description: "Shared feed switching is unavailable",
-    },
-  );
-  expect(loadFeedShareCode()).toBe("");
-});
-
-it("allows feed-only acceptance when the workspace has no switcher", async () => {
-  mockRedemption();
-  const { host, toggle, submit } = await renderAcceptFeed(false);
-  await act(() => toggle.click());
-  expect(host.textContent).toContain("This workspace has no switchers yet.");
-  expect(submit.disabled).toBe(true);
-  await act(() => toggle.click());
-  await act(() => submit.click());
   expect(post.mock.calls).toEqual([redeemRequest]);
 });

@@ -327,7 +327,7 @@ async fn link_received_feed(
         access.switcher.id,
         access.workspace.workspace_id,
         request.feed_id,
-        name,
+        Some(name),
     )
     .await
     .map_err(name_conflict)?

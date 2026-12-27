@@ -405,6 +405,11 @@ msgstr "{0} · 목록은 자동으로 새로고침돼요. 다시 찾으려면 �
 msgid "{0} (customer)"
 msgstr "{0} (고객)"
 
+#. placeholder {0}: source.name
+#: src/components/play-in-source.tsx
+msgid "{0} (plays a shared feed)"
+msgstr ""
+
 #. placeholder {0}: availableSelectedNames.slice(0, 2).join(", ")
 #. placeholder {1}: availableSelectedNames.length - 2
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
@@ -1515,6 +1520,7 @@ msgid "Add-ons sold"
 msgstr "판매된 애드온"
 
 #. placeholder {0}: event.data.source
+#. placeholder {0}: feed.name
 #. placeholder {0}: server.name
 #: src/hooks/use-create-stream-server.ts
 #: src/lib/live-format.ts
@@ -1712,10 +1718,6 @@ msgstr "{0} 허용{1}. {2}"
 msgid "Already paid for this period, so nothing is charged now."
 msgstr "이번 기간은 이미 결제되어 지금 청구되는 금액은 없어요."
 
-#: src/routes/_app/feeds.accept.tsx
-msgid "Also add as a stream server"
-msgstr "스트림 서버로도 추가"
-
 #: src/lib/organizations.ts
 msgid "Also creates and deletes clients, and manages the team."
 msgstr "클라이언트 생성·삭제와 팀 관리도 할 수 있어요."
@@ -1751,6 +1753,10 @@ msgstr "srt://, rtmp://, rist://, udp:// 또는 https:// 주소예요."
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Announce raids"
 msgstr "레이드 알림"
+
+#: src/lib/api-messages.ts
+msgid "Another feed of this server already plays in that source."
+msgstr ""
 
 #: src/components/scene-rules-section.tsx
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
@@ -2318,6 +2324,11 @@ msgstr "계속하면 <0>서비스 약관</0> 및 <1>개인정보 처리방침</1
 msgid "By name"
 msgstr "이름순"
 
+#. placeholder {0}: source.source_name
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Can’t play in {0}"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Can't remove {name}: {blockedBy}"
 msgstr "{name}을(를) 제거할 수 없어요: {blockedBy}"
@@ -2842,6 +2853,10 @@ msgstr "OBS 연결"
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Connect OBS and your stream server to {0}, and optionally your BELABOX or Moblin."
 msgstr "OBS와 스트림 서버를 {0}에 연결하고, 원하면 BELABOX나 Moblin도 연결하세요."
+
+#: src/components/play-in-source.tsx
+msgid "Connect OBS to choose a source."
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Connect OBS to choose scenes for this server."
@@ -4035,6 +4050,10 @@ msgstr "모든 클라이언트의 스위처가 다시 작동하고 채팅도 다
 msgid "Every stream from start to stop: how the feed held up, and what switched."
 msgstr "시작부터 중지까지 모든 방송: 피드가 얼마나 안정적이었는지, 무엇이 전환됐는지 볼 수 있어요."
 
+#: src/routes/_app/feeds.accept.tsx
+msgid "Every switcher gets the feed. Choose the source for the others on their Stream servers page."
+msgstr ""
+
 #: src/routes/_app/workspaces/live.tsx
 msgid "Every switcher of every workspace you’re a member of that is connected now, live ones first."
 msgstr "멤버로 속한 모든 워크스페이스에서 지금 연결된 모든 스위처예요. 방송 중인 스위처가 먼저 표시돼요."
@@ -4116,8 +4135,12 @@ msgid "Feed accepted"
 msgstr ""
 
 #: src/routes/_app/feeds.accept.tsx
-msgid "Feed accepted, but the stream server couldn’t be added."
-msgstr "피드는 수락했지만 스트림 서버를 추가하지 못했습니다."
+msgid "Feed accepted, but its OBS source couldn’t be set."
+msgstr ""
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Feed accepted, but not turned on everywhere"
+msgstr ""
 
 #: src/components/feed-dialogs.tsx
 msgid "Feed added to OBS"
@@ -4798,6 +4821,10 @@ msgstr "나머지는 해당 조직의 관리자가 관리해요. 여기서 첫 �
 #: src/components/live/source-position.tsx
 msgid "Its own size."
 msgstr "원래 크기 그대로."
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Its owner hasn’t linked a stream server yet. NOALBS adds it to your stream servers once they do."
+msgstr ""
 
 #: src/components/live/monitors.tsx
 msgid "Its picture is private until it’s on air"
@@ -6605,6 +6632,7 @@ msgstr "없음"
 
 #: src/components/feed-details.tsx
 #: src/components/live/moblin-card.tsx
+#: src/components/play-in-source.tsx
 msgid "None"
 msgstr "없음"
 
@@ -6747,6 +6775,10 @@ msgstr "연결할 수 없음"
 #: src/components/scene-picker.tsx
 msgid "Not set"
 msgstr "설정 안 됨"
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Not set to play in an OBS source"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Not sold"
@@ -6958,9 +6990,17 @@ msgstr "OBS 연결 끊김 · 현재 장면 데이터 없음"
 msgid "OBS disconnected · stream state unknown"
 msgstr "OBS 연결 끊김 · 방송 상태 알 수 없음"
 
+#: src/lib/api-messages.ts
+msgid "OBS doesn't have that source anymore."
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "OBS doesn’t have the VLC plugin"
 msgstr "OBS에 VLC 플러그인이 없어요"
+
+#: src/components/play-in-source.tsx
+msgid "OBS doesn’t have this source right now, so the feed doesn’t play. It may be in another scene collection."
+msgstr ""
 
 #: src/components/live/source-position.tsx
 msgid "OBS doesn’t know its own size yet (it isn’t showing anything), so this can’t be drawn. It still works once it shows something."
@@ -6978,6 +7018,10 @@ msgstr "현재 송출 중인 장면{0}으로 OBS가 방송을 시작해요."
 #: src/lib/api-messages.ts
 msgid "OBS has no audio source by that name anymore. Reload the list."
 msgstr "OBS에 해당 이름의 오디오 소스가 더 이상 없어요. 목록을 새로고침하세요."
+
+#: src/components/play-in-source.tsx
+msgid "OBS has no Media or VLC source to choose. This needs OBS 30 or newer."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "OBS hasn't reported its scene yet."
@@ -7797,6 +7841,10 @@ msgstr "플랜을 현재 이용할 수 없어요"
 #: src/components/chat/chat-links.tsx
 msgid "Platform"
 msgstr "플랫폼"
+
+#: src/components/play-in-source.tsx
+msgid "Play in this source"
+msgstr ""
 
 #: src/components/feed-address-fields.tsx
 msgid "playback URL"
@@ -9563,6 +9611,10 @@ msgstr "소스"
 msgid "Source name"
 msgstr "소스 이름"
 
+#: src/components/play-in-source.tsx
+msgid "Source not in OBS"
+msgstr ""
+
 #: src/components/feed-dialogs.tsx
 msgid "Source type"
 msgstr "소스 유형"
@@ -9961,6 +10013,10 @@ msgstr "스트림 서버"
 #: src/lib/api-messages.ts
 msgid "Stream server not found"
 msgstr "스트림 서버를 찾을 수 없어요"
+
+#: src/lib/api-messages.ts
+msgid "Stream server or feed not found"
+msgstr ""
 
 #: src/components/live/pane-layout-model.ts
 #: src/components/settings-hub.tsx
@@ -10606,9 +10662,17 @@ msgstr "종료 시간 제한은 1~1440분 사이여야 해요"
 msgid "The ending timeout must be between 1 and 1440 minutes."
 msgstr "종료 시간 제한은 1~1440분 사이여야 해요."
 
+#: src/components/play-in-source.tsx
+msgid "The feed can’t play in this source. Choose another one."
+msgstr ""
+
 #: src/lib/live-format.ts
 msgid "the feed changed"
 msgstr "피드 변경됨"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "The feed is added at the end of your stream servers and turned on, so NOALBS switches to it when nothing above it is live."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "The feed owner manages this stream server's connection"
@@ -11078,6 +11142,10 @@ msgstr "스위처의 새로고침 장면이에요. 먼저 장면 페이지에서
 msgid "This is the switcher's Starting scene. Pick another one on the Scenes page first."
 msgstr "스위처의 시작 장면이에요. 먼저 장면 페이지에서 다른 장면을 선택하세요."
 
+#: src/components/play-in-source.tsx
+msgid "This isn’t a Media or VLC source anymore. Choose another one."
+msgstr ""
+
 #: src/routes/integrate-stream-server.tsx
 msgid "This kind has no other settings."
 msgstr "이 종류에는 다른 설정이 없어요."
@@ -11161,6 +11229,11 @@ msgstr "이 방송 중에 이 서버가 보고한 통계가 없어요."
 #: src/lib/api-messages.ts
 msgid "This shared feed is already linked to this switcher"
 msgstr "이 공유 피드는 이미 이 스위처에 연결되어 있습니다"
+
+#: src/components/play-in-source.tsx
+#: src/lib/api-messages.ts
+msgid "This source already plays a shared feed. Choose one with your own video."
+msgstr ""
 
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-stats-popover.tsx
@@ -11726,6 +11799,10 @@ msgstr "폭력적이거나 노골적인 콘텐츠"
 msgid "VIPs"
 msgstr "VIP"
 
+#: src/components/play-in-source.tsx
+msgid "VLC can’t play this feed’s address. Choose a Media Source instead."
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
 msgstr "VLC 비디오 소스"
@@ -11928,6 +12005,10 @@ msgstr "보이지 않는 동안"
 msgid "While these servers are live, NOALBS goes back to using the top server’s scenes."
 msgstr "이 서버들이 라이브인 동안 NOALBS는 다시 최상위 서버의 장면을 씁니다."
 
+#: src/components/play-in-source.tsx
+msgid "While this server is in use, NOALBS plays the feed in this OBS source, then puts back what you had."
+msgstr ""
+
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "While you’re live, everyone in the workspace sees the preview on the Live page, the same picture your viewers get. When you’re not live, OBS might still show something private, like your webcam at home, so you choose who sees it then. NOALBS support never does."
 msgstr "방송 중에는 워크스페이스의 모든 사람이 라이브 페이지에서 시청자와 같은 화면의 미리보기를 봐요. 방송 중이 아닐 때는 OBS에 집에 있는 웹캠처럼 사적인 화면이 표시될 수 있어서, 그때 볼 사람을 직접 정해요. NOALBS 지원팀은 절대 볼 수 없어요."
@@ -12001,6 +12082,10 @@ msgstr "제거 예정"
 #: src/lib/support.ts
 msgid "With permission"
 msgstr "허가 있음"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Without a source, NOALBS can switch to your LIVE scene while the feed isn’t in it. You can choose one later."
+msgstr ""
 
 #: src/lib/support.ts
 msgid "Without permission"
@@ -12354,6 +12439,14 @@ msgstr "오늘부터 기간이 다시 시작돼요. 현재 기간의 미사용�
 #: src/lib/chat.ts
 msgid "Your plan doesn’t include your own chat bot."
 msgstr "현재 플랜에는 자체 채팅 봇이 포함되어 있지 않아요."
+
+#: src/components/feed-details.tsx
+msgid "Your plan has no room for another stream server on this switcher."
+msgstr ""
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Your plan has no room for another stream server. The feed is under “Feeds without a server”."
+msgstr ""
 
 #: src/lib/stream-server-kinds.ts
 msgid "Your relay’s stats URL from BELABOX Cloud; it starts with https://stats.srt.belabox.net/. Not the remote secret URL: that one goes under Settings → BELABOX Cloud."

@@ -405,6 +405,11 @@ msgstr "{0} · 列表会自动刷新；可重新扫描查看。"
 msgid "{0} (customer)"
 msgstr "{0}（终端客户）"
 
+#. placeholder {0}: source.name
+#: src/components/play-in-source.tsx
+msgid "{0} (plays a shared feed)"
+msgstr ""
+
 #. placeholder {0}: availableSelectedNames.slice(0, 2).join(", ")
 #. placeholder {1}: availableSelectedNames.length - 2
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
@@ -1515,6 +1520,7 @@ msgid "Add-ons sold"
 msgstr "已售附加项"
 
 #. placeholder {0}: event.data.source
+#. placeholder {0}: feed.name
 #. placeholder {0}: server.name
 #: src/hooks/use-create-stream-server.ts
 #: src/lib/live-format.ts
@@ -1712,10 +1718,6 @@ msgstr "已允许（{0}{1}）。{2}"
 msgid "Already paid for this period, so nothing is charged now."
 msgstr "本周期已付款，因此现在不会扣费。"
 
-#: src/routes/_app/feeds.accept.tsx
-msgid "Also add as a stream server"
-msgstr "同时添加为推流服务器"
-
 #: src/lib/organizations.ts
 msgid "Also creates and deletes clients, and manages the team."
 msgstr "还可以创建和删除客户，并管理团队。"
@@ -1751,6 +1753,10 @@ msgstr "srt://、rtmp://、rist://、udp:// 或 https:// 地址。"
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Announce raids"
 msgstr "通告突袭"
+
+#: src/lib/api-messages.ts
+msgid "Another feed of this server already plays in that source."
+msgstr ""
 
 #: src/components/scene-rules-section.tsx
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
@@ -2318,6 +2324,11 @@ msgstr "继续即表示你同意<0>服务条款</0>和<1>隐私政策</1>。"
 msgid "By name"
 msgstr "按名称"
 
+#. placeholder {0}: source.source_name
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Can’t play in {0}"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Can't remove {name}: {blockedBy}"
 msgstr "无法移除 {name}：{blockedBy}"
@@ -2842,6 +2853,10 @@ msgstr "连接 OBS"
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Connect OBS and your stream server to {0}, and optionally your BELABOX or Moblin."
 msgstr "将 OBS 和你的推流服务器连接到 {0}，也可以选择连接 BELABOX 或 Moblin。"
+
+#: src/components/play-in-source.tsx
+msgid "Connect OBS to choose a source."
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Connect OBS to choose scenes for this server."
@@ -4035,6 +4050,10 @@ msgstr "所有客户的切换器恢复运行，聊天恢复正常。"
 msgid "Every stream from start to stop: how the feed held up, and what switched."
 msgstr "每场直播从开始到结束：信号表现如何，以及发生了哪些切换。"
 
+#: src/routes/_app/feeds.accept.tsx
+msgid "Every switcher gets the feed. Choose the source for the others on their Stream servers page."
+msgstr ""
+
 #: src/routes/_app/workspaces/live.tsx
 msgid "Every switcher of every workspace you’re a member of that is connected now, live ones first."
 msgstr "你所加入的所有工作区中当前已连接的切换器，直播中的排在最前。"
@@ -4116,8 +4135,12 @@ msgid "Feed accepted"
 msgstr ""
 
 #: src/routes/_app/feeds.accept.tsx
-msgid "Feed accepted, but the stream server couldn’t be added."
-msgstr "已接受馈送，但无法添加推流服务器。"
+msgid "Feed accepted, but its OBS source couldn’t be set."
+msgstr ""
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Feed accepted, but not turned on everywhere"
+msgstr ""
 
 #: src/components/feed-dialogs.tsx
 msgid "Feed added to OBS"
@@ -4798,6 +4821,10 @@ msgstr "其余事项由其管理员管理。请在此创建第一个邀请并将
 #: src/components/live/source-position.tsx
 msgid "Its own size."
 msgstr "保持原始大小。"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Its owner hasn’t linked a stream server yet. NOALBS adds it to your stream servers once they do."
+msgstr ""
 
 #: src/components/live/monitors.tsx
 msgid "Its picture is private until it’s on air"
@@ -6605,6 +6632,7 @@ msgstr "无"
 
 #: src/components/feed-details.tsx
 #: src/components/live/moblin-card.tsx
+#: src/components/play-in-source.tsx
 msgid "None"
 msgstr "无"
 
@@ -6747,6 +6775,10 @@ msgstr "无法访问"
 #: src/components/scene-picker.tsx
 msgid "Not set"
 msgstr "未设置"
+
+#: src/routes/_app/$workspace/s/$switcher/servers.tsx
+msgid "Not set to play in an OBS source"
+msgstr ""
 
 #: src/components/admin/products.tsx
 msgid "Not sold"
@@ -6958,9 +6990,17 @@ msgstr "OBS 已断开 · 没有当前场景数据"
 msgid "OBS disconnected · stream state unknown"
 msgstr "OBS 已断开 · 直播状态未知"
 
+#: src/lib/api-messages.ts
+msgid "OBS doesn't have that source anymore."
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "OBS doesn’t have the VLC plugin"
 msgstr "OBS 没有 VLC 插件"
+
+#: src/components/play-in-source.tsx
+msgid "OBS doesn’t have this source right now, so the feed doesn’t play. It may be in another scene collection."
+msgstr ""
 
 #: src/components/live/source-position.tsx
 msgid "OBS doesn’t know its own size yet (it isn’t showing anything), so this can’t be drawn. It still works once it shows something."
@@ -6978,6 +7018,10 @@ msgstr "OBS 将以当前播出的场景开播{0}。"
 #: src/lib/api-messages.ts
 msgid "OBS has no audio source by that name anymore. Reload the list."
 msgstr "OBS 中已没有该名称的音频来源。请重新加载列表。"
+
+#: src/components/play-in-source.tsx
+msgid "OBS has no Media or VLC source to choose. This needs OBS 30 or newer."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "OBS hasn't reported its scene yet."
@@ -7797,6 +7841,10 @@ msgstr "套餐暂不可用"
 #: src/components/chat/chat-links.tsx
 msgid "Platform"
 msgstr "平台"
+
+#: src/components/play-in-source.tsx
+msgid "Play in this source"
+msgstr ""
 
 #: src/components/feed-address-fields.tsx
 msgid "playback URL"
@@ -9563,6 +9611,10 @@ msgstr "来源"
 msgid "Source name"
 msgstr "源名称"
 
+#: src/components/play-in-source.tsx
+msgid "Source not in OBS"
+msgstr ""
+
 #: src/components/feed-dialogs.tsx
 msgid "Source type"
 msgstr "源类型"
@@ -9961,6 +10013,10 @@ msgstr "推流服务器"
 #: src/lib/api-messages.ts
 msgid "Stream server not found"
 msgstr "未找到推流服务器"
+
+#: src/lib/api-messages.ts
+msgid "Stream server or feed not found"
+msgstr ""
 
 #: src/components/live/pane-layout-model.ts
 #: src/components/settings-hub.tsx
@@ -10606,9 +10662,17 @@ msgstr "结尾超时必须在 1 至 1440 分钟之间"
 msgid "The ending timeout must be between 1 and 1440 minutes."
 msgstr "结尾超时必须在 1 至 1440 分钟之间。"
 
+#: src/components/play-in-source.tsx
+msgid "The feed can’t play in this source. Choose another one."
+msgstr ""
+
 #: src/lib/live-format.ts
 msgid "the feed changed"
 msgstr "信号发生了变化"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "The feed is added at the end of your stream servers and turned on, so NOALBS switches to it when nothing above it is live."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "The feed owner manages this stream server's connection"
@@ -11078,6 +11142,10 @@ msgstr "这是切换器的刷新场景。请先在“场景”页面选择另一
 msgid "This is the switcher's Starting scene. Pick another one on the Scenes page first."
 msgstr "这是切换器的开场场景。请先在“场景”页面选择另一个。"
 
+#: src/components/play-in-source.tsx
+msgid "This isn’t a Media or VLC source anymore. Choose another one."
+msgstr ""
+
 #: src/routes/integrate-stream-server.tsx
 msgid "This kind has no other settings."
 msgstr "此类型没有其他设置。"
@@ -11161,6 +11229,11 @@ msgstr "此服务器在这场直播期间未报告任何统计数据。"
 #: src/lib/api-messages.ts
 msgid "This shared feed is already linked to this switcher"
 msgstr "此共享源已关联到这个切换器"
+
+#: src/components/play-in-source.tsx
+#: src/lib/api-messages.ts
+msgid "This source already plays a shared feed. Choose one with your own video."
+msgstr ""
 
 #: src/components/live/activity-feed.tsx
 #: src/components/live/obs-stats-popover.tsx
@@ -11726,6 +11799,10 @@ msgstr "暴力或血腥内容"
 msgid "VIPs"
 msgstr "VIP"
 
+#: src/components/play-in-source.tsx
+msgid "VLC can’t play this feed’s address. Choose a Media Source instead."
+msgstr ""
+
 #: src/components/live/source-editor.tsx
 msgid "VLC video source"
 msgstr "VLC 视频源"
@@ -11928,6 +12005,10 @@ msgstr "不显示时"
 msgid "While these servers are live, NOALBS goes back to using the top server’s scenes."
 msgstr "这些服务器在直播时，NOALBS 会改回使用排在最前的服务器的场景。"
 
+#: src/components/play-in-source.tsx
+msgid "While this server is in use, NOALBS plays the feed in this OBS source, then puts back what you had."
+msgstr ""
+
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "While you’re live, everyone in the workspace sees the preview on the Live page, the same picture your viewers get. When you’re not live, OBS might still show something private, like your webcam at home, so you choose who sees it then. NOALBS support never does."
 msgstr "你直播时，工作区内所有人都能在“直播”页面看到预览，与观众看到的画面相同。你未开播时，OBS 可能仍在显示私人内容，比如你家中的摄像头画面，因此由你选择届时谁能看到。NOALBS 支持团队永远看不到。"
@@ -12001,6 +12082,10 @@ msgstr "将被移除"
 #: src/lib/support.ts
 msgid "With permission"
 msgstr "已获许可"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Without a source, NOALBS can switch to your LIVE scene while the feed isn’t in it. You can choose one later."
+msgstr ""
 
 #: src/lib/support.ts
 msgid "Without permission"
@@ -12354,6 +12439,14 @@ msgstr "你的周期从今天重新开始。当前周期未使用的部分会转
 #: src/lib/chat.ts
 msgid "Your plan doesn’t include your own chat bot."
 msgstr "你的套餐不包含自有聊天机器人。"
+
+#: src/components/feed-details.tsx
+msgid "Your plan has no room for another stream server on this switcher."
+msgstr ""
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "Your plan has no room for another stream server. The feed is under “Feeds without a server”."
+msgstr ""
 
 #: src/lib/stream-server-kinds.ts
 msgid "Your relay’s stats URL from BELABOX Cloud; it starts with https://stats.srt.belabox.net/. Not the remote secret URL: that one goes under Settings → BELABOX Cloud."
