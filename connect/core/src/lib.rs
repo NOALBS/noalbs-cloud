@@ -1,3 +1,5 @@
+#[cfg(windows)]
+mod batch_jobs;
 pub mod config;
 pub mod credentials;
 pub mod logs;

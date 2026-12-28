@@ -132,7 +132,85 @@ fn is_running_with(program: &Program, system: &sysinfo::System) -> bool {
     supervisor::non_thread_processes(system).any(|(_, process)| {
         supervisor::process_executable_matches(process, &path, &expected)
             || runs_batch_file(process, &path)
-    })
+    }) || batch_file_left_open(program, system)
+}
+
+/// Whether something this batch file opened is still open, even once the file
+/// itself is done. A browser doesn't count: people keep using it, and that would
+/// keep the file from starting with OBS again.
+#[cfg(windows)]
+fn batch_file_left_open(program: &Program, system: &sysinfo::System) -> bool {
+    let mut opened = opened_by_batch_file(program, system);
+    leave_out(system, &mut opened, |name| {
+        stays_open(name) || is_browser(name)
+    });
+    !opened.is_empty()
+}
+
+#[cfg(not(windows))]
+fn batch_file_left_open(_program: &Program, _system: &sysinfo::System) -> bool {
+    false
+}
+
+#[cfg(windows)]
+fn opened_by_batch_file(program: &Program, system: &sysinfo::System) -> Vec<sysinfo::Pid> {
+    crate::batch_jobs::processes(program.id)
+        .into_iter()
+        .map(sysinfo::Pid::from_u32)
+        .filter(|pid| system.process(*pid).is_some())
+        .collect()
+}
+
+/// Takes out Connect itself and the processes with a matching name, along with
+/// everything those started.
+#[cfg(any(windows, all(test, unix)))]
+fn leave_out(
+    system: &sysinfo::System,
+    pids: &mut Vec<sysinfo::Pid>,
+    matches: impl Fn(&str) -> bool,
+) {
+    let left_out = pids
+        .iter()
+        .copied()
+        .filter(|pid| {
+            pid.as_u32() == std::process::id()
+                || system
+                    .process(*pid)
+                    .is_some_and(|process| matches(&process.name().to_string_lossy()))
+        })
+        .flat_map(|pid| std::iter::once(pid).chain(descendants(system, pid)))
+        .collect::<Vec<_>>();
+    pids.retain(|pid| !left_out.contains(pid));
+}
+
+/// The desktop and OBS stay open when the program that started them stops.
+#[cfg(any(windows, test))]
+fn stays_open(name: &str) -> bool {
+    matches!(without_exe(name).as_str(), "explorer" | "obs64" | "obs32")
+}
+
+#[cfg(any(windows, test))]
+fn is_browser(name: &str) -> bool {
+    matches!(
+        without_exe(name).as_str(),
+        "chrome"
+            | "msedge"
+            | "firefox"
+            | "brave"
+            | "opera"
+            | "vivaldi"
+            | "arc"
+            | "zen"
+            | "chromium"
+            | "librewolf"
+            | "waterfox"
+    )
+}
+
+#[cfg(any(windows, test))]
+fn without_exe(name: &str) -> String {
+    let name = name.to_ascii_lowercase();
+    name.strip_suffix(".exe").unwrap_or(&name).to_owned()
 }
 
 /// Whether this is the `cmd.exe` running a batch file. A batch file has no
@@ -147,6 +225,13 @@ fn runs_batch_file(_process: &sysinfo::Process, _path: &Path) -> bool {
     false
 }
 
+#[cfg(any(windows, test))]
+fn is_batch_file(path: &Path) -> bool {
+    path.extension().is_some_and(|extension| {
+        extension.eq_ignore_ascii_case("bat") || extension.eq_ignore_ascii_case("cmd")
+    })
+}
+
 /// Whether a `cmd.exe` command line has `path` as the batch file it runs:
 /// `cmd.exe /e:ON /v:OFF /d /c ""C:\dir\file.bat" args"`. The quotes don't
 /// follow the usual rules, so they are ignored.
@@ -154,7 +239,7 @@ fn runs_batch_file(_process: &sysinfo::Process, _path: &Path) -> bool {
 fn batch_command_matches(command: &[OsString], path: &Path) -> bool {
     let normalize = |text: &str| text.replace('"', "").replace('/', "\\").to_lowercase();
     let path = normalize(&path.to_string_lossy());
-    if !path.ends_with(".bat") && !path.ends_with(".cmd") {
+    if !is_batch_file(Path::new(&path)) {
         return false;
     }
     let command = command
@@ -216,6 +301,12 @@ pub fn start(program: &Program) -> Result<(), ProgramError> {
     }
     supervisor::apply_child_env(&mut command);
     let mut child = command.spawn()?;
+    #[cfg(windows)]
+    if is_batch_file(&program.path)
+        && let Err(error) = crate::batch_jobs::track(program.id, &child)
+    {
+        tracing::warn!(program = %program.name, %error, "Can't follow what this batch file opens");
+    }
     std::thread::spawn(move || {
         let _ = child.wait();
     });
@@ -255,6 +346,8 @@ fn is_windowed_exe(path: &Path) -> bool {
 
 pub const PROGRAM_SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 
+/// Closes the program. On Windows also what it started, browsers included, since
+/// an app's window can belong to a process of its own. Not what `stays_open`.
 pub fn stop(program: &Program, shutdown_grace: Duration) -> Result<(), ProgramError> {
     let path = resolved_program_path(&program.path, HostPlatform::current());
     let Ok(expected) = path.canonicalize() else {
@@ -262,39 +355,59 @@ pub fn stop(program: &Program, shutdown_grace: Duration) -> Result<(), ProgramEr
     };
     let system = supervisor::process_snapshot();
     let pids = supervisor::non_thread_processes(&system)
-        .filter_map(|(pid, process)| {
+        .filter(|(_, process)| {
             process
                 .exe()
                 .is_some_and(|exe| supervisor::process_path_matches(exe, &path, &expected))
-                .then_some(pid.as_u32())
         })
+        .map(|(pid, _)| *pid)
         .collect::<Vec<_>>();
-    for pid in pids {
-        supervisor::terminate_process(pid, shutdown_grace)?;
-    }
     #[cfg(windows)]
-    for (script, children) in batch_file_processes(&system, &path) {
-        // cmd.exe has nothing to save, and given time it would go on to the
-        // file's next line once the program it waits for closes.
-        supervisor::terminate_process(script, Duration::ZERO)?;
-        for child in children {
-            supervisor::terminate_process(child, shutdown_grace)?;
-        }
-    }
+    let pids = with_started(program, &path, &system, pids)?;
+    let pids = pids.iter().map(|pid| pid.as_u32()).collect::<Vec<_>>();
+    supervisor::terminate_processes(&pids, shutdown_grace)?;
     Ok(())
 }
 
-/// Each `cmd.exe` running the batch file, with everything it started.
+/// Adds what the program started. A batch file itself is ended right away: it
+/// has nothing to save, and given time it would go on to its next line once the
+/// program it waits for closes.
 #[cfg(windows)]
-fn batch_file_processes(system: &sysinfo::System, path: &Path) -> Vec<(u32, Vec<u32>)> {
-    supervisor::non_thread_processes(system)
+fn with_started(
+    program: &Program,
+    path: &Path,
+    system: &sysinfo::System,
+    mut pids: Vec<sysinfo::Pid>,
+) -> Result<Vec<sysinfo::Pid>, ProgramError> {
+    let scripts = supervisor::non_thread_processes(system)
         .filter(|(_, process)| runs_batch_file(process, path))
-        .map(|(pid, _)| (pid.as_u32(), descendants(system, *pid)))
-        .collect()
+        .map(|(pid, _)| *pid)
+        .collect::<Vec<_>>();
+    let mut started = pids
+        .iter()
+        .chain(&scripts)
+        .flat_map(|pid| descendants(system, *pid))
+        .filter(|pid| !pids.contains(pid) && !scripts.contains(pid))
+        .collect::<Vec<_>>();
+    leave_out(system, &mut started, stays_open);
+    let scripts = scripts.iter().map(|pid| pid.as_u32()).collect::<Vec<_>>();
+    supervisor::terminate_processes(&scripts, Duration::ZERO)?;
+    if is_batch_file(path) {
+        let system = supervisor::process_snapshot();
+        let mut opened = opened_by_batch_file(program, &system);
+        leave_out(&system, &mut opened, stays_open);
+        started.extend(opened);
+    }
+    for pid in started {
+        if !pids.contains(&pid) {
+            pids.push(pid);
+        }
+    }
+    Ok(pids)
 }
 
 #[cfg(any(windows, all(test, unix)))]
-fn descendants(system: &sysinfo::System, root: sysinfo::Pid) -> Vec<u32> {
+fn descendants(system: &sysinfo::System, root: sysinfo::Pid) -> Vec<sysinfo::Pid> {
     let mut found = vec![root];
     let mut next = 0;
     while let Some(parent) = found.get(next).copied() {
@@ -312,7 +425,8 @@ fn descendants(system: &sysinfo::System, root: sysinfo::Pid) -> Vec<u32> {
             }
         }
     }
-    found.into_iter().skip(1).map(|pid| pid.as_u32()).collect()
+    found.remove(0);
+    found
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -671,13 +785,154 @@ mod tests {
         root.wait().unwrap();
         for pid in &found {
             let _ = nix::sys::signal::kill(
-                nix::unistd::Pid::from_raw(*pid as i32),
+                nix::unistd::Pid::from_raw(pid.as_u32() as i32),
                 nix::sys::signal::Signal::SIGKILL,
             );
         }
         assert_eq!(found.len(), 2);
-        assert!(!found.contains(&root.id()));
-        assert!(!found.contains(&std::process::id()));
+        assert!(!found.contains(&sysinfo::Pid::from_u32(root.id())));
+        assert!(!found.contains(&sysinfo::Pid::from_u32(std::process::id())));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_process_is_left_out_with_all_it_started() {
+        let (dir, _) = copied_sleep();
+        let browser = dir.join("chrome");
+        fs::write(&browser, "#!/bin/sh\nsleep 600; :\n").unwrap();
+        fs::set_permissions(&browser, fs::metadata("/bin/sh").unwrap().permissions()).unwrap();
+        let mut root = Command::new("sh")
+            .args(["-c", "\"$0\" & sleep 600; :"])
+            .arg(&browser)
+            .spawn()
+            .unwrap();
+        let mut found = Vec::new();
+        let mut system = supervisor::process_snapshot();
+        for _ in 0..100 {
+            system = supervisor::process_snapshot();
+            found = descendants(&system, sysinfo::Pid::from_u32(root.id()));
+            if found.len() == 3
+                && found
+                    .iter()
+                    .any(|pid| system.process(*pid).unwrap().name() == "chrome")
+            {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let mut closing = found.clone();
+        leave_out(&system, &mut closing, is_browser);
+        root.kill().unwrap();
+        root.wait().unwrap();
+        for pid in &found {
+            let _ = nix::sys::signal::kill(
+                nix::unistd::Pid::from_raw(pid.as_u32() as i32),
+                nix::sys::signal::Signal::SIGKILL,
+            );
+        }
+        fs::remove_dir_all(dir).unwrap();
+        assert_eq!(found.len(), 3);
+        assert_eq!(closing.len(), 1);
+        assert_eq!(system.process(closing[0]).unwrap().name(), "sleep");
+    }
+
+    #[test]
+    fn the_desktop_and_obs_stay_open() {
+        for name in ["explorer.exe", "OBS64.exe", "obs32.exe"] {
+            assert!(stays_open(name), "{name}");
+        }
+        for name in ["chrome.exe", "flet.exe", "obs-helper.exe"] {
+            assert!(!stays_open(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn browsers_are_told_apart_from_apps() {
+        for name in ["chrome.exe", "MSEdge.exe", "firefox"] {
+            assert!(is_browser(name), "{name}");
+        }
+        for name in ["flet.exe", "msedgewebview2.exe", "python.exe"] {
+            assert!(!is_browser(name), "{name}");
+        }
+    }
+
+    #[cfg(windows)]
+    fn copied_ping(dir: &Path, name: &str) -> Program {
+        let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
+        let path = dir.join(name);
+        fs::copy(system.join("PING.EXE"), &path).unwrap();
+        program(path)
+    }
+
+    #[cfg(windows)]
+    fn wait_until_running(program: &Program) {
+        for _ in 0..100 {
+            if is_running(program) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        panic!("{} did not start", program.path.display());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn stopping_a_finished_batch_file_closes_what_it_opened() {
+        let temp = tempfile::tempdir().unwrap();
+        let opened = copied_ping(temp.path(), "opened.exe");
+        let browser = copied_ping(temp.path(), "chrome.exe");
+        let path = temp.path().join("open.bat");
+        fs::write(
+            &path,
+            "@echo off\r\nstart \"\" /b \"%~dp0opened.exe\" -n 30 127.0.0.1\r\nstart \"\" /b \"%~dp0chrome.exe\" -n 30 127.0.0.1\r\n",
+        )
+        .unwrap();
+        let batch = program(path.clone());
+
+        start(&batch).unwrap();
+        wait_until_running(&opened);
+        wait_until_running(&browser);
+        for _ in 0..100 {
+            let system = supervisor::process_snapshot();
+            if !supervisor::non_thread_processes(&system).any(|(_, p)| runs_batch_file(p, &path)) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(is_running(&batch));
+        assert!(matches!(start(&batch), Err(ProgramError::AlreadyRunning)));
+
+        // With only its browser left it can start again, and stopping still finds that browser.
+        stop(&opened, Duration::ZERO).unwrap();
+        assert!(is_running(&browser));
+        assert!(!is_running(&batch));
+        start(&batch).unwrap();
+        wait_until_running(&opened);
+
+        stop(&batch, Duration::from_millis(100)).unwrap();
+        assert!(!is_running(&opened));
+        assert!(!is_running(&browser));
+        assert!(!is_running(&batch));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn stopping_a_program_closes_the_process_that_has_its_window() {
+        let temp = tempfile::tempdir().unwrap();
+        let window = copied_ping(temp.path(), "window.exe");
+        let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
+        let path = temp.path().join("app.exe");
+        fs::copy(system.join("cmd.exe"), &path).unwrap();
+        let mut app = program(path);
+        app.args = ["/d", "/c", "window.exe", "-n", "30", "127.0.0.1"]
+            .map(str::to_owned)
+            .to_vec();
+
+        start(&app).unwrap();
+        wait_until_running(&window);
+        stop(&app, Duration::from_millis(100)).unwrap();
+        assert!(!is_running(&app));
+        assert!(!is_running(&window));
     }
 
     #[cfg(windows)]
