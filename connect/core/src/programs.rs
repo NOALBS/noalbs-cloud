@@ -132,50 +132,67 @@ fn is_running_with(program: &Program, system: &sysinfo::System) -> bool {
     supervisor::non_thread_processes(system).any(|(_, process)| {
         supervisor::process_executable_matches(process, &path, &expected)
             || runs_batch_file(process, &path)
-    }) || !opened_by_batch_file(program, system).is_empty()
+    }) || batch_file_left_open(program, system)
 }
 
-/// What this batch file opened and is still open, even once the file itself is
-/// done. Nothing for other programs: those run for as long as they are open.
+/// Whether something this batch file opened is still open, even once the file
+/// itself is done. A browser doesn't count: people keep using it, and that would
+/// keep the file from starting with OBS again.
 #[cfg(windows)]
-fn opened_by_batch_file(program: &Program, system: &sysinfo::System) -> Vec<sysinfo::Pid> {
-    let mut opened = crate::batch_jobs::processes(program.id)
-        .into_iter()
-        .map(sysinfo::Pid::from_u32)
-        .filter(|pid| system.process(*pid).is_some())
-        .collect();
-    leave_open(system, &mut opened);
-    opened
+fn batch_file_left_open(program: &Program, system: &sysinfo::System) -> bool {
+    let mut opened = opened_by_batch_file(program, system);
+    leave_out(system, &mut opened, |name| {
+        stays_open(name) || is_browser(name)
+    });
+    !opened.is_empty()
 }
 
 #[cfg(not(windows))]
-fn opened_by_batch_file(_program: &Program, _system: &sysinfo::System) -> Vec<sysinfo::Pid> {
-    Vec::new()
+fn batch_file_left_open(_program: &Program, _system: &sysinfo::System) -> bool {
+    false
 }
 
-/// Takes out what must stay open when the program that started it stops:
-/// browsers, which hold more than the page it opened, the desktop, OBS and Connect.
+#[cfg(windows)]
+fn opened_by_batch_file(program: &Program, system: &sysinfo::System) -> Vec<sysinfo::Pid> {
+    crate::batch_jobs::processes(program.id)
+        .into_iter()
+        .map(sysinfo::Pid::from_u32)
+        .filter(|pid| system.process(*pid).is_some())
+        .collect()
+}
+
+/// Takes out Connect itself and the processes with a matching name, along with
+/// everything those started.
 #[cfg(any(windows, all(test, unix)))]
-fn leave_open(system: &sysinfo::System, pids: &mut Vec<sysinfo::Pid>) {
-    let kept = pids
+fn leave_out(
+    system: &sysinfo::System,
+    pids: &mut Vec<sysinfo::Pid>,
+    matches: impl Fn(&str) -> bool,
+) {
+    let left_out = pids
         .iter()
         .copied()
         .filter(|pid| {
             pid.as_u32() == std::process::id()
                 || system
                     .process(*pid)
-                    .is_some_and(|process| stays_open(&process.name().to_string_lossy()))
+                    .is_some_and(|process| matches(&process.name().to_string_lossy()))
         })
         .flat_map(|pid| std::iter::once(pid).chain(descendants(system, pid)))
         .collect::<Vec<_>>();
-    pids.retain(|pid| !kept.contains(pid));
+    pids.retain(|pid| !left_out.contains(pid));
+}
+
+/// The desktop and OBS stay open when the program that started them stops.
+#[cfg(any(windows, test))]
+fn stays_open(name: &str) -> bool {
+    matches!(without_exe(name).as_str(), "explorer" | "obs64" | "obs32")
 }
 
 #[cfg(any(windows, test))]
-fn stays_open(name: &str) -> bool {
-    let name = name.to_ascii_lowercase();
+fn is_browser(name: &str) -> bool {
     matches!(
-        name.strip_suffix(".exe").unwrap_or(&name),
+        without_exe(name).as_str(),
         "chrome"
             | "msedge"
             | "firefox"
@@ -187,10 +204,13 @@ fn stays_open(name: &str) -> bool {
             | "chromium"
             | "librewolf"
             | "waterfox"
-            | "explorer"
-            | "obs64"
-            | "obs32"
     )
+}
+
+#[cfg(any(windows, test))]
+fn without_exe(name: &str) -> String {
+    let name = name.to_ascii_lowercase();
+    name.strip_suffix(".exe").unwrap_or(&name).to_owned()
 }
 
 /// Whether this is the `cmd.exe` running a batch file. A batch file has no
@@ -326,8 +346,8 @@ fn is_windowed_exe(path: &Path) -> bool {
 
 pub const PROGRAM_SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 
-/// Closes the program. On Windows also what it started, since an app's window
-/// can belong to a process of its own, except what `stays_open`.
+/// Closes the program. On Windows also what it started, browsers included, since
+/// an app's window can belong to a process of its own. Not what `stays_open`.
 pub fn stop(program: &Program, shutdown_grace: Duration) -> Result<(), ProgramError> {
     let path = resolved_program_path(&program.path, HostPlatform::current());
     let Ok(expected) = path.canonicalize() else {
@@ -369,14 +389,14 @@ fn with_started(
         .flat_map(|pid| descendants(system, *pid))
         .filter(|pid| !pids.contains(pid) && !scripts.contains(pid))
         .collect::<Vec<_>>();
-    leave_open(system, &mut started);
+    leave_out(system, &mut started, stays_open);
     let scripts = scripts.iter().map(|pid| pid.as_u32()).collect::<Vec<_>>();
     supervisor::terminate_processes(&scripts, Duration::ZERO)?;
     if is_batch_file(path) {
-        started.extend(opened_by_batch_file(
-            program,
-            &supervisor::process_snapshot(),
-        ));
+        let system = supervisor::process_snapshot();
+        let mut opened = opened_by_batch_file(program, &system);
+        leave_out(&system, &mut opened, stays_open);
+        started.extend(opened);
     }
     for pid in started {
         if !pids.contains(&pid) {
@@ -776,7 +796,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn a_browser_stays_open_with_all_its_processes() {
+    fn a_process_is_left_out_with_all_it_started() {
         let (dir, _) = copied_sleep();
         let browser = dir.join("chrome");
         fs::write(&browser, "#!/bin/sh\nsleep 600; :\n").unwrap();
@@ -801,7 +821,7 @@ mod tests {
             std::thread::sleep(Duration::from_millis(20));
         }
         let mut closing = found.clone();
-        leave_open(&system, &mut closing);
+        leave_out(&system, &mut closing, is_browser);
         root.kill().unwrap();
         root.wait().unwrap();
         for pid in &found {
@@ -817,23 +837,22 @@ mod tests {
     }
 
     #[test]
-    fn browsers_the_desktop_and_obs_stay_open() {
-        for name in [
-            "chrome.exe",
-            "MSEdge.exe",
-            "firefox",
-            "explorer.exe",
-            "obs64.exe",
-        ] {
+    fn the_desktop_and_obs_stay_open() {
+        for name in ["explorer.exe", "OBS64.exe", "obs32.exe"] {
             assert!(stays_open(name), "{name}");
         }
-        for name in [
-            "flet.exe",
-            "msedgewebview2.exe",
-            "obs-helper.exe",
-            "python.exe",
-        ] {
+        for name in ["chrome.exe", "flet.exe", "obs-helper.exe"] {
             assert!(!stays_open(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn browsers_are_told_apart_from_apps() {
+        for name in ["chrome.exe", "MSEdge.exe", "firefox"] {
+            assert!(is_browser(name), "{name}");
+        }
+        for name in ["flet.exe", "msedgewebview2.exe", "python.exe"] {
+            assert!(!is_browser(name), "{name}");
         }
     }
 
@@ -858,7 +877,7 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn stopping_a_finished_batch_file_closes_what_it_opened_but_no_browser() {
+    fn stopping_a_finished_batch_file_closes_what_it_opened() {
         let temp = tempfile::tempdir().unwrap();
         let opened = copied_ping(temp.path(), "opened.exe");
         let browser = copied_ping(temp.path(), "chrome.exe");
@@ -883,12 +902,17 @@ mod tests {
         assert!(is_running(&batch));
         assert!(matches!(start(&batch), Err(ProgramError::AlreadyRunning)));
 
-        stop(&batch, Duration::from_millis(100)).unwrap();
-        assert!(!is_running(&opened));
+        // With only its browser left it can start again, and stopping still finds that browser.
+        stop(&opened, Duration::ZERO).unwrap();
         assert!(is_running(&browser));
         assert!(!is_running(&batch));
-        stop(&browser, Duration::ZERO).unwrap();
+        start(&batch).unwrap();
+        wait_until_running(&opened);
+
+        stop(&batch, Duration::from_millis(100)).unwrap();
+        assert!(!is_running(&opened));
         assert!(!is_running(&browser));
+        assert!(!is_running(&batch));
     }
 
     #[cfg(windows)]

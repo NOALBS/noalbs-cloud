@@ -3,7 +3,7 @@
 //! those programs to it.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, hash_map::Entry},
     io,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     process::Child,
@@ -25,23 +25,28 @@ static JOBS: Mutex<Option<HashMap<Uuid, OwnedHandle>>> = Mutex::new(None);
 
 /// Follows what a just spawned batch file starts from here on. Call it right
 /// after spawning, well before `cmd.exe` gets to the file's first line.
+///
+/// Each start adds to the same job. A second one may only open a tab in the
+/// browser that the first one started, which must still be found.
 pub fn track(program: Uuid, child: &Child) -> io::Result<()> {
-    let job = unsafe {
-        let job = CreateJobObjectW(ptr::null(), ptr::null());
-        if job.is_null() {
-            return Err(io::Error::last_os_error());
+    let mut jobs = JOBS.lock().unwrap_or_else(|error| error.into_inner());
+    let job = match jobs.get_or_insert_default().entry(program) {
+        Entry::Occupied(job) => job.into_mut(),
+        Entry::Vacant(entry) => {
+            let job = unsafe { CreateJobObjectW(ptr::null(), ptr::null()) };
+            if job.is_null() {
+                return Err(io::Error::last_os_error());
+            }
+            entry.insert(unsafe { OwnedHandle::from_raw_handle(job) })
         }
-        OwnedHandle::from_raw_handle(job)
     };
     if unsafe { AssignProcessToJobObject(job.as_raw_handle(), child.as_raw_handle()) } == 0 {
         return Err(io::Error::last_os_error());
     }
-    let mut jobs = JOBS.lock().unwrap_or_else(|error| error.into_inner());
-    jobs.get_or_insert_default().insert(program, job);
     Ok(())
 }
 
-/// The processes still open from the last time Connect started this batch file.
+/// The processes still open from when Connect started this batch file.
 pub fn processes(program: Uuid) -> Vec<u32> {
     let jobs = JOBS.lock().unwrap_or_else(|error| error.into_inner());
     let Some(job) = jobs.as_ref().and_then(|jobs| jobs.get(&program)) else {
