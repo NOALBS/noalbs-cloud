@@ -1719,23 +1719,32 @@ pub(crate) fn same_path(left: &Path, right: &Path) -> bool {
     }
 }
 
-pub(crate) fn terminate_process(pid: u32, shutdown_grace: Duration) -> Result<(), SupervisorError> {
-    let Some(start_time) = process_start_time(pid) else {
-        return Ok(());
-    };
-    request_graceful_close(pid);
-    let deadline = Instant::now() + shutdown_grace;
-    while process_start_time(pid) == Some(start_time) && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(100));
+/// Asks all of them to close, then ends the ones still open after the grace.
+pub(crate) fn terminate_processes(
+    pids: &[u32],
+    shutdown_grace: Duration,
+) -> Result<(), SupervisorError> {
+    let mut open = pids
+        .iter()
+        .filter_map(|pid| Some((*pid, process_start_time(*pid)?)))
+        .collect::<Vec<_>>();
+    for (pid, _) in &open {
+        request_graceful_close(*pid);
     }
-    if process_start_time(pid) == Some(start_time) {
+    let mut wait = |timeout: Duration| {
+        let deadline = Instant::now() + timeout;
+        loop {
+            open.retain(|(pid, start_time)| process_start_time(*pid) == Some(*start_time));
+            if open.is_empty() || Instant::now() >= deadline {
+                return open.clone();
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    };
+    for (pid, _) in wait(shutdown_grace) {
         force_kill(pid);
     }
-    let reap_deadline = Instant::now() + Duration::from_secs(5);
-    while process_start_time(pid) == Some(start_time) && Instant::now() < reap_deadline {
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    if process_start_time(pid) == Some(start_time) {
+    if !wait(Duration::from_secs(5)).is_empty() {
         return Err(SupervisorError::DidNotExit);
     }
     Ok(())
