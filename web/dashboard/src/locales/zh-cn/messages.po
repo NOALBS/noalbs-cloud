@@ -1288,6 +1288,10 @@ msgstr "接受并加入"
 msgid "Accept feed"
 msgstr "接受源"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Accepted by"
+msgstr ""
+
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"
 msgstr "访问权限"
@@ -1580,6 +1584,10 @@ msgstr "管理员"
 #: src/lib/obs-preview.ts
 msgid "Admins and operators see it off air too."
 msgstr "管理员和操作员在未开播时也能看到。"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "After this, the link stops working and the feed is removed for everyone who accepted it."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
@@ -4074,6 +4082,10 @@ msgstr "所有人"
 #: src/lib/obs-preview.ts
 msgid "Everyone in the workspace"
 msgstr "工作区内所有人"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Everyone who accepted the feed keeps it until you revoke the share."
+msgstr ""
 
 #: src/routes/_app/admin/users/index.tsx
 msgid "Everyone who signed in."
@@ -6606,6 +6618,10 @@ msgstr "画面良好时，NOALBS 会切换到这个场景。请先在“场景�
 #: src/lib/obs-preview.ts
 msgid "Nobody"
 msgstr "无人"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Nobody has the feed through this share anymore."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Nobody is ignored."
@@ -10829,6 +10845,10 @@ msgstr "密码过长"
 #: src/lib/api-messages.ts
 msgid "The password must be 8 to 128 characters"
 msgstr "密码必须为 8 至 128 个字符"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "The person who shared the feed sees your name and the name of this workspace."
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "The platform didn’t allow offline access. Try connecting again."

@@ -6127,6 +6127,8 @@ export interface components {
             updated_at: string;
         };
         FeedShare: {
+            /** @description Who has the feed through this share now, oldest first. */
+            accepted: components["schemas"]["FeedShareAcceptance"][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -6138,6 +6140,17 @@ export interface components {
             max_uses?: number | null;
             /** Format: int32 */
             uses: number;
+        };
+        FeedShareAcceptance: {
+            /** Format: date-time */
+            accepted_at?: string | null;
+            /**
+             * @description The person's name. `null` for feeds accepted before this was recorded, or
+             *     when their account is gone.
+             */
+            name?: string | null;
+            /** @description The name of the workspace it was accepted in. */
+            workspace: string;
         };
         FeedSource: {
             /** Format: uuid */
@@ -7437,6 +7450,10 @@ export interface components {
             step_seconds: number;
         };
         ReceivedFeed: {
+            /** Format: date-time */
+            accepted_at?: string | null;
+            /** Format: uuid */
+            accepted_by?: string | null;
             /** Format: uuid */
             feed_id: string;
             /** Format: uuid */

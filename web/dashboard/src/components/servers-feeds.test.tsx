@@ -66,8 +66,16 @@ vi.mock("@/api/client", async (importOriginal) => ({
         return {
           response,
           data: [
-            { id: "old-share", label: "Older share", uses: 0 },
-            { id: "new-share", label: "Newer share", uses: 0 },
+            {
+              id: "old-share",
+              label: "Older share",
+              uses: 3,
+              accepted: [
+                { workspace: "Studio", name: null, accepted_at: null },
+                { workspace: "Harbor", name: "Kate", accepted_at: new Date().toISOString() },
+              ],
+            },
+            { id: "new-share", label: "Newer share", uses: 1, accepted: [] },
           ],
         };
       if (path.endsWith("/switchers"))
@@ -628,6 +636,18 @@ it("defaults new shares to one use and allows unlimited uses by clearing the fie
       expect.objectContaining({ body: expect.objectContaining({ max_uses: null }) }),
     ),
   );
+});
+
+it("shows who has the feed through each share", async () => {
+  await renderServers();
+  await openShareDialog();
+  const rows = await vi.waitFor(() => {
+    const found = document.querySelectorAll('[role="dialog"] ul.divide-y > li');
+    if (found.length !== 2) throw new Error("Missing shares");
+    return Array.from(found, (row) => row.textContent);
+  });
+  expect(rows[0]).toContain("Accepted byStudioKate (Harbor) · now");
+  expect(rows[1]).toContain("Nobody has the feed through this share anymore.");
 });
 
 it("shows the active share limit when creating a share is rejected", async () => {

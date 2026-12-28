@@ -191,6 +191,8 @@ pub struct FeedSource {
 pub struct ReceivedFeed {
     pub feed_id: Uuid,
     pub share_id: Uuid,
+    pub accepted_by: Option<Uuid>,
+    pub accepted_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -586,7 +588,8 @@ pub async fn account(pool: &PgPool, user_id: Uuid) -> Result<Option<AccountExpor
             workspace.received_feeds = all(
                 pool,
                 workspace.id,
-                "SELECT r.feed_id, r.share_id FROM received_feeds r JOIN feed_shares s ON s.id = r.share_id
+                "SELECT r.feed_id, r.share_id, r.accepted_by, r.accepted_at
+                 FROM received_feeds r JOIN feed_shares s ON s.id = r.share_id
                  WHERE r.workspace_id = $1 AND (s.expires_at IS NULL OR s.expires_at > now())
                  ORDER BY r.feed_id",
             )

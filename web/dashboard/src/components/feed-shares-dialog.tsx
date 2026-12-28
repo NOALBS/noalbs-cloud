@@ -24,9 +24,15 @@ import {
 } from "@/components/ui/select";
 import { errorMessage } from "@/lib/errors";
 import { FEED_ACCEPT_PATH } from "@/lib/feed-share-link";
+import { formatRelative } from "@/lib/time";
 
 const sharesPath = "/workspaces/{workspace_id}/feeds/{feed_id}/shares";
 const expiresAfter: Record<string, number> = { hour: 3600000, day: 86400000, week: 604800000 };
+
+/** The person and their workspace, which are often called the same. */
+function acceptedBy({ name, workspace }: components["schemas"]["FeedShareAcceptance"]): string {
+  return name && name !== workspace ? `${name} (${workspace})` : workspace;
+}
 
 export function FeedSharesDialog({
   workspace,
@@ -122,7 +128,11 @@ export function FeedSharesDialog({
               <Trans>Expires</Trans>
             </Label>
             <Select value={expiry} onValueChange={setExpiry}>
-              <SelectTrigger id="feed-share-expiry" className="w-full">
+              <SelectTrigger
+                id="feed-share-expiry"
+                className="w-full"
+                aria-describedby="feed-share-expiry-help"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -143,6 +153,11 @@ export function FeedSharesDialog({
                 </SelectItem>
               </SelectContent>
             </Select>
+            <p id="feed-share-expiry-help" className="text-[13px] text-muted-foreground">
+              {expiry === "none"
+                ? t`Everyone who accepted the feed keeps it until you revoke the share.`
+                : t`After this, the link stops working and the feed is removed for everyone who accepted it.`}
+            </p>
           </div>
           {expiry === "custom" && (
             <div className="grid gap-1.5">
@@ -192,25 +207,59 @@ export function FeedSharesDialog({
         {!!shares.data?.length && (
           <ul className="divide-y divide-divider border-t border-divider">
             {shares.data.map((share) => (
-              <li key={share.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <div>
-                  <p className="font-semibold">{share.label || t`Unlabelled share`}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {share.expires_at ? new Date(share.expires_at).toLocaleString() : t`No expiry`}
-                    {" · "}
-                    {share.max_uses == null
-                      ? t`${share.uses} redeemed`
-                      : t`${share.uses} of ${share.max_uses} redeemed`}
+              <li key={share.id} className="py-2">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 font-semibold wrap-anywhere">
+                    {share.label || t`Unlabelled share`}
                   </p>
+                  <Button
+                    size="sm"
+                    className="shrink-0"
+                    variant="outline"
+                    disabled={revoke.isPending}
+                    onClick={() => revoke.mutate(share.id)}
+                  >
+                    <Trans>Revoke</Trans>
+                  </Button>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={revoke.isPending}
-                  onClick={() => revoke.mutate(share.id)}
-                >
-                  <Trans>Revoke</Trans>
-                </Button>
+                <p className="text-sm text-muted-foreground">
+                  {share.expires_at ? new Date(share.expires_at).toLocaleString() : t`No expiry`}
+                  {" · "}
+                  {share.max_uses == null
+                    ? t`${share.uses} redeemed`
+                    : t`${share.uses} of ${share.max_uses} redeemed`}
+                </p>
+                {share.accepted.length > 0 && (
+                  <div className="text-sm sm:flex sm:gap-1.5">
+                    <span className="shrink-0 text-muted-foreground">
+                      <Trans>Accepted by</Trans>
+                    </span>
+                    <ul className="min-w-0 wrap-anywhere">
+                      {share.accepted.map((accepted, index) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat
+                        <li key={index}>
+                          {acceptedBy(accepted)}
+                          {accepted.accepted_at && (
+                            <span className="whitespace-nowrap text-muted-foreground">
+                              {" · "}
+                              <time
+                                dateTime={accepted.accepted_at}
+                                title={new Date(accepted.accepted_at).toLocaleString()}
+                              >
+                                {formatRelative(accepted.accepted_at)}
+                              </time>
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {share.uses > 0 && share.accepted.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    <Trans>Nobody has the feed through this share anymore.</Trans>
+                  </p>
+                )}
               </li>
             ))}
           </ul>

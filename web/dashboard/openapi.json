@@ -22234,9 +22234,17 @@
         "required": [
           "id",
           "uses",
-          "created_at"
+          "created_at",
+          "accepted"
         ],
         "properties": {
+          "accepted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedShareAcceptance"
+            },
+            "description": "Who has the feed through this share now, oldest first."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
@@ -22268,6 +22276,32 @@
           "uses": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "FeedShareAcceptance": {
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "properties": {
+          "accepted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person's name. `null` for feeds accepted before this was recorded, or\nwhen their account is gone."
+          },
+          "workspace": {
+            "type": "string",
+            "description": "The name of the workspace it was accepted in."
           }
         }
       },
@@ -25584,6 +25618,20 @@
           "share_id"
         ],
         "properties": {
+          "accepted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "accepted_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "feed_id": {
             "type": "string",
             "format": "uuid"

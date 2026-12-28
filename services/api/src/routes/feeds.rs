@@ -327,6 +327,18 @@ struct FeedShare {
     max_uses: Option<i32>,
     uses: i32,
     created_at: DateTime<Utc>,
+    /// Who has the feed through this share now, oldest first.
+    accepted: Vec<FeedShareAcceptance>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct FeedShareAcceptance {
+    /// The name of the workspace it was accepted in.
+    workspace: String,
+    /// The person's name. `null` for feeds accepted before this was recorded, or
+    /// when their account is gone.
+    name: Option<String>,
+    accepted_at: Option<DateTime<Utc>>,
 }
 
 impl From<feed_shares::Share> for FeedShare {
@@ -338,6 +350,7 @@ impl From<feed_shares::Share> for FeedShare {
             max_uses: share.max_uses,
             uses: share.uses,
             created_at: share.created_at,
+            accepted: Vec::new(),
         }
     }
 }
@@ -379,13 +392,24 @@ async fn list_shares(
 ) -> ApiResult<Json<Vec<FeedShare>>> {
     let access = access.into_access();
     access.members_only()?;
-    Ok(Json(
-        feed_shares::list(&state.db, access.workspace_id, path.1)
-            .await?
-            .into_iter()
-            .map(Into::into)
-            .collect(),
-    ))
+    let mut shares: Vec<FeedShare> = feed_shares::list(&state.db, access.workspace_id, path.1)
+        .await?
+        .into_iter()
+        .map(Into::into)
+        .collect();
+    for acceptance in feed_shares::acceptances(&state.db, access.workspace_id, path.1).await? {
+        if let Some(share) = shares
+            .iter_mut()
+            .find(|share| share.id == acceptance.share_id)
+        {
+            share.accepted.push(FeedShareAcceptance {
+                workspace: acceptance.workspace,
+                name: acceptance.accepted_by,
+                accepted_at: acceptance.accepted_at,
+            });
+        }
+    }
+    Ok(Json(shares))
 }
 
 #[utoipa::path(post, path = "/workspaces/{workspace_id}/feeds/{feed_id}/shares",
@@ -498,9 +522,14 @@ async fn redeem_share(
     if code.len() != 16 || !code.bytes().all(|b| b.is_ascii_alphanumeric()) {
         return Err(unavailable());
     }
-    let feed = feed_shares::redeem(&state.db, access.workspace_id, &common::tokens::hash(code))
-        .await?
-        .ok_or_else(unavailable)?;
+    let feed = feed_shares::redeem(
+        &state.db,
+        access.workspace_id,
+        Some(access.user.id()),
+        &common::tokens::hash(code),
+    )
+    .await?
+    .ok_or_else(unavailable)?;
     // The code is used up by now, so this can't fail the request.
     let added = feed_shares::add_to_switchers(&state.db, access.workspace_id, feed.id)
         .await
