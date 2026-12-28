@@ -797,13 +797,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_process_is_left_out_with_all_it_started() {
-        let (dir, _) = copied_sleep();
-        let browser = dir.join("chrome");
-        fs::write(&browser, "#!/bin/sh\nsleep 600; :\n").unwrap();
-        fs::set_permissions(&browser, fs::metadata("/bin/sh").unwrap().permissions()).unwrap();
         let mut root = Command::new("sh")
-            .args(["-c", "\"$0\" & sleep 600; :"])
-            .arg(&browser)
+            .args(["-c", "bash -c 'sleep 600; :' & sleep 600; :"])
             .spawn()
             .unwrap();
         let mut found = Vec::new();
@@ -811,17 +806,20 @@ mod tests {
         for _ in 0..100 {
             system = supervisor::process_snapshot();
             found = descendants(&system, sysinfo::Pid::from_u32(root.id()));
-            if found.len() == 3
-                && found
+            // A shell's child still has the shell's name until it runs its command.
+            let named = |name: &str| {
+                found
                     .iter()
-                    .any(|pid| system.process(*pid).unwrap().name() == "chrome")
-            {
+                    .filter(|pid| system.process(**pid).unwrap().name() == name)
+                    .count()
+            };
+            if named("bash") == 1 && named("sleep") == 2 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(20));
         }
         let mut closing = found.clone();
-        leave_out(&system, &mut closing, is_browser);
+        leave_out(&system, &mut closing, |name| name == "bash");
         root.kill().unwrap();
         root.wait().unwrap();
         for pid in &found {
@@ -830,7 +828,6 @@ mod tests {
                 nix::sys::signal::Signal::SIGKILL,
             );
         }
-        fs::remove_dir_all(dir).unwrap();
         assert_eq!(found.len(), 3);
         assert_eq!(closing.len(), 1);
         assert_eq!(system.process(closing[0]).unwrap().name(), "sleep");
