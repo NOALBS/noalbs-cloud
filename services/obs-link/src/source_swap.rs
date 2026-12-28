@@ -659,7 +659,7 @@ mod tests {
             feed_shares::create(&pool, friend, guest_feed, b"code", None, None, None)
                 .await
                 .unwrap();
-            feed_shares::redeem(&pool, workspace, b"code")
+            feed_shares::redeem(&pool, workspace, None, b"code")
                 .await
                 .unwrap();
             let stream_servers::LinkOutcome::Created(guest) = stream_servers::link_received(

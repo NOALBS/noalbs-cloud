@@ -77,7 +77,7 @@ async fn received_switching_resolves_current_source_and_removes_combinations(poo
         LinkOutcome::Unavailable
     ));
     assert_eq!(
-        feed_shares::redeem(&pool, recipient, b"switching")
+        feed_shares::redeem(&pool, recipient, None, b"switching")
             .await
             .unwrap(),
         Some(feed_shares::RedeemedFeed {
@@ -249,7 +249,7 @@ async fn playback_edits_queue_old_settings_for_owner_and_recipients(pool: PgPool
         CreateShare::Created(_)
     ));
     assert_eq!(
-        feed_shares::redeem(&pool, recipient, b"update")
+        feed_shares::redeem(&pool, recipient, None, b"update")
             .await
             .unwrap()
             .map(|feed| feed.id),
@@ -357,24 +357,26 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
         panic!("expected a new share");
     };
     assert_eq!(
-        feed_shares::redeem(&pool, owner, b"limited").await.unwrap(),
+        feed_shares::redeem(&pool, owner, None, b"limited")
+            .await
+            .unwrap(),
         None
     );
     assert_eq!(
-        feed_shares::redeem(&pool, recipient, b"limited")
+        feed_shares::redeem(&pool, recipient, None, b"limited")
             .await
             .unwrap()
             .map(|feed| feed.id),
         Some(feed)
     );
     assert_eq!(
-        feed_shares::redeem(&pool, another, b"limited")
+        feed_shares::redeem(&pool, another, None, b"limited")
             .await
             .unwrap(),
         None
     );
     assert_eq!(
-        feed_shares::redeem(&pool, recipient, b"limited")
+        feed_shares::redeem(&pool, recipient, None, b"limited")
             .await
             .unwrap(),
         None
@@ -454,7 +456,7 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
         panic!("expected a new share");
     };
     assert_eq!(
-        feed_shares::redeem(&pool, recipient, b"expiring")
+        feed_shares::redeem(&pool, recipient, None, b"expiring")
             .await
             .unwrap()
             .map(|feed| feed.id),
@@ -485,7 +487,7 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
         CreateShare::Created(_)
     ));
     assert_eq!(
-        feed_shares::redeem(&pool, recipient, b"indefinite")
+        feed_shares::redeem(&pool, recipient, None, b"indefinite")
             .await
             .unwrap()
             .map(|feed| feed.id),
@@ -493,7 +495,7 @@ async fn feed_shares_enforce_limits_and_queue_recipient_cleanup(pool: PgPool) {
     );
     assert!(feed_shares::leave(&pool, recipient, feed).await.unwrap());
     assert_eq!(
-        feed_shares::redeem(&pool, recipient, b"indefinite")
+        feed_shares::redeem(&pool, recipient, None, b"indefinite")
             .await
             .unwrap()
             .map(|feed| feed.id),
@@ -700,7 +702,7 @@ async fn active_share_cap_is_per_feed_and_serializes_concurrent_creates(pool: Pg
         CreateShare::Created(_)
     ));
     assert_eq!(
-        feed_shares::redeem(&pool, recipient, b"limited")
+        feed_shares::redeem(&pool, recipient, None, b"limited")
             .await
             .unwrap()
             .map(|feed| feed.id),
@@ -860,7 +862,7 @@ async fn accepted_feeds_join_every_switcher_once(pool: PgPool) {
     feed_shares::create(&pool, owner, feed, b"join", None, None, None)
         .await
         .unwrap();
-    feed_shares::redeem(&pool, me, b"join").await.unwrap();
+    feed_shares::redeem(&pool, me, None, b"join").await.unwrap();
 
     // No server yet: it joins once the owner links one.
     assert_eq!(
@@ -889,7 +891,7 @@ async fn accepted_feeds_join_every_switcher_once(pool: PgPool) {
 
     // Accepted again with the server linked: right away.
     feed_shares::leave(&pool, me, feed).await.unwrap();
-    feed_shares::redeem(&pool, me, b"join").await.unwrap();
+    feed_shares::redeem(&pool, me, None, b"join").await.unwrap();
     let added = feed_shares::add_to_switchers(&pool, me, feed)
         .await
         .unwrap();
@@ -977,4 +979,76 @@ async fn a_feed_plays_in_a_source_of_its_own_switcher(pool: PgPool) {
     // Left for obs-link, which may have something to put back in them.
     let left = swapped_sources::list(&pool, studio).await.unwrap();
     assert!(left.len() == 2 && left.iter().all(|source| !source.wanted));
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn the_owner_sees_who_has_a_shared_feed(pool: PgPool) {
+    let owner = workspace(&pool, "owner").await;
+    let recipient = workspace(&pool, "Kate's studio").await;
+    let another = workspace(&pool, "Another").await;
+    let user = users::create(&pool).await.unwrap();
+    sqlx::query(
+        "INSERT INTO oauth2_connections
+            (user_id, provider, provider_id, provider_username, access_token, scopes)
+         VALUES ($1, 'TWITCH', '1', 'Kate', 'x', '{}')",
+    )
+    .bind(user.id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let settings = feeds::Settings {
+        name: "Camera",
+        protocol: "srt",
+        playback_url: "srt://example.com:9000",
+        encrypted_passphrase: None,
+        clear_passphrase: false,
+        latency_ms: None,
+        stream_server_id: None,
+    };
+    let feed = feeds::create(&pool, owner, settings)
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    let CreateShare::Created(share) =
+        feed_shares::create(&pool, owner, feed, b"code", None, None, None)
+            .await
+            .unwrap()
+    else {
+        panic!("expected a share");
+    };
+    for (workspace, by) in [(another, None), (recipient, Some(user.id))] {
+        feed_shares::redeem(&pool, workspace, by, b"code")
+            .await
+            .unwrap()
+            .unwrap();
+    }
+    let seen = || async {
+        feed_shares::acceptances(&pool, owner, feed)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|seen| {
+                assert_eq!(seen.share_id, share.id);
+                assert!(seen.accepted_at.is_some());
+                (seen.workspace, seen.accepted_by)
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        seen().await,
+        [
+            ("Another".into(), None),
+            ("Kate's studio".into(), Some("Kate".into()))
+        ]
+    );
+    // Only for the workspace that shares it.
+    assert!(
+        feed_shares::acceptances(&pool, recipient, feed)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    feed_shares::leave(&pool, recipient, feed).await.unwrap();
+    assert_eq!(seen().await, [("Another".into(), None)]);
 }

@@ -1288,6 +1288,10 @@ msgstr "Accepteren en deelnemen"
 msgid "Accept feed"
 msgstr "Feed accepteren"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Accepted by {who}"
+msgstr ""
+
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"
 msgstr "Toegang"
@@ -1580,6 +1584,10 @@ msgstr "Admins"
 #: src/lib/obs-preview.ts
 msgid "Admins and operators see it off air too."
 msgstr "Admins en operators zien het ook off air."
+
+#: src/components/feed-shares-dialog.tsx
+msgid "After this, the link stops working and the feed is removed for everyone who accepted it."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
@@ -4074,6 +4082,10 @@ msgstr "Iedereen"
 #: src/lib/obs-preview.ts
 msgid "Everyone in the workspace"
 msgstr "Iedereen in de workspace"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Everyone who accepted the feed keeps it until you revoke the share."
+msgstr ""
 
 #: src/routes/_app/admin/users/index.tsx
 msgid "Everyone who signed in."
@@ -6606,6 +6618,10 @@ msgstr "NOALBS wisselt naar deze scène als de feed goed is. Kies eerst een ande
 #: src/lib/obs-preview.ts
 msgid "Nobody"
 msgstr "Niemand"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Nobody has the feed through this share anymore."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Nobody is ignored."
@@ -10829,6 +10845,10 @@ msgstr "Het wachtwoord is te lang"
 #: src/lib/api-messages.ts
 msgid "The password must be 8 to 128 characters"
 msgstr "Het wachtwoord moet 8 tot 128 tekens zijn"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "The person who shared the feed sees your name and the name of this workspace."
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "The platform didn’t allow offline access. Try connecting again."

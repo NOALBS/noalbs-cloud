@@ -1291,6 +1291,10 @@ msgstr "قبول الدعوة والانضمام"
 msgid "Accept feed"
 msgstr "قبول الإشارة"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Accepted by {who}"
+msgstr ""
+
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"
 msgstr "الوصول"
@@ -1583,6 +1587,10 @@ msgstr "المسؤولون"
 #: src/lib/obs-preview.ts
 msgid "Admins and operators see it off air too."
 msgstr "يمكن للمسؤولين والمشغّلين رؤيته حتى خارج البث المباشر."
+
+#: src/components/feed-shares-dialog.tsx
+msgid "After this, the link stops working and the feed is removed for everyone who accepted it."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
@@ -4077,6 +4085,10 @@ msgstr "الجميع"
 #: src/lib/obs-preview.ts
 msgid "Everyone in the workspace"
 msgstr "جميع أعضاء مساحة العمل"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Everyone who accepted the feed keeps it until you revoke the share."
+msgstr ""
 
 #: src/routes/_app/admin/users/index.tsx
 msgid "Everyone who signed in."
@@ -6609,6 +6621,10 @@ msgstr "ينتقل NOALBS إلى هذا المشهد عندما تكون الإ�
 #: src/lib/obs-preview.ts
 msgid "Nobody"
 msgstr "لا أحد"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Nobody has the feed through this share anymore."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Nobody is ignored."
@@ -10832,6 +10848,10 @@ msgstr "كلمة المرور أطول من الحدّ المسموح"
 #: src/lib/api-messages.ts
 msgid "The password must be 8 to 128 characters"
 msgstr "يجب أن تكون كلمة المرور من 8 إلى 128 حرفًا"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "The person who shared the feed sees your name and the name of this workspace."
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "The platform didn’t allow offline access. Try connecting again."

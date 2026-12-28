@@ -31,6 +31,35 @@ pub async fn list(pool: &PgPool, workspace: Uuid, feed: Uuid) -> Result<Vec<Shar
     .await?)
 }
 
+/// A workspace that has a shared feed now, for the person who shared it.
+#[derive(sqlx::FromRow)]
+pub struct Acceptance {
+    pub share_id: Uuid,
+    pub workspace: String,
+    /// Who accepted it there. `None` if that wasn't recorded or their account
+    /// is gone.
+    pub accepted_by: Option<String>,
+    pub accepted_at: Option<DateTime<Utc>>,
+}
+
+/// Who has the feed through its shares, oldest first.
+pub async fn acceptances(pool: &PgPool, workspace: Uuid, feed: Uuid) -> Result<Vec<Acceptance>> {
+    Ok(sqlx::query_as(
+        "SELECT r.share_id, w.name AS workspace, r.accepted_at,
+                (SELECT provider_username FROM oauth2_connections
+                 WHERE user_id = r.accepted_by ORDER BY updated_at DESC LIMIT 1) AS accepted_by
+         FROM received_feeds r
+         JOIN feeds f ON f.id = r.feed_id
+         JOIN workspaces w ON w.id = r.workspace_id
+         WHERE f.workspace_id = $1 AND f.id = $2
+         ORDER BY r.accepted_at NULLS FIRST, w.name, w.id",
+    )
+    .bind(workspace)
+    .bind(feed)
+    .fetch_all(pool)
+    .await?)
+}
+
 pub enum CreateShare {
     Created(Share),
     FeedNotFound,
@@ -91,6 +120,7 @@ pub struct RedeemedFeed {
 pub async fn redeem(
     pool: &PgPool,
     workspace: Uuid,
+    user: Option<Uuid>,
     code_hash: &[u8],
 ) -> Result<Option<RedeemedFeed>> {
     Ok(sqlx::query_as(
@@ -101,8 +131,9 @@ pub async fn redeem(
                 AND (s.max_uses IS NULL OR s.uses < s.max_uses)
              FOR UPDATE OF s
          ), accepted AS (
-             INSERT INTO received_feeds (workspace_id, share_id, feed_id, add_when_linked)
-             SELECT $1, id, feed_id, true FROM eligible ON CONFLICT DO NOTHING
+             INSERT INTO received_feeds
+                (workspace_id, share_id, feed_id, add_when_linked, accepted_by, accepted_at)
+             SELECT $1, id, feed_id, true, $3, now() FROM eligible ON CONFLICT DO NOTHING
              RETURNING share_id, feed_id
          )
          UPDATE feed_shares s SET uses = uses + 1
@@ -112,6 +143,7 @@ pub async fn redeem(
     )
     .bind(workspace)
     .bind(code_hash)
+    .bind(user)
     .fetch_optional(pool)
     .await?)
 }

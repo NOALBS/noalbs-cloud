@@ -95,6 +95,7 @@ const USER_REFERENCES: &[&str] = &[
     "organization_invites.invited_by",
     "organization_members.user_id",
     "organizations.created_by",
+    "received_feeds.accepted_by",
     "staff_actions.staff_user_id",
     "staff_actions.target_user_id",
     "stream_info_grants.authorized_by",

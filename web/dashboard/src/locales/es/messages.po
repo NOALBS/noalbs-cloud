@@ -1288,6 +1288,10 @@ msgstr "Aceptar y unirme"
 msgid "Accept feed"
 msgstr "Aceptar feed"
 
+#: src/components/feed-shares-dialog.tsx
+msgid "Accepted by {who}"
+msgstr ""
+
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"
 msgstr "Acceso"
@@ -1580,6 +1584,10 @@ msgstr "Administradores"
 #: src/lib/obs-preview.ts
 msgid "Admins and operators see it off air too."
 msgstr "Los administradores y operadores también la ven fuera del aire."
+
+#: src/components/feed-shares-dialog.tsx
+msgid "After this, the link stops working and the feed is removed for everyone who accepted it."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Alerts off"
@@ -4074,6 +4082,10 @@ msgstr "Todos"
 #: src/lib/obs-preview.ts
 msgid "Everyone in the workspace"
 msgstr "Todos en el espacio de trabajo"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Everyone who accepted the feed keeps it until you revoke the share."
+msgstr ""
 
 #: src/routes/_app/admin/users/index.tsx
 msgid "Everyone who signed in."
@@ -6606,6 +6618,10 @@ msgstr "NOALBS cambia a esta escena cuando la señal es buena. Primero elige otr
 #: src/lib/obs-preview.ts
 msgid "Nobody"
 msgstr "Nadie"
+
+#: src/components/feed-shares-dialog.tsx
+msgid "Nobody has the feed through this share anymore."
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "Nobody is ignored."
@@ -10829,6 +10845,10 @@ msgstr "La contraseña es demasiado larga"
 #: src/lib/api-messages.ts
 msgid "The password must be 8 to 128 characters"
 msgstr "La contraseña debe tener entre 8 y 128 caracteres"
+
+#: src/routes/_app/feeds.accept.tsx
+msgid "The person who shared the feed sees your name and the name of this workspace."
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "The platform didn’t allow offline access. Try connecting again."

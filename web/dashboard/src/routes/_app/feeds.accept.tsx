@@ -242,6 +242,11 @@ function AcceptFeedPage() {
                     : t`This workspace has no switchers yet.`}
                 </p>
               )}
+              <p className="text-[13px] text-muted-foreground">
+                <Trans>
+                  The person who shared the feed sees your name and the name of this workspace.
+                </Trans>
+              </p>
               {accept.error && (
                 <p role="alert" className="text-sm text-destructive">
                   {errorMessage(accept.error)}
