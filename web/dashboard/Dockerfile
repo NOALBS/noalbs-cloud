@@ -4,7 +4,7 @@
 
 FROM node:24-slim AS build
 WORKDIR /app
-RUN npm install --global pnpm@12.3.4
+RUN npm install --global pnpm@12.31.0
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
