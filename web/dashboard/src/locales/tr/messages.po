@@ -1289,7 +1289,7 @@ msgid "Accept feed"
 msgstr "Akışı kabul et"
 
 #: src/components/feed-shares-dialog.tsx
-msgid "Accepted by {who}"
+msgid "Accepted by"
 msgstr ""
 
 #: src/components/support/break-glass-dialog.tsx

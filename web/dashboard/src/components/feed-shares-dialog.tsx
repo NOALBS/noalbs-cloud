@@ -207,50 +207,59 @@ export function FeedSharesDialog({
         {!!shares.data?.length && (
           <ul className="divide-y divide-divider border-t border-divider">
             {shares.data.map((share) => (
-              <li key={share.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <div className="min-w-0">
-                  <p className="font-semibold">{share.label || t`Unlabelled share`}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {share.expires_at ? new Date(share.expires_at).toLocaleString() : t`No expiry`}
-                    {" · "}
-                    {share.max_uses == null
-                      ? t`${share.uses} redeemed`
-                      : t`${share.uses} of ${share.max_uses} redeemed`}
+              <li key={share.id} className="py-2">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 font-semibold wrap-anywhere">
+                    {share.label || t`Unlabelled share`}
                   </p>
-                  {share.accepted.map((accepted, index) => {
-                    const who = acceptedBy(accepted);
-                    return (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat
-                      <p key={index} className="text-sm wrap-anywhere">
-                        <Trans>Accepted by {who}</Trans>
-                        {accepted.accepted_at && (
-                          <span className="text-muted-foreground">
-                            {" · "}
-                            <time
-                              dateTime={accepted.accepted_at}
-                              title={new Date(accepted.accepted_at).toLocaleString()}
-                            >
-                              {formatRelative(accepted.accepted_at)}
-                            </time>
-                          </span>
-                        )}
-                      </p>
-                    );
-                  })}
-                  {share.uses > 0 && share.accepted.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      <Trans>Nobody has the feed through this share anymore.</Trans>
-                    </p>
-                  )}
+                  <Button
+                    size="sm"
+                    className="shrink-0"
+                    variant="outline"
+                    disabled={revoke.isPending}
+                    onClick={() => revoke.mutate(share.id)}
+                  >
+                    <Trans>Revoke</Trans>
+                  </Button>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={revoke.isPending}
-                  onClick={() => revoke.mutate(share.id)}
-                >
-                  <Trans>Revoke</Trans>
-                </Button>
+                <p className="text-sm text-muted-foreground">
+                  {share.expires_at ? new Date(share.expires_at).toLocaleString() : t`No expiry`}
+                  {" · "}
+                  {share.max_uses == null
+                    ? t`${share.uses} redeemed`
+                    : t`${share.uses} of ${share.max_uses} redeemed`}
+                </p>
+                {share.accepted.length > 0 && (
+                  <div className="text-sm sm:flex sm:gap-1.5">
+                    <span className="shrink-0 text-muted-foreground">
+                      <Trans>Accepted by</Trans>
+                    </span>
+                    <ul className="min-w-0 wrap-anywhere">
+                      {share.accepted.map((accepted, index) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat
+                        <li key={index}>
+                          {acceptedBy(accepted)}
+                          {accepted.accepted_at && (
+                            <span className="whitespace-nowrap text-muted-foreground">
+                              {" · "}
+                              <time
+                                dateTime={accepted.accepted_at}
+                                title={new Date(accepted.accepted_at).toLocaleString()}
+                              >
+                                {formatRelative(accepted.accepted_at)}
+                              </time>
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {share.uses > 0 && share.accepted.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    <Trans>Nobody has the feed through this share anymore.</Trans>
+                  </p>
+                )}
               </li>
             ))}
           </ul>

@@ -1289,8 +1289,8 @@ msgid "Accept feed"
 msgstr "Accept feed"
 
 #: src/components/feed-shares-dialog.tsx
-msgid "Accepted by {who}"
-msgstr "Accepted by {who}"
+msgid "Accepted by"
+msgstr "Accepted by"
 
 #: src/components/support/break-glass-dialog.tsx
 msgid "Access"

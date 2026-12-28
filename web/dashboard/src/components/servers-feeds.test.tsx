@@ -642,12 +642,11 @@ it("shows who has the feed through each share", async () => {
   await renderServers();
   await openShareDialog();
   const rows = await vi.waitFor(() => {
-    const found = document.querySelectorAll('[role="dialog"] li');
+    const found = document.querySelectorAll('[role="dialog"] ul.divide-y > li');
     if (found.length !== 2) throw new Error("Missing shares");
     return Array.from(found, (row) => row.textContent);
   });
-  expect(rows[0]).toContain("Accepted by Studio");
-  expect(rows[0]).toContain("Accepted by Kate (Harbor) · now");
+  expect(rows[0]).toContain("Accepted byStudioKate (Harbor) · now");
   expect(rows[1]).toContain("Nobody has the feed through this share anymore.");
 });
 
