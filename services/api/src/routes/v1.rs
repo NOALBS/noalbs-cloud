@@ -1369,6 +1369,16 @@ mod tests {
                 db::oauth::issue_access_token(&pool, grant.id, &tokens::hash_text(&raw), expiry)
                     .await
                     .unwrap();
+            let refresh_hash = tokens::hash_text(&format!("refresh {scenario:?}"));
+            sqlx::query(
+                "INSERT INTO oauth_tokens (grant_id, token_kind, token_hash, expires_at)
+                 VALUES ($1, 'refresh', $2, now() + interval '90 days')",
+            )
+            .bind(grant.id)
+            .bind(&refresh_hash)
+            .execute(&pool)
+            .await
+            .unwrap();
             assert!(
                 db::oauth::is_access_token_active(&pool, token.id)
                     .await
@@ -1454,8 +1464,10 @@ mod tests {
                             .is_err(),
                         "stream closed when its token expired"
                     );
+                    // The app revoking its refresh token ends the stream, although
+                    // the access token row it was opened with is already gone.
                     assert!(
-                        db::oauth::revoke_grant(&pool, grant.id, "test")
+                        db::oauth::revoke_token_by_hash(&pool, app.id, &refresh_hash)
                             .await
                             .unwrap()
                     );

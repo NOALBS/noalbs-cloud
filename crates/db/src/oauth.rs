@@ -1129,7 +1129,8 @@ async fn check_access_token(pool: &PgPool, token_id: Uuid) -> Result<bool> {
 /// Whether a connection opened with `token_id` under `grant_id` may stay open on
 /// `switcher_id`. The token's expiry doesn't end it: the grant, its app and user
 /// must be active, the grant must still cover the switcher, the user must still
-/// be allowed to use apps on the workspace's switchers, and the token must not be revoked.
+/// be allowed to use apps on the workspace's switchers, the token must not be revoked, and the grant must still have a usable token
+/// (revoking its refresh token leaves none).
 pub async fn is_grant_active_for_switcher(
     pool: &PgPool,
     grant_id: Uuid,
@@ -1152,6 +1153,11 @@ pub async fn is_grant_active_for_switcher(
               AND NOT EXISTS (
                   SELECT 1 FROM oauth_tokens AS t
                   WHERE t.id = $2 AND t.revoked_at IS NOT NULL
+              )
+              AND EXISTS (
+                  SELECT 1 FROM oauth_tokens AS t
+                  WHERE t.grant_id = g.id AND t.revoked_at IS NULL
+                    AND t.rotated_at IS NULL AND t.expires_at > now()
               )
               AND (g.all_switchers OR EXISTS (
                   SELECT 1
