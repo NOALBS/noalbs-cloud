@@ -1,6 +1,7 @@
 use axum::extract::{FromRef, FromRequestParts, MatchedPath, RawPathParams};
 use axum::http::{HeaderMap, header, request::Parts};
 use axum_extra::extract::cookie::{Key, PrivateCookieJar};
+use chrono::{DateTime, Utc};
 use db::oauth::OAuthScope;
 use db::organizations::OrganizationPermission;
 use db::support::SupportLevel;
@@ -84,6 +85,8 @@ scope_markers! {
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
 pub struct OAuthPrincipal {
+    pub token_id: Uuid,
+    pub expires_at: DateTime<Utc>,
     pub grant_id: Uuid,
     pub app_id: Uuid,
     pub app_name: String,
@@ -596,6 +599,8 @@ impl WorkspaceAccess {
             organization_name: member.organization_name,
             suspension,
             oauth: Some(OAuthPrincipal {
+                token_id: active.token_id,
+                expires_at: active.expires_at,
                 grant_id: active.grant_id,
                 app_id: active.app_id,
                 app_name: active.app_name,
@@ -1165,6 +1170,8 @@ mod tests {
             organization_name: None,
             suspension: None,
             oauth: Some(OAuthPrincipal {
+                token_id: Uuid::new_v4(),
+                expires_at: chrono::Utc::now(),
                 grant_id: Uuid::new_v4(),
                 app_id: Uuid::new_v4(),
                 app_name: "Deck".into(),
@@ -1190,6 +1197,8 @@ mod tests {
             organization_name: None,
             suspension: None,
             oauth: Some(OAuthPrincipal {
+                token_id: Uuid::new_v4(),
+                expires_at: chrono::Utc::now(),
                 grant_id: Uuid::new_v4(),
                 app_id: Uuid::new_v4(),
                 app_name: "Deck".into(),

@@ -259,7 +259,11 @@ impl FromRef<ApiState> for Key {
 
 #[cfg(test)]
 impl ApiState {
-    pub(crate) async fn for_route_tests(db: db::DbPool, nats_url: &str) -> Self {
+    pub(crate) async fn for_route_tests(
+        db: db::DbPool,
+        nats_url: &str,
+        stopping: tokio::sync::watch::Receiver<bool>,
+    ) -> Self {
         let config = Config::default();
         let (nats, nats_connections) = live::connect(nats_url, async_nats::ConnectOptions::new)
             .await
@@ -267,7 +271,6 @@ impl ApiState {
         let stores = live::Stores::open(&async_nats::jetstream::new(nats.clone()))
             .await
             .unwrap();
-        let (_stop, stopping) = tokio::sync::watch::channel(false);
         let (waiter, _) = tokio::sync::mpsc::channel(1);
         let shutdown = shutdown::ShutdownHandler::new(stopping.clone(), waiter);
         let leadership =

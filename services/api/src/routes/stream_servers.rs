@@ -662,6 +662,8 @@ mod tests {
             (Some(vec![OAuthScope::SecretsRead]), true, true),
         ] {
             access.oauth = scopes.map(|scopes| OAuthPrincipal {
+                token_id: Uuid::new_v4(),
+                expires_at: now,
                 grant_id: Uuid::new_v4(),
                 app_id: Uuid::new_v4(),
                 app_name: "Deck".into(),

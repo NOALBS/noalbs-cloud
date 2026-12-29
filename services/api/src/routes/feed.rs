@@ -40,8 +40,8 @@ use uuid::Uuid;
 use crate::{
     app::ApiState,
     permissions::{
-        ScopeSwitchersControl, ScopeSwitchersRead, SwitcherAuthorized, SwitcherControl,
-        SwitcherManage, SwitcherView, Via, WorkspaceAccess, user_display_name,
+        OAuthPrincipal, ScopeSwitchersControl, ScopeSwitchersRead, SwitcherAuthorized,
+        SwitcherControl, SwitcherManage, SwitcherView, Via, WorkspaceAccess, user_display_name,
     },
     routes::{ApiError, ApiResult, ErrorBody},
     screenshots::{self, Announce},
@@ -340,9 +340,9 @@ fn device_updates(
         (status = OK, description = "Server-sent events", content_type = "text/event-stream"),
         (status = FORBIDDEN, body = ErrorBody),
     ))]
-async fn live_feed(
+pub(crate) async fn live_feed(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
 ) -> ApiResult<Sse<impl Stream<Item = Result<Event, Infallible>>>> {
     let access = authorized.into_access();
     let visibility =
@@ -466,10 +466,12 @@ async fn live_feed(
         .take_until(reconnected)
         .map(Ok);
 
-    let mut stopping = state.stopping.clone();
-    let feed = feed.take_until(async move {
-        let _ = stopping.wait_for(|stop| *stop).await;
-    });
+    let feed = feed.take_until(sse_stop_signal(
+        state.stopping,
+        state.db,
+        access.workspace.oauth,
+        switcher_id,
+    ));
     Ok(Sse::new(feed).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
 }
 
@@ -1806,13 +1808,14 @@ pub struct AudioFeedQuery {
         (status = OK, description = "Server-sent events", content_type = "text/event-stream"),
         (status = FORBIDDEN, body = ErrorBody),
     ))]
-async fn audio_feed(
+pub(crate) async fn audio_feed(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
     Query(query): Query<AudioFeedQuery>,
 ) -> ApiResult<Sse<impl Stream<Item = Result<Event, Infallible>>>> {
     let levels = query.levels.unwrap_or(true);
-    let switcher_id = authorized.into_access().switcher.id;
+    let access = authorized.into_access();
+    let switcher_id = access.switcher.id;
     let updates = state
         .nats
         .subscribe(live::audio_subject(switcher_id))
@@ -1856,11 +1859,62 @@ async fn audio_feed(
     .filter_map(|()| async { None::<Event> });
 
     let feed = stream::select(updates, demand).map(Ok);
-    let mut stopping = state.stopping.clone();
-    let feed = feed.take_until(async move {
-        let _ = stopping.wait_for(|stop| *stop).await;
-    });
+    let feed = feed.take_until(sse_stop_signal(
+        state.stopping,
+        state.db,
+        access.workspace.oauth,
+        switcher_id,
+    ));
     Ok(Sse::new(feed).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
+}
+
+#[cfg(not(test))]
+const OAUTH_SSE_RECHECK: Duration = Duration::from_secs(10);
+#[cfg(test)]
+const OAUTH_SSE_RECHECK: Duration = Duration::from_millis(50);
+
+async fn sse_stop_signal(
+    mut stopping: tokio::sync::watch::Receiver<bool>,
+    db: db::DbPool,
+    oauth: Option<OAuthPrincipal>,
+    switcher_id: Uuid,
+) {
+    tokio::select! {
+        _ = stopping.wait_for(|stop| *stop) => {}
+        _ = oauth_sse_stop_signal(db, oauth, switcher_id) => {}
+    }
+}
+
+async fn oauth_sse_stop_signal(db: db::DbPool, oauth: Option<OAuthPrincipal>, switcher_id: Uuid) {
+    let Some(OAuthPrincipal {
+        token_id,
+        expires_at,
+        ..
+    }) = oauth
+    else {
+        std::future::pending::<()>().await;
+        return;
+    };
+    let remaining = (expires_at - chrono::Utc::now())
+        .to_std()
+        .unwrap_or_default();
+    let now = tokio::time::Instant::now();
+    let mut recheck = tokio::time::interval_at(now + OAUTH_SSE_RECHECK, OAUTH_SSE_RECHECK);
+    recheck.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    tokio::select! {
+        biased;
+        _ = tokio::time::sleep_until(now + remaining) => {}
+        _ = async {
+            loop {
+                recheck.tick().await;
+                match db::oauth::is_access_token_active_for_switcher(&db, token_id, switcher_id).await {
+                    Ok(false) => break,
+                    Ok(true) => {}
+                    Err(error) => tracing::warn!(%error, "Could not revalidate the SSE access token"),
+                }
+            }
+        } => {}
+    }
 }
 
 #[derive(Debug, Deserialize, IntoParams)]

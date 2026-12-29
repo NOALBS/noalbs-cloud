@@ -894,6 +894,59 @@ pub async fn lookup_active_access_token(
     }))
 }
 
+/// Checks an access token without changing the token's or grant's last-used time.
+pub async fn is_access_token_active(pool: &PgPool, token_id: Uuid) -> Result<bool> {
+    check_access_token(pool, token_id, None).await
+}
+
+/// Also verifies that the token's grant still covers an existing switcher.
+pub async fn is_access_token_active_for_switcher(
+    pool: &PgPool,
+    token_id: Uuid,
+    switcher_id: Uuid,
+) -> Result<bool> {
+    check_access_token(pool, token_id, Some(switcher_id)).await
+}
+
+async fn check_access_token(
+    pool: &PgPool,
+    token_id: Uuid,
+    switcher_id: Option<Uuid>,
+) -> Result<bool> {
+    Ok(sqlx::query_scalar(
+        "
+        SELECT EXISTS (
+            SELECT 1
+            FROM oauth_tokens AS t
+            JOIN oauth_grants AS g ON g.id = t.grant_id
+            JOIN oauth_apps AS a ON a.id = g.app_id
+            JOIN users AS u ON u.id = g.user_id
+            WHERE t.id = $1
+              AND t.token_kind = 'access'
+              AND t.revoked_at IS NULL
+              AND t.expires_at > now()
+              AND g.revoked_at IS NULL
+              AND a.disabled_at IS NULL
+              AND u.disabled_at IS NULL
+              AND ($2::uuid IS NULL OR EXISTS (
+                  SELECT 1
+                  FROM switchers AS s
+                  WHERE s.id = $2 AND s.workspace_id = g.workspace_id
+                    AND (g.all_switchers OR EXISTS (
+                        SELECT 1
+                        FROM oauth_grant_switchers AS gs
+                        WHERE gs.grant_id = g.id AND gs.switcher_id = s.id
+                    ))
+              ))
+        )
+        ",
+    )
+    .bind(token_id)
+    .bind(switcher_id)
+    .fetch_one(pool)
+    .await?)
+}
+
 #[derive(sqlx::FromRow)]
 struct RefreshTokenRow {
     token_id: Uuid,
