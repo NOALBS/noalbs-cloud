@@ -77,6 +77,13 @@
 		file_server
 		header Cache-Control "no-cache"
 	}
+	handle /developer-terms {
+		root * /srv
+		encode zstd gzip
+		rewrite * /developer-terms.html
+		file_server
+		header Cache-Control "no-cache"
+	}
 	handle /whats-new {
 		root * /srv
 		encode zstd gzip

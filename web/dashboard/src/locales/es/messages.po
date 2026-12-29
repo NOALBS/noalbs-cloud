@@ -1824,6 +1824,10 @@ msgstr "Contraseña del APN"
 msgid "APN username"
 msgstr "Usuario del APN"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "App name"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "App privacy policy"
 msgstr ""
@@ -2385,6 +2389,7 @@ msgstr "No se puede quitar: {blockedBy}"
 #: src/routes/_app/$workspace/settings/members.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/admin/organizations/index.tsx
+#: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Cancel"
 msgstr "Cancelar"
@@ -2724,6 +2729,10 @@ msgstr "Borrar etiquetas"
 msgid "Click to cue · Shift+click cuts"
 msgstr "Clic para preparar · Mayús+clic corta"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client ID"
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Client not found"
 msgstr "Cliente no encontrado"
@@ -2732,6 +2741,22 @@ msgstr "Cliente no encontrado"
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Client of {0}"
 msgstr "Cliente de {0}"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "client secret"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client secret"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client type"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client type cannot be changed after registration."
+msgstr ""
 
 #: src/components/app-shell.tsx
 #: src/components/orgs/org-shell.tsx
@@ -2817,6 +2842,14 @@ msgstr "Conduit <0>{0}</0>"
 #: src/routes/_app/admin/status.tsx
 msgid "Conduit shards"
 msgstr "Shards del conduit"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Confidential (server with a client secret)"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Confidential client"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Confirming your payment… this takes a few seconds."
@@ -3029,6 +3062,10 @@ msgstr "Prueba de conexión"
 msgid "Connects to BELABOX Cloud while OBS is open with the browser source."
 msgstr "Se conecta a BELABOX Cloud mientras OBS está abierto con la fuente de navegador."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Contact email (optional)"
+msgstr ""
+
 #: src/components/app-shell.tsx
 msgid "Contact support"
 msgstr "Contactar con soporte"
@@ -3105,6 +3142,10 @@ msgstr "Copia el código o el enlace ahora. No volverá a mostrarse."
 #: src/components/orgs/customer-invite-dialog.tsx
 msgid "Copy the link now: it won’t be shown again. It works once and expires {0}."
 msgstr "Copia el enlace ahora: no se volverá a mostrar. Funciona una vez y caduca {0}."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Copy this secret now. It won’t be shown again."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Couldn't cancel the subscription with the payment provider, so nothing was deleted. Try again in a moment."
@@ -3233,6 +3274,14 @@ msgstr "Crea un espacio de trabajo para tu stream o únete al que ya usa tu equi
 #: src/components/admin/products.tsx
 msgid "Create add-on"
 msgstr "Crear complemento"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Create an app to get a client ID."
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Create app"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Create browser-source link"
@@ -3481,12 +3530,13 @@ msgstr "eliminar {0}"
 msgid "Delete {0}"
 msgstr "Eliminar {0}"
 
+#. placeholder {0}: app.name
 #. placeholder {0}: client.name
 #. placeholder {0}: feed.name
-#. placeholder {0}: organization.name
 #: src/components/feed-dialogs.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
+#: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete {0}?"
 msgstr "¿Eliminar {0}?"
@@ -3494,6 +3544,10 @@ msgstr "¿Eliminar {0}?"
 #: src/routes/_app/$workspace/account.tsx
 msgid "Delete account"
 msgstr "Eliminar cuenta"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Delete app"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete client"
@@ -3601,6 +3655,10 @@ msgstr ""
 msgid "Description"
 msgstr "Descripción"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Description (optional)"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Description (YouTube only)"
 msgstr "Descripción (solo YouTube)"
@@ -3613,6 +3671,15 @@ msgstr "Destinos"
 #: src/routes/login.tsx
 msgid "Dev login"
 msgstr "Inicio de sesión de desarrollo"
+
+#: src/components/app-shell.tsx
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer apps"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer docs"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Device removed"
@@ -3644,6 +3711,10 @@ msgstr "Desactivado"
 #: src/lib/admin.ts
 msgid "Disabled {target}"
 msgstr "Desactivó {target}"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Disabled by NOALBS"
+msgstr ""
 
 #: src/components/belabox/modem-panel.tsx
 #: src/components/belabox/settings-dialog.tsx
@@ -3693,6 +3764,7 @@ msgstr "Descartar"
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-list.tsx
 #: src/components/orgs/bulk-dialogs.tsx
+#: src/routes/_app/oauth.apps.tsx
 msgid "Done"
 msgstr "Listo"
 
@@ -3806,6 +3878,10 @@ msgstr "Editar {label}"
 #: src/components/live/source-editor.tsx
 msgid "Edit {name}"
 msgstr "Editar {name}"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Edit app"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
@@ -4018,6 +4094,10 @@ msgstr "Intro"
 #: src/lib/api-messages.ts
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
 msgstr "Escribe una URL de stream, como srt://, rtmp:// o https://. Los archivos de la computadora de OBS solo se eligen en OBS."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Enter a valid contact email"
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
@@ -4529,6 +4609,10 @@ msgstr "Cómo inicias sesión y dónde tienes la sesión iniciada."
 #: src/routes/integrate-stream-server.tsx
 msgid "HTML"
 msgstr "HTML"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "I agree to the <0>developer terms</0>."
+msgstr ""
 
 #: src/lib/connect.ts
 msgid "If OBS crashes or stops responding on a paired computer, Connect only reports it. It doesn’t restart OBS."
@@ -5357,6 +5441,10 @@ msgstr "Cargar anteriores"
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "Load older streams"
 msgstr "Cargar streams anteriores"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Loading apps…"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
@@ -6258,6 +6346,10 @@ msgstr "Aún no hay bot de {0}"
 #: src/components/chat/chat-links.tsx
 msgid "No {0} user is called {1}."
 msgstr "Ningún usuario de {0} se llama {1}."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "No apps yet"
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "no bot connected, so nothing answers"
@@ -7357,6 +7449,10 @@ msgstr "Solo un cliente"
 msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a number is added when it’s taken)."
 msgstr "Un cliente por línea, hasta {BULK_MAX}. Cada URL sigue a su nombre (se añade un número si ya está en uso)."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "One redirect URI per line. Use HTTPS, or HTTP with 127.0.0.1 or [::1] on any port. Do not include fragments."
+msgstr ""
+
 #. placeholder {0}: pcObsLabel(onlineObs)
 #: src/components/connect-settings.tsx
 msgid "Online · {0}"
@@ -8079,6 +8175,10 @@ msgstr "Prioridad: cuanto más alta, más se usa cuando es estable"
 msgid "Privacy"
 msgstr "Privacidad"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Privacy policy URL (optional)"
+msgstr ""
+
 #: src/lib/organizations.ts
 msgid "Problems"
 msgstr "Problemas"
@@ -8143,6 +8243,14 @@ msgstr "Programas"
 #: src/components/connect-settings.tsx
 msgid "Programs managed by the paired Connect computer."
 msgstr "Programas gestionados por el equipo con Connect vinculado."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Public (browser, desktop or CLI)"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Public client"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Public commands"
@@ -8335,12 +8443,20 @@ msgstr "La grabación sigue activa en {summary}."
 msgid "Recording stopped"
 msgstr "Grabación detenida"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Redirect URIs"
+msgstr ""
+
 #: src/components/live/scene-grid.tsx
 #: src/components/settings-hub.tsx
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 #: src/routes/_app/admin/status.tsx
 msgid "Refresh"
 msgstr "Actualizar"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Register and manage apps that connect to NOALBS Cloud."
+msgstr ""
 
 #: src/components/live/belabox-card.tsx
 msgid "Relay"
@@ -8823,6 +8939,15 @@ msgstr "Rol de {name}"
 msgid "Roles"
 msgstr "Roles"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Rotate secret"
+msgstr ""
+
+#. placeholder {0}: app.name
+#: src/routes/_app/oauth.apps.tsx
+msgid "Rotate secret for {0}?"
+msgstr ""
+
 #: src/components/live/moblin-card.tsx
 msgid "Round-trip time"
 msgstr "Tiempo de ida y vuelta (RTT)"
@@ -8903,6 +9028,10 @@ msgstr "Guardar"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "save {saving}%"
 msgstr "ahorra {saving}%"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Save changes"
+msgstr ""
 
 #: src/components/scene-rules-section.tsx
 msgid "Save combination"
@@ -9301,6 +9430,10 @@ msgstr "Establecer precio"
 #: src/lib/org-audit.ts
 msgid "Set the allocation of {0, plural, one {# client} other {# clients}} to {1}"
 msgstr "Estableció la asignación de {0, plural, one {# cliente} other {# clientes}} en {1}"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Set the details users see when they connect your app."
+msgstr ""
 
 #: src/lib/support.ts
 msgid "Set the plan"
@@ -10875,6 +11008,10 @@ msgstr "El tiempo límite sin conexión debe estar entre 1 y 1440 minutos."
 msgid "The old address stops working straight away and someone else can take it, so bookmarks and links to this workspace need updating. OBS browser sources keep working."
 msgstr "La dirección antigua deja de funcionar al instante y otra persona puede quedársela, así que hay que actualizar los marcadores y enlaces a este espacio de trabajo. Las fuentes de navegador de OBS siguen funcionando."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "The old secret will stop working immediately."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "The order must list every stream server of this switcher exactly once"
 msgstr "El orden debe incluir cada servidor de stream de este switcher exactamente una vez"
@@ -11333,6 +11470,10 @@ msgstr "Este código de vinculación caducó o ya se confirmó. Vuelve a la app 
 #: src/routes/_app/connect.tsx
 msgid "This pairing code has expired"
 msgstr "Este código de vinculación ha caducado"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "This permanently removes the app and disconnects everyone who uses it."
+msgstr ""
 
 #: src/components/belabox/stream-panel.tsx
 msgid "This pipeline has no audio settings."
@@ -11849,6 +11990,10 @@ msgstr "Usa otras escenas mientras ciertos servidores están en directo a la vez
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
 msgstr "Usa la dirección que abrirías en OBS para ver el feed, no la dirección a la que publica tu codificador."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Use valid HTTPS or HTTP loopback redirect URIs without fragments."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."
 msgstr "Usa tu propia página de cuenta para tus sesiones."
@@ -12016,6 +12161,10 @@ msgstr "Vio la vista previa de OBS"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "We’re not offering paid plans at the moment. If you need more capacity or a custom setup, contact us and we’ll work out something that fits."
 msgstr "Por ahora no ofrecemos planes de pago. Si necesitas más capacidad o una configuración a medida, contáctanos y buscaremos algo que te sirva."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Website (optional)"
+msgstr ""
 
 #: src/routes/_app/welcome.tsx
 msgid "Welcome"

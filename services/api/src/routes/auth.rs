@@ -643,6 +643,7 @@ mod tests {
         assert_eq!(sanitize_redirect_target("/login?redirect=/x"), None);
         assert_eq!(sanitize_redirect_target("/source/#token"), None);
         assert_eq!(sanitize_redirect_target("/landing.html"), None);
+        assert_eq!(sanitize_redirect_target("/developer-terms"), None);
         assert_eq!(sanitize_redirect_target("/whats-new#2026-11-02-x"), None);
         assert_eq!(
             sanitize_redirect_target("/nomad-live/s/abc/chat?chat_connected=twitch"),

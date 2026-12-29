@@ -1824,6 +1824,10 @@ msgstr "APNパスワード"
 msgid "APN username"
 msgstr "APNユーザー名"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "App name"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "App privacy policy"
 msgstr ""
@@ -2385,6 +2389,7 @@ msgstr "削除できません：{blockedBy}"
 #: src/routes/_app/$workspace/settings/members.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/admin/organizations/index.tsx
+#: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Cancel"
 msgstr "キャンセル"
@@ -2724,6 +2729,10 @@ msgstr "タグを消去"
 msgid "Click to cue · Shift+click cuts"
 msgstr "クリックでキュー · Shift+クリックでカット"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client ID"
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Client not found"
 msgstr "クライアントが見つかりません"
@@ -2732,6 +2741,22 @@ msgstr "クライアントが見つかりません"
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Client of {0}"
 msgstr "{0}のクライアント"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "client secret"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client secret"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client type"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client type cannot be changed after registration."
+msgstr ""
 
 #: src/components/app-shell.tsx
 #: src/components/orgs/org-shell.tsx
@@ -2817,6 +2842,14 @@ msgstr "コンジット <0>{0}</0>"
 #: src/routes/_app/admin/status.tsx
 msgid "Conduit shards"
 msgstr "コンジットシャード"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Confidential (server with a client secret)"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Confidential client"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Confirming your payment… this takes a few seconds."
@@ -3029,6 +3062,10 @@ msgstr "接続テスト"
 msgid "Connects to BELABOX Cloud while OBS is open with the browser source."
 msgstr "OBSでブラウザソースを開いている間、BELABOX Cloudに接続します。"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Contact email (optional)"
+msgstr ""
+
 #: src/components/app-shell.tsx
 msgid "Contact support"
 msgstr "サポートに連絡"
@@ -3105,6 +3142,10 @@ msgstr "コードまたはリンクを今すぐコピーしてください。再
 #: src/components/orgs/customer-invite-dialog.tsx
 msgid "Copy the link now: it won’t be shown again. It works once and expires {0}."
 msgstr "今すぐリンクをコピーしてください：再表示されません。1 回だけ使用でき、{0}に期限切れになります。"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Copy this secret now. It won’t be shown again."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Couldn't cancel the subscription with the payment provider, so nothing was deleted. Try again in a moment."
@@ -3233,6 +3274,14 @@ msgstr "配信用のワークスペースを作成するか、チームがすで
 #: src/components/admin/products.tsx
 msgid "Create add-on"
 msgstr "アドオンを作成"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Create an app to get a client ID."
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Create app"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Create browser-source link"
@@ -3481,12 +3530,13 @@ msgstr "削除{0}"
 msgid "Delete {0}"
 msgstr "{0}を削除"
 
+#. placeholder {0}: app.name
 #. placeholder {0}: client.name
 #. placeholder {0}: feed.name
-#. placeholder {0}: organization.name
 #: src/components/feed-dialogs.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
+#: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete {0}?"
 msgstr "{0}を削除しますか？"
@@ -3494,6 +3544,10 @@ msgstr "{0}を削除しますか？"
 #: src/routes/_app/$workspace/account.tsx
 msgid "Delete account"
 msgstr "アカウントを削除"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Delete app"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete client"
@@ -3601,6 +3655,10 @@ msgstr ""
 msgid "Description"
 msgstr "説明"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Description (optional)"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Description (YouTube only)"
 msgstr "説明（YouTube のみ）"
@@ -3613,6 +3671,15 @@ msgstr "配信先"
 #: src/routes/login.tsx
 msgid "Dev login"
 msgstr "開発用ログイン"
+
+#: src/components/app-shell.tsx
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer apps"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer docs"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Device removed"
@@ -3644,6 +3711,10 @@ msgstr "無効"
 #: src/lib/admin.ts
 msgid "Disabled {target}"
 msgstr "{target}を無効にしました"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Disabled by NOALBS"
+msgstr ""
 
 #: src/components/belabox/modem-panel.tsx
 #: src/components/belabox/settings-dialog.tsx
@@ -3693,6 +3764,7 @@ msgstr "閉じる"
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-list.tsx
 #: src/components/orgs/bulk-dialogs.tsx
+#: src/routes/_app/oauth.apps.tsx
 msgid "Done"
 msgstr "完了"
 
@@ -3806,6 +3878,10 @@ msgstr "{label} を編集"
 #: src/components/live/source-editor.tsx
 msgid "Edit {name}"
 msgstr "{name} を編集"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Edit app"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
@@ -4018,6 +4094,10 @@ msgstr "Enter"
 #: src/lib/api-messages.ts
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
 msgstr "srt://、rtmp://、https:// などのストリーム URL を入力してください。OBS のパソコン上のファイルは OBS でしか選べません。"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Enter a valid contact email"
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
@@ -4529,6 +4609,10 @@ msgstr "サインイン方法とサインイン先を確認できます。"
 #: src/routes/integrate-stream-server.tsx
 msgid "HTML"
 msgstr "HTML"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "I agree to the <0>developer terms</0>."
+msgstr ""
 
 #: src/lib/connect.ts
 msgid "If OBS crashes or stops responding on a paired computer, Connect only reports it. It doesn’t restart OBS."
@@ -5357,6 +5441,10 @@ msgstr "さらに読み込む"
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "Load older streams"
 msgstr "過去の配信をさらに読み込む"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Loading apps…"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
@@ -6258,6 +6346,10 @@ msgstr "{0}ボットはまだありません"
 #: src/components/chat/chat-links.tsx
 msgid "No {0} user is called {1}."
 msgstr "{1}という{0}ユーザーはいません。"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "No apps yet"
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "no bot connected, so nothing answers"
@@ -7357,6 +7449,10 @@ msgstr "1 クライアントのみ"
 msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a number is added when it’s taken)."
 msgstr "1 行に 1 クライアント、最大 {BULK_MAX} 件まで。URLは名前から作られます（使用済みの場合は番号が付きます）。"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "One redirect URI per line. Use HTTPS, or HTTP with 127.0.0.1 or [::1] on any port. Do not include fragments."
+msgstr ""
+
 #. placeholder {0}: pcObsLabel(onlineObs)
 #: src/components/connect-settings.tsx
 msgid "Online · {0}"
@@ -8079,6 +8175,10 @@ msgstr "優先度：安定時は高いほど多く使用されます"
 msgid "Privacy"
 msgstr "プライバシー"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Privacy policy URL (optional)"
+msgstr ""
+
 #: src/lib/organizations.ts
 msgid "Problems"
 msgstr "問題"
@@ -8143,6 +8243,14 @@ msgstr "プログラム"
 #: src/components/connect-settings.tsx
 msgid "Programs managed by the paired Connect computer."
 msgstr "ペアリングしたConnectのコンピューターで管理するプログラム。"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Public (browser, desktop or CLI)"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Public client"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Public commands"
@@ -8335,12 +8443,20 @@ msgstr "{summary}の間は録画を続けます。"
 msgid "Recording stopped"
 msgstr "録画を停止しました"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Redirect URIs"
+msgstr ""
+
 #: src/components/live/scene-grid.tsx
 #: src/components/settings-hub.tsx
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 #: src/routes/_app/admin/status.tsx
 msgid "Refresh"
 msgstr "更新"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Register and manage apps that connect to NOALBS Cloud."
+msgstr ""
 
 #: src/components/live/belabox-card.tsx
 msgid "Relay"
@@ -8823,6 +8939,15 @@ msgstr "{name} さんのロール"
 msgid "Roles"
 msgstr "ロール"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Rotate secret"
+msgstr ""
+
+#. placeholder {0}: app.name
+#: src/routes/_app/oauth.apps.tsx
+msgid "Rotate secret for {0}?"
+msgstr ""
+
 #: src/components/live/moblin-card.tsx
 msgid "Round-trip time"
 msgstr "往復時間 (RTT)"
@@ -8903,6 +9028,10 @@ msgstr "保存"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "save {saving}%"
 msgstr "{saving}% お得"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Save changes"
+msgstr ""
 
 #: src/components/scene-rules-section.tsx
 msgid "Save combination"
@@ -9301,6 +9430,10 @@ msgstr "価格を設定"
 #: src/lib/org-audit.ts
 msgid "Set the allocation of {0, plural, one {# client} other {# clients}} to {1}"
 msgstr "{0, plural, other {クライアント # 件}}の割り当てを{1}に設定"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Set the details users see when they connect your app."
+msgstr ""
 
 #: src/lib/support.ts
 msgid "Set the plan"
@@ -10875,6 +11008,10 @@ msgstr "オフラインタイムアウトは 1～1440 分の範囲で指定し�
 msgid "The old address stops working straight away and someone else can take it, so bookmarks and links to this workspace need updating. OBS browser sources keep working."
 msgstr "古いアドレスはすぐに使えなくなり、ほかの人が取得できるようになります。このワークスペースへのブックマークやリンクは更新が必要です。OBSのブラウザソースは引き続き動作します。"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "The old secret will stop working immediately."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "The order must list every stream server of this switcher exactly once"
 msgstr "順序には、このスイッチャーのすべての配信サーバーを 1 回ずつ指定してください"
@@ -11333,6 +11470,10 @@ msgstr "このペアリングコードは期限切れか、すでに確認済み
 #: src/routes/_app/connect.tsx
 msgid "This pairing code has expired"
 msgstr "このペアリングコードは期限切れです"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "This permanently removes the app and disconnects everyone who uses it."
+msgstr ""
 
 #: src/components/belabox/stream-panel.tsx
 msgid "This pipeline has no audio settings."
@@ -11849,6 +11990,10 @@ msgstr "特定のサーバーが同時にライブの間、別のシーンを使
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
 msgstr "エンコーダーが配信する先のアドレスではなく、OBS でフィードを見るときに開くアドレスを使ってください。"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Use valid HTTPS or HTTP loopback redirect URIs without fragments."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."
 msgstr "自分のセッションは自分のアカウントページで管理してください。"
@@ -12016,6 +12161,10 @@ msgstr "OBSプレビューを閲覧しました"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "We’re not offering paid plans at the moment. If you need more capacity or a custom setup, contact us and we’ll work out something that fits."
 msgstr "現在、有料プランは提供していません。より多くの容量やカスタム構成が必要な場合は、お問い合わせください。ご希望に合う方法を検討します。"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Website (optional)"
+msgstr ""
 
 #: src/routes/_app/welcome.tsx
 msgid "Welcome"

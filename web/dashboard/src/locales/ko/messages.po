@@ -1824,6 +1824,10 @@ msgstr "APN 비밀번호"
 msgid "APN username"
 msgstr "APN 사용자 이름"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "App name"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "App privacy policy"
 msgstr ""
@@ -2385,6 +2389,7 @@ msgstr "제거할 수 없어요: {blockedBy}"
 #: src/routes/_app/$workspace/settings/members.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/admin/organizations/index.tsx
+#: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Cancel"
 msgstr "취소"
@@ -2724,6 +2729,10 @@ msgstr "태그 지우기"
 msgid "Click to cue · Shift+click cuts"
 msgstr "클릭하여 큐 · Shift+클릭은 컷"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client ID"
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Client not found"
 msgstr "클라이언트를 찾을 수 없어요"
@@ -2732,6 +2741,22 @@ msgstr "클라이언트를 찾을 수 없어요"
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Client of {0}"
 msgstr "{0}의 클라이언트"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "client secret"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client secret"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client type"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client type cannot be changed after registration."
+msgstr ""
 
 #: src/components/app-shell.tsx
 #: src/components/orgs/org-shell.tsx
@@ -2817,6 +2842,14 @@ msgstr "콘딧 <0>{0}</0>"
 #: src/routes/_app/admin/status.tsx
 msgid "Conduit shards"
 msgstr "콘딧 샤드"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Confidential (server with a client secret)"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Confidential client"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Confirming your payment… this takes a few seconds."
@@ -3029,6 +3062,10 @@ msgstr "연결 테스트"
 msgid "Connects to BELABOX Cloud while OBS is open with the browser source."
 msgstr "OBS가 브라우저 소스와 함께 열려 있는 동안 BELABOX Cloud에 연결돼요."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Contact email (optional)"
+msgstr ""
+
 #: src/components/app-shell.tsx
 msgid "Contact support"
 msgstr "지원팀에 문의"
@@ -3105,6 +3142,10 @@ msgstr "코드 또는 링크를 지금 복사하세요. 다시 표시되지 않�
 #: src/components/orgs/customer-invite-dialog.tsx
 msgid "Copy the link now: it won’t be shown again. It works once and expires {0}."
 msgstr "지금 링크를 복사하세요. 다시 표시되지 않아요. 한 번만 사용할 수 있고 {0} 만료돼요."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Copy this secret now. It won’t be shown again."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Couldn't cancel the subscription with the payment provider, so nothing was deleted. Try again in a moment."
@@ -3233,6 +3274,14 @@ msgstr "방송용 워크스페이스를 만들거나, 팀에서 이미 쓰는 �
 #: src/components/admin/products.tsx
 msgid "Create add-on"
 msgstr "애드온 만들기"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Create an app to get a client ID."
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Create app"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Create browser-source link"
@@ -3481,12 +3530,13 @@ msgstr "{0} 삭제"
 msgid "Delete {0}"
 msgstr "{0} 삭제"
 
+#. placeholder {0}: app.name
 #. placeholder {0}: client.name
 #. placeholder {0}: feed.name
-#. placeholder {0}: organization.name
 #: src/components/feed-dialogs.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
+#: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete {0}?"
 msgstr "{0}을(를) 삭제할까요?"
@@ -3494,6 +3544,10 @@ msgstr "{0}을(를) 삭제할까요?"
 #: src/routes/_app/$workspace/account.tsx
 msgid "Delete account"
 msgstr "계정 삭제"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Delete app"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete client"
@@ -3601,6 +3655,10 @@ msgstr ""
 msgid "Description"
 msgstr "설명"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Description (optional)"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Description (YouTube only)"
 msgstr "설명(YouTube 전용)"
@@ -3613,6 +3671,15 @@ msgstr "방송 대상"
 #: src/routes/login.tsx
 msgid "Dev login"
 msgstr "개발자 로그인"
+
+#: src/components/app-shell.tsx
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer apps"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer docs"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Device removed"
@@ -3644,6 +3711,10 @@ msgstr "비활성화됨"
 #: src/lib/admin.ts
 msgid "Disabled {target}"
 msgstr "{target} 비활성화"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Disabled by NOALBS"
+msgstr ""
 
 #: src/components/belabox/modem-panel.tsx
 #: src/components/belabox/settings-dialog.tsx
@@ -3693,6 +3764,7 @@ msgstr "닫기"
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-list.tsx
 #: src/components/orgs/bulk-dialogs.tsx
+#: src/routes/_app/oauth.apps.tsx
 msgid "Done"
 msgstr "완료"
 
@@ -3806,6 +3878,10 @@ msgstr "{label} 편집"
 #: src/components/live/source-editor.tsx
 msgid "Edit {name}"
 msgstr "{name} 편집"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Edit app"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
@@ -4018,6 +4094,10 @@ msgstr "Enter"
 #: src/lib/api-messages.ts
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
 msgstr "srt://, rtmp://, https:// 같은 스트림 URL을 입력하세요. OBS 컴퓨터의 파일은 OBS에서만 고를 수 있어요."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Enter a valid contact email"
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
@@ -4529,6 +4609,10 @@ msgstr "로그인 방법과 로그인된 곳이에요."
 #: src/routes/integrate-stream-server.tsx
 msgid "HTML"
 msgstr "HTML"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "I agree to the <0>developer terms</0>."
+msgstr ""
 
 #: src/lib/connect.ts
 msgid "If OBS crashes or stops responding on a paired computer, Connect only reports it. It doesn’t restart OBS."
@@ -5357,6 +5441,10 @@ msgstr "이전 항목 더 보기"
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "Load older streams"
 msgstr "이전 방송 더 보기"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Loading apps…"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
@@ -6258,6 +6346,10 @@ msgstr "아직 {0} 봇이 없어요"
 #: src/components/chat/chat-links.tsx
 msgid "No {0} user is called {1}."
 msgstr "{1}(이)라는 {0} 사용자가 없어요."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "No apps yet"
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "no bot connected, so nothing answers"
@@ -7357,6 +7449,10 @@ msgstr "클라이언트 한 곳만"
 msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a number is added when it’s taken)."
 msgstr "한 줄에 클라이언트 하나씩, 최대 {BULK_MAX}곳까지 입력하세요. URL은 이름을 따르며, 이미 사용 중이면 숫자가 붙어요."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "One redirect URI per line. Use HTTPS, or HTTP with 127.0.0.1 or [::1] on any port. Do not include fragments."
+msgstr ""
+
 #. placeholder {0}: pcObsLabel(onlineObs)
 #: src/components/connect-settings.tsx
 msgid "Online · {0}"
@@ -8079,6 +8175,10 @@ msgstr "우선순위: 높을수록 안정적일 때 더 많이 사용돼요"
 msgid "Privacy"
 msgstr "프라이버시"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Privacy policy URL (optional)"
+msgstr ""
+
 #: src/lib/organizations.ts
 msgid "Problems"
 msgstr "문제"
@@ -8143,6 +8243,14 @@ msgstr "프로그램"
 #: src/components/connect-settings.tsx
 msgid "Programs managed by the paired Connect computer."
 msgstr "페어링된 Connect 컴퓨터에서 관리하는 프로그램이에요."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Public (browser, desktop or CLI)"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Public client"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Public commands"
@@ -8335,12 +8443,20 @@ msgstr "{summary}에서 녹화가 유지돼요."
 msgid "Recording stopped"
 msgstr "녹화 중지됨"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Redirect URIs"
+msgstr ""
+
 #: src/components/live/scene-grid.tsx
 #: src/components/settings-hub.tsx
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 #: src/routes/_app/admin/status.tsx
 msgid "Refresh"
 msgstr "새로고침"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Register and manage apps that connect to NOALBS Cloud."
+msgstr ""
 
 #: src/components/live/belabox-card.tsx
 msgid "Relay"
@@ -8823,6 +8939,15 @@ msgstr "{name}의 역할"
 msgid "Roles"
 msgstr "역할"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Rotate secret"
+msgstr ""
+
+#. placeholder {0}: app.name
+#: src/routes/_app/oauth.apps.tsx
+msgid "Rotate secret for {0}?"
+msgstr ""
+
 #: src/components/live/moblin-card.tsx
 msgid "Round-trip time"
 msgstr "왕복 시간 (RTT)"
@@ -8903,6 +9028,10 @@ msgstr "저장"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "save {saving}%"
 msgstr "{saving}% 절약"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Save changes"
+msgstr ""
 
 #: src/components/scene-rules-section.tsx
 msgid "Save combination"
@@ -9301,6 +9430,10 @@ msgstr "가격 설정"
 #: src/lib/org-audit.ts
 msgid "Set the allocation of {0, plural, one {# client} other {# clients}} to {1}"
 msgstr "{0, plural, other {클라이언트 #곳}}의 할당량을 {1}(으)로 설정"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Set the details users see when they connect your app."
+msgstr ""
 
 #: src/lib/support.ts
 msgid "Set the plan"
@@ -10875,6 +11008,10 @@ msgstr "오프라인 시간 제한은 1~1440분 사이여야 해요."
 msgid "The old address stops working straight away and someone else can take it, so bookmarks and links to this workspace need updating. OBS browser sources keep working."
 msgstr "이전 주소는 바로 작동을 멈추고 다른 사람이 가져갈 수 있어요. 이 워크스페이스로 연결된 북마크와 링크는 업데이트해야 해요. OBS 브라우저 소스는 계속 작동해요."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "The old secret will stop working immediately."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "The order must list every stream server of this switcher exactly once"
 msgstr "순서에 이 스위처의 모든 스트림 서버가 정확히 한 번씩 포함되어야 해요"
@@ -11333,6 +11470,10 @@ msgstr "이 페어링 코드는 만료되었거나 이미 확인되었어요. �
 #: src/routes/_app/connect.tsx
 msgid "This pairing code has expired"
 msgstr "이 페어링 코드가 만료되었어요"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "This permanently removes the app and disconnects everyone who uses it."
+msgstr ""
 
 #: src/components/belabox/stream-panel.tsx
 msgid "This pipeline has no audio settings."
@@ -11849,6 +11990,10 @@ msgstr "특정 서버가 동시에 라이브인 동안 다른 장면을 씁니�
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
 msgstr "인코더가 송출하는 주소가 아니라 OBS에서 피드를 볼 때 여는 주소를 사용하세요."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Use valid HTTPS or HTTP loopback redirect URIs without fragments."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."
 msgstr "내 세션은 내 계정 페이지에서 관리하세요."
@@ -12016,6 +12161,10 @@ msgstr "OBS 미리보기 시청"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "We’re not offering paid plans at the moment. If you need more capacity or a custom setup, contact us and we’ll work out something that fits."
 msgstr "현재 유료 플랜을 제공하지 않아요. 더 많은 용량이나 맞춤 구성이 필요하면 문의해 주세요. 맞는 방법을 함께 찾아 드릴게요."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Website (optional)"
+msgstr ""
 
 #: src/routes/_app/welcome.tsx
 msgid "Welcome"

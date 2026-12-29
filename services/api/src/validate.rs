@@ -14,6 +14,7 @@ const RESERVED_SLUGS: &[&str] = &[
     "auth",
     "chat",
     "dashboard",
+    "developer-terms",
     "help",
     "integrate-stream-server",
     "invite",
@@ -135,6 +136,7 @@ mod tests {
         assert!(url_slug("invite").is_err());
         assert!(url_slug("add-server").is_err());
         assert!(url_slug("oauth").is_err());
+        assert!(url_slug("developer-terms").is_err());
         assert!(url_slug("integrate-stream-server").is_err());
         assert!(url_slug("privacy").is_err());
         assert!(url_slug("terms").is_err());

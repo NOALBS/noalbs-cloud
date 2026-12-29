@@ -10,6 +10,7 @@ const NOT_THE_APP = [
   "source",
   "chat",
   "assets",
+  "developer-terms",
   "privacy",
   "terms",
   "licenses",

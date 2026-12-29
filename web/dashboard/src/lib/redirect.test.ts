@@ -23,6 +23,7 @@ describe("safeRedirect", () => {
     expect(safeRedirect("/licenses")).toBe("/");
     expect(safeRedirect("/whats-new#2026-11-02-x")).toBe("/");
     expect(safeRedirect("/landing.html")).toBe("/");
+    expect(safeRedirect("/developer-terms")).toBe("/");
   });
 
   it("stays on this site", () => {
