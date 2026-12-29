@@ -469,43 +469,7 @@ fn enrich_openapi(document: &mut utoipa::openapi::OpenApi, issuer: &str) {
 
 /// Scope-tagged routes for the public API.
 pub fn router() -> OpenApiRouter<ApiState> {
-    let mut router = scoped_router();
-    let components = router
-        .get_openapi_mut()
-        .components
-        .as_mut()
-        .expect("public OpenAPI components");
-    allow_redacted_fields(
-        components,
-        "BelaboxDetails",
-        &[
-            "wifi",
-            "modems",
-            "relay_servers",
-            "relay_accounts",
-            "result",
-        ],
-    );
-    allow_redacted_fields(
-        components,
-        "BelaboxStreamSettings",
-        &[
-            "relay_server",
-            "relay_account",
-            "srtla_address",
-            "srtla_port",
-        ],
-    );
-    with_bearer_auth(router)
-}
-
-fn allow_redacted_fields(components: &mut Components, schema: &str, fields: &[&str]) {
-    let Some(RefOr::T(Schema::Object(object))) = components.schemas.get_mut(schema) else {
-        panic!("expected a public {schema} object schema");
-    };
-    object
-        .required
-        .retain(|property| !fields.contains(&property.as_str()));
+    with_bearer_auth(scoped_router())
 }
 
 pub(crate) fn mount(router: OpenApiRouter<ApiState>, state: &ApiState) -> axum::Router<ApiState> {
