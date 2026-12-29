@@ -41,7 +41,8 @@ export function validContactEmail(value: string): boolean {
   if (!email) return true;
   const [local, domain, ...extra] = email.split("@");
   if (!local || !domain || extra.length > 0 || [...email].length > 320) return false;
-  if (/[\s\p{Cc}()<>,;:\\"[\]]/u.test(local) || local.split(".").some((part) => !part)) return false;
+  if (/[\s\p{Cc}()<>,;:\\"[\]]/u.test(local) || local.split(".").some((part) => !part))
+    return false;
   const labels = domain.split(".");
   return (
     domain.length <= 253 &&
