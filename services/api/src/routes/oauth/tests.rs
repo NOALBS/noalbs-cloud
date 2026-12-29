@@ -572,9 +572,13 @@ async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool
         .await
         .unwrap();
     assert_eq!(invalid.status(), StatusCode::UNAUTHORIZED);
-    assert_eq!(invalid.headers()["x-ratelimit-limit"], "120");
-    assert_eq!(invalid.headers()["x-ratelimit-remaining"], "0");
-    assert!(invalid.headers().contains_key("x-ratelimit-reset"));
+    for name in [
+        "x-ratelimit-limit",
+        "x-ratelimit-remaining",
+        "x-ratelimit-reset",
+    ] {
+        assert!(!invalid.headers().contains_key(name));
+    }
 
     let ip = std::net::Ipv4Addr::LOCALHOST.into();
     let now = std::time::Instant::now();
