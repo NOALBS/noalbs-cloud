@@ -1885,35 +1885,27 @@ async fn sse_stop_signal(
     }
 }
 
+/// Ends an OAuth app's stream when its grant stops covering the switcher. The
+/// access token only has to be valid when the stream opens, not for as long as
+/// it stays open.
 async fn oauth_sse_stop_signal(db: db::DbPool, oauth: Option<OAuthPrincipal>, switcher_id: Uuid) {
     let Some(OAuthPrincipal {
-        token_id,
-        expires_at,
-        ..
+        token_id, grant_id, ..
     }) = oauth
     else {
         std::future::pending::<()>().await;
         return;
     };
-    let remaining = (expires_at - chrono::Utc::now())
-        .to_std()
-        .unwrap_or_default();
     let now = tokio::time::Instant::now();
     let mut recheck = tokio::time::interval_at(now + OAUTH_SSE_RECHECK, OAUTH_SSE_RECHECK);
     recheck.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-    tokio::select! {
-        biased;
-        _ = tokio::time::sleep_until(now + remaining) => {}
-        _ = async {
-            loop {
-                recheck.tick().await;
-                match db::oauth::is_access_token_active_for_switcher(&db, token_id, switcher_id).await {
-                    Ok(false) => break,
-                    Ok(true) => {}
-                    Err(error) => tracing::warn!(%error, "Could not revalidate the SSE access token"),
-                }
-            }
-        } => {}
+    loop {
+        recheck.tick().await;
+        match db::oauth::is_grant_active_for_switcher(&db, grant_id, token_id, switcher_id).await {
+            Ok(false) => break,
+            Ok(true) => {}
+            Err(error) => tracing::warn!(%error, "Could not revalidate the SSE grant"),
+        }
     }
 }
 
