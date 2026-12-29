@@ -451,19 +451,19 @@ async fn limit_oauth_grant(
         return no_grant_headers(&state, ApiError::rate_limited(wait).into_response());
     }
     let Some(token) = token else {
-        return no_grant_headers(&state, next.run(request).await);
+        return next.run(request).await;
     };
     let active =
         match db::oauth::lookup_active_access_token(&env.db, &common::tokens::hash_text(token))
             .await
         {
             Ok(active) => active,
-            Err(error) => return no_grant_headers(&state, ApiError::from(error).into_response()),
+            Err(error) => return ApiError::from(error).into_response(),
         };
     let grant_id = active.as_ref().map(|token| token.grant_id);
     request.extensions_mut().insert(ResolvedBearer(active));
     let Some(grant_id) = grant_id else {
-        return no_grant_headers(&state, next.run(request).await);
+        return next.run(request).await;
     };
     if let Some(ip) = ip {
         state

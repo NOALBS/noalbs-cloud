@@ -10,7 +10,7 @@ use axum::{
     extract::{FromRef, Request},
     http::{HeaderValue, Method, StatusCode, header},
     middleware::{self, Next},
-    response::Response,
+    response::{IntoResponse, Response},
 };
 use db::oauth::OAuthScope;
 use utoipa::{
@@ -34,7 +34,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::{
     app::ApiState,
     permissions::AllowBearerAuth,
-    routes::{ErrorBody, ErrorCode},
+    routes::{ApiError, ErrorBody, ErrorCode},
 };
 
 #[derive(OpenApi)]
@@ -161,7 +161,7 @@ const GRANT_RATE_LIMIT_HEADERS: [(&str, &str); 3] = [
     ),
     (
         "X-RateLimit-Remaining",
-        "Whole requests left in the OAuth grant's budget.",
+        "Whole requests left in the OAuth grant's budget. The rate-limit headers are only sent for a valid access token or on a 429.",
     ),
     (
         "X-RateLimit-Reset",
@@ -210,6 +210,12 @@ fn describe_rate_limit(operation: &mut Operation) {
 async fn bearer_challenge(request: Request, next: Next) -> Response {
     let has_bearer = crate::permissions::has_bearer_header(request.headers());
     let mut response = next.run(request).await;
+    if response.status() == StatusCode::UNAUTHORIZED && !has_bearer {
+        response = ApiError::unauthorized(
+            "Missing access token. Send an OAuth access token in the Authorization header.",
+        )
+        .into_response();
+    }
     let code = response.extensions().get::<ErrorCode>().map(|c| c.0);
     let challenge = match response.status() {
         StatusCode::UNAUTHORIZED => Some(if has_bearer {
@@ -2290,6 +2296,13 @@ mod tests {
                 .get(header::WWW_AUTHENTICATE)
                 .and_then(|v| v.to_str().ok()),
             Some("Bearer")
+        );
+        let body: serde_json::Value = unauthed.json().await.unwrap();
+        assert!(
+            body["error"]["message"]
+                .as_str()
+                .unwrap()
+                .starts_with("Missing access token")
         );
 
         let basic_resp = server
