@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -23,22 +25,24 @@ it("marks secret access and offers revoke only for active grants", () => {
   try {
     act(() =>
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <ConnectedAppList
-            workspaceId="workspace"
-            viewerId="user"
-            grants={[
-              active,
-              {
-                ...active,
-                id: "old",
-                app_name: "Old app",
-                scopes: [],
-                revoked_at: "2026-12-29T00:00:00Z",
-              },
-            ]}
-          />
-        </QueryClientProvider>,
+        <I18nProvider i18n={i18n}>
+          <QueryClientProvider client={new QueryClient()}>
+            <ConnectedAppList
+              workspaceId="workspace"
+              viewerId="user"
+              grants={[
+                active,
+                {
+                  ...active,
+                  id: "old",
+                  app_name: "Old app",
+                  scopes: [],
+                  revoked_at: "2026-12-29T00:00:00Z",
+                },
+              ]}
+            />
+          </QueryClientProvider>
+        </I18nProvider>,
       ),
     );
     const [live, history] = host.querySelectorAll("li");
