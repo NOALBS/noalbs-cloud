@@ -18,7 +18,7 @@ use uuid::Uuid;
 use crate::{
     app::ApiState,
     oauth::LoginPlatform,
-    permissions::{SwitcherAuthorized, SwitcherControl},
+    permissions::{ScopeStreamInfoWrite, SwitcherAuthorized, SwitcherControl},
     routes::{ApiError, ApiResult, ErrorBody, chat_bots::ChatPlatform},
 };
 
@@ -139,7 +139,7 @@ async fn destination(state: &ApiState, switcher: Uuid, channel: Uuid) -> ApiResu
 }
 
 #[derive(Serialize, ToSchema)]
-struct Capability {
+pub(crate) struct Capability {
     channel_id: Uuid,
     display_name: String,
     platform: ChatPlatform,
@@ -151,9 +151,9 @@ struct Capability {
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info", tag = "stream-info",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     responses((status = OK, body = Vec<Capability>), (status = FORBIDDEN, body = ErrorBody)))]
-async fn capabilities(
+pub(crate) async fn capabilities(
     State(state): State<ApiState>,
-    access: SwitcherAuthorized<SwitcherControl>,
+    access: SwitcherAuthorized<SwitcherControl, ScopeStreamInfoWrite>,
 ) -> ApiResult<Json<Vec<Capability>>> {
     let rows = db::stream_info::destinations(&state.db, access.into_access().switcher.id).await?;
     Ok(Json(
@@ -175,7 +175,7 @@ async fn capabilities(
 
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
-struct Update {
+pub(crate) struct Update {
     fields: Fields,
     targets: Vec<Target>,
 }
@@ -186,9 +186,9 @@ struct Update {
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = Update,
     responses((status = OK, body = Vec<Outcome>), (status = BAD_REQUEST, body = ErrorBody)))]
-async fn update(
+pub(crate) async fn update(
     State(state): State<ApiState>,
-    access: SwitcherAuthorized<SwitcherControl>,
+    access: SwitcherAuthorized<SwitcherControl, ScopeStreamInfoWrite>,
     Json(update): Json<Update>,
 ) -> ApiResult<Json<Vec<Outcome>>> {
     let access = access.into_access();
@@ -208,7 +208,7 @@ async fn update(
 }
 
 #[derive(Deserialize)]
-struct Current {
+pub(crate) struct Current {
     broadcast_id: Option<String>,
 }
 
@@ -217,9 +217,9 @@ struct Current {
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("channel_id" = Uuid, Path),
            ("broadcast_id" = Option<String>, Query)),
     responses((status = OK, body = Metadata), (status = CONFLICT, body = ErrorBody)))]
-async fn current(
+pub(crate) async fn current(
     State(state): State<ApiState>,
-    access: SwitcherAuthorized<SwitcherControl>,
+    access: SwitcherAuthorized<SwitcherControl, ScopeStreamInfoWrite>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Query(query): Query<Current>,
 ) -> ApiResult<Json<Metadata>> {
@@ -237,13 +237,13 @@ async fn current(
 }
 
 #[derive(Deserialize, ToSchema)]
-struct CategorySearch {
+pub(crate) struct CategorySearch {
     query: String,
     channel_ids: Vec<Uuid>,
 }
 
 #[derive(Serialize, ToSchema)]
-struct CategoryResult {
+pub(crate) struct CategoryResult {
     channel_id: Uuid,
     categories: Vec<Category>,
     error: Option<&'static str>,
@@ -254,9 +254,9 @@ struct CategoryResult {
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = CategorySearch,
     responses((status = OK, body = Vec<CategoryResult>), (status = BAD_REQUEST, body = ErrorBody)))]
-async fn categories(
+pub(crate) async fn categories(
     State(state): State<ApiState>,
-    access: SwitcherAuthorized<SwitcherControl>,
+    access: SwitcherAuthorized<SwitcherControl, ScopeStreamInfoWrite>,
     Json(search): Json<CategorySearch>,
 ) -> ApiResult<Json<Vec<CategoryResult>>> {
     let access = access.into_access();
@@ -308,7 +308,7 @@ async fn categories(
 }
 
 #[derive(Deserialize)]
-struct BroadcastQuery {
+pub(crate) struct BroadcastQuery {
     status: Option<String>,
     page_token: Option<String>,
 }
@@ -318,9 +318,9 @@ struct BroadcastQuery {
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("channel_id" = Uuid, Path),
            ("status" = Option<String>, Query), ("page_token" = Option<String>, Query)),
     responses((status = OK, body = BroadcastPage), (status = CONFLICT, body = ErrorBody)))]
-async fn broadcasts(
+pub(crate) async fn broadcasts(
     State(state): State<ApiState>,
-    access: SwitcherAuthorized<SwitcherControl>,
+    access: SwitcherAuthorized<SwitcherControl, ScopeStreamInfoWrite>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Query(query): Query<BroadcastQuery>,
 ) -> ApiResult<Json<BroadcastPage>> {
@@ -359,13 +359,13 @@ struct PresetCategories {
 
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
-struct PresetInput {
+pub(crate) struct PresetInput {
     name: String,
     values: PresetFields,
 }
 
 #[derive(Serialize, ToSchema)]
-struct PresetDto {
+pub(crate) struct PresetDto {
     id: Uuid,
     name: String,
     values: PresetFields,
@@ -417,9 +417,9 @@ async fn save_preset(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/presets", tag = "stream-info",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     responses((status = OK, body = Vec<PresetDto>), (status = FORBIDDEN, body = ErrorBody)))]
-async fn list_presets(
+pub(crate) async fn list_presets(
     State(state): State<ApiState>,
-    access: SwitcherAuthorized<SwitcherControl>,
+    access: SwitcherAuthorized<SwitcherControl, ScopeStreamInfoWrite>,
 ) -> ApiResult<Json<Vec<PresetDto>>> {
     let presets = db::stream_info::presets(&state.db, access.into_access().switcher.id).await?;
     Ok(Json(
@@ -435,9 +435,9 @@ async fn list_presets(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = PresetInput,
     responses((status = OK, body = PresetDto), (status = CONFLICT, body = ErrorBody)))]
-async fn create_preset(
+pub(crate) async fn create_preset(
     State(state): State<ApiState>,
-    access: SwitcherAuthorized<SwitcherControl>,
+    access: SwitcherAuthorized<SwitcherControl, ScopeStreamInfoWrite>,
     Json(input): Json<PresetInput>,
 ) -> ApiResult<Json<PresetDto>> {
     save_preset(&state, access.into_access().switcher.id, None, input).await
@@ -448,9 +448,9 @@ async fn create_preset(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("preset_id" = Uuid, Path)),
     request_body = PresetInput,
     responses((status = OK, body = PresetDto), (status = NOT_FOUND, body = ErrorBody)))]
-async fn replace_preset(
+pub(crate) async fn replace_preset(
     State(state): State<ApiState>,
-    access: SwitcherAuthorized<SwitcherControl>,
+    access: SwitcherAuthorized<SwitcherControl, ScopeStreamInfoWrite>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Json(input): Json<PresetInput>,
 ) -> ApiResult<Json<PresetDto>> {
@@ -468,9 +468,9 @@ async fn replace_preset(
 #[utoipa::path(delete, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-info/presets/{preset_id}", tag = "stream-info",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("preset_id" = Uuid, Path)),
     responses((status = NO_CONTENT), (status = NOT_FOUND, body = ErrorBody)))]
-async fn delete_preset(
+pub(crate) async fn delete_preset(
     State(state): State<ApiState>,
-    access: SwitcherAuthorized<SwitcherControl>,
+    access: SwitcherAuthorized<SwitcherControl, ScopeStreamInfoWrite>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
 ) -> ApiResult<StatusCode> {
     let (_, _, preset) = path;

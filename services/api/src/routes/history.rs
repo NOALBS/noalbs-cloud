@@ -20,9 +20,14 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAccess, SwitcherAuthorized, SwitcherManage, SwitcherView},
-    routes::{ApiError, ApiResult, ErrorBody, stream_servers::StreamServerKindDto},
-    screenshots,
+    permissions::{
+        ScopeSecretsRead, ScopeSwitchersRead, SwitcherAccess, SwitcherAuthorized, SwitcherManage,
+        SwitcherView,
+    },
+    routes::{
+        ApiError, ApiResult, ErrorBody, feed::ConnectVisibility,
+        stream_servers::StreamServerKindDto,
+    },
 };
 
 pub fn router() -> OpenApiRouter<ApiState> {
@@ -126,6 +131,14 @@ pub struct StreamDetailDto {
     pub events: Vec<SwitcherEvent>,
 }
 
+impl StreamDetailDto {
+    fn redact_events(&mut self, visibility: ConnectVisibility) {
+        for event in &mut self.events {
+            visibility.redact_event(event);
+        }
+    }
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct RawPointDto {
     pub at: DateTime<Utc>,
@@ -221,9 +234,9 @@ fn range(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/streams", tag = "history",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), StreamsQuery),
     responses((status = OK, body = Vec<StreamSummaryDto>), (status = FORBIDDEN, body = ErrorBody)))]
-async fn list_streams(
+pub(crate) async fn list_streams(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
     Query(query): Query<StreamsQuery>,
 ) -> ApiResult<Json<Vec<StreamSummaryDto>>> {
     let access = authorized.into_access();
@@ -240,18 +253,17 @@ async fn list_streams(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("stream_id" = Uuid, Path), RangeQuery),
     responses((status = OK, body = StreamDetailDto), (status = BAD_REQUEST, body = ErrorBody),
         (status = NOT_FOUND, body = ErrorBody)))]
-async fn get_stream(
+pub(crate) async fn get_stream(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Query(query): Query<RangeQuery>,
 ) -> ApiResult<Json<StreamDetailDto>> {
     let (_, _, stream_id) = path;
     let access = authorized.into_access();
-    let can_view_programs = screenshots::connect_allowed(
-        access.switcher.connect_programs,
-        screenshots::viewer_for(&state, &access.workspace).await?,
-    );
+    let visibility =
+        ConnectVisibility::for_request(&state, &access.workspace, access.switcher.connect_programs)
+            .await?;
     let summary = find_stream(&state, &access, stream_id).await?;
     let (from, to) = range(&summary.stream, query.from, query.to)?;
     let step = step_seconds(from, to, MAX_POINTS);
@@ -293,7 +305,7 @@ async fn get_stream(
         }
     }
 
-    Ok(Json(StreamDetailDto {
+    let mut dto = StreamDetailDto {
         stream: summary.into(),
         sources: sources
             .into_iter()
@@ -310,18 +322,16 @@ async fn get_stream(
         events: events
             .into_iter()
             .filter_map(|row| {
-                let mut event = SwitcherEvent {
+                Some(SwitcherEvent {
                     id: row.id,
                     created_at: row.created_at,
                     detail: EventDetail::from_parts(&row.kind, row.data)?,
-                };
-                if !can_view_programs {
-                    event.detail.redact_program_details();
-                }
-                Some(event)
+                })
             })
             .collect(),
-    }))
+    };
+    dto.redact_events(visibility);
+    Ok(Json(dto))
 }
 
 /// Delete a stream from the history.
@@ -350,9 +360,9 @@ async fn delete_stream(
     responses((status = OK, body = RawSeriesDto), (status = BAD_REQUEST, body = ErrorBody),
         (status = FORBIDDEN, description = "`support_secret` for NOALBS support", body = ErrorBody),
         (status = NOT_FOUND, body = ErrorBody)))]
-async fn stream_raw(
+pub(crate) async fn stream_raw(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSecretsRead>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Query(query): Query<RawQuery>,
 ) -> ApiResult<Json<RawSeriesDto>> {
@@ -421,10 +431,56 @@ async fn upkeep(db: &db::DbPool) {
 mod tests {
     use chrono::{DateTime, TimeDelta, Utc};
 
-    use super::{floor_to_bucket, step_seconds};
+    use serde_json::json;
+    use uuid::Uuid;
+
+    use super::{
+        ConnectVisibility, StreamDetailDto, StreamSummaryDto, floor_to_bucket, step_seconds,
+    };
 
     fn at(rfc3339: &str) -> DateTime<Utc> {
         DateTime::parse_from_rfc3339(rfc3339).unwrap().to_utc()
+    }
+
+    #[test]
+    fn history_detail_redacts_connect_program_fields_but_keeps_the_actor() {
+        let at = at("2026-09-01T20:00:00Z");
+        let mut dto = StreamDetailDto {
+            stream: StreamSummaryDto {
+                id: Uuid::new_v4(),
+                started_at: at,
+                ended_at: None,
+                duration_seconds: 0,
+                live_seconds: 0,
+                low_seconds: 0,
+                offline_seconds: 0,
+                auto_switches: 0,
+            },
+            sources: vec![],
+            from: at,
+            to: at,
+            step_seconds: 10,
+            series: vec![],
+            events: vec![
+                serde_json::from_value(json!({
+                    "id": Uuid::new_v4(), "created_at": at, "kind": "connect_program_command",
+                    "data": {"action": "started", "program": {
+                        "id": Uuid::new_v4(), "name": "Helper", "path": "/private/helper"
+                    }, "by": "Streamer (Web)"}
+                }))
+                .unwrap(),
+            ],
+        };
+        dto.redact_events(ConnectVisibility::Full);
+        let cookie = serde_json::to_value(&dto).unwrap();
+        assert_eq!(
+            cookie["events"][0]["data"]["program"]["path"],
+            "/private/helper"
+        );
+        dto.redact_events(ConnectVisibility::Hidden);
+        let bearer = serde_json::to_value(&dto).unwrap();
+        assert!(bearer["events"][0]["data"]["program"].get("path").is_none());
+        assert_eq!(bearer["events"][0]["data"]["by"], "Streamer (Web)");
     }
 
     #[test]

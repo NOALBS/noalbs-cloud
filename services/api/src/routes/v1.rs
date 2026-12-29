@@ -7,12 +7,28 @@
 //! duplicating business logic.
 
 use axum::{
-    extract::Request,
-    http::{HeaderValue, StatusCode, header},
+    extract::{FromRef, Request},
+    http::{HeaderValue, Method, StatusCode, header},
     middleware::{self, Next},
     response::Response,
 };
-use utoipa::OpenApi;
+use db::oauth::OAuthScope;
+use utoipa::{
+    OpenApi,
+    openapi::{
+        Ref, RefOr, Server,
+        content::Content,
+        extensions::Extensions,
+        header::Header,
+        path::{Operation, PathItem},
+        response::Response as OpenApiResponse,
+        schema::{Components, ObjectBuilder, Schema, Type},
+        security::{
+            AuthorizationCode, Flow, HttpAuthScheme, HttpBuilder, OAuth2, SecurityRequirement,
+            SecurityScheme,
+        },
+    },
+};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
@@ -28,10 +44,174 @@ use crate::{
         version = "1",
         description = "OAuth2-authenticated public API for NOALBS Cloud workspaces and switchers."
     ),
-    servers((url = "/api/v1", description = "NOALBS Cloud Public API v1")),
-    components(schemas(ErrorBody))
+    components(schemas(
+        ErrorBody, live::SwitcherStatus, live::BelaboxStatus, live::MoblinStatus,
+        live::StatsSample, live::SwitcherEvent, live::AudioUpdate
+    )),
+    tags(
+        (name = "workspaces", description = "Workspace identity and settings."),
+        (name = "plans", description = "Workspace plan and feature limits, without billing details."),
+        (name = "switchers", description = "List and inspect switchers; configure automatic switching."),
+        (name = "live", description = "Live status, audio, and activity, including server-sent events."),
+        (name = "feed", description = "Read OBS scenes, audio and stats, and control the live feed."),
+        (name = "history", description = "Previous streams and their recorded events and stats."),
+        (name = "markers", description = "Markers recorded during a stream."),
+        (name = "aitum", description = "Inspect and control Aitum Multistream destinations."),
+        (name = "belabox", description = "Control BELABOX streaming, networking, and device configuration."),
+        (name = "moblin", description = "Control Moblin and read its connection details."),
+        (name = "stream-info", description = "Read and update broadcast metadata, categories, and presets."),
+        (name = "scene-rules", description = "Manage the rules that select scenes from stream-server combinations."),
+        (name = "stream-servers", description = "Manage stream servers, their priority, and scene overrides."),
+        (name = "chat", description = "Manage chat settings, commands, channels, and ignored chatters.")
+    )
 )]
 struct V1ApiDoc;
+
+const OAUTH2_SCHEME: &str = "oauth2";
+const PRODUCTION_ISSUER: &str = "https://noalbs.com";
+
+fn add_security_schemes(components: &mut Components, issuer: &str) {
+    let scopes = OAuthScope::ALL
+        .iter()
+        .map(|scope| {
+            let description = match scope {
+                OAuthScope::WorkspaceRead => "Read workspace name, plan, and settings",
+                OAuthScope::SwitchersRead => "Read switchers, live status, scenes, events, stream history, and normal stats",
+                OAuthScope::SwitchersControl => "Switch scenes, control streaming/recording, auto-switch, fix feed, and mute audio",
+                OAuthScope::StreamInfoWrite => "Read and update stream title, category, broadcasts, and presets",
+                OAuthScope::DevicesControl => "Remote control BELABOX and Moblin devices",
+                OAuthScope::SwitchersManage => "Manage triggers, behaviour, scenes config, scene rules, stream servers, and chat settings",
+                OAuthScope::SecretsRead => "Read stats URLs, stream keys/credentials, raw stats, and Moblin connection details",
+            };
+            (scope.as_str(), description)
+        })
+        .collect();
+    let mut oauth2 = OAuth2::new([Flow::AuthorizationCode(AuthorizationCode::new(
+        format!("{issuer}/oauth/authorize"),
+        format!("{issuer}/api/oauth/token"),
+        scopes,
+    ))]);
+    oauth2.description = Some("OAuth2 authorization code with PKCE (S256). Send the access token in the Authorization: Bearer header.".into());
+    components.add_security_scheme(OAUTH2_SCHEME, SecurityScheme::OAuth2(oauth2));
+    components.add_security_scheme(
+        "bearerAuth",
+        SecurityScheme::Http(
+            HttpBuilder::new()
+                .scheme(HttpAuthScheme::Bearer)
+                .bearer_format("opaque")
+                .description(Some(
+                    "An OAuth2 access token. Each operation still requires its declared scope.",
+                ))
+                .build(),
+        ),
+    );
+}
+
+fn operation_mut<'a>(item: &'a mut PathItem, method: &Method) -> Option<&'a mut Operation> {
+    match *method {
+        Method::GET => item.get.as_mut(),
+        Method::PUT => item.put.as_mut(),
+        Method::POST => item.post.as_mut(),
+        Method::DELETE => item.delete.as_mut(),
+        Method::OPTIONS => item.options.as_mut(),
+        Method::HEAD => item.head.as_mut(),
+        Method::PATCH => item.patch.as_mut(),
+        Method::TRACE => item.trace.as_mut(),
+        _ if method.as_str() == "QUERY" => item.query.as_mut(),
+        _ => item.additional_operations.get_mut(method.as_str()),
+    }
+}
+
+fn describe_auth_response(
+    operation: &mut Operation,
+    status: &str,
+    description: &str,
+    challenge: &str,
+) {
+    let response = operation
+        .responses
+        .responses
+        .entry(status.into())
+        .or_insert_with(|| OpenApiResponse::new("").into());
+    let RefOr::T(response) = response else {
+        return;
+    };
+    if !response.description.is_empty() {
+        response.description.push_str("\n\n");
+    }
+    response.description.push_str(description);
+    response
+        .content
+        .entry("application/json".into())
+        .or_insert_with(|| Content::new(Some(Ref::from_schema_name("ErrorBody"))).into());
+    response
+        .headers
+        .entry("WWW-Authenticate".into())
+        .or_insert_with(|| {
+            let mut header = Header::new(ObjectBuilder::new().schema_type(Type::String).build());
+            header.description = Some(challenge.into());
+            header.into()
+        });
+}
+
+const GRANT_RATE_LIMIT_HEADERS: [(&str, &str); 3] = [
+    (
+        "X-RateLimit-Limit",
+        "Maximum requests in the OAuth grant's burst budget.",
+    ),
+    (
+        "X-RateLimit-Remaining",
+        "Whole requests left in the OAuth grant's budget.",
+    ),
+    (
+        "X-RateLimit-Reset",
+        "Unix timestamp in seconds when the OAuth grant's budget is projected to be full again if no more requests are made.",
+    ),
+];
+
+fn rate_limit_header(description: &str) -> Header {
+    let mut header = Header::new(ObjectBuilder::new().schema_type(Type::Integer).build());
+    header.description = Some(description.into());
+    header
+}
+
+fn describe_rate_limit(operation: &mut Operation) {
+    let responses = &mut operation.responses.responses;
+    let rejected = responses.entry("429".into()).or_insert_with(|| {
+        OpenApiResponse::new(
+            "Too Many Requests: `rate_limited`. The request exceeded the OAuth grant's budget or another applicable request limit. Wait for `Retry-After` before retrying.",
+        ).into()
+    });
+    if let RefOr::T(response) = rejected {
+        response
+            .content
+            .entry("application/json".into())
+            .or_insert_with(|| Content::new(Some(Ref::from_schema_name("ErrorBody"))).into());
+        response
+            .headers
+            .entry("Retry-After".into())
+            .or_insert_with(|| rate_limit_header("Seconds to wait before retrying.").into());
+    }
+    for response in responses.values_mut() {
+        if let RefOr::T(response) = response {
+            for (name, description) in GRANT_RATE_LIMIT_HEADERS {
+                response
+                    .headers
+                    .entry(name.into())
+                    .or_insert_with(|| rate_limit_header(description).into());
+            }
+        }
+    }
+}
+
+fn allow_redacted_fields(components: &mut Components, schema: &str, fields: &[&str]) {
+    let Some(RefOr::T(Schema::Object(object))) = components.schemas.get_mut(schema) else {
+        panic!("expected a public {schema} object schema");
+    };
+    object
+        .required
+        .retain(|property| !fields.contains(&property.as_str()));
+}
 
 /// Attaches RFC 6750 `WWW-Authenticate: Bearer` challenges to `/v1` auth errors
 /// so OAuth2 clients can distinguish missing credentials, invalid/expired tokens,
@@ -60,29 +240,302 @@ async fn bearer_challenge(request: Request, next: Next) -> Response {
     response
 }
 
-/// The `/v1` proof set of scope-tagged routes, reusing existing handlers.
+macro_rules! v1_path {
+    (W, $suffix:literal) => {
+        concat!("/workspaces/{workspace_id}", $suffix)
+    };
+    (S, $suffix:literal) => {
+        concat!(
+            "/workspaces/{workspace_id}/switchers/{switcher_id}",
+            $suffix
+        )
+    };
+}
+
+macro_rules! v1_routes {
+    ($($scope:ident { $($method:ident $prefix:ident $suffix:literal => $handler:path,)* })*) => {
+        pub(crate) const V1_ROUTES: &[(Method, &str, OAuthScope)] = &[
+            $($( (Method::$method, v1_path!($prefix, $suffix), OAuthScope::$scope), )*)*
+        ];
+
+        fn scoped_router() -> OpenApiRouter<ApiState> {
+            OpenApiRouter::with_openapi(V1ApiDoc::openapi())
+                $($( .routes(routes!($handler)) )*)*
+        }
+    };
+}
+
+v1_routes! {
+    WorkspaceRead {
+        GET W "" => crate::routes::workspaces::get_workspace,
+        GET W "/plan" => crate::routes::plans::workspace_plan_v1,
+    }
+    SwitchersRead {
+        GET W "/switchers" => crate::routes::switchers::list_switchers,
+        GET S "" => crate::routes::switchers::get_switcher,
+        GET S "/events" => crate::routes::feed::list_events,
+        GET S "/obs/scenes" => crate::routes::feed::obs_scenes,
+        GET S "/obs/scene-layout" => crate::routes::feed::scene_layout,
+        GET S "/obs/transitions" => crate::routes::feed::obs_transitions,
+        GET S "/obs/audio" => crate::routes::feed::obs_audio,
+        GET S "/live" => crate::routes::feed::live_feed,
+        GET S "/obs/audio/live" => crate::routes::feed::audio_feed,
+        GET S "/obs/stats" => crate::routes::feed::obs_stats,
+        GET S "/streams" => crate::routes::history::list_streams,
+        GET S "/streams/{stream_id}" => crate::routes::history::get_stream,
+        GET S "/streams/{stream_id}/markers" => crate::routes::markers::list_markers,
+        GET S "/aitum/destinations" => crate::routes::aitum::destinations,
+    }
+    SwitchersControl {
+        POST S "/obs/scene" => crate::routes::feed::switch_scene,
+        POST S "/obs/stream" => crate::routes::feed::set_streaming,
+        POST S "/obs/record" => crate::routes::feed::set_recording,
+        PUT S "/auto-switch" => crate::routes::feed::set_auto_switch,
+        POST S "/obs/fix" => crate::routes::feed::fix_feed,
+        POST S "/obs/audio/mute" => crate::routes::feed::set_input_muted,
+        POST S "/aitum/stream" => crate::routes::aitum::set_stream,
+    }
+    StreamInfoWrite {
+        GET S "/stream-info" => crate::routes::stream_info::capabilities,
+        PATCH S "/stream-info" => crate::routes::stream_info::update,
+        GET S "/stream-info/{channel_id}" => crate::routes::stream_info::current,
+        POST S "/stream-info/categories" => crate::routes::stream_info::categories,
+        GET S "/stream-info/{channel_id}/broadcasts" => crate::routes::stream_info::broadcasts,
+        GET S "/stream-info/presets" => crate::routes::stream_info::list_presets,
+        POST S "/stream-info/presets" => crate::routes::stream_info::create_preset,
+        PUT S "/stream-info/presets/{preset_id}" => crate::routes::stream_info::replace_preset,
+        DELETE S "/stream-info/presets/{preset_id}" => crate::routes::stream_info::delete_preset,
+    }
+    DevicesControl {
+        GET S "/belabox/details" => crate::routes::belabox::get_belabox_details,
+        POST S "/belabox/stream" => crate::routes::belabox::set_belabox_streaming,
+        PUT S "/belabox/bitrate" => crate::routes::belabox::set_belabox_bitrate,
+        PUT S "/belabox/interfaces/{name}" => crate::routes::belabox::set_belabox_interface,
+        PUT S "/belabox/settings" => crate::routes::belabox::set_belabox_settings,
+        POST S "/belabox/wifi/scan" => crate::routes::belabox::scan_belabox_wifi,
+        POST S "/belabox/wifi/connect" => crate::routes::belabox::connect_belabox_wifi,
+        POST S "/belabox/wifi/disconnect" => crate::routes::belabox::disconnect_belabox_wifi,
+        PUT S "/belabox/wifi/{device}/hotspot" => crate::routes::belabox::set_belabox_hotspot,
+        POST S "/belabox/modems/{modem_id}/scan" => crate::routes::belabox::scan_belabox_modem,
+        POST S "/belabox/wifi/networks" => crate::routes::belabox::add_belabox_wifi,
+        DELETE S "/belabox/wifi/networks/{uuid}" => crate::routes::belabox::forget_belabox_wifi,
+        PUT S "/belabox/wifi/{device}/hotspot/config" => crate::routes::belabox::set_belabox_hotspot_config,
+        PUT S "/belabox/modems/{modem_id}" => crate::routes::belabox::set_belabox_modem,
+        POST S "/moblin/stream" => crate::routes::moblin::set_moblin_streaming,
+        POST S "/moblin/record" => crate::routes::moblin::set_moblin_recording,
+        POST S "/moblin/mute" => crate::routes::moblin::set_moblin_muted,
+        POST S "/moblin/torch" => crate::routes::moblin::set_moblin_torch,
+        POST S "/moblin/stealth-mode" => crate::routes::moblin::set_moblin_stealth_mode,
+        PUT S "/moblin/bitrate-preset" => crate::routes::moblin::set_moblin_bitrate_preset,
+        PUT S "/moblin/scene" => crate::routes::moblin::set_moblin_scene,
+        PUT S "/moblin/zoom" => crate::routes::moblin::set_moblin_zoom,
+        PUT S "/moblin/zoom-preset" => crate::routes::moblin::set_moblin_zoom_preset,
+        PUT S "/moblin/connection-priorities" => crate::routes::moblin::set_moblin_connection_priorities,
+        PUT S "/moblin/connections/{connection_id}" => crate::routes::moblin::set_moblin_connection,
+    }
+    SwitchersManage {
+        PUT S "/triggers" => crate::routes::switchers::set_triggers,
+        PUT S "/behaviour" => crate::routes::switchers::set_behaviour,
+        PUT S "/scenes" => crate::routes::switchers::set_scenes,
+        GET S "/scene-rules" => crate::routes::scene_rules::list_scene_rules,
+        POST S "/scene-rules" => crate::routes::scene_rules::create_scene_rule,
+        PUT S "/scene-rules/{scene_rule_id}" => crate::routes::scene_rules::update_scene_rule,
+        DELETE S "/scene-rules/{scene_rule_id}" => crate::routes::scene_rules::delete_scene_rule,
+        PUT S "/scene-rules/order" => crate::routes::scene_rules::reorder_scene_rules,
+        GET S "/stream-servers" => crate::routes::stream_servers::list_stream_servers,
+        POST S "/stream-servers" => crate::routes::stream_servers::create_stream_server,
+        PATCH S "/stream-servers/{stream_server_id}" => crate::routes::stream_servers::update_stream_server,
+        DELETE S "/stream-servers/{stream_server_id}" => crate::routes::stream_servers::delete_stream_server,
+        PUT S "/stream-servers/{stream_server_id}/overrides" => crate::routes::stream_servers::set_overrides,
+        PUT S "/stream-servers/order" => crate::routes::stream_servers::reorder_stream_servers,
+        GET S "/chat" => crate::routes::chat::get_chat,
+        PUT S "/chat/settings" => crate::routes::chat::set_chat_settings,
+        PUT S "/chat/commands/{command}" => crate::routes::chat::set_command,
+        POST S "/chat/aliases" => crate::routes::chat::add_alias,
+        DELETE S "/chat/aliases/{alias}" => crate::routes::chat::remove_alias,
+        DELETE S "/chat/channels/{channel_id}" => crate::routes::chat::unlink_channel,
+        PUT S "/chat/channels/{channel_id}" => crate::routes::chat::set_channel_link,
+        POST S "/chat/ignored" => crate::routes::chat::ignore_chatter,
+        DELETE S "/chat/ignored/{platform}/{user_id}" => crate::routes::chat::unignore_chatter,
+    }
+    SecretsRead {
+        GET S "/streams/{stream_id}/raw" => crate::routes::history::stream_raw,
+        GET S "/moblin/connection" => crate::routes::switchers::moblin_connection,
+    }
+}
+
+fn describe_operation(path: &str, operation: &mut Operation) {
+    let Some(suffix) = path.strip_prefix(v1_path!(S, "")) else {
+        return;
+    };
+    if suffix == "/belabox/details" {
+        let description = operation.description.get_or_insert_with(String::new);
+        if !description.is_empty() {
+            description.push_str("\n\n");
+        }
+        description.push_str(
+            "Without `secrets:read`, the response omits WiFi, modem, relay, and SRTLA configuration details, and the result of the last WiFi or hotspot request.",
+        );
+    }
+    let tag = match suffix {
+        "/live" | "/obs/audio/live" | "/events" => "live",
+        "/auto-switch" => "feed",
+        "/aitum/destinations" => {
+            operation.summary =
+                Some("List Aitum Multistream destinations and their output status.".into());
+            "aitum"
+        }
+        "/aitum/stream" => {
+            operation.summary =
+                Some("Start or stop streaming to an Aitum Multistream destination.".into());
+            "aitum"
+        }
+        "/streams/{stream_id}/markers" => "markers",
+        _ if suffix.starts_with("/obs/") => "feed",
+        _ if suffix.starts_with("/scene-rules") => "scene-rules",
+        _ if suffix.starts_with("/stream-servers") => "stream-servers",
+        _ if suffix.starts_with("/moblin/") => "moblin",
+        _ => return,
+    };
+    operation.tags = Some(vec![tag.into()]);
+
+    let events: &[(&str, &str, bool)] = match suffix {
+        "/live" => &[
+            ("status", "SwitcherStatus", true),
+            ("belabox", "BelaboxStatus", true),
+            ("moblin", "MoblinStatus", true),
+            ("stats", "StatsSample", false),
+            ("event", "SwitcherEvent", false),
+        ],
+        "/obs/audio/live" => &[("audio", "AudioUpdate", false)],
+        _ => return,
+    };
+    let Some(RefOr::T(response)) = operation.responses.responses.get_mut("200") else {
+        return;
+    };
+    let mut content = Content::new(Some(ObjectBuilder::new().schema_type(Type::String).build()));
+    response.description = "Server-sent events with JSON in each data field. See x-sse-events for payload schemas. The stream closes when OAuth access ends. Opening or reconnecting costs one request from the grant budget; events and keepalives do not count.".into();
+    let payloads = serde_json::Value::Object(
+        events
+            .iter()
+            .map(|(event, schema, nullable)| {
+                let reference =
+                    serde_json::json!({"$ref": format!("#/components/schemas/{schema}")});
+                let payload = if *nullable {
+                    serde_json::json!({"oneOf": [reference, {"type": "null"}]})
+                } else {
+                    reference
+                };
+                (event.to_string(), payload)
+            })
+            .collect(),
+    );
+    content.extensions = Some(Extensions::from_iter([("x-sse-events", payloads)]));
+    response
+        .content
+        .insert("text/event-stream".into(), content.into());
+}
+
+fn enrich_openapi(document: &mut utoipa::openapi::OpenApi, issuer: &str) {
+    let mut server = Server::new(format!("{issuer}/api/v1"));
+    server.description = Some("NOALBS Cloud Public API v1".into());
+    document.servers = Some(vec![server]);
+    let components = document.components.get_or_insert_with(Components::new);
+    add_security_schemes(components, issuer);
+    allow_redacted_fields(
+        components,
+        "BelaboxDetails",
+        &[
+            "wifi",
+            "modems",
+            "relay_servers",
+            "relay_accounts",
+            "result",
+        ],
+    );
+    allow_redacted_fields(
+        components,
+        "BelaboxStreamSettings",
+        &[
+            "relay_server",
+            "relay_account",
+            "srtla_address",
+            "srtla_port",
+        ],
+    );
+
+    for (method, path, scope) in V1_ROUTES {
+        let operation = document
+            .paths
+            .paths
+            .get_mut(*path)
+            .and_then(|item| operation_mut(item, method))
+            .unwrap_or_else(|| panic!("missing public OpenAPI operation: {method} {path}"));
+        operation.security = Some(vec![SecurityRequirement::new(
+            OAUTH2_SCHEME,
+            [scope.as_str()],
+        )]);
+        describe_operation(path, operation);
+        describe_auth_response(
+            operation,
+            "401",
+            "Unauthorized: the access token is missing, invalid, or expired. See the `WWW-Authenticate: Bearer` challenge.",
+            "Bearer challenge. An invalid or expired token returns `Bearer error=\"invalid_token\"`.",
+        );
+        let forbidden = if path.contains("{switcher_id}") {
+            "Forbidden: the user's current permissions or the grant do not allow this request. A missing scope returns `insufficient_scope`; an excluded switcher returns `switcher_not_in_grant`; a different workspace returns `workspace_not_in_grant`."
+        } else {
+            "Forbidden: the user's current permissions or the grant do not allow this request. A missing scope returns `insufficient_scope`; a different workspace returns `workspace_not_in_grant`."
+        };
+        describe_auth_response(
+            operation,
+            "403",
+            forbidden,
+            "For a missing scope only: `WWW-Authenticate: Bearer error=\"insufficient_scope\"`.",
+        );
+        describe_rate_limit(operation);
+    }
+}
+
+/// Scope-tagged routes for the public API.
 pub fn router() -> OpenApiRouter<ApiState> {
-    OpenApiRouter::with_openapi(V1ApiDoc::openapi())
-        .routes(routes!(crate::routes::switchers::list_switchers))
-        .routes(routes!(crate::routes::switchers::get_switcher))
-        .routes(routes!(crate::routes::feed::switch_scene))
+    with_bearer_auth(scoped_router())
+}
+
+pub(crate) fn mount(router: OpenApiRouter<ApiState>, state: &ApiState) -> axum::Router<ApiState> {
+    let (router, mut openapi) = router.split_for_parts();
+    enrich_openapi(&mut openapi, &state.dashboard_url);
+    let router = router.route(
+        "/openapi.json",
+        axum::routing::get(move || async move { axum::Json(openapi) }),
+    );
+    crate::rate_limit::v1_layers(
+        router,
+        crate::permissions::AuthEnv::from_ref(state),
+        crate::rate_limit::RequestLimits::from_ref(state),
+    )
+}
+
+fn with_bearer_auth(router: OpenApiRouter<ApiState>) -> OpenApiRouter<ApiState> {
+    router
         .layer(middleware::from_fn(bearer_challenge))
         .layer(axum::Extension(AllowBearerAuth))
 }
 
-#[cfg(test)]
 pub fn openapi() -> utoipa::openapi::OpenApi {
-    router().into_openapi()
+    let mut openapi = router().into_openapi();
+    enrich_openapi(&mut openapi, PRODUCTION_ISSUER);
+    openapi
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use std::{collections::BTreeSet, sync::Arc};
 
     use axum::{
         Json, Router,
         extract::{FromRef, State},
-        http::{StatusCode, header},
+        http::{Method, StatusCode, header},
         response::IntoResponse,
         routing::{get, post},
     };
@@ -95,9 +548,11 @@ mod tests {
     use db::workspaces::WorkspaceRoleEnum;
     use serde_json::{Value, json};
     use sqlx::PgPool;
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
     use uuid::Uuid;
 
     use crate::{
+        app::ApiState,
         auth_cache::AuthCache,
         permissions::{
             AllowBearerAuth, AuthEnv, CurrentUser, SESSION_COOKIE_NAME, ScopeSwitchersControl,
@@ -106,6 +561,8 @@ mod tests {
         },
         routes::{ApiResult, switchers::SwitcherDto},
     };
+
+    use super::V1_ROUTES;
 
     #[derive(Clone)]
     struct TestState {
@@ -383,28 +840,172 @@ mod tests {
     }
 
     #[test]
-    fn v1_openapi_lists_proof_routes_without_touching_dashboard_openapi() {
+    fn v1_openapi_defines_oauth2_and_bearer_schemes() {
+        let spec = serde_json::to_value(super::openapi()).unwrap();
+        let schemes = &spec["components"]["securitySchemes"];
+        assert_eq!(schemes["oauth2"]["type"], "oauth2");
+        let flow = &schemes["oauth2"]["flows"]["authorizationCode"];
+        assert_eq!(schemes["oauth2"]["flows"].as_object().unwrap().len(), 1);
+        assert_eq!(spec["servers"][0]["url"], "https://noalbs.com/api/v1");
+        assert_eq!(
+            flow["authorizationUrl"],
+            "https://noalbs.com/oauth/authorize"
+        );
+        assert_eq!(flow["tokenUrl"], "https://noalbs.com/api/oauth/token");
+        let scopes = flow["scopes"].as_object().unwrap();
+        assert_eq!(scopes.len(), 7);
+        for scope in OAuthScope::ALL {
+            assert!(!scopes[scope.as_str()].as_str().unwrap().trim().is_empty());
+        }
+        assert_eq!(schemes["bearerAuth"]["type"], "http");
+        assert_eq!(schemes["bearerAuth"]["scheme"], "bearer");
+        assert_eq!(schemes["bearerAuth"]["bearerFormat"], "opaque");
+    }
+
+    #[test]
+    fn v1_openapi_matches_scoped_route_table() {
         let v1_doc = super::openapi();
-        let paths: Vec<&String> = v1_doc.paths.paths.keys().collect();
-        assert!(
-            paths
-                .iter()
-                .any(|p| p.as_str() == "/workspaces/{workspace_id}/switchers")
+        let paths = &v1_doc.paths.paths;
+        assert!(paths.contains_key("/workspaces/{workspace_id}/switchers"));
+        assert!(paths.contains_key("/workspaces/{workspace_id}/switchers/{switcher_id}"));
+        assert!(paths.contains_key("/workspaces/{workspace_id}/switchers/{switcher_id}/obs/scene"));
+        let plan_path = "/workspaces/{workspace_id}/plan";
+        let public_plan = serde_json::to_value(&v1_doc.paths.paths[plan_path]).unwrap();
+        assert_eq!(
+            public_plan["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/PublicWorkspacePlanDto"
         );
-        assert!(
-            paths
-                .iter()
-                .any(|p| p.as_str() == "/workspaces/{workspace_id}/switchers/{switcher_id}")
-        );
-        assert!(
-            paths
-                .iter()
-                .any(|p| p.as_str()
-                    == "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/scene")
-        );
-        assert_eq!(paths.len(), 3);
+        let declared: BTreeSet<_> = V1_ROUTES
+            .iter()
+            .map(|(method, path, _)| (method.as_str().to_ascii_lowercase(), *path))
+            .collect();
+        assert_eq!(declared.len(), V1_ROUTES.len(), "duplicate route metadata");
+
+        let mut documented = BTreeSet::new();
+        for (path, item) in paths {
+            for (method, operation) in [
+                ("get", &item.get),
+                ("put", &item.put),
+                ("post", &item.post),
+                ("delete", &item.delete),
+                ("options", &item.options),
+                ("head", &item.head),
+                ("patch", &item.patch),
+                ("trace", &item.trace),
+                ("query", &item.query),
+            ] {
+                if operation.is_some() {
+                    documented.insert((method.to_owned(), path.as_str()));
+                }
+            }
+            documented.extend(
+                item.additional_operations
+                    .keys()
+                    .map(|method| (method.to_ascii_lowercase(), path.as_str())),
+            );
+        }
+        assert_eq!(documented, declared, "v1 OpenAPI and scope metadata differ");
+
+        let tags: BTreeSet<_> = v1_doc
+            .tags
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|tag| {
+                assert!(
+                    tag.description
+                        .as_deref()
+                        .is_some_and(|description| !description.trim().is_empty()),
+                    "missing description for {}",
+                    tag.name
+                );
+                tag.name.as_str()
+            })
+            .collect();
+        let mut used_tags = BTreeSet::new();
+        let spec = serde_json::to_value(&v1_doc).unwrap();
+        for (method, path, scope) in V1_ROUTES {
+            let operation = &spec["paths"][path][method.as_str().to_ascii_lowercase()];
+            assert_eq!(
+                operation["security"],
+                json!([{"oauth2": [scope.as_str()]}]),
+                "{method} {path}"
+            );
+            assert!(
+                ["description", "summary"].iter().any(|field| {
+                    operation[field]
+                        .as_str()
+                        .is_some_and(|text| !text.trim().is_empty())
+                }),
+                "{method} {path} lacks a description or summary"
+            );
+            let operation_tags = operation["tags"].as_array().unwrap();
+            assert!(!operation_tags.is_empty(), "{method} {path} has no tags");
+            used_tags.extend(operation_tags.iter().map(|tag| tag.as_str().unwrap()));
+            let auth = &operation["responses"]["401"];
+            assert!(
+                auth["description"]
+                    .as_str()
+                    .unwrap()
+                    .contains("WWW-Authenticate: Bearer")
+            );
+            assert!(auth["headers"]["WWW-Authenticate"].is_object());
+            let forbidden = &operation["responses"]["403"];
+            let description = forbidden["description"].as_str().unwrap();
+            assert!(
+                description.contains("insufficient_scope"),
+                "{method} {path}"
+            );
+            assert!(
+                description.contains("workspace_not_in_grant"),
+                "{method} {path}"
+            );
+            if path.contains("{switcher_id}") {
+                assert!(
+                    description.contains("switcher_not_in_grant"),
+                    "{method} {path}"
+                );
+            }
+            assert!(forbidden["headers"]["WWW-Authenticate"].is_object());
+            let responses = operation["responses"].as_object().unwrap();
+            let rejected = &responses["429"];
+            assert!(
+                rejected["description"]
+                    .as_str()
+                    .unwrap()
+                    .contains("rate_limited"),
+                "{method} {path}"
+            );
+            assert_eq!(
+                rejected["content"]["application/json"]["schema"]["$ref"],
+                "#/components/schemas/ErrorBody",
+                "{method} {path}"
+            );
+            assert_eq!(
+                rejected["headers"]["Retry-After"]["schema"]["type"], "integer",
+                "{method} {path}"
+            );
+            for (status, response) in responses {
+                for header in [
+                    "X-RateLimit-Limit",
+                    "X-RateLimit-Remaining",
+                    "X-RateLimit-Reset",
+                ] {
+                    assert_eq!(
+                        response["headers"][header]["schema"]["type"], "integer",
+                        "{method} {path}: {status} {header}"
+                    );
+                }
+            }
+        }
+        assert_eq!(tags, used_tags);
 
         let dashboard_doc = crate::app::openapi();
+        let dashboard_plan = serde_json::to_value(&dashboard_doc.paths.paths[plan_path]).unwrap();
+        assert_eq!(
+            dashboard_plan["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/WorkspacePlanDto"
+        );
         assert!(
             !dashboard_doc
                 .paths
@@ -413,6 +1014,716 @@ mod tests {
                 .any(|p| p.starts_with("/v1/")),
             "dashboard OpenAPI should remain unchanged"
         );
+    }
+
+    #[test]
+    fn v1_openapi_documents_redacted_belabox_details_and_sse_payloads() {
+        let spec = serde_json::to_value(super::openapi()).unwrap();
+        let schemas = &spec["components"]["schemas"];
+        let dashboard = serde_json::to_value(crate::app::openapi()).unwrap();
+        let dashboard_details = &dashboard["components"]["schemas"]["BelaboxDetails"];
+        for (name, fields) in [
+            (
+                "BelaboxDetails",
+                &[
+                    "wifi",
+                    "modems",
+                    "relay_servers",
+                    "relay_accounts",
+                    "result",
+                ][..],
+            ),
+            (
+                "BelaboxStreamSettings",
+                &[
+                    "relay_server",
+                    "relay_account",
+                    "srtla_address",
+                    "srtla_port",
+                ][..],
+            ),
+        ] {
+            let schema = &schemas[name];
+            let required = schema["required"].as_array().unwrap();
+            for field in fields {
+                assert!(
+                    schema["properties"].get(field).is_some(),
+                    "missing {name}.{field}"
+                );
+                assert!(
+                    !required.contains(&json!(field)),
+                    "redacted {name}.{field} is required"
+                );
+            }
+        }
+        assert!(
+            schemas["BelaboxDetails"]["required"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("streaming"))
+        );
+        assert!(
+            dashboard_details["required"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("wifi"))
+        );
+
+        for (path, events) in [
+            (
+                v1_path!(S, "/live"),
+                &[
+                    ("status", "SwitcherStatus", true),
+                    ("belabox", "BelaboxStatus", true),
+                    ("moblin", "MoblinStatus", true),
+                    ("stats", "StatsSample", false),
+                    ("event", "SwitcherEvent", false),
+                ][..],
+            ),
+            (
+                v1_path!(S, "/obs/audio/live"),
+                &[("audio", "AudioUpdate", false)][..],
+            ),
+        ] {
+            let content =
+                &spec["paths"][path]["get"]["responses"]["200"]["content"]["text/event-stream"];
+            assert_eq!(content["schema"]["type"], "string");
+            for (name, schema, nullable) in events {
+                assert!(schemas.get(schema).is_some(), "missing {schema}");
+                let reference = json!({"$ref": format!("#/components/schemas/{schema}")});
+                let payload = if *nullable {
+                    json!({"oneOf": [reference, {"type": "null"}]})
+                } else {
+                    reference
+                };
+                assert_eq!(content["x-sse-events"][name], payload);
+            }
+        }
+    }
+
+    #[test]
+    fn dashboard_openapi_matches_checked_in_json_byte_for_byte() {
+        let checked_in = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../web/dashboard/openapi.json",
+        ))
+        .unwrap();
+        let generated = crate::app::openapi().to_pretty_json().unwrap() + "\n";
+        assert!(
+            generated == checked_in,
+            "dashboard OpenAPI differs from web/dashboard/openapi.json"
+        );
+    }
+
+    // The route tests need empty JetStream feeds and a live audio subscription.
+    async fn route_test_nats() -> (String, tokio::task::JoinHandle<()>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let task = tokio::spawn(async move {
+            let (socket, _) = listener.accept().await.unwrap();
+            let (read, mut write) = socket.into_split();
+            write
+                .write_all(b"INFO {\"max_payload\":1048576,\"jetstream\":true}\r\n")
+                .await
+                .unwrap();
+            let mut read = BufReader::new(read);
+            let mut line = String::new();
+            let mut subscriptions = Vec::new();
+            while read.read_line(&mut line).await.unwrap() != 0 {
+                let words: Vec<_> = line.split_ascii_whitespace().collect();
+                match words.as_slice() {
+                    ["PING"] => write.write_all(b"PONG\r\n").await.unwrap(),
+                    ["SUB", subject, sid] => {
+                        subscriptions.push((subject.to_string(), sid.to_string()));
+                    }
+                    ["UNSUB", sid] => subscriptions.retain(|(_, id)| id != sid),
+                    ["HPUB", _, _, _, len] => {
+                        let mut body = vec![0; len.parse::<usize>().unwrap() + 2];
+                        read.read_exact(&mut body).await.unwrap();
+                    }
+                    ["PUB", subject, len] => {
+                        let len = len.parse::<usize>().unwrap();
+                        let mut body = vec![0; len + 2];
+                        read.read_exact(&mut body).await.unwrap();
+                        for (_, sid) in subscriptions.iter().filter(|(sub, _)| sub == subject) {
+                            write
+                                .write_all(format!("MSG {subject} {sid} {len}\r\n").as_bytes())
+                                .await
+                                .unwrap();
+                            write.write_all(&body).await.unwrap();
+                        }
+                    }
+                    ["PUB", subject, reply, len] => {
+                        let mut body = vec![0; len.parse::<usize>().unwrap() + 2];
+                        read.read_exact(&mut body).await.unwrap();
+                        let time = "2026-01-01T00:00:00Z";
+                        let response = if let Some(name) =
+                            subject.strip_prefix("$JS.API.STREAM.INFO.")
+                        {
+                            let config = async_nats::jetstream::stream::Config {
+                                name: name.to_owned(),
+                                max_messages_per_subject: 1,
+                                ..Default::default()
+                            };
+                            json!({
+                                "config": config, "created": time,
+                                "state": {"messages": 0, "bytes": 0, "first_seq": 0,
+                                    "first_ts": time, "last_seq": 0, "last_ts": time,
+                                    "consumer_count": 0}
+                            })
+                        } else if let Some(consumer) =
+                            subject.strip_prefix("$JS.API.CONSUMER.CREATE.")
+                        {
+                            let stream_name = consumer.split('.').next().unwrap();
+                            let request: Value =
+                                serde_json::from_slice(&body[..body.len() - 2]).unwrap();
+                            let sequence = json!({"consumer_seq": 0, "stream_seq": 0});
+                            json!({
+                                "stream_name": stream_name, "name": Uuid::new_v4(), "created": time,
+                                "config": request["config"],
+                                "delivered": sequence, "ack_floor": sequence,
+                                "num_ack_pending": 0, "num_redelivered": 0,
+                                "num_waiting": 0, "num_pending": 0
+                            })
+                        } else if subject.starts_with("$JS.API.STREAM.MSG.GET.") {
+                            json!({"error": {"code": 404, "err_code": 10037, "description": "no message found"}})
+                        } else {
+                            line.clear();
+                            continue;
+                        };
+                        let response = response.to_string();
+                        let (_, sid) = subscriptions
+                            .iter()
+                            .find(|(sub, _)| {
+                                sub.strip_suffix('*')
+                                    .is_some_and(|prefix| reply.starts_with(prefix))
+                                    || sub == reply
+                            })
+                            .unwrap();
+                        write
+                            .write_all(
+                                format!("MSG {reply} {sid} {}\r\n{response}\r\n", response.len())
+                                    .as_bytes(),
+                            )
+                            .await
+                            .unwrap();
+                    }
+                    ["CONNECT", ..] | ["UNSUB", ..] => {}
+                    _ => panic!("unexpected NATS operation: {line}"),
+                }
+                line.clear();
+            }
+        });
+        (format!("nats://{addr}"), task)
+    }
+
+    fn route_path(template: &str, workspace: Uuid, switcher: Uuid) -> String {
+        let mut path = "/v1".to_owned();
+        for (i, segment) in template.split('/').enumerate().skip(1) {
+            path.push('/');
+            match segment {
+                "{workspace_id}" => path.push_str(&workspace.to_string()),
+                "{switcher_id}" => path.push_str(&switcher.to_string()),
+                "{platform}" => path.push_str("twitch"),
+                "{command}" => path.push_str("bitrate"),
+                _ if segment.starts_with('{') => {
+                    path.push_str(&Uuid::from_u128(0x100 + i as u128).to_string());
+                }
+                _ => path.push_str(segment),
+            }
+        }
+        path
+    }
+
+    #[derive(Clone, Copy, Debug)]
+    enum SseStop {
+        Expires,
+        RevokeGrant,
+        DisableApp,
+        RemoveSwitcher,
+    }
+
+    #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn v1_sse_ends_on_expiry_or_lost_access(pool: PgPool) {
+        use std::time::Duration as StdDuration;
+        use tokio::time::timeout;
+
+        let (nats, nats_task) = route_test_nats().await;
+        let (_stop, stopping) = tokio::sync::watch::channel(false);
+        let mut state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
+        Arc::get_mut(&mut state.limits).unwrap().oauth_grants =
+            crate::rate_limit::Limiter::new(2, StdDuration::from_secs(3600));
+        let publisher = state.nats.clone();
+        let api = Router::new()
+            .nest("/v1", super::mount(super::router(), &state))
+            .with_state(state);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, api).await.unwrap() });
+        let client = reqwest::Client::new();
+
+        let owner = db::users::create(&pool).await.unwrap().id;
+        let workspace = db::workspaces::create(&pool, owner, "sse", "SSE")
+            .await
+            .unwrap()
+            .id;
+        let switcher = db::switchers::create(&pool, workspace, "Live", b"live")
+            .await
+            .unwrap()
+            .id;
+        let live = format!("{base}/v1/workspaces/{workspace}/switchers/{switcher}/live");
+        let audio = format!("{base}/v1/workspaces/{workspace}/switchers/{switcher}/obs/audio/live");
+
+        for scenario in [
+            SseStop::Expires,
+            SseStop::RevokeGrant,
+            SseStop::DisableApp,
+            SseStop::RemoveSwitcher,
+        ] {
+            let app = create_app(&pool, owner, &format!("{scenario:?}")).await;
+            let grant = db::oauth::create_or_replace_grant(
+                &pool,
+                app.id,
+                owner,
+                workspace,
+                &[OAuthScope::SwitchersRead.as_str().to_owned()],
+                false,
+                &[switcher],
+            )
+            .await
+            .unwrap();
+            let raw = tokens::oauth_access_token();
+            let expires = matches!(scenario, SseStop::Expires);
+            let expiry = Utc::now()
+                + if expires {
+                    Duration::seconds(2)
+                } else {
+                    Duration::hours(1)
+                };
+            let token =
+                db::oauth::issue_access_token(&pool, grant.id, &tokens::hash_text(&raw), expiry)
+                    .await
+                    .unwrap();
+            assert!(
+                db::oauth::is_access_token_active(&pool, token.id)
+                    .await
+                    .unwrap()
+            );
+            let last_used: Option<chrono::DateTime<Utc>> =
+                sqlx::query_scalar("SELECT last_used_at FROM oauth_tokens WHERE id = $1")
+                    .bind(token.id)
+                    .fetch_one(&pool)
+                    .await
+                    .unwrap();
+            assert_eq!(last_used, None);
+
+            let is_live = matches!(scenario, SseStop::Expires | SseStop::RemoveSwitcher);
+            let mut response = timeout(
+                StdDuration::from_secs(5),
+                client
+                    .get(if is_live { &live } else { &audio })
+                    .bearer_auth(&raw)
+                    .send(),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert_eq!(response.status(), StatusCode::OK, "{scenario:?}");
+            assert_eq!(
+                response.headers()[header::CONTENT_TYPE],
+                "text/event-stream"
+            );
+
+            let traffic = if is_live {
+                timeout(StdDuration::from_secs(1), async {
+                    let mut initial = Vec::new();
+                    while !String::from_utf8_lossy(&initial).contains("event: moblin") {
+                        initial.extend(
+                            response
+                                .chunk()
+                                .await
+                                .unwrap()
+                                .expect("live stream closed early"),
+                        );
+                    }
+                })
+                .await
+                .expect("no initial live events");
+                None
+            } else if matches!(scenario, SseStop::DisableApp) {
+                let publisher = publisher.clone();
+                let traffic = tokio::spawn(async move {
+                    let mut tick = tokio::time::interval(StdDuration::from_millis(15));
+                    loop {
+                        tick.tick().await;
+                        publisher
+                            .publish(live::audio_subject(switcher), "{}".into())
+                            .await
+                            .unwrap();
+                    }
+                });
+                let first = timeout(StdDuration::from_secs(1), response.chunk())
+                    .await
+                    .unwrap()
+                    .unwrap()
+                    .expect("audio stream closed early");
+                assert!(String::from_utf8_lossy(&first).contains("event: audio"));
+                Some(traffic)
+            } else {
+                assert!(
+                    timeout(StdDuration::from_millis(100), response.chunk())
+                        .await
+                        .is_err(),
+                    "idle audio stream closed before revocation"
+                );
+                None
+            };
+
+            match scenario {
+                SseStop::Expires => {}
+                SseStop::RevokeGrant => {
+                    assert!(
+                        db::oauth::revoke_grant(&pool, grant.id, "test")
+                            .await
+                            .unwrap()
+                    );
+                }
+                SseStop::DisableApp => {
+                    assert!(
+                        db::oauth::set_app_disabled(&pool, app.id, Some("test"))
+                            .await
+                            .unwrap()
+                    );
+                }
+                SseStop::RemoveSwitcher => {
+                    let removed =
+                        sqlx::query("DELETE FROM oauth_grant_switchers WHERE grant_id = $1")
+                            .bind(grant.id)
+                            .execute(&pool)
+                            .await
+                            .unwrap();
+                    assert_eq!(removed.rows_affected(), 1);
+                }
+            }
+            timeout(StdDuration::from_secs(4), async {
+                while response.chunk().await.unwrap().is_some() {}
+            })
+            .await
+            .unwrap_or_else(|_| panic!("{scenario:?}: SSE did not close"));
+            if expires {
+                assert!(
+                    Utc::now() >= expiry - Duration::milliseconds(5),
+                    "stream ended before expiry"
+                );
+            }
+            if let Some(traffic) = traffic {
+                traffic.abort();
+            }
+            assert_eq!(
+                db::oauth::is_access_token_active(&pool, token.id)
+                    .await
+                    .unwrap(),
+                matches!(scenario, SseStop::RemoveSwitcher),
+            );
+        }
+
+        let app = create_app(&pool, owner, "Query string").await;
+        let (_, raw) = issue_grant_token(
+            &pool,
+            app.id,
+            owner,
+            workspace,
+            &[OAuthScope::SwitchersRead],
+            true,
+            &[],
+        )
+        .await;
+        for url in [&live, &audio] {
+            for param in ["access_token", "token"] {
+                let response = client
+                    .get(url)
+                    .query(&[(param, &raw)])
+                    .send()
+                    .await
+                    .map_err(reqwest::Error::without_url)
+                    .unwrap();
+                assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{param}");
+                assert_eq!(response.headers()[header::WWW_AUTHENTICATE], "Bearer");
+            }
+        }
+
+        let open_stream = |url: &str| {
+            timeout(
+                StdDuration::from_secs(3),
+                client.get(url).bearer_auth(&raw).send(),
+            )
+        };
+        let mut live_stream = open_stream(&live).await.unwrap().unwrap();
+        assert_eq!(live_stream.status(), StatusCode::OK);
+        assert_eq!(live_stream.headers()["x-ratelimit-limit"], "2");
+        assert_eq!(live_stream.headers()["x-ratelimit-remaining"], "1");
+        timeout(StdDuration::from_secs(3), async {
+            let mut events = Vec::new();
+            while !String::from_utf8_lossy(&events).contains("event: moblin") {
+                events.extend(live_stream.chunk().await.unwrap().unwrap());
+            }
+            assert!(String::from_utf8_lossy(&events).contains("event: status"));
+        })
+        .await
+        .unwrap();
+
+        let mut audio_stream = open_stream(&audio).await.unwrap().unwrap();
+        assert_eq!(audio_stream.status(), StatusCode::OK);
+        assert_eq!(audio_stream.headers()["x-ratelimit-remaining"], "0");
+        for url in [&live, &audio] {
+            let rejected = open_stream(url).await.unwrap().unwrap();
+            assert_eq!(rejected.status(), StatusCode::TOO_MANY_REQUESTS);
+            assert_eq!(rejected.headers()["x-ratelimit-limit"], "2");
+            assert_eq!(rejected.headers()["x-ratelimit-remaining"], "0");
+            assert!(rejected.headers().contains_key("x-ratelimit-reset"));
+            assert!(
+                rejected.headers()[header::RETRY_AFTER]
+                    .to_str()
+                    .unwrap()
+                    .parse::<u64>()
+                    .unwrap()
+                    > 0
+            );
+            assert_eq!(rejected.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            assert_eq!(
+                rejected.json::<Value>().await.unwrap()["error"]["code"],
+                "rate_limited"
+            );
+        }
+        timeout(StdDuration::from_secs(3), async {
+            for _ in 0..2 {
+                publisher
+                    .publish(live::audio_subject(switcher), "{}".into())
+                    .await
+                    .unwrap();
+                let event = audio_stream.chunk().await.unwrap().unwrap();
+                assert!(String::from_utf8_lossy(&event).contains("event: audio"));
+            }
+        })
+        .await
+        .unwrap();
+        server.abort();
+        nats_task.abort();
+    }
+
+    #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn every_real_v1_route_enforces_scope_and_grant_boundary(pool: PgPool) {
+        let (nats, nats_task) = route_test_nats().await;
+        let (_stop, stopping) = tokio::sync::watch::channel(false);
+        let mut state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
+        state.dashboard_url = "https://staging.example".into();
+        let untagged = super::with_bearer_auth(utoipa_axum::router::OpenApiRouter::new().route(
+            "/workspaces/{workspace_id}/untagged",
+            get(test_untagged_workspace),
+        ));
+        let api = Router::new()
+            .merge(crate::routes::oauth::protocol::router())
+            .nest("/v1", super::mount(super::router().merge(untagged), &state))
+            .layer(axum::middleware::from_fn_with_state(
+                crate::rate_limit::RequestLimits::from_ref(&state),
+                crate::rate_limit::limit_requests,
+            ))
+            .with_state(state);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, api).await.unwrap() });
+        let client = reqwest::Client::new();
+
+        let metadata: Value = client
+            .get(format!("{base}/.well-known/oauth-authorization-server"))
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let spec: Value = client
+            .get(format!("{base}/v1/openapi.json"))
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(metadata["issuer"], "https://staging.example");
+        assert_eq!(spec["servers"][0]["url"], "https://staging.example/api/v1");
+        let flow = &spec["components"]["securitySchemes"]["oauth2"]["flows"]["authorizationCode"];
+        assert_eq!(flow["authorizationUrl"], metadata["authorization_endpoint"]);
+        assert_eq!(flow["tokenUrl"], metadata["token_endpoint"]);
+
+        let owner = db::users::create(&pool).await.unwrap().id;
+        let workspace = db::workspaces::create(&pool, owner, "target", "Target")
+            .await
+            .unwrap()
+            .id;
+        let other_workspace = db::workspaces::create(&pool, owner, "other", "Other")
+            .await
+            .unwrap()
+            .id;
+        let allowed = db::switchers::create(&pool, workspace, "Allowed", b"allowed")
+            .await
+            .unwrap()
+            .id;
+        let excluded = db::switchers::create(&pool, workspace, "Excluded", b"excluded")
+            .await
+            .unwrap()
+            .id;
+        let app = create_app(&pool, owner, "All scopes").await;
+        let (_, scoped) = issue_grant_token(
+            &pool,
+            app.id,
+            owner,
+            workspace,
+            OAuthScope::ALL,
+            false,
+            &[allowed],
+        )
+        .await;
+        let mut missing_scope_tokens = std::collections::HashMap::new();
+        for &scope in OAuthScope::ALL {
+            let app = create_app(&pool, owner, &format!("Without {scope}")).await;
+            let other_scopes: Vec<_> = OAuthScope::ALL
+                .iter()
+                .copied()
+                .filter(|candidate| *candidate != scope)
+                .collect();
+            let (_, token) = issue_grant_token(
+                &pool,
+                app.id,
+                owner,
+                workspace,
+                &other_scopes,
+                false,
+                &[allowed],
+            )
+            .await;
+            missing_scope_tokens.insert(scope.as_str(), token);
+        }
+
+        for (method, template, scope) in V1_ROUTES {
+            let path = route_path(template, workspace, allowed);
+            let preflight = client
+                .request(Method::OPTIONS, format!("{base}{path}"))
+                .header(header::ORIGIN, "https://app.example")
+                .header(header::ACCESS_CONTROL_REQUEST_METHOD, method.as_str())
+                .header(header::ACCESS_CONTROL_REQUEST_HEADERS, "Authorization")
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(
+                preflight.status(),
+                StatusCode::NO_CONTENT,
+                "{method} {template}"
+            );
+            assert_eq!(
+                preflight.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN],
+                "*"
+            );
+            assert!(
+                preflight.headers()[header::ACCESS_CONTROL_ALLOW_HEADERS]
+                    .to_str()
+                    .unwrap()
+                    .contains("Authorization")
+            );
+            assert!(!preflight.headers().contains_key("x-ratelimit-remaining"));
+
+            let response = client
+                .request(method.clone(), format!("{base}{path}"))
+                .header(header::ORIGIN, "https://app.example")
+                .bearer_auth(&missing_scope_tokens[scope.as_str()])
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(
+                response.status(),
+                StatusCode::FORBIDDEN,
+                "{method} {template}"
+            );
+            assert_eq!(
+                response.headers().get(header::WWW_AUTHENTICATE).unwrap(),
+                r#"Bearer error="insufficient_scope""#,
+                "{method} {template}"
+            );
+            assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            let exposed = response.headers()[header::ACCESS_CONTROL_EXPOSE_HEADERS]
+                .to_str()
+                .unwrap();
+            assert!(
+                exposed.contains("WWW-Authenticate") && exposed.contains("X-RateLimit-Remaining")
+            );
+            for name in [
+                "x-ratelimit-limit",
+                "x-ratelimit-remaining",
+                "x-ratelimit-reset",
+            ] {
+                assert!(
+                    response.headers()[name]
+                        .to_str()
+                        .unwrap()
+                        .parse::<u64>()
+                        .is_ok(),
+                    "{method} {template}: {name}"
+                );
+            }
+            let body: Value = response.json().await.unwrap();
+            assert_eq!(
+                body["error"]["code"], "insufficient_scope",
+                "{method} {template}"
+            );
+
+            let (path, code) = if template.contains("{switcher_id}") {
+                (
+                    route_path(template, workspace, excluded),
+                    "switcher_not_in_grant",
+                )
+            } else {
+                (
+                    route_path(template, other_workspace, allowed),
+                    "workspace_not_in_grant",
+                )
+            };
+            let response = client
+                .request(method.clone(), format!("{base}{path}"))
+                .bearer_auth(&scoped)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(
+                response.status(),
+                StatusCode::FORBIDDEN,
+                "{method} {template}"
+            );
+            assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            assert!(response.headers().contains_key("x-ratelimit-remaining"));
+            let body: Value = response.json().await.unwrap();
+            assert_eq!(body["error"]["code"], code, "{method} {template}");
+        }
+
+        let response = client
+            .request(
+                Method::GET,
+                format!("{base}/v1/workspaces/{workspace}/untagged"),
+            )
+            .bearer_auth(&scoped)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            response.headers()[header::WWW_AUTHENTICATE],
+            r#"Bearer error="invalid_token""#
+        );
+        server.abort();
+        nats_task.abort();
     }
 
     #[sqlx::test(migrator = "db::MIGRATOR")]
