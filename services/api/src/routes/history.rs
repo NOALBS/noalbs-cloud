@@ -20,7 +20,10 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAccess, SwitcherAuthorized, SwitcherManage, SwitcherView},
+    permissions::{
+        ScopeSecretsRead, ScopeSwitchersRead, SwitcherAccess, SwitcherAuthorized, SwitcherManage,
+        SwitcherView,
+    },
     routes::{
         ApiError, ApiResult, ErrorBody, feed::ConnectVisibility,
         stream_servers::StreamServerKindDto,
@@ -231,9 +234,9 @@ fn range(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/streams", tag = "history",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), StreamsQuery),
     responses((status = OK, body = Vec<StreamSummaryDto>), (status = FORBIDDEN, body = ErrorBody)))]
-async fn list_streams(
+pub(crate) async fn list_streams(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
     Query(query): Query<StreamsQuery>,
 ) -> ApiResult<Json<Vec<StreamSummaryDto>>> {
     let access = authorized.into_access();
@@ -250,9 +253,9 @@ async fn list_streams(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("stream_id" = Uuid, Path), RangeQuery),
     responses((status = OK, body = StreamDetailDto), (status = BAD_REQUEST, body = ErrorBody),
         (status = NOT_FOUND, body = ErrorBody)))]
-async fn get_stream(
+pub(crate) async fn get_stream(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Query(query): Query<RangeQuery>,
 ) -> ApiResult<Json<StreamDetailDto>> {
@@ -357,9 +360,9 @@ async fn delete_stream(
     responses((status = OK, body = RawSeriesDto), (status = BAD_REQUEST, body = ErrorBody),
         (status = FORBIDDEN, description = "`support_secret` for NOALBS support", body = ErrorBody),
         (status = NOT_FOUND, body = ErrorBody)))]
-async fn stream_raw(
+pub(crate) async fn stream_raw(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSecretsRead>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Query(query): Query<RawQuery>,
 ) -> ApiResult<Json<RawSeriesDto>> {

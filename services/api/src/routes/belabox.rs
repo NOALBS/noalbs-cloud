@@ -24,7 +24,9 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAccess, SwitcherAuthorized, SwitcherControl, SwitcherManage},
+    permissions::{
+        ScopeDevicesControl, SwitcherAccess, SwitcherAuthorized, SwitcherControl, SwitcherManage,
+    },
     routes::{
         ApiResult, ErrorBody,
         feed::{SetActive, control_error},
@@ -75,9 +77,9 @@ async fn send(
         (status = CONFLICT, description = "`belabox_already_streaming`, `belabox_not_streaming`, `belabox_no_config`, `belabox_invalid_key`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_streaming(
+pub(crate) async fn set_belabox_streaming(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetActive>,
 ) -> ApiResult<StatusCode> {
     let action = if request.active {
@@ -104,9 +106,9 @@ pub struct SetBelaboxBitrate {
         (status = BAD_REQUEST, description = "`invalid_bitrate`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_bitrate(
+pub(crate) async fn set_belabox_bitrate(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetBelaboxBitrate>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -134,9 +136,9 @@ pub struct SetBelaboxInterface {
         (status = CONFLICT, description = "`last_interface`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_interface(
+pub(crate) async fn set_belabox_interface(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetBelaboxInterface>,
 ) -> ApiResult<StatusCode> {
@@ -163,9 +165,9 @@ async fn set_belabox_interface(
         (status = NOT_FOUND, description = "`belabox_not_set_up`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn get_belabox_details(
+pub(crate) async fn get_belabox_details(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
 ) -> ApiResult<Response> {
     let access = authorized.into_access();
     if access.workspace.oauth.is_none() {
@@ -300,9 +302,9 @@ mod details_tests {
         (status = CONFLICT, description = "`belabox_streaming`, `belabox_no_config`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_settings(
+pub(crate) async fn set_belabox_settings(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(settings): Json<BelaboxSettingsUpdate>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -320,9 +322,9 @@ async fn set_belabox_settings(
         (status = NO_CONTENT, description = "Sent to the BELABOX"),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn scan_belabox_wifi(
+pub(crate) async fn scan_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
 ) -> ApiResult<StatusCode> {
     send(&state, authorized.into_access(), BelaboxAction::WifiScan).await
 }
@@ -342,9 +344,9 @@ pub struct BelaboxWifiConnection {
         (status = NOT_FOUND, description = "`unknown_wifi`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn connect_belabox_wifi(
+pub(crate) async fn connect_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<BelaboxWifiConnection>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -364,9 +366,9 @@ async fn connect_belabox_wifi(
         (status = NOT_FOUND, description = "`unknown_wifi`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn disconnect_belabox_wifi(
+pub(crate) async fn disconnect_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<BelaboxWifiConnection>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -397,9 +399,9 @@ pub struct AddBelaboxWifi {
         (status = NOT_FOUND, description = "`unknown_wifi`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn add_belabox_wifi(
+pub(crate) async fn add_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeDevicesControl>,
     Json(request): Json<AddBelaboxWifi>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -422,9 +424,9 @@ async fn add_belabox_wifi(
         (status = NOT_FOUND, description = "`unknown_wifi`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn forget_belabox_wifi(
+pub(crate) async fn forget_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -444,9 +446,9 @@ async fn forget_belabox_wifi(
         (status = NOT_FOUND, description = "`unknown_wifi` (no such adapter, or it can't be a hotspot)", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_hotspot(
+pub(crate) async fn set_belabox_hotspot(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetActive>,
 ) -> ApiResult<StatusCode> {
@@ -482,9 +484,9 @@ pub struct SetBelaboxHotspotConfig {
         (status = NOT_FOUND, description = "`unknown_wifi` (no such adapter, or it isn't a hotspot now)", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_hotspot_config(
+pub(crate) async fn set_belabox_hotspot_config(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetBelaboxHotspotConfig>,
 ) -> ApiResult<StatusCode> {
@@ -527,9 +529,9 @@ pub struct SetBelaboxModem {
         (status = NOT_FOUND, description = "`unknown_modem`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_modem(
+pub(crate) async fn set_belabox_modem(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetBelaboxModem>,
 ) -> ApiResult<StatusCode> {
@@ -559,9 +561,9 @@ async fn set_belabox_modem(
         (status = NOT_FOUND, description = "`unknown_modem`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn scan_belabox_modem(
+pub(crate) async fn scan_belabox_modem(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
 ) -> ApiResult<StatusCode> {
     send(

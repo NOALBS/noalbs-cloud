@@ -8,7 +8,10 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAuthorized, SwitcherControl, SwitcherManage, SwitcherView},
+    permissions::{
+        ScopeSwitchersControl, ScopeSwitchersRead, SwitcherAuthorized, SwitcherControl,
+        SwitcherManage, SwitcherView,
+    },
     routes::{ApiError, ApiResult, ErrorBody, feed::control_error, switchers::SwitcherDto},
 };
 
@@ -40,7 +43,7 @@ async fn set_enabled(
 }
 
 #[derive(Serialize, ToSchema)]
-struct Destinations {
+pub(crate) struct Destinations {
     version: Option<String>,
     outputs: Vec<Destination>,
 }
@@ -57,9 +60,9 @@ struct Destination {
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/aitum/destinations", tag = "live",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     responses((status = OK, body = Destinations), (status = NOT_FOUND, body = ErrorBody)))]
-async fn destinations(
+pub(crate) async fn destinations(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
 ) -> ApiResult<Json<Destinations>> {
     let switcher = authorized.into_access().switcher;
     require_enabled(switcher.aitum_enabled)?;
@@ -163,7 +166,7 @@ async fn set_destination(
 }
 
 #[derive(Deserialize, ToSchema)]
-struct SetStream {
+pub(crate) struct SetStream {
     name: String,
     active: bool,
 }
@@ -172,9 +175,9 @@ struct SetStream {
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = SetStream,
     responses((status = NO_CONTENT), (status = ACCEPTED, description = "Aitum accepted the start but the output is not confirmed active"), (status = CONFLICT, body = ErrorBody)))]
-async fn set_stream(
+pub(crate) async fn set_stream(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeSwitchersControl>,
     Json(request): Json<SetStream>,
 ) -> ApiResult<StatusCode> {
     let switcher = authorized.into_access().switcher;

@@ -14,7 +14,8 @@ use uuid::Uuid;
 use crate::{
     app::ApiState,
     permissions::{
-        ScopeSwitchersRead, SwitcherAuthorized, SwitcherManage, SwitcherView, WorkspaceAuthorized,
+        ScopeSecretsRead, ScopeSwitchersManage, ScopeSwitchersRead, SwitcherAuthorized,
+        SwitcherManage, SwitcherView, WorkspaceAuthorized,
     },
     routes::{ApiError, ApiResult, ErrorBody, chat::ChatSettingsDto, feed::ConnectVisibility},
     validate,
@@ -600,9 +601,9 @@ async fn rotate_connect_token(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = TriggersDto,
     responses((status = OK, body = SwitcherDto), (status = BAD_REQUEST, body = ErrorBody)))]
-async fn set_triggers(
+pub(crate) async fn set_triggers(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<TriggersDto>,
 ) -> ApiResult<Json<SwitcherDto>> {
     validate_triggers(&request)?;
@@ -623,9 +624,9 @@ async fn set_triggers(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = BehaviourDto,
     responses((status = OK, body = SwitcherDto), (status = BAD_REQUEST, body = ErrorBody)))]
-async fn set_behaviour(
+pub(crate) async fn set_behaviour(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<BehaviourDto>,
 ) -> ApiResult<Json<SwitcherDto>> {
     if has_duplicate_scene_ids(&request.recording_scene_ids) {
@@ -728,9 +729,9 @@ async fn set_preview(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = ScenesDto,
     responses((status = OK, body = SwitcherDto), (status = FORBIDDEN, body = ErrorBody)))]
-async fn set_scenes(
+pub(crate) async fn set_scenes(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<ScenesDto>,
 ) -> ApiResult<Json<SwitcherDto>> {
     let switcher = db::switchers::set_scenes(
@@ -955,9 +956,9 @@ async fn set_moblin(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/moblin/connection", tag = "switchers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     responses((status = OK, body = MoblinSetup), (status = FORBIDDEN, description = "`support_secret` for NOALBS support", body = ErrorBody)))]
-async fn moblin_connection(
+pub(crate) async fn moblin_connection(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSecretsRead>,
 ) -> ApiResult<Json<MoblinSetup>> {
     let access = authorized.into_access();
     access.workspace.secrets_allowed()?;

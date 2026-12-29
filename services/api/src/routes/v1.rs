@@ -7,12 +7,19 @@
 //! duplicating business logic.
 
 use axum::{
-    extract::Request,
-    http::{HeaderValue, StatusCode, header},
+    extract::{FromRef, Request},
+    http::{HeaderValue, Method, StatusCode, header},
     middleware::{self, Next},
     response::Response,
 };
-use utoipa::OpenApi;
+use db::oauth::OAuthScope;
+use utoipa::{
+    OpenApi,
+    openapi::{
+        RefOr,
+        schema::{Components, Schema},
+    },
+};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
@@ -60,13 +67,185 @@ async fn bearer_challenge(request: Request, next: Next) -> Response {
     response
 }
 
+macro_rules! v1_path {
+    (W, $suffix:literal) => {
+        concat!("/workspaces/{workspace_id}", $suffix)
+    };
+    (S, $suffix:literal) => {
+        concat!(
+            "/workspaces/{workspace_id}/switchers/{switcher_id}",
+            $suffix
+        )
+    };
+}
+
+macro_rules! v1_routes {
+    ($($scope:ident { $($method:ident $prefix:ident $suffix:literal => $handler:path,)* })*) => {
+        #[allow(dead_code)]
+        pub(crate) const V1_ROUTES: &[(Method, &str, OAuthScope)] = &[
+            $($( (Method::$method, v1_path!($prefix, $suffix), OAuthScope::$scope), )*)*
+        ];
+
+        fn scoped_router() -> OpenApiRouter<ApiState> {
+            OpenApiRouter::with_openapi(V1ApiDoc::openapi())
+                $($( .routes(routes!($handler)) )*)*
+        }
+    };
+}
+
+v1_routes! {
+    WorkspaceRead {
+        GET W "" => crate::routes::workspaces::get_workspace,
+        GET W "/plan" => crate::routes::plans::workspace_plan_v1,
+    }
+    SwitchersRead {
+        GET W "/switchers" => crate::routes::switchers::list_switchers,
+        GET S "" => crate::routes::switchers::get_switcher,
+        GET S "/events" => crate::routes::feed::list_events,
+        GET S "/obs/scenes" => crate::routes::feed::obs_scenes,
+        GET S "/obs/scene-layout" => crate::routes::feed::scene_layout,
+        GET S "/obs/transitions" => crate::routes::feed::obs_transitions,
+        GET S "/obs/audio" => crate::routes::feed::obs_audio,
+        GET S "/obs/stats" => crate::routes::feed::obs_stats,
+        GET S "/streams" => crate::routes::history::list_streams,
+        GET S "/streams/{stream_id}" => crate::routes::history::get_stream,
+        GET S "/streams/{stream_id}/markers" => crate::routes::markers::list_markers,
+        GET S "/aitum/destinations" => crate::routes::aitum::destinations,
+    }
+    SwitchersControl {
+        POST S "/obs/scene" => crate::routes::feed::switch_scene,
+        POST S "/obs/stream" => crate::routes::feed::set_streaming,
+        POST S "/obs/record" => crate::routes::feed::set_recording,
+        PUT S "/auto-switch" => crate::routes::feed::set_auto_switch,
+        POST S "/obs/fix" => crate::routes::feed::fix_feed,
+        POST S "/obs/audio/mute" => crate::routes::feed::set_input_muted,
+        POST S "/aitum/stream" => crate::routes::aitum::set_stream,
+    }
+    StreamInfoWrite {
+        GET S "/stream-info" => crate::routes::stream_info::capabilities,
+        PATCH S "/stream-info" => crate::routes::stream_info::update,
+        GET S "/stream-info/{channel_id}" => crate::routes::stream_info::current,
+        POST S "/stream-info/categories" => crate::routes::stream_info::categories,
+        GET S "/stream-info/{channel_id}/broadcasts" => crate::routes::stream_info::broadcasts,
+        GET S "/stream-info/presets" => crate::routes::stream_info::list_presets,
+        POST S "/stream-info/presets" => crate::routes::stream_info::create_preset,
+        PUT S "/stream-info/presets/{preset_id}" => crate::routes::stream_info::replace_preset,
+        DELETE S "/stream-info/presets/{preset_id}" => crate::routes::stream_info::delete_preset,
+    }
+    DevicesControl {
+        GET S "/belabox/details" => crate::routes::belabox::get_belabox_details,
+        POST S "/belabox/stream" => crate::routes::belabox::set_belabox_streaming,
+        PUT S "/belabox/bitrate" => crate::routes::belabox::set_belabox_bitrate,
+        PUT S "/belabox/interfaces/{name}" => crate::routes::belabox::set_belabox_interface,
+        PUT S "/belabox/settings" => crate::routes::belabox::set_belabox_settings,
+        POST S "/belabox/wifi/scan" => crate::routes::belabox::scan_belabox_wifi,
+        POST S "/belabox/wifi/connect" => crate::routes::belabox::connect_belabox_wifi,
+        POST S "/belabox/wifi/disconnect" => crate::routes::belabox::disconnect_belabox_wifi,
+        PUT S "/belabox/wifi/{device}/hotspot" => crate::routes::belabox::set_belabox_hotspot,
+        POST S "/belabox/modems/{modem_id}/scan" => crate::routes::belabox::scan_belabox_modem,
+        POST S "/belabox/wifi/networks" => crate::routes::belabox::add_belabox_wifi,
+        DELETE S "/belabox/wifi/networks/{uuid}" => crate::routes::belabox::forget_belabox_wifi,
+        PUT S "/belabox/wifi/{device}/hotspot/config" => crate::routes::belabox::set_belabox_hotspot_config,
+        PUT S "/belabox/modems/{modem_id}" => crate::routes::belabox::set_belabox_modem,
+        POST S "/moblin/stream" => crate::routes::moblin::set_moblin_streaming,
+        POST S "/moblin/record" => crate::routes::moblin::set_moblin_recording,
+        POST S "/moblin/mute" => crate::routes::moblin::set_moblin_muted,
+        POST S "/moblin/torch" => crate::routes::moblin::set_moblin_torch,
+        POST S "/moblin/stealth-mode" => crate::routes::moblin::set_moblin_stealth_mode,
+        PUT S "/moblin/bitrate-preset" => crate::routes::moblin::set_moblin_bitrate_preset,
+        PUT S "/moblin/scene" => crate::routes::moblin::set_moblin_scene,
+        PUT S "/moblin/zoom" => crate::routes::moblin::set_moblin_zoom,
+        PUT S "/moblin/zoom-preset" => crate::routes::moblin::set_moblin_zoom_preset,
+        PUT S "/moblin/connection-priorities" => crate::routes::moblin::set_moblin_connection_priorities,
+        PUT S "/moblin/connections/{connection_id}" => crate::routes::moblin::set_moblin_connection,
+    }
+    SwitchersManage {
+        PUT S "/triggers" => crate::routes::switchers::set_triggers,
+        PUT S "/behaviour" => crate::routes::switchers::set_behaviour,
+        PUT S "/scenes" => crate::routes::switchers::set_scenes,
+        GET S "/scene-rules" => crate::routes::scene_rules::list_scene_rules,
+        POST S "/scene-rules" => crate::routes::scene_rules::create_scene_rule,
+        PUT S "/scene-rules/{scene_rule_id}" => crate::routes::scene_rules::update_scene_rule,
+        DELETE S "/scene-rules/{scene_rule_id}" => crate::routes::scene_rules::delete_scene_rule,
+        PUT S "/scene-rules/order" => crate::routes::scene_rules::reorder_scene_rules,
+        GET S "/stream-servers" => crate::routes::stream_servers::list_stream_servers,
+        POST S "/stream-servers" => crate::routes::stream_servers::create_stream_server,
+        PATCH S "/stream-servers/{stream_server_id}" => crate::routes::stream_servers::update_stream_server,
+        DELETE S "/stream-servers/{stream_server_id}" => crate::routes::stream_servers::delete_stream_server,
+        PUT S "/stream-servers/{stream_server_id}/overrides" => crate::routes::stream_servers::set_overrides,
+        PUT S "/stream-servers/order" => crate::routes::stream_servers::reorder_stream_servers,
+        GET S "/chat" => crate::routes::chat::get_chat,
+        PUT S "/chat/settings" => crate::routes::chat::set_chat_settings,
+        PUT S "/chat/commands/{command}" => crate::routes::chat::set_command,
+        POST S "/chat/aliases" => crate::routes::chat::add_alias,
+        DELETE S "/chat/aliases/{alias}" => crate::routes::chat::remove_alias,
+        DELETE S "/chat/channels/{channel_id}" => crate::routes::chat::unlink_channel,
+        PUT S "/chat/channels/{channel_id}" => crate::routes::chat::set_channel_link,
+        POST S "/chat/ignored" => crate::routes::chat::ignore_chatter,
+        DELETE S "/chat/ignored/{platform}/{user_id}" => crate::routes::chat::unignore_chatter,
+    }
+    SecretsRead {
+        GET S "/streams/{stream_id}/raw" => crate::routes::history::stream_raw,
+        GET S "/moblin/connection" => crate::routes::switchers::moblin_connection,
+    }
+}
+
 /// Scope-tagged routes for the public API.
 pub fn router() -> OpenApiRouter<ApiState> {
-    OpenApiRouter::with_openapi(V1ApiDoc::openapi())
-        .routes(routes!(crate::routes::plans::workspace_plan_v1))
-        .routes(routes!(crate::routes::switchers::list_switchers))
-        .routes(routes!(crate::routes::switchers::get_switcher))
-        .routes(routes!(crate::routes::feed::switch_scene))
+    let mut router = scoped_router();
+    let components = router
+        .get_openapi_mut()
+        .components
+        .as_mut()
+        .expect("public OpenAPI components");
+    allow_redacted_fields(
+        components,
+        "BelaboxDetails",
+        &[
+            "wifi",
+            "modems",
+            "relay_servers",
+            "relay_accounts",
+            "result",
+        ],
+    );
+    allow_redacted_fields(
+        components,
+        "BelaboxStreamSettings",
+        &[
+            "relay_server",
+            "relay_account",
+            "srtla_address",
+            "srtla_port",
+        ],
+    );
+    with_bearer_auth(router)
+}
+
+fn allow_redacted_fields(components: &mut Components, schema: &str, fields: &[&str]) {
+    let Some(RefOr::T(Schema::Object(object))) = components.schemas.get_mut(schema) else {
+        panic!("expected a public {schema} object schema");
+    };
+    object
+        .required
+        .retain(|property| !fields.contains(&property.as_str()));
+}
+
+pub(crate) fn mount(router: OpenApiRouter<ApiState>, state: &ApiState) -> axum::Router<ApiState> {
+    let (router, openapi) = router.split_for_parts();
+    let router = router.route(
+        "/openapi.json",
+        axum::routing::get(move || async move { axum::Json(openapi) }),
+    );
+    crate::rate_limit::v1_layers(
+        router,
+        crate::permissions::AuthEnv::from_ref(state),
+        crate::rate_limit::RequestLimits::from_ref(state),
+    )
+}
+
+fn with_bearer_auth(router: OpenApiRouter<ApiState>) -> OpenApiRouter<ApiState> {
+    router
         .layer(middleware::from_fn(bearer_challenge))
         .layer(axum::Extension(AllowBearerAuth))
 }
@@ -78,12 +257,12 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use std::{collections::BTreeSet, sync::Arc};
 
     use axum::{
         Json, Router,
         extract::{FromRef, State},
-        http::{StatusCode, header},
+        http::{Method, StatusCode, header},
         response::IntoResponse,
         routing::{get, post},
     };
@@ -96,9 +275,11 @@ mod tests {
     use db::workspaces::WorkspaceRoleEnum;
     use serde_json::{Value, json};
     use sqlx::PgPool;
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
     use uuid::Uuid;
 
     use crate::{
+        app::ApiState,
         auth_cache::AuthCache,
         permissions::{
             AllowBearerAuth, AuthEnv, CurrentUser, SESSION_COOKIE_NAME, ScopeSwitchersControl,
@@ -107,6 +288,8 @@ mod tests {
         },
         routes::{ApiResult, switchers::SwitcherDto},
     };
+
+    use super::V1_ROUTES;
 
     #[derive(Clone)]
     struct TestState {
@@ -384,32 +567,94 @@ mod tests {
     }
 
     #[test]
-    fn v1_openapi_lists_proof_routes_without_touching_dashboard_openapi() {
+    fn v1_openapi_accepts_redacted_belabox_details() {
+        let v1 = serde_json::to_value(super::openapi()).unwrap();
+        let dashboard = serde_json::to_value(crate::app::openapi()).unwrap();
+        let schemas = &v1["components"]["schemas"];
+        let dashboard_schemas = &dashboard["components"]["schemas"];
+        for (name, fields) in [
+            (
+                "BelaboxDetails",
+                &[
+                    "wifi",
+                    "modems",
+                    "relay_servers",
+                    "relay_accounts",
+                    "result",
+                ][..],
+            ),
+            (
+                "BelaboxStreamSettings",
+                &[
+                    "relay_server",
+                    "relay_account",
+                    "srtla_address",
+                    "srtla_port",
+                ][..],
+            ),
+        ] {
+            let schema = &schemas[name];
+            let required = schema["required"].as_array().unwrap();
+            let full = &dashboard_schemas[name];
+            assert_eq!(schema["properties"], full["properties"], "{name}");
+            let expected: Vec<_> = full["required"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|field| !fields.contains(&field.as_str().unwrap()))
+                .collect();
+            assert_eq!(required.iter().collect::<Vec<_>>(), expected, "{name}");
+            for field in fields {
+                assert!(
+                    schema["properties"].get(field).is_some(),
+                    "missing {name}.{field}"
+                );
+                assert!(
+                    !required.contains(&json!(field)),
+                    "redacted {name}.{field} is required"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn v1_openapi_matches_scoped_route_table() {
         let v1_doc = super::openapi();
-        let paths: Vec<&String> = v1_doc.paths.paths.keys().collect();
-        assert!(
-            paths
-                .iter()
-                .any(|p| p.as_str() == "/workspaces/{workspace_id}/switchers")
-        );
-        assert!(
-            paths
-                .iter()
-                .any(|p| p.as_str() == "/workspaces/{workspace_id}/switchers/{switcher_id}")
-        );
-        assert!(
-            paths
-                .iter()
-                .any(|p| p.as_str()
-                    == "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/scene")
-        );
+        let paths = &v1_doc.paths.paths;
+        assert!(paths.contains_key("/workspaces/{workspace_id}/switchers"));
+        assert!(paths.contains_key("/workspaces/{workspace_id}/switchers/{switcher_id}"));
+        assert!(paths.contains_key("/workspaces/{workspace_id}/switchers/{switcher_id}/obs/scene"));
         let plan_path = "/workspaces/{workspace_id}/plan";
         let public_plan = serde_json::to_value(&v1_doc.paths.paths[plan_path]).unwrap();
         assert_eq!(
             public_plan["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
             "#/components/schemas/PublicWorkspacePlanDto"
         );
-        assert_eq!(paths.len(), 4);
+        let declared: BTreeSet<_> = V1_ROUTES
+            .iter()
+            .map(|(method, path, _)| (method.as_str().to_ascii_lowercase(), *path))
+            .collect();
+        assert_eq!(declared.len(), V1_ROUTES.len(), "duplicate route metadata");
+
+        let mut documented = BTreeSet::new();
+        for (path, item) in paths {
+            for (method, operation) in [
+                ("get", &item.get),
+                ("put", &item.put),
+                ("post", &item.post),
+                ("delete", &item.delete),
+                ("options", &item.options),
+                ("head", &item.head),
+                ("patch", &item.patch),
+                ("trace", &item.trace),
+            ] {
+                if operation.is_some() {
+                    documented.insert((method.to_owned(), path.as_str()));
+                }
+            }
+        }
+        assert_eq!(documented, declared, "v1 OpenAPI and scope metadata differ");
+        assert!(!paths.keys().any(|path| path.ends_with("/live")));
 
         let dashboard_doc = crate::app::openapi();
         let dashboard_plan = serde_json::to_value(&dashboard_doc.paths.paths[plan_path]).unwrap();
@@ -425,6 +670,275 @@ mod tests {
                 .any(|p| p.starts_with("/v1/")),
             "dashboard OpenAPI should remain unchanged"
         );
+    }
+
+    // Authentication rejects these requests before any handler can use NATS.
+    // Reply only to the stream-info requests needed to construct ApiState.
+    async fn route_test_nats() -> (String, tokio::task::JoinHandle<()>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let task = tokio::spawn(async move {
+            let (socket, _) = listener.accept().await.unwrap();
+            let (read, mut write) = socket.into_split();
+            write
+                .write_all(b"INFO {\"max_payload\":1048576,\"jetstream\":true}\r\n")
+                .await
+                .unwrap();
+            let mut read = BufReader::new(read);
+            let mut line = String::new();
+            let mut subscriptions = Vec::new();
+            while read.read_line(&mut line).await.unwrap() != 0 {
+                let words: Vec<_> = line.split_ascii_whitespace().collect();
+                match words.as_slice() {
+                    ["PING"] => write.write_all(b"PONG\r\n").await.unwrap(),
+                    ["SUB", subject, sid] => subscriptions.push((
+                        subject.trim_end_matches(['>', '*']).to_owned(),
+                        sid.to_string(),
+                    )),
+                    ["PUB", subject, reply, len] => {
+                        let mut body = vec![0; len.parse::<usize>().unwrap() + 2];
+                        read.read_exact(&mut body).await.unwrap();
+                        if let Some(name) = subject.strip_prefix("$JS.API.STREAM.INFO.") {
+                            let (_, sid) = subscriptions
+                                .iter()
+                                .find(|(prefix, _)| reply.starts_with(prefix))
+                                .unwrap();
+                            let time = "2026-01-01T00:00:00Z";
+                            let config = async_nats::jetstream::stream::Config {
+                                name: name.to_owned(),
+                                max_messages_per_subject: 1,
+                                ..Default::default()
+                            };
+                            let response = json!({
+                                "config": config, "created": time,
+                                "state": {"messages": 0, "bytes": 0, "first_seq": 0,
+                                    "first_ts": time, "last_seq": 0, "last_ts": time,
+                                    "consumer_count": 0}
+                            })
+                            .to_string();
+                            write
+                                .write_all(
+                                    format!(
+                                        "MSG {reply} {sid} {}\r\n{response}\r\n",
+                                        response.len()
+                                    )
+                                    .as_bytes(),
+                                )
+                                .await
+                                .unwrap();
+                        }
+                    }
+                    ["CONNECT", ..] | ["UNSUB", ..] => {}
+                    _ => panic!("unexpected NATS operation: {line}"),
+                }
+                line.clear();
+            }
+        });
+        (format!("nats://{addr}"), task)
+    }
+
+    fn route_path(template: &str, workspace: Uuid, switcher: Uuid) -> String {
+        let mut path = "/v1".to_owned();
+        for (i, segment) in template.split('/').enumerate().skip(1) {
+            path.push('/');
+            match segment {
+                "{workspace_id}" => path.push_str(&workspace.to_string()),
+                "{switcher_id}" => path.push_str(&switcher.to_string()),
+                "{platform}" => path.push_str("twitch"),
+                "{command}" => path.push_str("bitrate"),
+                _ if segment.starts_with('{') => {
+                    path.push_str(&Uuid::from_u128(0x100 + i as u128).to_string());
+                }
+                _ => path.push_str(segment),
+            }
+        }
+        path
+    }
+
+    #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn every_real_v1_route_enforces_scope_and_grant_boundary(pool: PgPool) {
+        let (nats, nats_task) = route_test_nats().await;
+        let state = ApiState::for_route_tests(pool.clone(), &nats).await;
+        let untagged = super::with_bearer_auth(utoipa_axum::router::OpenApiRouter::new().route(
+            "/workspaces/{workspace_id}/untagged",
+            get(test_untagged_workspace),
+        ));
+        let api = Router::new()
+            .nest("/v1", super::mount(super::router().merge(untagged), &state))
+            .layer(axum::middleware::from_fn_with_state(
+                crate::rate_limit::RequestLimits::from_ref(&state),
+                crate::rate_limit::limit_requests,
+            ))
+            .with_state(state);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, api).await.unwrap() });
+        let client = reqwest::Client::new();
+
+        let owner = db::users::create(&pool).await.unwrap().id;
+        let workspace = db::workspaces::create(&pool, owner, "target", "Target")
+            .await
+            .unwrap()
+            .id;
+        let other_workspace = db::workspaces::create(&pool, owner, "other", "Other")
+            .await
+            .unwrap()
+            .id;
+        let allowed = db::switchers::create(&pool, workspace, "Allowed", b"allowed")
+            .await
+            .unwrap()
+            .id;
+        let excluded = db::switchers::create(&pool, workspace, "Excluded", b"excluded")
+            .await
+            .unwrap()
+            .id;
+        let app = create_app(&pool, owner, "All scopes").await;
+        let (_, scoped) = issue_grant_token(
+            &pool,
+            app.id,
+            owner,
+            workspace,
+            OAuthScope::ALL,
+            false,
+            &[allowed],
+        )
+        .await;
+        let mut missing_scope_tokens = std::collections::HashMap::new();
+        for &scope in OAuthScope::ALL {
+            let app = create_app(&pool, owner, &format!("Without {scope}")).await;
+            let other_scopes: Vec<_> = OAuthScope::ALL
+                .iter()
+                .copied()
+                .filter(|candidate| *candidate != scope)
+                .collect();
+            let (_, token) = issue_grant_token(
+                &pool,
+                app.id,
+                owner,
+                workspace,
+                &other_scopes,
+                false,
+                &[allowed],
+            )
+            .await;
+            missing_scope_tokens.insert(scope.as_str(), token);
+        }
+
+        for (method, template, scope) in V1_ROUTES {
+            let path = route_path(template, workspace, allowed);
+            let preflight = client
+                .request(Method::OPTIONS, format!("{base}{path}"))
+                .header(header::ORIGIN, "https://app.example")
+                .header(header::ACCESS_CONTROL_REQUEST_METHOD, method.as_str())
+                .header(header::ACCESS_CONTROL_REQUEST_HEADERS, "Authorization")
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(
+                preflight.status(),
+                StatusCode::NO_CONTENT,
+                "{method} {template}"
+            );
+            assert_eq!(
+                preflight.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN],
+                "*"
+            );
+            assert!(
+                preflight.headers()[header::ACCESS_CONTROL_ALLOW_HEADERS]
+                    .to_str()
+                    .unwrap()
+                    .contains("Authorization")
+            );
+            assert!(!preflight.headers().contains_key("x-ratelimit-remaining"));
+
+            let response = client
+                .request(method.clone(), format!("{base}{path}"))
+                .header(header::ORIGIN, "https://app.example")
+                .bearer_auth(&missing_scope_tokens[scope.as_str()])
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(
+                response.status(),
+                StatusCode::FORBIDDEN,
+                "{method} {template}"
+            );
+            assert_eq!(
+                response.headers().get(header::WWW_AUTHENTICATE).unwrap(),
+                r#"Bearer error="insufficient_scope""#,
+                "{method} {template}"
+            );
+            assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            let exposed = response.headers()[header::ACCESS_CONTROL_EXPOSE_HEADERS]
+                .to_str()
+                .unwrap();
+            assert!(
+                exposed.contains("WWW-Authenticate") && exposed.contains("X-RateLimit-Remaining")
+            );
+            for name in [
+                "x-ratelimit-limit",
+                "x-ratelimit-remaining",
+                "x-ratelimit-reset",
+            ] {
+                assert!(
+                    response.headers()[name]
+                        .to_str()
+                        .unwrap()
+                        .parse::<u64>()
+                        .is_ok(),
+                    "{method} {template}: {name}"
+                );
+            }
+            let body: Value = response.json().await.unwrap();
+            assert_eq!(
+                body["error"]["code"], "insufficient_scope",
+                "{method} {template}"
+            );
+
+            let (path, code) = if template.contains("{switcher_id}") {
+                (
+                    route_path(template, workspace, excluded),
+                    "switcher_not_in_grant",
+                )
+            } else {
+                (
+                    route_path(template, other_workspace, allowed),
+                    "workspace_not_in_grant",
+                )
+            };
+            let response = client
+                .request(method.clone(), format!("{base}{path}"))
+                .bearer_auth(&scoped)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(
+                response.status(),
+                StatusCode::FORBIDDEN,
+                "{method} {template}"
+            );
+            assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            assert!(response.headers().contains_key("x-ratelimit-remaining"));
+            let body: Value = response.json().await.unwrap();
+            assert_eq!(body["error"]["code"], code, "{method} {template}");
+        }
+
+        let response = client
+            .request(
+                Method::GET,
+                format!("{base}/v1/workspaces/{workspace}/untagged"),
+            )
+            .bearer_auth(&scoped)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            response.headers()[header::WWW_AUTHENTICATE],
+            r#"Bearer error="invalid_token""#
+        );
+        server.abort();
+        nats_task.abort();
     }
 
     #[sqlx::test(migrator = "db::MIGRATOR")]
