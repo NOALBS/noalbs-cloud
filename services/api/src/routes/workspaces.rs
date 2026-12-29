@@ -433,3 +433,38 @@ async fn delete_workspace(
     }
     Ok(StatusCode::NO_CONTENT)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Uuid, WorkspaceDto, WorkspaceRole};
+
+    #[test]
+    fn workspace_summary_does_not_serialize_member_profiles_or_support_grant() {
+        let summary = db::workspaces::WorkspaceSummary {
+            id: Uuid::new_v4(),
+            name: "Studio".into(),
+            url_slug: "studio".into(),
+            plan_code: "free".into(),
+            role: Some(db::workspaces::WorkspaceRoleEnum::Owner),
+            switcher_count: 1,
+            created_at: chrono::Utc::now(),
+            suspended_at: None,
+            suspended_reason: None,
+            suspended_by_organization: false,
+            organization_id: None,
+            organization_name: None,
+            organization_slug: None,
+            organization_role: None,
+            switcher_allocation: None,
+        };
+        let dto = WorkspaceDto::from(summary);
+        assert_eq!(dto.role, Some(WorkspaceRole::Owner));
+        let json = serde_json::to_value(dto).unwrap();
+        assert_eq!(json["name"], "Studio");
+        assert_eq!(json["role"], "owner");
+        assert!(json["support_access"].is_null());
+        for field in ["members", "member_name", "username", "email"] {
+            assert!(json.get(field).is_none(), "{field}");
+        }
+    }
+}
