@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
+import type { components } from "./schema";
 import type {
   ActivityFilter,
   AdminUserFilter,
@@ -112,6 +113,19 @@ export const meQuery = queryOptions({
   queryKey: queryKeys.me,
   queryFn: () => unwrap(api.GET("/auth/me")),
 });
+
+export const oauthConsentQuery = (request: components["schemas"]["AuthorizeRequest"]) =>
+  queryOptions({
+    queryKey: ["oauth", "consent", request],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/oauth/authorize", {
+          params: { query: { ...request, state: request.state ?? undefined } },
+          signal,
+        }),
+      ),
+    retry: false,
+  });
 
 export const providersQuery = queryOptions({
   queryKey: queryKeys.providers,

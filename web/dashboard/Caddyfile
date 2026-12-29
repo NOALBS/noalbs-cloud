@@ -85,6 +85,13 @@
 		header Cache-Control "no-cache"
 	}
 
+	@oauthConsent path /oauth/authorize /oauth/authorize/
+	header @oauthConsent {
+		Content-Security-Policy "frame-ancestors 'none'"
+		X-Frame-Options DENY
+		>Referrer-Policy no-referrer
+	}
+
 	# The dashboard; unknown paths are app routes. /source/ is the browser source.
 	handle {
 		root * /srv

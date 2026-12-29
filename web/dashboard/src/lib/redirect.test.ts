@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { safeRedirect } from "./redirect";
 
 describe("safeRedirect", () => {
+  it("returns to OAuth consent with the original query intact", () => {
+    const target =
+      "/oauth/authorize?redirect_uri=https%3A%2F%2Fexample.com&scope=workspace%3Aread+switchers%3Aread&state=%2B";
+    expect(safeRedirect(target)).toBe(target);
+  });
   it("keeps dashboard paths", () => {
     expect(safeRedirect("/nomad-live/s/abc/live?x=1")).toBe("/nomad-live/s/abc/live?x=1");
     expect(safeRedirect("/admin/users")).toBe("/admin/users");

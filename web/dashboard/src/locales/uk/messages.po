@@ -1703,6 +1703,10 @@ msgstr "квота {0} → {1}"
 msgid "Allocation set"
 msgstr "Квоту встановлено"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Allow"
+msgstr ""
+
 #: src/components/belabox/modem-panel.tsx
 msgid "Allow roaming"
 msgstr "Дозволити роумінг"
@@ -1819,6 +1823,14 @@ msgstr "Пароль APN"
 #: src/components/belabox/modem-panel.tsx
 msgid "APN username"
 msgstr "Ім’я користувача APN"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "App privacy policy"
+msgstr ""
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "App website"
+msgstr ""
 
 #: src/lib/stream-server-kinds.ts
 msgid "Application"
@@ -2328,6 +2340,10 @@ msgstr "Продовжуючи, ти погоджуєшся з <0>умовами
 msgid "By name"
 msgstr "За назвою"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Can’t connect this app"
+msgstr ""
+
 #. placeholder {0}: source.source_name
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Can’t play in {0}"
@@ -2409,6 +2425,10 @@ msgstr "Зміни, як NOALBS підключається до цього се�
 #: src/components/admin/products.tsx
 msgid "Change price"
 msgstr "Змінити ціну"
+
+#: src/lib/oauth-consent.ts
+msgid "Change scenes, start or stop streams and recordings, and control audio and auto-switching"
+msgstr ""
 
 #: src/routes/_app/invite.$token.tsx
 msgid "Change the plan or billing"
@@ -2616,6 +2636,10 @@ msgstr "Перевір посилання або попроси нове зап�
 msgid "Check the suggested address and port against your provider's settings."
 msgstr "Звірте запропоновані адресу й порт із налаштуваннями вашого провайдера."
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Checking authorization request…"
+msgstr ""
+
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
 msgstr "Перевіряємо код сполучення…"
@@ -2656,6 +2680,7 @@ msgid "Choose a switcher"
 msgstr "Вибери світчер"
 
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/oauth.authorize.tsx
 msgid "Choose a workspace"
 msgstr "Вибери робочий простір"
 
@@ -2819,6 +2844,11 @@ msgstr "Підключити {0}"
 #: src/components/chat/chat-links.tsx
 msgid "Connect {0} channel"
 msgstr "Підключити канал {0}"
+
+#. placeholder {0}: app.name
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Connect {0} to NOALBS Cloud"
+msgstr ""
 
 #: src/components/belabox-settings.tsx
 msgid "Connect BELABOX"
@@ -3563,6 +3593,10 @@ msgstr "Видаляє його світчери, історію стрімів,
 msgid "Deleting…"
 msgstr "Видалення…"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Deny"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Description"
 msgstr "Опис"
@@ -3793,6 +3827,10 @@ msgstr "Редагувати сцени"
 msgid "Edit server combination"
 msgstr "Змінити комбінацію серверів"
 
+#: src/lib/oauth-consent.ts
+msgid "Edit stream titles, categories and presets"
+msgstr ""
+
 #: src/components/live/source-list.tsx
 msgid "Edit…"
 msgstr "Редагувати…"
@@ -4020,6 +4058,10 @@ msgstr "Введи, що відтворює джерело."
 #: src/lib/belabox.ts
 msgid "Enter your stream ID"
 msgstr "Введи свій ID стріму"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Entire workspace (includes future switchers)"
+msgstr ""
 
 #: src/routes/_app/admin/audit.tsx
 msgid "Entries"
@@ -5545,6 +5587,10 @@ msgstr "Керувати стрім-серверами"
 msgid "Manage switchers, stream servers and members"
 msgstr "Керувати світчерами, стрім-серверами й учасниками"
 
+#: src/lib/oauth-consent.ts
+msgid "Manage triggers, scene rules, stream servers and chat settings"
+msgstr ""
+
 #. placeholder {0}: candidate.managed_by.name
 #. placeholder {0}: workspace.managed_by.name
 #: src/components/app-shell.tsx
@@ -6671,6 +6717,10 @@ msgstr "Немає активних"
 msgid "None linked."
 msgstr "Немає прив’язаних."
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "None of your workspaces can connect this app."
+msgstr ""
+
 #: src/components/settings-hub.tsx
 msgid "None picked yet"
 msgstr "Ще нічого не вибрано"
@@ -7343,6 +7393,10 @@ msgstr "Лише адміністратори можуть змінювати м
 msgid "Only admins can change the setup of a switcher."
 msgstr "Лише адміністратори можуть змінювати налаштування світчера."
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Only admins can connect apps here"
+msgstr ""
+
 #: src/components/transfer-ownership.tsx
 msgid "Only an admin can become the owner. <0>Make someone an admin</0> first."
 msgstr "Власником може стати лише адміністратор. Спочатку <0>зроби когось адміністратором</0>."
@@ -7374,6 +7428,10 @@ msgstr "Лише коли в неї не залишиться клієнтів: 
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Only record on these scenes"
 msgstr "Записувати лише на цих сценах"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Only selected switchers"
+msgstr ""
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Only the first {BULK_MAX} are imported: do the rest in another go."
@@ -8123,6 +8181,18 @@ msgstr "Доступний"
 msgid "Read more"
 msgstr "Докладніше"
 
+#: src/lib/oauth-consent.ts
+msgid "Read stream keys, stats URLs and raw stats"
+msgstr ""
+
+#: src/lib/oauth-consent.ts
+msgid "Read switcher status, scenes, activity, past streams and stats"
+msgstr ""
+
+#: src/lib/oauth-consent.ts
+msgid "Read workspace details and settings"
+msgstr ""
+
 #: src/components/feed-editor.tsx
 msgid "Reading playback sources from OBS…"
 msgstr "Отримання джерел відтворення з OBS…"
@@ -8311,6 +8381,10 @@ msgstr "Перезавантажити джерела браузера у сце
 #: src/lib/live-format.ts
 msgid "Reloaded {0}"
 msgstr "Перезавантажено: {0}"
+
+#: src/lib/oauth-consent.ts
+msgid "Remotely control BELABOX and Moblin devices"
+msgstr ""
 
 #: src/components/admin/products.tsx
 #: src/components/chat/chat-links.tsx
@@ -8583,6 +8657,10 @@ msgstr "Запит не вдався ({0})"
 #: src/lib/live-format.ts
 msgid "Requested an OBS log through Connect"
 msgstr "Запитано лог OBS через Connect"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Requested permissions"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Reset"
@@ -10336,6 +10414,10 @@ msgstr "Перейдено на щорічну оплату"
 msgid "Switcher"
 msgstr "Світчер"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Switcher access"
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Switcher not found"
 msgstr "Світчер не знайдено"
@@ -11104,6 +11186,14 @@ msgstr "Цей обліковий запис вимкнено. Якщо вваж
 msgid "This alias is already used"
 msgstr "Цей псевдонім уже використовується"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "This app can read your stream keys and stats URLs if you grant this permission. Only allow apps you trust."
+msgstr ""
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "This authorization link is incomplete or invalid."
+msgstr ""
+
 #: src/components/belabox/modem-panel.tsx
 msgid "This BELABOX reports no modems."
 msgstr "Цей BELABOX не повідомляє про модеми."
@@ -11521,6 +11611,10 @@ msgstr "Введи <0>{phrase}</0> для підтвердження"
 msgid "Type text instead"
 msgstr "Ввести текст замість цього"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Unavailable for your role"
+msgstr ""
+
 #: src/components/belabox/modem-panel.tsx
 #: src/components/belabox/stream-panel.tsx
 #: src/components/belabox/wifi-panel.tsx
@@ -11634,6 +11728,10 @@ msgstr "До {0}"
 #: src/routes/_app/admin/notices.tsx
 msgid "Until ended"
 msgstr "До завершення"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Unverified app"
+msgstr ""
 
 #. placeholder {0}: countUnits(addon.max_quantity, addon.unit)
 #: src/components/admin/products.tsx
@@ -12150,6 +12248,7 @@ msgstr "робочий простір"
 #: src/routes/_app/admin/workspaces/index.tsx
 #: src/routes/_app/connect.tsx
 #: src/routes/_app/feeds.accept.tsx
+#: src/routes/_app/oauth.authorize.tsx
 msgid "Workspace"
 msgstr "Робочий простір"
 
@@ -12502,6 +12601,10 @@ msgstr "URL статистики твого реле з BELABOX Cloud; він п
 #: src/routes/_app/workspaces/index.tsx
 msgid "Your role"
 msgstr "Твоя роль"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Your role cannot grant any requested permissions"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Your subscription continues"

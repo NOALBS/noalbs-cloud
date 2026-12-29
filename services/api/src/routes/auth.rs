@@ -649,6 +649,8 @@ mod tests {
             Some("/nomad-live/s/abc/chat?chat_connected=twitch".into())
         );
         assert_eq!(sanitize_redirect_target("/apiary"), Some("/apiary".into()));
+        let consent = "/oauth/authorize?redirect_uri=https%3A%2F%2Fexample.com&state=%2B";
+        assert_eq!(sanitize_redirect_target(consent).as_deref(), Some(consent));
     }
 
     #[test]

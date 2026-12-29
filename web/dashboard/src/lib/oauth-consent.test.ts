@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { parseAuthorizeRequest } from "./oauth-consent";
+
+const query =
+  "?client_id=00123&redirect_uri=https%3A%2F%2Fexample.com%2Freturn%3Fa%3Db" +
+  "&scope=workspace%3Aread+switchers%3Aread&code_challenge=challenge" +
+  "&code_challenge_method=S256&response_type=code";
+
+describe("parseAuthorizeRequest", () => {
+  it("keeps OAuth parameters as strings, including opaque state", () => {
+    expect(parseAuthorizeRequest(`${query}&state=%2B00123`)).toEqual({
+      client_id: "00123",
+      redirect_uri: "https://example.com/return?a=b",
+      scope: "workspace:read switchers:read",
+      code_challenge: "challenge",
+      code_challenge_method: "S256",
+      response_type: "code",
+      state: "+00123",
+    });
+    expect(parseAuthorizeRequest(query)?.state).toBeUndefined();
+    expect(parseAuthorizeRequest(`${query}&state=`)?.state).toBe("");
+  });
+
+  it("rejects missing or duplicate parameters and unsupported flows", () => {
+    expect(parseAuthorizeRequest("?client_id=123")).toBeNull();
+    expect(parseAuthorizeRequest(`${query}&redirect_uri=https://other.example`)).toBeNull();
+    expect(parseAuthorizeRequest(`${query}&state=a&state=b`)).toBeNull();
+    expect(parseAuthorizeRequest(query.replace("S256", "plain"))).toBeNull();
+    expect(parseAuthorizeRequest(query.replace("=code", "=token"))).toBeNull();
+  });
+});
