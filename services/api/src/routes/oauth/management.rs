@@ -11,7 +11,7 @@ use db::{
     oauth::{self, ClientType, NewOAuthApp, OAuthApp, OAuthGrantSummary, UpdateOAuthApp},
     workspaces,
 };
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use url::Url;
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
@@ -52,9 +52,9 @@ struct OAuthAppDto {
     client_type: ClientType,
     name: String,
     description: String,
-    website_url: String,
-    privacy_policy_url: String,
-    contact_email: String,
+    website_url: Option<String>,
+    privacy_policy_url: Option<String>,
+    contact_email: Option<String>,
     redirect_uris: Vec<String>,
     developer_terms_accepted_at: DateTime<Utc>,
     disabled_at: Option<DateTime<Utc>>,
@@ -90,9 +90,9 @@ struct OAuthAppFields {
     name: String,
     #[serde(default)]
     description: String,
-    website_url: String,
-    privacy_policy_url: String,
-    contact_email: String,
+    website_url: Option<String>,
+    privacy_policy_url: Option<String>,
+    contact_email: Option<String>,
     redirect_uris: Vec<String>,
 }
 
@@ -115,7 +115,10 @@ impl OAuthAppFields {
                 "Enter a description of at most 500 characters",
             ));
         }
-        for value in [&self.website_url, &self.privacy_policy_url] {
+        for value in [&self.website_url, &self.privacy_policy_url]
+            .into_iter()
+            .flatten()
+        {
             if !valid_https_url(value) {
                 return Err(ApiError::bad_request(
                     "invalid_app_url",
@@ -123,23 +126,19 @@ impl OAuthAppFields {
                 ));
             }
         }
-        self.contact_email = self.contact_email.trim().to_owned();
-        if self.contact_email.chars().count() > 320
-            || self
-                .contact_email
-                .chars()
-                .any(|c| c.is_control() || c.is_whitespace())
-            || !self
-                .contact_email
-                .split_once('@')
-                .is_some_and(|(local, domain)| {
+        if let Some(email) = self.contact_email.as_mut() {
+            *email = email.trim().to_owned();
+            if email.chars().count() > 320
+                || email.chars().any(|c| c.is_control() || c.is_whitespace())
+                || !email.split_once('@').is_some_and(|(local, domain)| {
                     !local.is_empty() && !domain.is_empty() && !domain.contains('@')
                 })
-        {
-            return Err(ApiError::bad_request(
-                "invalid_contact_email",
-                "Enter a valid contact email",
-            ));
+            {
+                return Err(ApiError::bad_request(
+                    "invalid_contact_email",
+                    "Enter a valid contact email",
+                ));
+            }
         }
         if self.redirect_uris.is_empty()
             || self
@@ -181,10 +180,17 @@ struct CreateOAuthApp {
 struct PatchOAuthApp {
     name: Option<String>,
     description: Option<String>,
-    website_url: Option<String>,
-    privacy_policy_url: Option<String>,
-    contact_email: Option<String>,
+    #[serde(default, deserialize_with = "patch_metadata")]
+    website_url: Option<Option<String>>,
+    #[serde(default, deserialize_with = "patch_metadata")]
+    privacy_policy_url: Option<Option<String>>,
+    #[serde(default, deserialize_with = "patch_metadata")]
+    contact_email: Option<Option<String>>,
     redirect_uris: Option<Vec<String>>,
+}
+
+fn patch_metadata<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Option<String>>, D::Error> {
+    Option::deserialize(value).map(Some)
 }
 
 #[derive(Serialize, ToSchema)]
@@ -205,7 +211,7 @@ struct OAuthGrantDto {
     id: Uuid,
     app_id: Uuid,
     app_name: String,
-    app_website_url: String,
+    app_website_url: Option<String>,
     app_disabled_at: Option<DateTime<Utc>>,
     user_id: Uuid,
     workspace_id: Uuid,
@@ -319,9 +325,9 @@ async fn create_app(
             client_secret_hash: secret_hash.as_deref(),
             name: &fields.name,
             description: &fields.description,
-            website_url: &fields.website_url,
-            privacy_policy_url: &fields.privacy_policy_url,
-            contact_email: &fields.contact_email,
+            website_url: fields.website_url.as_deref(),
+            privacy_policy_url: fields.privacy_policy_url.as_deref(),
+            contact_email: fields.contact_email.as_deref(),
             redirect_uris: &fields.redirect_uris,
             developer_terms_accepted_at: Utc::now(),
         },
@@ -373,9 +379,9 @@ async fn update_app(
         &UpdateOAuthApp {
             name: &fields.name,
             description: &fields.description,
-            website_url: &fields.website_url,
-            privacy_policy_url: &fields.privacy_policy_url,
-            contact_email: &fields.contact_email,
+            website_url: fields.website_url.as_deref(),
+            privacy_policy_url: fields.privacy_policy_url.as_deref(),
+            contact_email: fields.contact_email.as_deref(),
             redirect_uris: &fields.redirect_uris,
         },
     )
