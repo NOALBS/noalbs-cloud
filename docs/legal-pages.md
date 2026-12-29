@@ -7,6 +7,7 @@ long-form styles under `.legal` in `src/styles.css`) and served by Caddy:
 | ----------- | ------------------------------------------------ |
 | `/privacy`  | `privacy.html`                                   |
 | `/terms`    | `terms.html`                                     |
+| `/developer-terms` | `developer-terms.html`                    |
 | `/licenses` | `licenses.html` (see [licenses.md](licenses.md)) |
 | `/whats-new` | `whats-new.html`, filled in from `whats-new/*.md` (see `whats-new/README.md`) |
 
