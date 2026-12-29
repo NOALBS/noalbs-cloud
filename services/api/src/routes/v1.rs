@@ -37,11 +37,11 @@ struct V1ApiDoc;
 /// so OAuth2 clients can distinguish missing credentials, invalid/expired tokens,
 /// and insufficient scopes without affecting cookie-only dashboard routes.
 async fn bearer_challenge(request: Request, next: Next) -> Response {
-    let has_authorization = request.headers().contains_key(header::AUTHORIZATION);
+    let has_bearer = crate::permissions::has_bearer_header(request.headers());
     let mut response = next.run(request).await;
     let code = response.extensions().get::<ErrorCode>().map(|c| c.0);
     let challenge = match response.status() {
-        StatusCode::UNAUTHORIZED => Some(if has_authorization {
+        StatusCode::UNAUTHORIZED => Some(if has_bearer {
             HeaderValue::from_static(r#"Bearer error="invalid_token""#)
         } else {
             HeaderValue::from_static("Bearer")
@@ -918,6 +918,25 @@ mod tests {
         assert_eq!(unauthed.status(), StatusCode::UNAUTHORIZED);
         assert_eq!(
             unauthed
+                .headers()
+                .get(header::WWW_AUTHENTICATE)
+                .and_then(|v| v.to_str().ok()),
+            Some("Bearer")
+        );
+
+        let basic_resp = server
+            .client
+            .get(format!(
+                "{}/v1/workspaces/{ws}/switchers/{sw}",
+                server.base_url
+            ))
+            .header(header::AUTHORIZATION, "Basic dXNlcjpwYXNz")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(basic_resp.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            basic_resp
                 .headers()
                 .get(header::WWW_AUTHENTICATE)
                 .and_then(|v| v.to_str().ok()),

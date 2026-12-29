@@ -886,6 +886,10 @@ enum BearerHeader<'a> {
     Token(&'a str),
 }
 
+pub(crate) fn has_bearer_header(headers: &HeaderMap) -> bool {
+    !matches!(bearer_header(headers), BearerHeader::Absent)
+}
+
 fn bearer_header(headers: &HeaderMap) -> BearerHeader<'_> {
     let Some(raw) = headers.get(header::AUTHORIZATION) else {
         return BearerHeader::Absent;
