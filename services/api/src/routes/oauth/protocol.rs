@@ -15,6 +15,8 @@ use db::oauth::{self, ClientType, OAuthApp, OAuthScope, RefreshOutcome};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::json;
 use subtle::ConstantTimeEq;
+use utoipa::OpenApi;
+use utoipa_axum::router::OpenApiRouter;
 
 use super::validation::{grant_access, pkce_challenge, scopes};
 use crate::{app::ApiState, permissions::AuthEnv, rate_limit::RequestLimits, routes::ErrorCode};
@@ -300,6 +302,13 @@ fn required<'a>(value: Option<&'a str>, message: &'static str) -> Result<&'a str
         .ok_or_else(|| OAuthError::invalid_request(message))
 }
 
+#[utoipa::path(post, path = "/oauth/token", tag = "oauth",
+    responses(
+        (status = OK, description = "Token exchange succeeded"),
+        (status = TOO_MANY_REQUESTS, description = "Token request rate limit exceeded; the OAuth error is slow_down and Retry-After gives the wait in seconds",
+            headers(("Retry-After" = u64, description = "Seconds until another request can be attempted")))
+    )
+)]
 async fn token(
     State(env): State<AuthEnv>,
     State(limits): State<RequestLimits>,
@@ -441,6 +450,14 @@ async fn token(
         refresh_token: include_refresh.then_some(refresh_token),
         scope: granted.join(" "),
     }))
+}
+
+#[derive(OpenApi)]
+#[openapi(paths(token))]
+struct ProtocolDoc;
+
+pub(crate) fn openapi() -> OpenApiRouter<ApiState> {
+    OpenApiRouter::with_openapi(ProtocolDoc::openapi())
 }
 
 async fn revoke(State(env): State<AuthEnv>, request: Request) -> Result<StatusCode, OAuthError> {
