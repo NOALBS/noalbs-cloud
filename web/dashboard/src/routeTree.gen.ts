@@ -39,6 +39,7 @@ import { Route as AppWorkspacesIndexRouteImport } from './routes/_app/workspaces
 import { Route as AppWorkspacesLiveRouteImport } from './routes/_app/workspaces/live'
 import { Route as AppWorkspaceSSwitcherRouteImport } from './routes/_app/$workspace/s/$switcher'
 import { Route as AppWorkspaceSettingsIndexRouteImport } from './routes/_app/$workspace/settings/index'
+import { Route as AppWorkspaceSettingsConnectedAppsRouteImport } from './routes/_app/$workspace/settings/connected-apps'
 import { Route as AppWorkspaceSettingsGeneralRouteImport } from './routes/_app/$workspace/settings/general'
 import { Route as AppWorkspaceSettingsMembersRouteImport } from './routes/_app/$workspace/settings/members'
 import { Route as AppWorkspaceSettingsPlanRouteImport } from './routes/_app/$workspace/settings/plan'
@@ -215,6 +216,12 @@ const AppWorkspaceSettingsIndexRoute =
     path: '/settings/',
     getParentRoute: () => AppWorkspaceRoute,
   } as any)
+const AppWorkspaceSettingsConnectedAppsRoute =
+  AppWorkspaceSettingsConnectedAppsRouteImport.update({
+    id: '/settings/connected-apps',
+    path: '/settings/connected-apps',
+    getParentRoute: () => AppWorkspaceRoute,
+  } as any)
 const AppWorkspaceSettingsGeneralRoute =
   AppWorkspaceSettingsGeneralRouteImport.update({
     id: '/settings/general',
@@ -389,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AppAdminIndexRoute
   '/workspaces/': typeof AppWorkspacesIndexRoute
   '/$workspace/s/$switcher': typeof AppWorkspaceSSwitcherRouteWithChildren
+  '/$workspace/settings/connected-apps': typeof AppWorkspaceSettingsConnectedAppsRoute
   '/$workspace/settings/general': typeof AppWorkspaceSettingsGeneralRoute
   '/$workspace/settings/members': typeof AppWorkspaceSettingsMembersRoute
   '/$workspace/settings/plan': typeof AppWorkspaceSettingsPlanRoute
@@ -440,6 +448,7 @@ export interface FileRoutesByTo {
   '/$workspace': typeof AppWorkspaceIndexRoute
   '/admin': typeof AppAdminIndexRoute
   '/workspaces': typeof AppWorkspacesIndexRoute
+  '/$workspace/settings/connected-apps': typeof AppWorkspaceSettingsConnectedAppsRoute
   '/$workspace/settings/general': typeof AppWorkspaceSettingsGeneralRoute
   '/$workspace/settings/members': typeof AppWorkspaceSettingsMembersRoute
   '/$workspace/settings/plan': typeof AppWorkspaceSettingsPlanRoute
@@ -498,6 +507,7 @@ export interface FileRoutesById {
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/workspaces/': typeof AppWorkspacesIndexRoute
   '/_app/$workspace/s/$switcher': typeof AppWorkspaceSSwitcherRouteWithChildren
+  '/_app/$workspace/settings/connected-apps': typeof AppWorkspaceSettingsConnectedAppsRoute
   '/_app/$workspace/settings/general': typeof AppWorkspaceSettingsGeneralRoute
   '/_app/$workspace/settings/members': typeof AppWorkspaceSettingsMembersRoute
   '/_app/$workspace/settings/plan': typeof AppWorkspaceSettingsPlanRoute
@@ -556,6 +566,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/workspaces/'
     | '/$workspace/s/$switcher'
+    | '/$workspace/settings/connected-apps'
     | '/$workspace/settings/general'
     | '/$workspace/settings/members'
     | '/$workspace/settings/plan'
@@ -607,6 +618,7 @@ export interface FileRouteTypes {
     | '/$workspace'
     | '/admin'
     | '/workspaces'
+    | '/$workspace/settings/connected-apps'
     | '/$workspace/settings/general'
     | '/$workspace/settings/members'
     | '/$workspace/settings/plan'
@@ -664,6 +676,7 @@ export interface FileRouteTypes {
     | '/_app/admin/'
     | '/_app/workspaces/'
     | '/_app/$workspace/s/$switcher'
+    | '/_app/$workspace/settings/connected-apps'
     | '/_app/$workspace/settings/general'
     | '/_app/$workspace/settings/members'
     | '/_app/$workspace/settings/plan'
@@ -908,6 +921,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/$workspace/settings/'
       preLoaderRoute: typeof AppWorkspaceSettingsIndexRouteImport
+      parentRoute: typeof AppWorkspaceRoute
+    }
+    '/_app/$workspace/settings/connected-apps': {
+      id: '/_app/$workspace/settings/connected-apps'
+      path: '/settings/connected-apps'
+      fullPath: '/$workspace/settings/connected-apps'
+      preLoaderRoute: typeof AppWorkspaceSettingsConnectedAppsRouteImport
       parentRoute: typeof AppWorkspaceRoute
     }
     '/_app/$workspace/settings/general': {
@@ -1162,6 +1182,7 @@ interface AppWorkspaceRouteChildren {
   AppWorkspaceOverviewRoute: typeof AppWorkspaceOverviewRoute
   AppWorkspaceIndexRoute: typeof AppWorkspaceIndexRoute
   AppWorkspaceSSwitcherRoute: typeof AppWorkspaceSSwitcherRouteWithChildren
+  AppWorkspaceSettingsConnectedAppsRoute: typeof AppWorkspaceSettingsConnectedAppsRoute
   AppWorkspaceSettingsGeneralRoute: typeof AppWorkspaceSettingsGeneralRoute
   AppWorkspaceSettingsMembersRoute: typeof AppWorkspaceSettingsMembersRoute
   AppWorkspaceSettingsPlanRoute: typeof AppWorkspaceSettingsPlanRoute
@@ -1174,6 +1195,8 @@ const AppWorkspaceRouteChildren: AppWorkspaceRouteChildren = {
   AppWorkspaceOverviewRoute: AppWorkspaceOverviewRoute,
   AppWorkspaceIndexRoute: AppWorkspaceIndexRoute,
   AppWorkspaceSSwitcherRoute: AppWorkspaceSSwitcherRouteWithChildren,
+  AppWorkspaceSettingsConnectedAppsRoute:
+    AppWorkspaceSettingsConnectedAppsRoute,
   AppWorkspaceSettingsGeneralRoute: AppWorkspaceSettingsGeneralRoute,
   AppWorkspaceSettingsMembersRoute: AppWorkspaceSettingsMembersRoute,
   AppWorkspaceSettingsPlanRoute: AppWorkspaceSettingsPlanRoute,

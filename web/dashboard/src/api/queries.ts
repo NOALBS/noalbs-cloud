@@ -132,6 +132,22 @@ export const developerAppsQuery = queryOptions({
   queryFn: () => unwrap(api.GET("/oauth/apps")),
 });
 
+export const connectedAppsQuery = queryOptions({
+  queryKey: ["oauth", "grants"],
+  queryFn: () => unwrap(api.GET("/oauth/grants")),
+});
+
+export const workspaceConnectedAppsQuery = (workspaceId: string) =>
+  queryOptions({
+    queryKey: ["workspaces", workspaceId, "oauth", "grants"],
+    queryFn: () =>
+      unwrap(
+        api.GET("/workspaces/{workspace_id}/oauth/grants", {
+          params: { path: { workspace_id: workspaceId } },
+        }),
+      ),
+  });
+
 export const providersQuery = queryOptions({
   queryKey: queryKeys.providers,
   queryFn: () => unwrap(api.GET("/auth/providers")),

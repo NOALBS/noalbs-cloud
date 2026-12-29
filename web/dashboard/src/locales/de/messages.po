@@ -1824,6 +1824,10 @@ msgstr "APN-Passwort"
 msgid "APN username"
 msgstr "APN-Benutzername"
 
+#: src/components/connected-apps.tsx
+msgid "App disabled"
+msgstr ""
+
 #: src/routes/_app/oauth.apps.tsx
 msgid "App name"
 msgstr ""
@@ -1847,6 +1851,10 @@ msgstr "Anwenden"
 #: src/components/belabox/modem-panel.tsx
 msgid "Applying…"
 msgstr "Wird angewendet…"
+
+#: src/components/connected-apps.tsx
+msgid "Apps you’ve allowed to access your workspaces."
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Arguments (one per line)"
@@ -2344,6 +2352,10 @@ msgstr "Wenn du fortfährst, stimmst du den <0>Nutzungsbedingungen</0> und der <
 msgid "By name"
 msgstr "Nach Name"
 
+#: src/components/connected-apps.tsx
+msgid "Can read secrets"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "Can’t connect this app"
 msgstr ""
@@ -2369,6 +2381,7 @@ msgstr "Kann nicht entfernt werden: {blockedBy}"
 #: src/components/change-workspace-url.tsx
 #: src/components/connect-controls.tsx
 #: src/components/connect-settings.tsx
+#: src/components/connected-apps.tsx
 #: src/components/feed-dialogs.tsx
 #: src/components/feed-editor.tsx
 #: src/components/live/pane-layout.tsx
@@ -3011,9 +3024,25 @@ msgstr "Verbunden {0}{1}"
 msgid "Connected accounts"
 msgstr "Verbundene Konten"
 
+#: src/components/app-shell.tsx
+#: src/components/connected-apps.tsx
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+#: src/routes/_app/$workspace/settings/general.tsx
+msgid "Connected apps"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Connected as a WiFi client"
 msgstr "Als WLAN-Client verbunden"
+
+#. placeholder {0}: memberNames?.get(grant.user_id) ?? grant.user_id
+#: src/components/connected-apps.tsx
+msgid "Connected by {0}"
+msgstr ""
+
+#: src/components/connected-apps.tsx
+msgid "Connected by you"
+msgstr ""
 
 #: src/routes/_app/admin/status.tsx
 msgid "Connected switchers"
@@ -4131,6 +4160,10 @@ msgstr "Gib ein, was die Quelle abspielt."
 msgid "Enter your stream ID"
 msgstr "Gib deine Stream-ID ein"
 
+#: src/components/connected-apps.tsx
+msgid "Entire workspace"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "Entire workspace (includes future switchers)"
 msgstr ""
@@ -4742,6 +4775,10 @@ msgstr "In Verwendung"
 msgid "Inactive 30+ days"
 msgstr "30+ Tage inaktiv"
 
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Includes revoked connections from the last 12 months."
+msgstr ""
+
 #: src/lib/notices.ts
 msgid "Info"
 msgstr "Info"
@@ -5168,6 +5205,11 @@ msgstr "Zuletzt bekannte Szene"
 msgid "Last seen {0}"
 msgstr "Zuletzt gesehen {0}"
 
+#. placeholder {0}: formatDate(grant.last_used_at)
+#: src/components/connected-apps.tsx
+msgid "Last used {0}"
+msgstr ""
+
 #: src/components/belabox/stream-panel.tsx
 msgid "Latency"
 msgstr "Latenz"
@@ -5438,6 +5480,11 @@ msgstr "Ältere Streams laden"
 msgid "Loading apps…"
 msgstr ""
 
+#: src/components/connected-apps.tsx
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Loading connected apps…"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
 msgstr "Geräte werden geladen…"
@@ -5646,6 +5693,10 @@ msgstr "Links werden erstellt…"
 msgid "Manage"
 msgstr "Verwalten"
 
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Manage app access to this workspace."
+msgstr ""
+
 #: src/components/app-shell.tsx
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Manage billing"
@@ -5654,6 +5705,10 @@ msgstr "Abrechnung verwalten"
 #: src/components/connect-settings.tsx
 msgid "Manage computers paired with this switcher and choose who can control OBS."
 msgstr "Verwalte die mit diesem Switcher gekoppelten Computer und lege fest, wer OBS steuern darf."
+
+#: src/routes/_app/$workspace/settings/general.tsx
+msgid "Manage connected apps"
+msgstr ""
 
 #: src/routes/_app/invite.$token.tsx
 msgid "Manage members, switchers or billing"
@@ -6414,6 +6469,10 @@ msgstr "Noch keine Kunden. Lege einen an, um seinen Switcher einzurichten und ih
 msgid "No computers are paired yet."
 msgstr "Noch keine Computer gekoppelt."
 
+#: src/components/connected-apps.tsx
+msgid "No connected apps."
+msgstr ""
+
 #: src/components/live/aitum-card.tsx
 msgid "No destinations configured in Aitum Multistream."
 msgstr "In Aitum Multistream sind keine Ziele eingerichtet."
@@ -6974,6 +7033,10 @@ msgstr "Nicht gesperrt."
 msgid "Not switching while paused"
 msgstr "Kein Umschalten während der Pause"
 
+#: src/components/connected-apps.tsx
+msgid "Not used yet"
+msgstr ""
+
 #: src/components/live/quick-actions.tsx
 msgid "Not yet"
 msgstr "Noch nicht"
@@ -7480,6 +7543,10 @@ msgstr "Nur Admins können das Modem ändern."
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Only admins can change the setup of a switcher."
 msgstr "Nur Admins können die Einrichtung eines Switchers ändern."
+
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Only admins can connect apps"
+msgstr ""
 
 #: src/routes/_app/oauth.authorize.tsx
 msgid "Only admins can connect apps here"
@@ -8870,16 +8937,28 @@ msgstr "Widerrufen"
 msgid "Revoke {0}?"
 msgstr "{0} widerrufen?"
 
+#: src/components/connected-apps.tsx
+msgid "Revoke access"
+msgstr ""
+
+#. placeholder {0}: selected.app_name
+#: src/components/connected-apps.tsx
+msgid "Revoke access for {0}?"
+msgstr ""
+
 #: src/components/orgs/customer-invite-dialog.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Revoke invite"
 msgstr "Einladung widerrufen"
 
+#: src/components/connected-apps.tsx
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Revoked"
 msgstr "Widerrufen"
 
 #. placeholder {0}: event.data.name
+#. placeholder {0}: formatDate(grant.revoked_at)
+#: src/components/connected-apps.tsx
 #: src/lib/live-format.ts
 msgid "Revoked {0}"
 msgstr "{0} widerrufen"
@@ -9285,6 +9364,10 @@ msgstr "Tarife ansehen"
 msgid "See troubleshooting"
 msgstr "Zur Fehlerbehebung"
 
+#: src/routes/_app/$workspace/settings/general.tsx
+msgid "See which apps can access this workspace and manage their access."
+msgstr ""
+
 #. placeholder {0}: formatRelative(switcher.last_seen_at)
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "seen {0}"
@@ -9328,6 +9411,10 @@ msgstr "Die ausgewählten Kanäle haben unterschiedliche Titel."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"
 msgstr "Ausgewählte Kunden"
+
+#: src/components/connected-apps.tsx
+msgid "Selected switchers"
+msgstr ""
 
 #: src/components/feed-editor.tsx
 msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
@@ -11347,6 +11434,11 @@ msgstr "Dieser Kanal ist nicht mehr verknüpft."
 msgid "This computer’s token will stop working. It must be paired again to reconnect."
 msgstr "Das Token dieses Computers funktioniert dann nicht mehr. Er muss neu gekoppelt werden, um sich wieder zu verbinden."
 
+#. placeholder {0}: selected.workspace_name
+#: src/components/connected-apps.tsx
+msgid "This connection will no longer let the app access {0}."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
 msgstr "Dieser Feed hat bereits 25 aktive Freigaben. Widerrufe eine Freigabe oder warte, bis eine abläuft oder ihr Nutzungslimit erreicht."
@@ -12250,6 +12342,10 @@ msgstr "Wenn der OBS-Stream stoppt (aus OBS, dem Dashboard, mit !stop oder durch
 msgid "When the OBS stream stops (from OBS, the dashboard, !stop or a raid), Moblin stops too. Leave off to keep it running."
 msgstr "Wenn der OBS-Stream stoppt (aus OBS, dem Dashboard, mit !stop oder durch einen Raid), stoppt auch Moblin. Ausgeschaltet lassen, damit es weiterläuft."
 
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "When turned on, operators can’t connect apps and their existing app connections stop working."
+msgstr ""
+
 #: src/components/live/source-position.tsx
 msgid "Where"
 msgstr "Wo"
@@ -12392,6 +12488,10 @@ msgstr "Workspace"
 #: src/components/app-shell.tsx
 msgid "WORKSPACE"
 msgstr "WORKSPACE"
+
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Workspace app connections"
+msgstr ""
 
 #: src/routes/_app/welcome.tsx
 msgid "Workspace name"

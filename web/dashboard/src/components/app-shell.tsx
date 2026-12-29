@@ -203,6 +203,11 @@ export function AppShell({
           <Link to="/$workspace/settings/members" params={params} className={NAV_LINK}>
             <Trans>Members &amp; invites</Trans>
           </Link>
+          {can(actor, "account.manage") && (
+            <Link to="/$workspace/settings/connected-apps" params={params} className={NAV_LINK}>
+              <Trans>Connected apps</Trans>
+            </Link>
+          )}
           <Link to="/$workspace/settings/plan" params={params} className={NAV_LINK}>
             <span className="flex-1">
               <Trans>Plan</Trans>

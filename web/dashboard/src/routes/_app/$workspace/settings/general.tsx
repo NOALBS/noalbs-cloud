@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
@@ -120,6 +120,22 @@ function GeneralSettings() {
         </div>
       </Section>
 
+      {canManage && (
+        <Section
+          title={t`Connected apps`}
+          description={t`See which apps can access this workspace and manage their access.`}
+          actions={
+            <Button asChild variant="outline">
+              <Link
+                to="/$workspace/settings/connected-apps"
+                params={{ workspace: workspace.url_slug }}
+              >
+                <Trans>Manage connected apps</Trans>
+              </Link>
+            </Button>
+          }
+        />
+      )}
       <Section title={t`Your role`}>
         <div className="flex flex-col gap-1 px-5 pb-5 text-sm">
           <span className="font-semibold">

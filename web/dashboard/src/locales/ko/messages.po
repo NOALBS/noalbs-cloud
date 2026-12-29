@@ -1824,6 +1824,10 @@ msgstr "APN 비밀번호"
 msgid "APN username"
 msgstr "APN 사용자 이름"
 
+#: src/components/connected-apps.tsx
+msgid "App disabled"
+msgstr ""
+
 #: src/routes/_app/oauth.apps.tsx
 msgid "App name"
 msgstr ""
@@ -1847,6 +1851,10 @@ msgstr "적용"
 #: src/components/belabox/modem-panel.tsx
 msgid "Applying…"
 msgstr "적용 중…"
+
+#: src/components/connected-apps.tsx
+msgid "Apps you’ve allowed to access your workspaces."
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Arguments (one per line)"
@@ -2344,6 +2352,10 @@ msgstr "계속하면 <0>서비스 약관</0> 및 <1>개인정보 처리방침</1
 msgid "By name"
 msgstr "이름순"
 
+#: src/components/connected-apps.tsx
+msgid "Can read secrets"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "Can’t connect this app"
 msgstr ""
@@ -2369,6 +2381,7 @@ msgstr "제거할 수 없어요: {blockedBy}"
 #: src/components/change-workspace-url.tsx
 #: src/components/connect-controls.tsx
 #: src/components/connect-settings.tsx
+#: src/components/connected-apps.tsx
 #: src/components/feed-dialogs.tsx
 #: src/components/feed-editor.tsx
 #: src/components/live/pane-layout.tsx
@@ -3011,9 +3024,25 @@ msgstr "{0} 연결됨{1}"
 msgid "Connected accounts"
 msgstr "연결된 계정"
 
+#: src/components/app-shell.tsx
+#: src/components/connected-apps.tsx
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+#: src/routes/_app/$workspace/settings/general.tsx
+msgid "Connected apps"
+msgstr ""
+
 #: src/components/belabox/wifi-panel.tsx
 msgid "Connected as a WiFi client"
 msgstr "WiFi 클라이언트로 연결됨"
+
+#. placeholder {0}: memberNames?.get(grant.user_id) ?? grant.user_id
+#: src/components/connected-apps.tsx
+msgid "Connected by {0}"
+msgstr ""
+
+#: src/components/connected-apps.tsx
+msgid "Connected by you"
+msgstr ""
 
 #: src/routes/_app/admin/status.tsx
 msgid "Connected switchers"
@@ -4131,6 +4160,10 @@ msgstr "소스가 재생할 내용을 입력하세요."
 msgid "Enter your stream ID"
 msgstr "스트림 ID를 입력하세요"
 
+#: src/components/connected-apps.tsx
+msgid "Entire workspace"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "Entire workspace (includes future switchers)"
 msgstr ""
@@ -4742,6 +4775,10 @@ msgstr "사용 중"
 msgid "Inactive 30+ days"
 msgstr "30일 이상 비활성"
 
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Includes revoked connections from the last 12 months."
+msgstr ""
+
 #: src/lib/notices.ts
 msgid "Info"
 msgstr "정보"
@@ -5168,6 +5205,11 @@ msgstr "마지막으로 확인된 장면"
 msgid "Last seen {0}"
 msgstr "마지막 접속: {0}"
 
+#. placeholder {0}: formatDate(grant.last_used_at)
+#: src/components/connected-apps.tsx
+msgid "Last used {0}"
+msgstr ""
+
 #: src/components/belabox/stream-panel.tsx
 msgid "Latency"
 msgstr "지연 시간"
@@ -5438,6 +5480,11 @@ msgstr "이전 방송 더 보기"
 msgid "Loading apps…"
 msgstr ""
 
+#: src/components/connected-apps.tsx
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Loading connected apps…"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
 msgstr "기기를 불러오는 중…"
@@ -5646,6 +5693,10 @@ msgstr "링크 만드는 중…"
 msgid "Manage"
 msgstr "관리"
 
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Manage app access to this workspace."
+msgstr ""
+
 #: src/components/app-shell.tsx
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Manage billing"
@@ -5654,6 +5705,10 @@ msgstr "결제 관리"
 #: src/components/connect-settings.tsx
 msgid "Manage computers paired with this switcher and choose who can control OBS."
 msgstr "이 스위처와 페어링된 컴퓨터를 관리하고 OBS를 제어할 수 있는 사람을 선택하세요."
+
+#: src/routes/_app/$workspace/settings/general.tsx
+msgid "Manage connected apps"
+msgstr ""
 
 #: src/routes/_app/invite.$token.tsx
 msgid "Manage members, switchers or billing"
@@ -6414,6 +6469,10 @@ msgstr "아직 클라이언트가 없어요. 하나 만들어 스위처를 설�
 msgid "No computers are paired yet."
 msgstr "아직 페어링된 컴퓨터가 없어요."
 
+#: src/components/connected-apps.tsx
+msgid "No connected apps."
+msgstr ""
+
 #: src/components/live/aitum-card.tsx
 msgid "No destinations configured in Aitum Multistream."
 msgstr "Aitum Multistream에 설정된 송출 대상이 없습니다."
@@ -6974,6 +7033,10 @@ msgstr "정지되지 않았어요."
 msgid "Not switching while paused"
 msgstr "일시정지 중에는 전환하지 않음"
 
+#: src/components/connected-apps.tsx
+msgid "Not used yet"
+msgstr ""
+
 #: src/components/live/quick-actions.tsx
 msgid "Not yet"
 msgstr "아직"
@@ -7480,6 +7543,10 @@ msgstr "관리자만 모뎀을 변경할 수 있어요."
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Only admins can change the setup of a switcher."
 msgstr "관리자만 스위처 설정을 변경할 수 있어요."
+
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Only admins can connect apps"
+msgstr ""
 
 #: src/routes/_app/oauth.authorize.tsx
 msgid "Only admins can connect apps here"
@@ -8870,16 +8937,28 @@ msgstr "취소"
 msgid "Revoke {0}?"
 msgstr "{0}의 접근을 취소할까요?"
 
+#: src/components/connected-apps.tsx
+msgid "Revoke access"
+msgstr ""
+
+#. placeholder {0}: selected.app_name
+#: src/components/connected-apps.tsx
+msgid "Revoke access for {0}?"
+msgstr ""
+
 #: src/components/orgs/customer-invite-dialog.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Revoke invite"
 msgstr "초대 취소"
 
+#: src/components/connected-apps.tsx
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Revoked"
 msgstr "취소됨"
 
 #. placeholder {0}: event.data.name
+#. placeholder {0}: formatDate(grant.revoked_at)
+#: src/components/connected-apps.tsx
 #: src/lib/live-format.ts
 msgid "Revoked {0}"
 msgstr "{0} 접근 취소됨"
@@ -9285,6 +9364,10 @@ msgstr "플랜 보기"
 msgid "See troubleshooting"
 msgstr "문제 해결 보기"
 
+#: src/routes/_app/$workspace/settings/general.tsx
+msgid "See which apps can access this workspace and manage their access."
+msgstr ""
+
 #. placeholder {0}: formatRelative(switcher.last_seen_at)
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "seen {0}"
@@ -9328,6 +9411,10 @@ msgstr "선택한 채널의 제목이 서로 다릅니다."
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Selected clients"
 msgstr "선택한 클라이언트"
+
+#: src/components/connected-apps.tsx
+msgid "Selected switchers"
+msgstr ""
 
 #: src/components/feed-editor.tsx
 msgid "Selecting a server links it to this feed without changing your switching rules. If the playback address is empty, we’ll suggest one when available."
@@ -11347,6 +11434,11 @@ msgstr "이 채널은 더 이상 연결되어 있지 않습니다."
 msgid "This computer’s token will stop working. It must be paired again to reconnect."
 msgstr "이 컴퓨터의 토큰은 더 이상 작동하지 않아요. 다시 연결하려면 다시 페어링해야 해요."
 
+#. placeholder {0}: selected.workspace_name
+#: src/components/connected-apps.tsx
+msgid "This connection will no longer let the app access {0}."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "This feed already has 25 active shares. Revoke a share or wait for one to expire or be used up."
 msgstr "이 피드에는 이미 활성 공유가 25개 있습니다. 공유를 취소하거나, 공유가 만료되거나 사용 횟수 한도에 도달할 때까지 기다리세요."
@@ -12250,6 +12342,10 @@ msgstr "OBS 방송이 중지되면(OBS, 대시보드, !stop, 레이드) BELABOX�
 msgid "When the OBS stream stops (from OBS, the dashboard, !stop or a raid), Moblin stops too. Leave off to keep it running."
 msgstr "OBS 방송이 중지되면(OBS, 대시보드, !stop, 레이드) Moblin도 중지돼요. 계속 실행하려면 꺼 두세요."
 
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "When turned on, operators can’t connect apps and their existing app connections stop working."
+msgstr ""
+
 #: src/components/live/source-position.tsx
 msgid "Where"
 msgstr "위치"
@@ -12392,6 +12488,10 @@ msgstr "워크스페이스"
 #: src/components/app-shell.tsx
 msgid "WORKSPACE"
 msgstr "워크스페이스"
+
+#: src/routes/_app/$workspace/settings/connected-apps.tsx
+msgid "Workspace app connections"
+msgstr ""
 
 #: src/routes/_app/welcome.tsx
 msgid "Workspace name"

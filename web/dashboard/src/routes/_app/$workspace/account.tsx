@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { api, unwrap } from "@/api/client";
 import { providersQuery, queryKeys, sessionsQuery } from "@/api/queries";
 import type { Connection, Session } from "@/api/types";
+import { MyConnectedApps } from "@/components/connected-apps";
 import { Page, Section } from "@/components/page";
 import { TypeToConfirm } from "@/components/type-to-confirm";
 import {
@@ -77,6 +78,7 @@ function AccountPage() {
   return (
     <Page title={t`Account`} description={t`How you sign in, and where you’re signed in.`}>
       <ConnectedAccounts connections={me.connections} />
+      <MyConnectedApps />
       <Sessions />
       <YourData username={me.connections[0]?.username ?? "delete"} />
     </Page>
