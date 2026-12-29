@@ -13,7 +13,9 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAuthorized, SwitcherManage, SwitcherView, WorkspaceAuthorized},
+    permissions::{
+        ScopeSwitchersRead, SwitcherAuthorized, SwitcherManage, SwitcherView, WorkspaceAuthorized,
+    },
     routes::{ApiError, ApiResult, ErrorBody, chat::ChatSettingsDto},
     validate,
 };
@@ -441,9 +443,9 @@ pub fn validate_triggers(triggers: &TriggersDto) -> ApiResult<()> {
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers", tag = "switchers",
     params(("workspace_id" = Uuid, Path)),
     responses((status = OK, body = Vec<SwitcherSummaryDto>), (status = FORBIDDEN, body = ErrorBody)))]
-async fn list_switchers(
+pub(crate) async fn list_switchers(
     State(state): State<ApiState>,
-    authorized: WorkspaceAuthorized<SwitcherView>,
+    authorized: WorkspaceAuthorized<SwitcherView, ScopeSwitchersRead>,
 ) -> ApiResult<Json<Vec<SwitcherSummaryDto>>> {
     let access = authorized.into_access();
     let viewer = crate::screenshots::viewer_for(&state, &access).await?;
@@ -451,6 +453,9 @@ async fn list_switchers(
 
     let mut list = Vec::with_capacity(switchers.len());
     for switcher in switchers {
+        if !access.allows_switcher(switcher.id) {
+            continue;
+        }
         let status = state.status_of(switcher.id).await;
         let can_view_programs =
             crate::screenshots::connect_allowed(switcher.connect_programs, viewer);
@@ -519,7 +524,9 @@ async fn create_switcher(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}", tag = "switchers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     responses((status = OK, body = SwitcherDto), (status = NOT_FOUND, body = ErrorBody)))]
-async fn get_switcher(authorized: SwitcherAuthorized<SwitcherView>) -> Json<SwitcherDto> {
+pub(crate) async fn get_switcher(
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
+) -> Json<SwitcherDto> {
     Json(authorized.into_access().switcher.into())
 }
 
