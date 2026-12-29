@@ -4,6 +4,7 @@
 //! |---|---|---|
 //! | [`RateLimits::requests`] | client IP | default budget ([`limit_requests`]) |
 //! | [`RateLimits::oauth_grants`] | OAuth grant | bearer requests under /v1 |
+//! | [`RateLimits::oauth_invalid_bearer`] | IP | unresolved bearer requests under /v1 |
 //! | [`RateLimits::oauth_token`] | OAuth client ID + IP | token exchanges |
 //! | [`RateLimits::sign_in`] | client IP | OAuth sign-in/linking, dev login and device pairing |
 //! | [`RateLimits::outbound`] | user | stats probe, chatter lookup, Stripe Checkout/portal, stream-info updates, current metadata, categories and YouTube broadcasts |
@@ -75,6 +76,7 @@ pub struct RateLimits {
     /// never notices; it only stops floods.
     pub requests: Limiter<IpAddr>,
     pub oauth_grants: Limiter<Uuid>,
+    pub oauth_invalid_bearer: Limiter<IpAddr>,
     pub oauth_token: Limiter<String>,
     /// Starting or finishing an OAuth sign-in (each calls the platform).
     pub sign_in: Limiter<IpAddr>,
@@ -96,6 +98,7 @@ impl Default for RateLimits {
             shared: None,
             requests: Limiter::new(600, Duration::from_millis(50)),
             oauth_grants: Limiter::new(120, Duration::from_millis(500)),
+            oauth_invalid_bearer: Limiter::new(60, Duration::from_secs(1)),
             oauth_token: Limiter::new(60, Duration::from_secs(1)),
             sign_in: Limiter::new(20, Duration::from_secs(6)),
             outbound: Limiter::new(20, Duration::from_secs(3)),
@@ -162,6 +165,7 @@ impl RateLimits {
     fn prune(&self, now: Instant) {
         self.requests.prune(now);
         self.oauth_grants.prune(now);
+        self.oauth_invalid_bearer.prune(now);
         self.oauth_token.prune(now);
         self.sign_in.prune(now);
         self.outbound.prune(now);
@@ -396,6 +400,15 @@ impl RequestLimits {
         client_id: Option<&str>,
         ip: Option<IpAddr>,
     ) -> Result<(), Duration> {
+        let client_id = client_id.filter(|id| {
+            id.strip_prefix(common::tokens::OAUTH_CLIENT_ID_PREFIX)
+                .is_some_and(|suffix| {
+                    suffix.len() == 43
+                        && suffix
+                            .bytes()
+                            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+                })
+        });
         let ip = ip.map_or_else(|| "unknown".to_owned(), |address| address.to_string());
         let key = format!("{}:{ip}", client_id.unwrap_or("unknown"));
         self.limits
@@ -433,7 +446,7 @@ async fn limit_oauth_grant(
     };
     let ip = state.ip(&request);
     if let Some(ip) = ip
-        && let Err(wait) = state.limits.requests.check(ip, Instant::now())
+        && let Err(wait) = state.limits.oauth_invalid_bearer.check(ip, Instant::now())
     {
         return no_grant_headers(&state, ApiError::rate_limited(wait).into_response());
     }
@@ -453,7 +466,10 @@ async fn limit_oauth_grant(
         return no_grant_headers(&state, next.run(request).await);
     };
     if let Some(ip) = ip {
-        state.limits.requests.refund(&ip, Instant::now());
+        state
+            .limits
+            .oauth_invalid_bearer
+            .refund(&ip, Instant::now());
     }
     let (limit, remaining, reset, response) = match state.limits.oauth_grant(grant_id).await {
         Ok((limit, remaining, reset)) => (limit, remaining, reset, next.run(request).await),

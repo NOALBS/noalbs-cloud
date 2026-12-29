@@ -474,6 +474,7 @@ async fn cors_is_limited_to_the_public_oauth_surface(pool: PgPool) {
 async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool) {
     let mut limits = RateLimits::default();
     limits.requests = Limiter::new(10, Duration::from_secs(60));
+    limits.oauth_invalid_bearer = Limiter::new(2, Duration::from_secs(60));
     limits.oauth_grants = Limiter::new(120, Duration::from_secs(60));
     let limits = Arc::new(limits);
     let mut f = Fixture::with_limits(
@@ -515,21 +516,6 @@ async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool
     assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
     assert_cors(&blocked);
 
-    for authorization in ["Bearer invalid", "Bearer"] {
-        let response = f
-            .client
-            .get(&url)
-            .header(header::AUTHORIZATION, authorization)
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
-        assert!(response.headers().contains_key(header::RETRY_AFTER));
-        assert_eq!(response.headers()["x-ratelimit-remaining"], "0");
-        assert_cors(&response);
-    }
-
-    limits.requests.refund(&ip, std::time::Instant::now());
     let first_request = f
         .client
         .get(&url)
@@ -588,7 +574,7 @@ async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn exhausted_ip_budget_blocks_bearer_requests_before_database_access(pool: PgPool) {
     let mut limits = RateLimits::default();
-    limits.requests = Limiter::new(1, Duration::from_secs(60));
+    limits.oauth_invalid_bearer = Limiter::new(1, Duration::from_secs(60));
     let limits = Arc::new(limits);
     let f = Fixture::with_limits(
         &pool,
@@ -603,11 +589,53 @@ async fn exhausted_ip_budget_blocks_bearer_requests_before_database_access(pool:
     let request = f.client.get(&url).bearer_auth("noalbs_at_unknown");
     let miss = request.try_clone().unwrap().send().await.unwrap();
     assert_eq!(miss.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    for authorization in ["Bearer noalbs_at_unknown", "Bearer"] {
+        let blocked = f
+            .client
+            .get(&url)
+            .header(header::AUTHORIZATION, authorization)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert!(blocked.headers().contains_key(header::RETRY_AFTER));
+        assert_eq!(blocked.headers()["x-ratelimit-remaining"], "0");
+        assert_cors(&blocked);
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn exhausted_token_budget_blocks_before_client_lookup(pool: PgPool) {
+    let mut limits = RateLimits::default();
+    limits.oauth_token = Limiter::new(1, Duration::from_secs(60));
+    let f = Fixture::with_limits(
+        &pool,
+        RequestLimits {
+            limits: Arc::new(limits),
+            client_ip_header: None,
+        },
+    )
+    .await;
+    let request = f.client.post(format!("{}/oauth/token", f.url)).form(&[
+        ("grant_type", "refresh_token"),
+        ("client_id", f.app.client_id.as_str()),
+        ("refresh_token", "invalid"),
+    ]);
+    oauth_error(
+        request.try_clone().unwrap().send().await.unwrap(),
+        StatusCode::BAD_REQUEST,
+        "invalid_grant",
+    )
+    .await;
+    pool.close().await;
     let blocked = request.send().await.unwrap();
-    assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
     assert!(blocked.headers().contains_key(header::RETRY_AFTER));
-    assert_eq!(blocked.headers()["x-ratelimit-remaining"], "0");
-    assert_cors(&blocked);
+    oauth_error(
+        blocked,
+        StatusCode::TOO_MANY_REQUESTS,
+        "temporarily_unavailable",
+    )
+    .await;
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -677,7 +705,10 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
             .unwrap();
         oauth_error(response, StatusCode::BAD_REQUEST, "invalid_client").await;
     }
-    let next_unknown = token_request("another-unknown", ip).send().await.unwrap();
+    let next_unknown = token_request("noalbs_app_too_short", ip)
+        .send()
+        .await
+        .unwrap();
     oauth_error(
         next_unknown,
         StatusCode::TOO_MANY_REQUESTS,
