@@ -23,7 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/errors";
-import { oauthAppFields } from "@/lib/oauth-app-fields";
+import { oauthAppFields, oauthAppPatch } from "@/lib/oauth-app-fields";
 
 type App = components["schemas"]["OAuthAppDto"];
 type ClientType = App["client_type"];
@@ -178,9 +178,11 @@ function AppEditor({
     mutationFn: async (form: FormData) => {
       const fields = oauthAppFields(form);
       if (app) {
-        await unwrap(
-          api.PATCH("/oauth/apps/{app_id}", { params: { path: { app_id: app.id } }, body: fields }),
-        );
+        const body = oauthAppPatch(fields, app);
+        if (Object.keys(body).length > 0)
+          await unwrap(
+            api.PATCH("/oauth/apps/{app_id}", { params: { path: { app_id: app.id } }, body }),
+          );
         return undefined;
       }
       // Keep the one-time value out of the mutation cache.
