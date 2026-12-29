@@ -23,7 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/errors";
-import { oauthAppFields } from "@/lib/oauth-app-fields";
+import { oauthAppFields, oauthAppPatch, validContactEmail } from "@/lib/oauth-app-fields";
 
 type App = components["schemas"]["OAuthAppDto"];
 type ClientType = App["client_type"];
@@ -178,9 +178,11 @@ function AppEditor({
     mutationFn: async (form: FormData) => {
       const fields = oauthAppFields(form);
       if (app) {
-        await unwrap(
-          api.PATCH("/oauth/apps/{app_id}", { params: { path: { app_id: app.id } }, body: fields }),
-        );
+        const body = oauthAppPatch(fields, app);
+        if (Object.keys(body).length > 0)
+          await unwrap(
+            api.PATCH("/oauth/apps/{app_id}", { params: { path: { app_id: app.id } }, body }),
+          );
         return undefined;
       }
       // Keep the one-time value out of the mutation cache.
@@ -202,7 +204,15 @@ function AppEditor({
   });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!save.isPending) save.mutate(new FormData(event.currentTarget));
+    if (save.isPending) return;
+    const form = event.currentTarget;
+    const contact = form.elements.namedItem("contact_email");
+    if (contact instanceof HTMLInputElement && !validContactEmail(contact.value)) {
+      contact.setCustomValidity(t`Enter a valid contact email`);
+      contact.reportValidity();
+      return;
+    }
+    save.mutate(new FormData(form));
   };
   return (
     <Dialog
@@ -277,6 +287,7 @@ function AppEditor({
                 inputMode="email"
                 maxLength={320}
                 defaultValue={app?.contact_email ?? ""}
+                onChange={(event) => event.currentTarget.setCustomValidity("")}
               />
             </div>
             <div className="space-y-1.5">

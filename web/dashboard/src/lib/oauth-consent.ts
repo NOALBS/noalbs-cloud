@@ -6,8 +6,16 @@ export type OAuthScope = components["schemas"]["OAuthScope"];
 export function workspaceLabels(workspaces: { name: string; slug: string }[]) {
   const counts = new Map<string, number>();
   for (const { name } of workspaces) counts.set(name, (counts.get(name) ?? 0) + 1);
+  const used = new Set([...counts].filter(([, count]) => count === 1).map(([name]) => name));
   return new Map(
-    workspaces.map(({ name, slug }) => [slug, counts.get(name) === 1 ? name : `${name} (${slug})`]),
+    workspaces.map(({ name, slug }) => {
+      if (counts.get(name) === 1) return [slug, name];
+      const base = `${name} (${slug})`;
+      let label = base;
+      for (let suffix = 2; used.has(label); suffix++) label = `${base} (${suffix})`;
+      used.add(label);
+      return [slug, label];
+    }),
   );
 }
 

@@ -4155,6 +4155,10 @@ msgstr "Enter"
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
 msgstr "请输入视频流 URL，例如 srt://、rtmp:// 或 https://。OBS 电脑上的文件只能在 OBS 中选择。"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Enter a valid contact email"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
 msgstr "请输入有效标题（Twitch 最多 140 个字符，YouTube 最多 100 个字符且不能包含 < 或 >）。"

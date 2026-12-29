@@ -45,3 +45,15 @@ it("appends slugs only when workspace names collide", () => {
     ]),
   );
 });
+
+it("keeps labels unique when names already look like generated labels", () => {
+  const labels = workspaceLabels([
+    { name: "Studio", slug: "north" },
+    { name: "Studio", slug: "south" },
+    { name: "Studio (north)", slug: "other" },
+    { name: "Studio (north) (2)", slug: "another" },
+  ]);
+  expect(new Set(labels.values()).size).toBe(labels.size);
+  expect(labels.get("north")).toBe("Studio (north) (3)");
+  expect(labels.get("other")).toBe("Studio (north)");
+});
