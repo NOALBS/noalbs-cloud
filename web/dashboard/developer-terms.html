@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B0D10" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Developer terms · NOALBS Cloud</title>
+    <meta name="description" content="Terms for developers connecting OAuth apps to NOALBS Cloud." />
+    <script>
+      try {
+        const media = window.matchMedia("(prefers-color-scheme: light)");
+        const apply = () => {
+          const saved = localStorage.getItem("noalbs-theme");
+          document.documentElement.dataset.theme =
+            saved === "light" || saved === "dark" ? saved : media.matches ? "light" : "dark";
+        };
+        apply();
+        media.addEventListener("change", apply);
+      } catch {
+        document.documentElement.dataset.theme = "dark";
+      }
+    </script>
+  </head>
+  <body>
+    <div class="mx-auto flex max-w-3xl flex-col px-5 sm:px-8">
+      <header class="flex h-18 items-center justify-between gap-4">
+        <a href="/" class="flex items-center gap-2 font-mono text-lg font-bold tracking-wide">
+          <img src="/favicon.svg" class="size-[1.3em]" alt="" />
+          NOALBS
+        </a>
+        <a href="/login" class="rounded-lg border border-border-strong px-3.5 py-2 text-sm font-medium hover:bg-surface-2">Sign in</a>
+      </header>
+      <main class="legal flex flex-col gap-10 pt-10 pb-20">
+        <div class="flex flex-col gap-3">
+          <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Developer terms</h1>
+          <p class="text-muted-foreground">Last updated 29 December 2026</p>
+          <p>These terms apply when you register an app to connect to NOALBS Cloud. Our <a href="/terms">terms of service</a> also apply.</p>
+        </div>
+        <section>
+          <h2>What you agree to</h2>
+          <ul>
+            <li>Use the data you receive only for the purpose you tell users your app serves. Do not sell it or share it with others.</li>
+            <li>Keep access tokens, refresh tokens and client secrets secure, and respect NOALBS Cloud’s API rate limits.</li>
+            <li>Delete data you received through a connection when the user asks you to or revokes that connection.</li>
+            <li>Handle EU users’ personal data in accordance with the General Data Protection Regulation (GDPR). You are responsible for how your app handles the data it receives.</li>
+            <li>NOALBS may disable your app at any time.</li>
+          </ul>
+        </section>
+      </main>
+      <footer class="flex flex-wrap gap-x-6 gap-y-2 border-t border-divider py-8 text-sm text-muted-foreground">
+        <a href="/privacy" class="hover:text-foreground">Privacy</a>
+        <a href="/terms" class="hover:text-foreground">Terms</a>
+        <a href="/licenses" class="hover:text-foreground">Licenses</a>
+      </footer>
+    </div>
+    <script type="module" src="/src/legal/main.ts"></script>
+  </body>
+</html>

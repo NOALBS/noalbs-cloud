@@ -9,6 +9,7 @@ import {
   Check,
   ChevronLeft,
   ChevronsUpDown,
+  CodeXml,
   Headset,
   History,
   House,
@@ -717,6 +718,12 @@ export function UserMenu({
             </Link>
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem asChild>
+          <Link to="/oauth/apps">
+            <CodeXml />
+            <Trans>Developer apps</Trans>
+          </Link>
+        </DropdownMenuItem>
         {me.staff && (
           <DropdownMenuItem asChild>
             <Link to="/admin">

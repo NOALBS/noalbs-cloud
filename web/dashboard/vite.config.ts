@@ -32,6 +32,8 @@ function shortUrls(): Plugin {
           req.url = req.url.replace(/^\/privacy\/?/, "/privacy.html");
         } else if (req.url && /^\/terms\/?(\?|$)/.test(req.url)) {
           req.url = req.url.replace(/^\/terms\/?/, "/terms.html");
+        } else if (req.url && /^\/developer-terms\/?(\?|$)/.test(req.url)) {
+          req.url = req.url.replace(/^\/developer-terms\/?/, "/developer-terms.html");
         } else if (req.url && /^\/licenses\/?(\?|$)/.test(req.url)) {
           req.url = req.url.replace(/^\/licenses\/?/, "/licenses.html");
         } else if (req.url && /^\/whats-new\/?(\?|$)/.test(req.url)) {
@@ -67,6 +69,7 @@ export default defineConfig({
         landing: fileURLToPath(new URL("./landing.html", import.meta.url)),
         privacy: fileURLToPath(new URL("./privacy.html", import.meta.url)),
         terms: fileURLToPath(new URL("./terms.html", import.meta.url)),
+        "developer-terms": fileURLToPath(new URL("./developer-terms.html", import.meta.url)),
         licenses: fileURLToPath(new URL("./licenses.html", import.meta.url)),
         "whats-new": fileURLToPath(new URL("./whats-new.html", import.meta.url)),
       },

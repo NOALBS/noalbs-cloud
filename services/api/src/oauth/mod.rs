@@ -281,6 +281,7 @@ const NOT_THE_APP: &[&str] = &[
     "source",
     "chat",
     "assets",
+    "developer-terms",
     "privacy",
     "login",
     "whats-new",

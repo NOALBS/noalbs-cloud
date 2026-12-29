@@ -127,6 +127,11 @@ export const oauthConsentQuery = (request: components["schemas"]["AuthorizeReque
     retry: false,
   });
 
+export const developerAppsQuery = queryOptions({
+  queryKey: ["oauth", "apps"],
+  queryFn: () => unwrap(api.GET("/oauth/apps")),
+});
+
 export const providersQuery = queryOptions({
   queryKey: queryKeys.providers,
   queryFn: () => unwrap(api.GET("/auth/providers")),

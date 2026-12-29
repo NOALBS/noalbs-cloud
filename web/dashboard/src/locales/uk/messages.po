@@ -1824,6 +1824,10 @@ msgstr "Пароль APN"
 msgid "APN username"
 msgstr "Ім’я користувача APN"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "App name"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "App privacy policy"
 msgstr ""
@@ -2385,6 +2389,7 @@ msgstr "Не вдається вилучити: {blockedBy}"
 #: src/routes/_app/$workspace/settings/members.tsx
 #: src/routes/_app/add-server.tsx
 #: src/routes/_app/admin/organizations/index.tsx
+#: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
 msgid "Cancel"
 msgstr "Скасувати"
@@ -2724,6 +2729,10 @@ msgstr "Очистити теги"
 msgid "Click to cue · Shift+click cuts"
 msgstr "Клік — підготувати · Shift+клік — склейка"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client ID"
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Client not found"
 msgstr "Клієнта не знайдено"
@@ -2732,6 +2741,22 @@ msgstr "Клієнта не знайдено"
 #: src/routes/_app/admin/workspaces/$workspace.tsx
 msgid "Client of {0}"
 msgstr "Клієнт {0}"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "client secret"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client secret"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client type"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Client type cannot be changed after registration."
+msgstr ""
 
 #: src/components/app-shell.tsx
 #: src/components/orgs/org-shell.tsx
@@ -2817,6 +2842,14 @@ msgstr "Conduit <0>{0}</0>"
 #: src/routes/_app/admin/status.tsx
 msgid "Conduit shards"
 msgstr "Шарди conduit"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Confidential (server with a client secret)"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Confidential client"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Confirming your payment… this takes a few seconds."
@@ -3029,6 +3062,10 @@ msgstr "Перевірка з’єднання"
 msgid "Connects to BELABOX Cloud while OBS is open with the browser source."
 msgstr "Підключається до BELABOX Cloud, коли OBS відкрито із джерелом «Браузер»."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Contact email (optional)"
+msgstr ""
+
 #: src/components/app-shell.tsx
 msgid "Contact support"
 msgstr "Звернутися до підтримки"
@@ -3105,6 +3142,10 @@ msgstr "Скопіюйте код або посилання зараз. Їх б�
 #: src/components/orgs/customer-invite-dialog.tsx
 msgid "Copy the link now: it won’t be shown again. It works once and expires {0}."
 msgstr "Скопіюй посилання зараз: воно більше не показуватиметься. Воно спрацьовує один раз і спливає {0}."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Copy this secret now. It won’t be shown again."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Couldn't cancel the subscription with the payment provider, so nothing was deleted. Try again in a moment."
@@ -3233,6 +3274,14 @@ msgstr "Створи робочий простір для свого стрім�
 #: src/components/admin/products.tsx
 msgid "Create add-on"
 msgstr "Створити доповнення"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Create an app to get a client ID."
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Create app"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 msgid "Create browser-source link"
@@ -3481,12 +3530,13 @@ msgstr "видалити {0}"
 msgid "Delete {0}"
 msgstr "Видалити {0}"
 
+#. placeholder {0}: app.name
 #. placeholder {0}: client.name
 #. placeholder {0}: feed.name
-#. placeholder {0}: organization.name
 #: src/components/feed-dialogs.tsx
 #: src/routes/_app/$workspace/settings/general.tsx
 #: src/routes/_app/admin/organizations/$organization.tsx
+#: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete {0}?"
 msgstr "Видалити {0}?"
@@ -3494,6 +3544,10 @@ msgstr "Видалити {0}?"
 #: src/routes/_app/$workspace/account.tsx
 msgid "Delete account"
 msgstr "Видалити обліковий запис"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Delete app"
+msgstr ""
 
 #: src/routes/_app/orgs/$organization/clients.tsx
 msgid "Delete client"
@@ -3601,6 +3655,10 @@ msgstr ""
 msgid "Description"
 msgstr "Опис"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Description (optional)"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Description (YouTube only)"
 msgstr "Опис (лише YouTube)"
@@ -3613,6 +3671,11 @@ msgstr "Канали трансляції"
 #: src/routes/login.tsx
 msgid "Dev login"
 msgstr "Вхід для розробників"
+
+#: src/components/app-shell.tsx
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer apps"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Device removed"
@@ -3644,6 +3707,10 @@ msgstr "Вимкнено"
 #: src/lib/admin.ts
 msgid "Disabled {target}"
 msgstr "Вимкнено {target}"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Disabled by NOALBS"
+msgstr ""
 
 #: src/components/belabox/modem-panel.tsx
 #: src/components/belabox/settings-dialog.tsx
@@ -3693,6 +3760,7 @@ msgstr "Закрити"
 #: src/components/live/scene-grid.tsx
 #: src/components/live/source-list.tsx
 #: src/components/orgs/bulk-dialogs.tsx
+#: src/routes/_app/oauth.apps.tsx
 msgid "Done"
 msgstr "Готово"
 
@@ -3806,6 +3874,10 @@ msgstr "Змінити {label}"
 #: src/components/live/source-editor.tsx
 msgid "Edit {name}"
 msgstr "Редагувати {name}"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Edit app"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Edit layout"
@@ -4529,6 +4601,10 @@ msgstr "Як ти входиш і де виконано вхід."
 #: src/routes/integrate-stream-server.tsx
 msgid "HTML"
 msgstr "HTML"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "I agree to the <0>developer terms</0>."
+msgstr ""
 
 #: src/lib/connect.ts
 msgid "If OBS crashes or stops responding on a paired computer, Connect only reports it. It doesn’t restart OBS."
@@ -5357,6 +5433,10 @@ msgstr "Завантажити старіші"
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "Load older streams"
 msgstr "Завантажити старіші стріми"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Loading apps…"
+msgstr ""
 
 #: src/components/connect-settings.tsx
 msgid "Loading devices…"
@@ -6258,6 +6338,10 @@ msgstr "Бота {0} ще немає"
 #: src/components/chat/chat-links.tsx
 msgid "No {0} user is called {1}."
 msgstr "Користувача {0} на ім’я {1} немає."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "No apps yet"
+msgstr ""
 
 #: src/components/chat/chat-links.tsx
 msgid "no bot connected, so nothing answers"
@@ -7357,6 +7441,10 @@ msgstr "Лише один клієнт"
 msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a number is added when it’s taken)."
 msgstr "Один клієнт на рядок, до {BULK_MAX}. Кожен URL формується з назви (якщо він зайнятий, додається число)."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "One HTTPS or HTTP 127.0.0.1 redirect URI per line. Do not include fragments."
+msgstr ""
+
 #. placeholder {0}: pcObsLabel(onlineObs)
 #: src/components/connect-settings.tsx
 msgid "Online · {0}"
@@ -8079,6 +8167,10 @@ msgstr "Пріоритет: вищий використовується біль
 msgid "Privacy"
 msgstr "Приватність"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Privacy policy URL (optional)"
+msgstr ""
+
 #: src/lib/organizations.ts
 msgid "Problems"
 msgstr "Проблеми"
@@ -8143,6 +8235,14 @@ msgstr "Програми"
 #: src/components/connect-settings.tsx
 msgid "Programs managed by the paired Connect computer."
 msgstr "Програми, якими керує сполучений комп’ютер із Connect."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Public (browser, desktop or CLI)"
+msgstr ""
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Public client"
+msgstr ""
 
 #: src/routes/_app/$workspace/s/$switcher/chat.tsx
 msgid "Public commands"
@@ -8335,12 +8435,20 @@ msgstr "Запис залишається увімкненим для {summary}.
 msgid "Recording stopped"
 msgstr "Запис зупинено"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Redirect URIs"
+msgstr ""
+
 #: src/components/live/scene-grid.tsx
 #: src/components/settings-hub.tsx
 #: src/routes/_app/$workspace/s/$switcher/scenes.tsx
 #: src/routes/_app/admin/status.tsx
 msgid "Refresh"
 msgstr "Оновлення"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Register and manage apps that connect to NOALBS Cloud."
+msgstr ""
 
 #: src/components/live/belabox-card.tsx
 msgid "Relay"
@@ -8823,6 +8931,15 @@ msgstr "Роль {name}"
 msgid "Roles"
 msgstr "Ролі"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Rotate secret"
+msgstr ""
+
+#. placeholder {0}: app.name
+#: src/routes/_app/oauth.apps.tsx
+msgid "Rotate secret for {0}?"
+msgstr ""
+
 #: src/components/live/moblin-card.tsx
 msgid "Round-trip time"
 msgstr "Час приймання-передавання (RTT)"
@@ -8903,6 +9020,10 @@ msgstr "Зберегти"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "save {saving}%"
 msgstr "заощадь {saving}%"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Save changes"
+msgstr ""
 
 #: src/components/scene-rules-section.tsx
 msgid "Save combination"
@@ -9301,6 +9422,10 @@ msgstr "Встановити ціну"
 #: src/lib/org-audit.ts
 msgid "Set the allocation of {0, plural, one {# client} other {# clients}} to {1}"
 msgstr "Квоту {0, plural, one {# клієнта} few {# клієнтів} many {# клієнтів} other {# клієнта}} встановлено на {1}"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Set the details users see when they connect your app."
+msgstr ""
 
 #: src/lib/support.ts
 msgid "Set the plan"
@@ -10875,6 +11000,10 @@ msgstr "Тайм-аут офлайну має бути від 1 до 1440 хви
 msgid "The old address stops working straight away and someone else can take it, so bookmarks and links to this workspace need updating. OBS browser sources keep working."
 msgstr "Стара адреса одразу перестає працювати, і її може зайняти хтось інший, тому закладки й посилання на цей робочий простір потрібно оновити. Джерела «Браузер» в OBS працюватимуть далі."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "The old secret will stop working immediately."
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "The order must list every stream server of this switcher exactly once"
 msgstr "Порядок має містити кожен стрім-сервер цього світчера рівно один раз"
@@ -11333,6 +11462,10 @@ msgstr "Термін дії коду сполучення минув, або й�
 #: src/routes/_app/connect.tsx
 msgid "This pairing code has expired"
 msgstr "Термін дії коду сполучення минув"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "This permanently removes the app and disconnects everyone who uses it."
+msgstr ""
 
 #: src/components/belabox/stream-panel.tsx
 msgid "This pipeline has no audio settings."
@@ -12016,6 +12149,10 @@ msgstr "Переглянуто прев’ю OBS"
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "We’re not offering paid plans at the moment. If you need more capacity or a custom setup, contact us and we’ll work out something that fits."
 msgstr "Зараз ми не пропонуємо платних тарифів. Якщо потрібно більше ресурсів або особливі умови, зв’яжися з нами, і ми знайдемо відповідне рішення."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Website (optional)"
+msgstr ""
 
 #: src/routes/_app/welcome.tsx
 msgid "Welcome"
