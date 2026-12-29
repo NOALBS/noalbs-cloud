@@ -10,7 +10,12 @@ import type { components } from "@/api/schema";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
 import { errorMessage } from "@/lib/errors";
-import { type OAuthScope, parseAuthorizeRequest, scopeLabel } from "@/lib/oauth-consent";
+import {
+  type OAuthScope,
+  parseAuthorizeRequest,
+  scopeLabel,
+  workspaceLabels,
+} from "@/lib/oauth-consent";
 
 type Request = components["schemas"]["AuthorizeRequest"];
 type Consent = components["schemas"]["Consent"];
@@ -68,6 +73,7 @@ function unavailableReason(workspace: Workspace): string {
 
 function ConsentForm({ request, consent }: { request: Request; consent: Consent }) {
   const { app, requested_scopes: requestedScopes, workspaces } = consent;
+  const labels = workspaceLabels(workspaces);
   const blockedWorkspaces = workspaces.filter((item) => !item.can_authorize);
   const [workspaceId, setWorkspaceId] = useState("");
   const workspace = workspaces.find((item) => item.id === workspaceId && item.can_authorize);
@@ -160,7 +166,7 @@ function ConsentForm({ request, consent }: { request: Request; consent: Consent 
           <option value="" disabled>{t`Choose a workspace`}</option>
           {workspaces.map((item) => (
             <option key={item.id} value={item.id} disabled={!item.can_authorize}>
-              {item.name}
+              {labels.get(item.slug)}
             </option>
           ))}
         </select>
@@ -168,7 +174,7 @@ function ConsentForm({ request, consent }: { request: Request; consent: Consent 
           <ul className="space-y-1 text-sm text-muted-foreground">
             {blockedWorkspaces.map((item) => (
               <li key={item.id}>
-                {item.name} — {unavailableReason(item)}
+                {labels.get(item.slug)} — {unavailableReason(item)}
               </li>
             ))}
           </ul>

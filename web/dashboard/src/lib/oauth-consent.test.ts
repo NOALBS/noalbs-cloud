@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAuthorizeRequest } from "./oauth-consent";
+import { parseAuthorizeRequest, workspaceLabels } from "./oauth-consent";
 
 const query =
   "?client_id=00123&redirect_uri=https%3A%2F%2Fexample.com%2Freturn%3Fa%3Db" +
@@ -28,4 +28,20 @@ describe("parseAuthorizeRequest", () => {
     expect(parseAuthorizeRequest(query.replace("S256", "plain"))).toBeNull();
     expect(parseAuthorizeRequest(query.replace("=code", "=token"))).toBeNull();
   });
+});
+
+it("appends slugs only when workspace names collide", () => {
+  expect(
+    workspaceLabels([
+      { name: "Studio", slug: "studio-north" },
+      { name: "Studio", slug: "studio-south" },
+      { name: "Home", slug: "home-studio" },
+    ]),
+  ).toEqual(
+    new Map([
+      ["studio-north", "Studio (studio-north)"],
+      ["studio-south", "Studio (studio-south)"],
+      ["home-studio", "Home"],
+    ]),
+  );
 });

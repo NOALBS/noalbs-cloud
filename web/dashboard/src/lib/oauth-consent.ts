@@ -3,6 +3,14 @@ import type { components } from "@/api/schema";
 
 export type OAuthScope = components["schemas"]["OAuthScope"];
 
+export function workspaceLabels(workspaces: { name: string; slug: string }[]) {
+  const counts = new Map<string, number>();
+  for (const { name } of workspaces) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return new Map(
+    workspaces.map(({ name, slug }) => [slug, counts.get(name) === 1 ? name : `${name} (${slug})`]),
+  );
+}
+
 const authorizeParams = [
   "client_id",
   "redirect_uri",
