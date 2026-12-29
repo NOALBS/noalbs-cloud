@@ -315,16 +315,13 @@ async fn token(
         )?;
         Ok((params, credentials))
     });
-    let app = match &parsed {
-        Ok((_, client)) => oauth::get_app_by_client_id(&env.db, &client.id).await?,
-        Err(_) => None,
-    };
-    let client_id = app.as_ref().map(|app| app.client_id.as_str());
+    let client_id = parsed.as_ref().ok().map(|(_, client)| client.id.as_str());
     limits
         .oauth_token(client_id, ip)
         .await
         .map_err(OAuthError::rate_limited)?;
     let (params, credentials) = parsed?;
+    let app = oauth::get_app_by_client_id(&env.db, &credentials.id).await?;
     let app = authenticate(app, credentials)?;
     let now = Utc::now();
     let access_token = tokens::oauth_access_token();
