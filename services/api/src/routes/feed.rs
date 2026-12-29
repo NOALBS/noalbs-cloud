@@ -24,6 +24,7 @@ use axum::{
         sse::{Event, KeepAlive, Sse},
     },
 };
+use db::connect::ConnectAccess;
 use futures_util::{Stream, StreamExt, stream};
 use live::{BelaboxRefusal, EventDetail, MoblinRefusal, SwitcherEvent};
 use obs_actions::{
@@ -40,7 +41,7 @@ use crate::{
     app::ApiState,
     permissions::{
         ScopeSwitchersControl, SwitcherAuthorized, SwitcherControl, SwitcherManage, SwitcherView,
-        Via, user_display_name,
+        Via, WorkspaceAccess, user_display_name,
     },
     routes::{ApiError, ApiResult, ErrorBody},
     screenshots::{self, Announce},
@@ -90,25 +91,72 @@ fn nats_error(error: impl std::fmt::Display) -> ApiError {
     ApiError::internal()
 }
 
-fn status_event(value: Option<&[u8]>, can_view_programs: bool) -> Event {
-    Event::default()
-        .event("status")
-        .data(status_data(value, can_view_programs))
+#[derive(Clone, Copy)]
+pub(super) enum ConnectVisibility {
+    Full,
+    WithoutPrograms,
+    Hidden,
 }
 
-fn status_data(value: Option<&[u8]>, can_view_programs: bool) -> String {
+impl ConnectVisibility {
+    pub(super) async fn for_request(
+        state: &ApiState,
+        access: &WorkspaceAccess,
+        permission: ConnectAccess,
+    ) -> ApiResult<Self> {
+        if access.oauth.is_some() {
+            return Ok(Self::Hidden);
+        }
+        Ok(Self::for_cookie(
+            permission,
+            screenshots::viewer_for(state, access).await?,
+        ))
+    }
+
+    pub(super) fn for_cookie(permission: ConnectAccess, viewer: screenshots::Viewer) -> Self {
+        if screenshots::connect_allowed(permission, viewer) {
+            Self::Full
+        } else {
+            Self::WithoutPrograms
+        }
+    }
+
+    pub(super) fn redact_status(self, status: &mut live::SwitcherStatus) {
+        match self {
+            Self::Full => {}
+            Self::WithoutPrograms => {
+                if let Some(pc) = &mut status.pc {
+                    pc.programs.clear();
+                }
+            }
+            Self::Hidden => status.pc = None,
+        }
+    }
+
+    pub(super) fn redact_event(self, event: &mut SwitcherEvent) {
+        if !matches!(self, Self::Full) {
+            event.detail.redact_program_details();
+        }
+    }
+}
+
+fn status_event(value: Option<&[u8]>, visibility: ConnectVisibility) -> Event {
+    Event::default()
+        .event("status")
+        .data(status_data(value, visibility))
+}
+
+fn status_data(value: Option<&[u8]>, visibility: ConnectVisibility) -> String {
     value.map_or_else(
         || "null".to_owned(),
         |bytes| {
-            if can_view_programs {
+            if matches!(visibility, ConnectVisibility::Full) {
                 return String::from_utf8_lossy(bytes).into_owned();
             }
             serde_json::from_slice::<live::SwitcherStatus>(bytes)
                 .ok()
                 .map(|mut status| {
-                    if let Some(pc) = &mut status.pc {
-                        pc.programs.clear();
-                    }
+                    visibility.redact_status(&mut status);
                     serde_json::to_string(&status).unwrap_or_else(|_| "null".into())
                 })
                 .unwrap_or_else(|| "null".into())
@@ -116,8 +164,8 @@ fn status_data(value: Option<&[u8]>, can_view_programs: bool) -> String {
     )
 }
 
-fn activity_event(bytes: &[u8], can_view_programs: bool) -> Option<Event> {
-    if can_view_programs {
+fn activity_event(bytes: &[u8], visibility: ConnectVisibility) -> Option<Event> {
+    if matches!(visibility, ConnectVisibility::Full) {
         return Some(
             Event::default()
                 .event("event")
@@ -125,7 +173,7 @@ fn activity_event(bytes: &[u8], can_view_programs: bool) -> Option<Event> {
         );
     }
     let mut event = serde_json::from_slice::<SwitcherEvent>(bytes).ok()?;
-    event.detail.redact_program_details();
+    visibility.redact_event(&mut event);
     Some(
         Event::default()
             .event("event")
@@ -137,10 +185,10 @@ fn activity_event(bytes: &[u8], can_view_programs: bool) -> Option<Event> {
 mod tests {
     use std::path::PathBuf;
 
-    use super::status_data;
+    use super::{ConnectVisibility, status_data};
     use crate::screenshots::{self, Viewer};
     use common::programs::{Program, ProgramStatus};
-    use live::{PcObsState, PcStatus, SwitcherStatus};
+    use live::{PcObsState, PcStatus, SwitcherEvent, SwitcherStatus};
     use serde_json::json;
     use uuid::Uuid;
 
@@ -170,19 +218,80 @@ mod tests {
 
         let member_can_view =
             screenshots::connect_allowed(db::connect::ConnectAccess::Owners, Viewer::Operator);
-        let member_status: serde_json::Value =
-            serde_json::from_str(&status_data(Some(&bytes), member_can_view)).unwrap();
+        let member_status: serde_json::Value = serde_json::from_str(&status_data(
+            Some(&bytes),
+            if member_can_view {
+                ConnectVisibility::Full
+            } else {
+                ConnectVisibility::WithoutPrograms
+            },
+        ))
+        .unwrap();
         assert_eq!(member_status["pc"]["programs"], json!([]));
 
         let owner_can_view =
             screenshots::connect_allowed(db::connect::ConnectAccess::Owners, Viewer::Owner);
-        let owner_status: serde_json::Value =
-            serde_json::from_str(&status_data(Some(&bytes), owner_can_view)).unwrap();
+        let owner_status: serde_json::Value = serde_json::from_str(&status_data(
+            Some(&bytes),
+            if owner_can_view {
+                ConnectVisibility::Full
+            } else {
+                ConnectVisibility::WithoutPrograms
+            },
+        ))
+        .unwrap();
         assert_eq!(owner_status["pc"]["programs"].as_array().unwrap().len(), 1);
         assert_eq!(
             owner_status["pc"]["programs"][0]["program"]["path"],
             "/home/kate/Streamer.bot"
         );
+        let bearer_status: serde_json::Value =
+            serde_json::from_str(&status_data(Some(&bytes), ConnectVisibility::Hidden)).unwrap();
+        assert!(bearer_status.get("pc").is_none());
+        assert_eq!(bearer_status["browser_source"], true);
+        assert_eq!(status_data(None, ConnectVisibility::Hidden), "null");
+        assert_eq!(
+            status_data(Some(b"invalid"), ConnectVisibility::Hidden),
+            "null"
+        );
+    }
+
+    #[test]
+    fn connect_program_event_hides_private_details_without_changing_the_actor() {
+        let original: SwitcherEvent = serde_json::from_value(json!({
+            "id": Uuid::new_v4(),
+            "created_at": "2026-09-01T20:00:00Z",
+            "kind": "connect_program_command",
+            "data": {
+                "action": "started",
+                "program": {
+                    "id": Uuid::new_v4(), "name": "Helper", "path": "/home/user/helper",
+                    "args": ["private"], "start_with_obs": true,
+                    "added_from_dashboard_by": "Installer"
+                },
+                "by": "Streamer (Web)"
+            }
+        }))
+        .unwrap();
+        for visibility in [
+            ConnectVisibility::Full,
+            ConnectVisibility::WithoutPrograms,
+            ConnectVisibility::Hidden,
+        ] {
+            let mut event = original.clone();
+            visibility.redact_event(&mut event);
+            let json = serde_json::to_value(event).unwrap();
+            assert_eq!(json["data"]["by"], "Streamer (Web)");
+            if matches!(visibility, ConnectVisibility::Full) {
+                assert_eq!(json, serde_json::to_value(&original).unwrap());
+            } else {
+                let program = &json["data"]["program"];
+                assert!(program.get("path").is_none());
+                assert_eq!(program["args"], json!([]));
+                assert!(program.get("start_with_obs").is_none());
+                assert!(program.get("added_from_dashboard_by").is_none());
+            }
+        }
     }
 }
 
@@ -236,10 +345,9 @@ async fn live_feed(
     authorized: SwitcherAuthorized<SwitcherView>,
 ) -> ApiResult<Sse<impl Stream<Item = Result<Event, Infallible>>>> {
     let access = authorized.into_access();
-    let can_view_programs = screenshots::connect_allowed(
-        access.switcher.connect_programs,
-        screenshots::viewer_for(&state, &access.workspace).await?,
-    );
+    let visibility =
+        ConnectVisibility::for_request(&state, &access.workspace, access.switcher.connect_programs)
+            .await?;
     let switcher_id = access.switcher.id;
     let key = live::status_key(switcher_id);
 
@@ -288,12 +396,12 @@ async fn live_feed(
                         live::stats_come_with_obs(Some(&entry.value)),
                         Ordering::Relaxed,
                     );
-                    Some(status_event(Some(&entry.value), can_view_programs))
+                    Some(status_event(Some(&entry.value), visibility))
                 }
                 // Deleted on disconnect, or expired because obs-link stopped.
                 Ok(_) => {
                     connected.store(false, Ordering::Relaxed);
-                    Some(status_event(None, can_view_programs))
+                    Some(status_event(None, visibility))
                 }
                 Err(error) => {
                     tracing::warn!(%error, "Status watch failed");
@@ -335,12 +443,11 @@ async fn live_feed(
                 .data(String::from_utf8_lossy(&message.payload)),
         )
     });
-    let events = events.filter_map(move |message| async move {
-        activity_event(&message.payload, can_view_programs)
-    });
+    let events = events
+        .filter_map(move |message| async move { activity_event(&message.payload, visibility) });
 
     let initial = [
-        status_event(current_status.as_deref(), can_view_programs),
+        status_event(current_status.as_deref(), visibility),
         device_event("belabox", current_belabox.as_deref()),
         device_event("moblin", current_moblin.as_deref()),
     ];
@@ -384,10 +491,9 @@ async fn list_events(
     Query(query): Query<EventsQuery>,
 ) -> ApiResult<Json<Vec<SwitcherEvent>>> {
     let access = authorized.into_access();
-    let can_view_programs = screenshots::connect_allowed(
-        access.switcher.connect_programs,
-        screenshots::viewer_for(&state, &access.workspace).await?,
-    );
+    let visibility =
+        ConnectVisibility::for_request(&state, &access.workspace, access.switcher.connect_programs)
+            .await?;
     let limit = query.limit.unwrap_or(DEFAULT_EVENTS).clamp(1, MAX_EVENTS);
     let rows =
         db::switcher_events::list(&state.db, access.switcher.id, query.before, limit).await?;
@@ -400,9 +506,7 @@ async fn list_events(
                     created_at: row.created_at,
                     detail: EventDetail::from_parts(&row.kind, row.data)?,
                 };
-                if !can_view_programs {
-                    event.detail.redact_program_details();
-                }
+                visibility.redact_event(&mut event);
                 Some(event)
             })
             .collect(),

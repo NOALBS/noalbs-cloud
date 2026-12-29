@@ -4,6 +4,7 @@ use axum::{
     http::StatusCode,
 };
 use db::{
+    oauth::OAuthScope,
     stream_servers::{Details, LinkOutcome, StreamServer, StreamServerKind},
     workspaces::WorkspacePermission,
 };
@@ -14,7 +15,7 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAuthorized, SwitcherManage, SwitcherView},
+    permissions::{SwitcherAuthorized, SwitcherManage, SwitcherView, WorkspaceAccess},
     routes::{ApiError, ApiResult, ErrorBody},
     server_details::{self, DetailsDto, DetailsInput},
     stats_probe::{self, StatsProbe},
@@ -116,6 +117,13 @@ pub struct StreamServerDto {
 }
 
 impl StreamServerDto {
+    fn for_access(server: StreamServer, access: &WorkspaceAccess, role_allows: bool) -> Self {
+        Self::new(
+            server,
+            role_allows && access.has_scope(OAuthScope::SecretsRead),
+        )
+    }
+
     fn new(server: StreamServer, show_stats_url: bool) -> Self {
         let show_stats_url = show_stats_url && server.shared_from_feed_id.is_none();
         let details = show_stats_url.then(|| server.details().into());
@@ -256,7 +264,7 @@ async fn list_stream_servers(
     Ok(Json(
         servers
             .into_iter()
-            .map(|server| StreamServerDto::new(server, show_stats_url))
+            .map(|server| StreamServerDto::for_access(server, &access.workspace, show_stats_url))
             .collect(),
     ))
 }
@@ -298,7 +306,7 @@ async fn create_stream_server(
 
     Ok((
         StatusCode::CREATED,
-        Json(StreamServerDto::new(server, true)),
+        Json(StreamServerDto::for_access(server, &access.workspace, true)),
     ))
 }
 
@@ -378,11 +386,10 @@ async fn update_stream_server(
     }
 
     let name = request.name.as_deref().map(validate::name).transpose()?;
+    let stored_details = existing.details();
     let details = request
         .details
-        .map(|input| {
-            server_details::build(existing.kind, input, &existing.details(), &state.data_key)
-        })
+        .map(|input| server_details::build(existing.kind, input, &stored_details, &state.data_key))
         .transpose()?;
     let stats_url = request
         .stats_url
@@ -390,9 +397,13 @@ async fn update_stream_server(
         .map(|url| validate_stats_url(existing.kind, url, state.allow_private_stats_urls))
         .transpose()?;
     // The stored password or API key would go to the new address.
-    if access.workspace.is_support()
-        && stats_url.is_some_and(|url| url != existing.stats_url)
-        && has_stored_secrets(&existing.details())
+    if stats_url.is_some_and(|url| url != existing.stats_url)
+        && ((access.workspace.is_support() && has_stored_secrets(&stored_details))
+            || (access.workspace.oauth.is_some()
+                && retains_credentials(
+                    &stored_details,
+                    details.as_ref().unwrap_or(&stored_details),
+                )))
     {
         access.workspace.secrets_allowed()?;
     }
@@ -418,7 +429,22 @@ async fn update_stream_server(
         state.notify_linked_switchers(None, Some(server.id)).await;
     }
 
-    Ok(Json(StreamServerDto::new(server, true)))
+    Ok(Json(StreamServerDto::for_access(
+        server,
+        &access.workspace,
+        true,
+    )))
+}
+
+fn retains_credentials(stored: &Details, updated: &Details) -> bool {
+    [
+        (&stored.encrypted_password, &updated.encrypted_password),
+        (&stored.encrypted_api_key, &updated.encrypted_api_key),
+        (&stored.key, &updated.key),
+        (&stored.publisher, &updated.publisher),
+    ]
+    .into_iter()
+    .any(|(stored, updated)| stored.is_some() && stored == updated)
 }
 
 /// Remove a stream server.
@@ -466,7 +492,11 @@ async fn set_overrides(
     .await?;
     state.notify_config(server.switcher_id).await;
 
-    Ok(Json(StreamServerDto::new(server, true)))
+    Ok(Json(StreamServerDto::for_access(
+        server,
+        &access.workspace,
+        true,
+    )))
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -569,16 +599,123 @@ async fn reorder_stream_servers(
     Ok(Json(
         servers
             .into_iter()
-            .map(|server| StreamServerDto::new(server, true))
+            .map(|server| StreamServerDto::for_access(server, &access.workspace, true))
             .collect(),
     ))
 }
 
 #[cfg(test)]
 mod tests {
-    use db::stream_servers::StreamServerKind;
+    use db::{
+        oauth::OAuthScope,
+        stream_servers::{Details, StreamServer, StreamServerKind},
+    };
 
-    use super::{StreamServerDto, validate_stats_url};
+    use super::{StreamServerDto, retains_credentials, validate_stats_url};
+    use crate::permissions::{CurrentUser, OAuthPrincipal, Via, WorkspaceAccess};
+    use uuid::Uuid;
+
+    #[test]
+    fn stream_server_details_require_scope_and_role_only_for_bearer() {
+        let now = chrono::Utc::now();
+        let server = StreamServer {
+            id: Uuid::new_v4(),
+            switcher_id: Uuid::new_v4(),
+            name: "Main".into(),
+            priority: 0,
+            enabled: true,
+            stats_url: "https://stats.example/private".into(),
+            details: serde_json::json!({"key": "stream-key", "encrypted_password": "ciphertext"}),
+            kind: StreamServerKind::Nms,
+            shared_from_feed_id: None,
+            override_scene_live: None,
+            override_scene_low: None,
+            override_scene_offline: None,
+            created_at: now,
+            updated_at: now,
+        };
+        let workspace_id = Uuid::new_v4();
+        let mut access = WorkspaceAccess {
+            workspace_id,
+            user: CurrentUser(db::users::User {
+                id: Uuid::new_v4(),
+                whitelisted: true,
+                staff: false,
+                last_workspace_id: None,
+                disabled_at: None,
+                disabled_reason: None,
+                created_at: None,
+                updated_at: None,
+            }),
+            via: Via::Member,
+            organization_name: None,
+            suspension: None,
+            oauth: None,
+        };
+        for (scopes, role_allows, visible) in [
+            (None, true, true),
+            (None, false, false),
+            (Some(vec![OAuthScope::SwitchersManage]), true, false),
+            (Some(vec![OAuthScope::SecretsRead]), false, false),
+            (Some(vec![OAuthScope::SecretsRead]), true, true),
+        ] {
+            access.oauth = scopes.map(|scopes| OAuthPrincipal {
+                grant_id: Uuid::new_v4(),
+                app_id: Uuid::new_v4(),
+                app_name: "Deck".into(),
+                workspace_id,
+                scopes,
+                all_switchers: true,
+                switcher_ids: vec![],
+            });
+            let json = serde_json::to_value(StreamServerDto::for_access(
+                server.clone(),
+                &access,
+                role_allows,
+            ))
+            .unwrap();
+            assert_eq!(json["name"], "Main");
+            if visible {
+                assert_eq!(json["stats_url"], server.stats_url);
+                assert_eq!(json["details"]["key"], "stream-key");
+                assert_eq!(json["details"]["has_password"], true);
+                assert!(json["details"].get("encrypted_password").is_none());
+            } else {
+                assert!(json["stats_url"].is_null());
+                assert!(json["details"].is_null());
+            }
+        }
+    }
+
+    #[test]
+    fn address_changes_distinguish_retained_and_replaced_credentials() {
+        let stored = Details {
+            encrypted_api_key: Some("stored".into()),
+            key: Some("stream-key".into()),
+            ..Details::default()
+        };
+        assert!(retains_credentials(&stored, &stored));
+        assert!(retains_credentials(
+            &stored,
+            &Details {
+                encrypted_api_key: None,
+                ..stored.clone()
+            }
+        ));
+        assert!(!retains_credentials(
+            &stored,
+            &Details {
+                encrypted_api_key: Some("replacement".into()),
+                key: Some("replacement-key".into()),
+                ..Details::default()
+            }
+        ));
+        assert!(!retains_credentials(&stored, &Details::default()));
+        assert!(!retains_credentials(
+            &Details::default(),
+            &Details::default()
+        ));
+    }
 
     #[test]
     fn linked_server_dto_never_serializes_resolved_connection() {

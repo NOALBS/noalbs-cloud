@@ -13,9 +13,11 @@ use axum::{
     Json,
     extract::{Path, State},
     http::StatusCode,
+    response::{IntoResponse, Response},
 };
+use db::oauth::OAuthScope;
 use live::{BelaboxAction, BelaboxDetails, BelaboxSettingsUpdate};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
@@ -164,16 +166,126 @@ async fn set_belabox_interface(
 async fn get_belabox_details(
     State(state): State<ApiState>,
     authorized: SwitcherAuthorized<SwitcherControl>,
-) -> ApiResult<Json<BelaboxDetails>> {
+) -> ApiResult<Response> {
     let access = authorized.into_access();
-    access.workspace.secrets_allowed()?;
+    if access.workspace.oauth.is_none() {
+        access.workspace.secrets_allowed()?;
+    }
     let details = state
         .control()
         .belabox_details(access.switcher.id)
         .await
         .map_err(control_error)?;
 
-    Ok(Json(details))
+    Ok(details_response(
+        details,
+        access.workspace.has_scope(OAuthScope::SecretsRead),
+    ))
+}
+
+#[derive(Serialize)]
+struct RedactedBelaboxDetails {
+    streaming: bool,
+    audio_sources: Vec<String>,
+    audio_codecs: Vec<live::BelaboxChoice>,
+    pipelines: Vec<live::BelaboxPipeline>,
+    settings: RedactedBelaboxSettings,
+    settings_pending: bool,
+}
+
+#[derive(Serialize)]
+struct RedactedBelaboxSettings {
+    pipeline: Option<String>,
+    audio_source: Option<String>,
+    audio_codec: Option<String>,
+    audio_delay: Option<i32>,
+    srt_latency: Option<u32>,
+    bitrate_overlay: Option<bool>,
+    has_stream_id: bool,
+}
+
+fn details_response(details: BelaboxDetails, show_configuration: bool) -> Response {
+    if show_configuration {
+        return Json(details).into_response();
+    }
+    let settings = details.settings;
+    Json(RedactedBelaboxDetails {
+        streaming: details.streaming,
+        audio_sources: details.audio_sources,
+        audio_codecs: details.audio_codecs,
+        pipelines: details.pipelines,
+        settings: RedactedBelaboxSettings {
+            pipeline: settings.pipeline,
+            audio_source: settings.audio_source,
+            audio_codec: settings.audio_codec,
+            audio_delay: settings.audio_delay,
+            srt_latency: settings.srt_latency,
+            bitrate_overlay: settings.bitrate_overlay,
+            has_stream_id: settings.has_stream_id,
+        },
+        settings_pending: details.settings_pending,
+    })
+    .into_response()
+}
+
+#[cfg(test)]
+mod details_tests {
+    use axum::body::to_bytes;
+    use live::BelaboxDetails;
+    use serde_json::{Value, json};
+
+    use super::details_response;
+
+    #[tokio::test]
+    async fn only_authorized_responses_contain_belabox_configuration() {
+        let details: BelaboxDetails = serde_json::from_value(json!({
+            "streaming": true,
+            "wifi": [{"id":"wifi","interface":"wlan0","networks":[
+                {"ssid":"Private","available":true,"connected":true}
+            ],"supports_hotspot":true}],
+            "modems": [],
+            "audio_sources": ["Mic"],
+            "audio_codecs": [],
+            "pipelines": [],
+            "relay_servers": [{"id":"relay","name":"Region","default":true}],
+            "relay_accounts": [{"id":"account","name":"Private","disabled":false}],
+            "settings": {"pipeline":"video","relay_server":"relay","relay_account":"account",
+                         "srtla_address":"ingest.example","srtla_port":9000,"has_stream_id":true},
+            "settings_pending": true,
+            "result": null
+        }))
+        .unwrap();
+        for show_configuration in [false, true] {
+            let response = details_response(details.clone(), show_configuration);
+            let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            let json: Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(json["streaming"], true);
+            assert_eq!(json["audio_sources"], json!(["Mic"]));
+            assert_eq!(json["settings"]["pipeline"], "video");
+            assert_eq!(json["settings_pending"], true);
+            if show_configuration {
+                assert_eq!(json, serde_json::to_value(&details).unwrap());
+            } else {
+                for field in [
+                    "wifi",
+                    "modems",
+                    "relay_servers",
+                    "relay_accounts",
+                    "result",
+                ] {
+                    assert!(json.get(field).is_none(), "{field}");
+                }
+                for field in [
+                    "relay_server",
+                    "relay_account",
+                    "srtla_address",
+                    "srtla_port",
+                ] {
+                    assert!(json["settings"].get(field).is_none(), "{field}");
+                }
+            }
+        }
+    }
 }
 
 /// Stream settings, used from the BELABOX's next start from here (the dashboard, chat or the

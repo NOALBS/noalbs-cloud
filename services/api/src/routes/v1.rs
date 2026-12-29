@@ -60,9 +60,10 @@ async fn bearer_challenge(request: Request, next: Next) -> Response {
     response
 }
 
-/// The `/v1` proof set of scope-tagged routes, reusing existing handlers.
+/// Scope-tagged routes for the public API.
 pub fn router() -> OpenApiRouter<ApiState> {
     OpenApiRouter::with_openapi(V1ApiDoc::openapi())
+        .routes(routes!(crate::routes::plans::workspace_plan_v1))
         .routes(routes!(crate::routes::switchers::list_switchers))
         .routes(routes!(crate::routes::switchers::get_switcher))
         .routes(routes!(crate::routes::feed::switch_scene))
@@ -402,9 +403,20 @@ mod tests {
                 .any(|p| p.as_str()
                     == "/workspaces/{workspace_id}/switchers/{switcher_id}/obs/scene")
         );
-        assert_eq!(paths.len(), 3);
+        let plan_path = "/workspaces/{workspace_id}/plan";
+        let public_plan = serde_json::to_value(&v1_doc.paths.paths[plan_path]).unwrap();
+        assert_eq!(
+            public_plan["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/PublicWorkspacePlanDto"
+        );
+        assert_eq!(paths.len(), 4);
 
         let dashboard_doc = crate::app::openapi();
+        let dashboard_plan = serde_json::to_value(&dashboard_doc.paths.paths[plan_path]).unwrap();
+        assert_eq!(
+            dashboard_plan["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/WorkspacePlanDto"
+        );
         assert!(
             !dashboard_doc
                 .paths
