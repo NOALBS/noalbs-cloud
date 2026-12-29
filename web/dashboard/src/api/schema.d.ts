@@ -5636,13 +5636,14 @@ export interface components {
         };
         ConsentApp: {
             client_id: string;
+            contact_email?: string | null;
             description: string;
             /** Format: uuid */
             id: string;
             name: string;
-            privacy_policy_url: string;
+            privacy_policy_url?: string | null;
             unverified: boolean;
-            website_url: string;
+            website_url?: string | null;
         };
         ConsentRedirect: {
             redirect_url: string;
@@ -7180,7 +7181,7 @@ export interface components {
         OAuthApp: {
             client_id: string;
             client_type: string;
-            contact_email: string;
+            contact_email?: string | null;
             /** Format: date-time */
             created_at: string;
             description: string;
@@ -7192,16 +7193,16 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            privacy_policy_url: string;
+            privacy_policy_url?: string | null;
             redirect_uris: string[];
             /** Format: date-time */
             updated_at: string;
-            website_url: string;
+            website_url?: string | null;
         };
         OAuthAppDto: {
             client_id: string;
             client_type: components["schemas"]["ClientType"];
-            contact_email: string;
+            contact_email?: string | null;
             /** Format: date-time */
             created_at: string;
             description: string;
@@ -7215,19 +7216,19 @@ export interface components {
             name: string;
             /** Format: uuid */
             owner_user_id: string;
-            privacy_policy_url: string;
+            privacy_policy_url?: string | null;
             redirect_uris: string[];
             /** Format: date-time */
             updated_at: string;
-            website_url: string;
+            website_url?: string | null;
         };
         OAuthAppFields: {
-            contact_email: string;
+            contact_email?: string | null;
             description?: string;
             name: string;
-            privacy_policy_url: string;
+            privacy_policy_url?: string | null;
             redirect_uris: string[];
-            website_url: string;
+            website_url?: string | null;
         };
         OAuthAuthorizationCode: {
             all_switchers: boolean;
@@ -7266,7 +7267,7 @@ export interface components {
             /** Format: uuid */
             app_id: string;
             app_name: string;
-            app_website_url: string;
+            app_website_url?: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: uuid */

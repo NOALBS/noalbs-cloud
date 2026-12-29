@@ -266,9 +266,9 @@ async fn create_app(
             client_secret_hash: secret.map(tokens::hash_text).as_deref(),
             name: "Deck Controller",
             description: "App description",
-            website_url: "https://example.test",
-            privacy_policy_url: "https://example.test/privacy",
-            contact_email: "contact@example.test",
+            website_url: None,
+            privacy_policy_url: None,
+            contact_email: None,
             redirect_uris: &[redirect.to_owned()],
             developer_terms_accepted_at: Utc::now(),
         },
@@ -338,6 +338,9 @@ async fn public_authorize_exchange_validate_refresh_revoke(pool: PgPool) {
     .await;
     assert_eq!(consent["app"]["id"], json!(f.app.id));
     assert_eq!(consent["app"]["unverified"], true);
+    for field in ["website_url", "privacy_policy_url", "contact_email"] {
+        assert_eq!(consent["app"].get(field), Some(&Value::Null));
+    }
     assert_eq!(consent["requested_scopes"], json!(["switchers:read"]));
     assert_eq!(
         consent["workspaces"][0]["switchers"][0]["id"],
@@ -859,13 +862,32 @@ async fn manages_only_owned_apps_and_returns_secrets_once(pool: PgPool) {
     let mut public_request = request.clone();
     public_request["client_type"] = json!("public");
     public_request["redirect_uris"] = json!(["http://127.0.0.1/callback"]);
+    let metadata = ["website_url", "privacy_policy_url", "contact_email"];
+    for field in metadata {
+        public_request.as_object_mut().unwrap().remove(field);
+    }
     let response = f
         .manage(POST, "/oauth/apps", &f.cookie, Some(&public_request))
         .await;
     assert_eq!(response.status(), StatusCode::CREATED);
     let public: Value = response.json().await.unwrap();
     assert_no_app_secret(&public);
+    for field in metadata {
+        assert_eq!(public.get(field), Some(&Value::Null));
+    }
     let public_id = public["id"].as_str().unwrap();
+    let updated_public = ok(f
+        .manage(
+            PATCH,
+            &format!("/oauth/apps/{public_id}"),
+            &f.cookie,
+            Some(&json!({"name": "Renamed public client"})),
+        )
+        .await)
+    .await;
+    for field in metadata {
+        assert_eq!(updated_public.get(field), Some(&Value::Null));
+    }
     consent_error(
         f.manage(
             POST,
@@ -935,6 +957,21 @@ async fn manages_only_owned_apps_and_returns_secrets_once(pool: PgPool) {
         created["developer_terms_accepted_at"]
     );
     assert_no_app_secret(&updated);
+    for field in metadata {
+        assert_eq!(updated[field], request[field]);
+    }
+    let cleared = ok(f
+        .manage(
+            PATCH,
+            &path,
+            &f.cookie,
+            Some(&json!({"website_url": null, "privacy_policy_url": null, "contact_email": null})),
+        )
+        .await)
+    .await;
+    for field in metadata {
+        assert_eq!(cleared.get(field), Some(&Value::Null));
+    }
 
     let response = f.manage(POST, &rotate, &f.cookie, None).await;
     assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");

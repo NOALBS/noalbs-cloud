@@ -50,9 +50,9 @@ async fn create_app(pool: &PgPool, owner: Uuid, client_id: &str, client_type: Cl
             client_secret_hash: secret,
             name: "Stream Remote",
             description: "Control switchers from a hardware pad",
-            website_url: "https://app.example",
-            privacy_policy_url: "https://app.example/privacy",
-            contact_email: "dev@app.example",
+            website_url: Some("https://app.example"),
+            privacy_policy_url: Some("https://app.example/privacy"),
+            contact_email: Some("dev@app.example"),
             redirect_uris: &redirects,
             developer_terms_accepted_at: Utc::now(),
         },
@@ -99,9 +99,9 @@ async fn app_lifecycle_update_secret_rotation_and_disable(pool: PgPool) {
     let update = UpdateOAuthApp {
         name: "Renamed",
         description: "Updated",
-        website_url: "https://app.example",
-        privacy_policy_url: "https://app.example/privacy",
-        contact_email: "dev@app.example",
+        website_url: None,
+        privacy_policy_url: None,
+        contact_email: None,
         redirect_uris: &updated_redirects,
     };
     assert!(
@@ -115,7 +115,53 @@ async fn app_lifecycle_update_secret_rotation_and_disable(pool: PgPool) {
         .unwrap()
         .unwrap();
     assert_eq!(updated.name, "Renamed");
+    assert_eq!(updated.website_url, None);
+    assert_eq!(updated.privacy_policy_url, None);
+    assert_eq!(updated.contact_email, None);
     assert_eq!(updated.redirect_uris, updated_redirects);
+
+    // Optional metadata fields may also be omitted at creation time,
+    // while empty strings are still rejected by the length checks.
+    let minimal = oauth::create_app(
+        &pool,
+        &NewOAuthApp {
+            owner_user_id: f.owner,
+            client_id: "noalbs_app_minimal",
+            client_type: ClientType::Public,
+            client_secret_hash: None,
+            name: "Minimal CLI",
+            description: "",
+            website_url: None,
+            privacy_policy_url: None,
+            contact_email: None,
+            redirect_uris: &updated_redirects,
+            developer_terms_accepted_at: Utc::now(),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(minimal.website_url, None);
+    assert_eq!(minimal.privacy_policy_url, None);
+    assert_eq!(minimal.contact_email, None);
+
+    let empty_url_err = oauth::create_app(
+        &pool,
+        &NewOAuthApp {
+            owner_user_id: f.owner,
+            client_id: "noalbs_app_empty_url",
+            client_type: ClientType::Public,
+            client_secret_hash: None,
+            name: "Bad App",
+            description: "",
+            website_url: Some(""),
+            privacy_policy_url: None,
+            contact_email: None,
+            redirect_uris: &updated_redirects,
+            developer_terms_accepted_at: Utc::now(),
+        },
+    )
+    .await;
+    assert!(empty_url_err.is_err());
 
     // Confidential apps rotate secrets; public apps cannot.
     assert!(

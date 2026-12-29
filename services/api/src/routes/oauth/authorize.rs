@@ -78,8 +78,9 @@ struct ConsentApp {
     client_id: String,
     name: String,
     description: String,
-    website_url: String,
-    privacy_policy_url: String,
+    website_url: Option<String>,
+    privacy_policy_url: Option<String>,
+    contact_email: Option<String>,
     unverified: bool,
 }
 
@@ -208,6 +209,7 @@ pub(super) async fn authorize(
             description: app.description,
             website_url: app.website_url,
             privacy_policy_url: app.privacy_policy_url,
+            contact_email: app.contact_email,
             unverified: true,
         },
         requested_scopes,

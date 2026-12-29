@@ -20355,13 +20355,17 @@
           "client_id",
           "name",
           "description",
-          "website_url",
-          "privacy_policy_url",
           "unverified"
         ],
         "properties": {
           "client_id": {
             "type": "string"
+          },
+          "contact_email": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "description": {
             "type": "string"
@@ -20374,13 +20378,19 @@
             "type": "string"
           },
           "privacy_policy_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "unverified": {
             "type": "boolean"
           },
           "website_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -25174,9 +25184,6 @@
           "client_type",
           "name",
           "description",
-          "website_url",
-          "privacy_policy_url",
-          "contact_email",
           "redirect_uris",
           "developer_terms_accepted_at",
           "created_at",
@@ -25190,7 +25197,10 @@
             "type": "string"
           },
           "contact_email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",
@@ -25224,7 +25234,10 @@
             "type": "string"
           },
           "privacy_policy_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "redirect_uris": {
             "type": "array",
@@ -25237,7 +25250,10 @@
             "format": "date-time"
           },
           "website_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -25250,9 +25266,6 @@
           "client_type",
           "name",
           "description",
-          "website_url",
-          "privacy_policy_url",
-          "contact_email",
           "redirect_uris",
           "developer_terms_accepted_at",
           "created_at",
@@ -25266,7 +25279,10 @@
             "$ref": "#/components/schemas/ClientType"
           },
           "contact_email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",
@@ -25304,7 +25320,10 @@
             "format": "uuid"
           },
           "privacy_policy_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "redirect_uris": {
             "type": "array",
@@ -25317,7 +25336,10 @@
             "format": "date-time"
           },
           "website_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -25325,14 +25347,14 @@
         "type": "object",
         "required": [
           "name",
-          "website_url",
-          "privacy_policy_url",
-          "contact_email",
           "redirect_uris"
         ],
         "properties": {
           "contact_email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "description": {
             "type": "string"
@@ -25341,7 +25363,10 @@
             "type": "string"
           },
           "privacy_policy_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "redirect_uris": {
             "type": "array",
@@ -25350,7 +25375,10 @@
             }
           },
           "website_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -25479,7 +25507,6 @@
           "id",
           "app_id",
           "app_name",
-          "app_website_url",
           "user_id",
           "workspace_id",
           "workspace_name",
@@ -25507,7 +25534,10 @@
             "type": "string"
           },
           "app_website_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",
