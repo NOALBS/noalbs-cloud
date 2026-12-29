@@ -181,11 +181,7 @@ impl AuthorizeRequest {
                 "A valid S256 code challenge is required",
             ));
         }
-        let scope = self
-            .scope
-            .as_deref()
-            .ok_or_else(|| ApiError::bad_request("invalid_request", "scope is required"))?;
-        scopes(scope).ok_or_else(|| {
+        self.scope.as_deref().and_then(scopes).ok_or_else(|| {
             ApiError::bad_request("invalid_scope", "At least one supported scope is required")
         })
     }
