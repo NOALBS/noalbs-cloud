@@ -1,9 +1,10 @@
-use std::sync::Arc;
+use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use axum::{
     Extension, Router,
     extract::FromRef,
     http::{StatusCode, header},
+    middleware,
     response::IntoResponse,
     routing::{get, post},
 };
@@ -25,6 +26,7 @@ use super::{authorize, management, protocol, validation};
 use crate::{
     auth_cache::AuthCache,
     permissions::{AllowBearerAuth, AuthEnv, SESSION_COOKIE_NAME},
+    rate_limit::{self, Limiter, RateLimits, RequestLimits},
     routes::switchers,
 };
 
@@ -40,6 +42,7 @@ const POST: Method = Method::POST;
 struct TestState {
     env: AuthEnv,
     key: Key,
+    limits: RequestLimits,
 }
 
 impl FromRef<TestState> for Key {
@@ -51,6 +54,12 @@ impl FromRef<TestState> for Key {
 impl FromRef<TestState> for AuthEnv {
     fn from_ref(state: &TestState) -> Self {
         state.env.clone()
+    }
+}
+
+impl FromRef<TestState> for RequestLimits {
+    fn from_ref(state: &TestState) -> Self {
+        state.limits.clone()
     }
 }
 
@@ -73,12 +82,24 @@ struct Fixture {
 
 impl Fixture {
     async fn new(pool: &PgPool) -> Self {
+        Self::with_limits(
+            pool,
+            RequestLimits {
+                limits: Arc::new(RateLimits::default()),
+                client_ip_header: None,
+            },
+        )
+        .await
+    }
+
+    async fn with_limits(pool: &PgPool, limits: RequestLimits) -> Self {
         let state = TestState {
             env: AuthEnv {
                 db: pool.clone(),
                 auth: Arc::new(AuthCache::new()),
             },
             key: Key::generate(),
+            limits,
         };
         let v1 = Router::new()
             .route(
@@ -86,17 +107,29 @@ impl Fixture {
                 get(switchers::get_switcher),
             )
             .layer(Extension(AllowBearerAuth));
+        let v1 = rate_limit::v1_layers(v1, state.env.clone(), state.limits.clone());
         let (management, _) = management::router::<TestState>().split_for_parts();
-        let router = protocol::router()
-            .merge(management)
+        let router = management
             .route("/oauth/authorize", get(authorize::authorize))
             .route("/oauth/authorize/approve", post(authorize::approve))
             .route("/oauth/authorize/deny", post(authorize::deny))
+            .merge(protocol::router())
             .nest("/v1", v1)
+            .layer(middleware::from_fn_with_state(
+                state.limits.clone(),
+                rate_limit::limit_requests,
+            ))
             .with_state(state.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
-        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        tokio::spawn(async move {
+            axum::serve(
+                listener,
+                router.into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
 
         let owner = db::users::create(pool).await.unwrap().id;
         let workspace = workspaces::create(pool, owner, "Workspace", "slug")
@@ -126,6 +159,13 @@ impl Fixture {
             cookie,
             key: state.key,
         }
+    }
+
+    fn switcher_path(&self) -> String {
+        format!(
+            "/v1/workspaces/{}/switchers/{}",
+            self.workspace, self.switcher
+        )
     }
 
     fn authorize_request(&self, scope: &str) -> Value {
@@ -391,6 +431,350 @@ async fn authorize_redirects_parameter_errors_only_after_validating_the_destinat
         )
         .await;
     }
+}
+
+fn assert_cors(response: &reqwest::Response) {
+    let headers = response.headers();
+    assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+    assert_eq!(
+        headers[header::ACCESS_CONTROL_ALLOW_METHODS],
+        "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+    );
+    assert_eq!(
+        headers[header::ACCESS_CONTROL_ALLOW_HEADERS],
+        "Authorization, Content-Type"
+    );
+    assert_eq!(
+        headers[header::ACCESS_CONTROL_EXPOSE_HEADERS],
+        "X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After, WWW-Authenticate"
+    );
+    assert!(!headers.contains_key(header::ACCESS_CONTROL_ALLOW_CREDENTIALS));
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn cors_is_limited_to_the_public_oauth_surface(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let origin = "https://external.example.test";
+    for (method, path, status) in [
+        (GET, f.switcher_path(), StatusCode::UNAUTHORIZED),
+        (POST, "/oauth/token".into(), StatusCode::BAD_REQUEST),
+        (POST, "/oauth/revoke".into(), StatusCode::BAD_REQUEST),
+        (GET, "/oauth/validate".into(), StatusCode::UNAUTHORIZED),
+        (
+            GET,
+            "/.well-known/oauth-authorization-server".into(),
+            StatusCode::OK,
+        ),
+    ] {
+        let url = format!("{}{path}", f.url);
+        let preflight = f
+            .client
+            .request(Method::OPTIONS, &url)
+            .header(header::ORIGIN, origin)
+            .header(header::ACCESS_CONTROL_REQUEST_METHOD, method.as_str())
+            .header(
+                header::ACCESS_CONTROL_REQUEST_HEADERS,
+                "authorization, content-type",
+            )
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(preflight.status(), StatusCode::NO_CONTENT, "{path}");
+        assert_cors(&preflight);
+        assert_eq!(preflight.headers()[header::ACCESS_CONTROL_MAX_AGE], "600");
+        assert!(preflight.bytes().await.unwrap().is_empty());
+
+        let response = f
+            .client
+            .request(method, &url)
+            .header(header::ORIGIN, origin)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), status, "{path}");
+        assert_cors(&response);
+        assert!(
+            !response
+                .headers()
+                .contains_key(header::ACCESS_CONTROL_MAX_AGE)
+        );
+        if path == "/oauth/validate" {
+            assert!(response.headers().contains_key(header::WWW_AUTHENTICATE));
+        }
+    }
+
+    for (method, path, status) in [
+        (GET, "/oauth/apps", StatusCode::OK),
+        (
+            Method::OPTIONS,
+            "/oauth/apps",
+            StatusCode::METHOD_NOT_ALLOWED,
+        ),
+        (
+            Method::OPTIONS,
+            "/oauth/authorize",
+            StatusCode::METHOD_NOT_ALLOWED,
+        ),
+        (Method::OPTIONS, "/oauth/not-found", StatusCode::NOT_FOUND),
+        (Method::OPTIONS, "/v10/not-found", StatusCode::NOT_FOUND),
+        (Method::OPTIONS, "/unrelated", StatusCode::NOT_FOUND),
+    ] {
+        let response = f
+            .client
+            .request(method, format!("{}{path}", f.url))
+            .header(header::ORIGIN, origin)
+            .header(header::COOKIE, &f.cookie)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), status, "{path}");
+        assert!(
+            !response
+                .headers()
+                .keys()
+                .any(|name| name.as_str().starts_with("access-control-"))
+        );
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool) {
+    let mut limits = RateLimits::default();
+    limits.requests = Limiter::new(10, Duration::from_secs(60));
+    limits.oauth_invalid_bearer = Limiter::new(2, Duration::from_secs(60));
+    limits.oauth_grants = Limiter::new(120, Duration::from_secs(60));
+    let limits = Arc::new(limits);
+    let mut f = Fixture::with_limits(
+        &pool,
+        RequestLimits {
+            limits: limits.clone(),
+            client_ip_header: None,
+        },
+    )
+    .await;
+    let first = ok(f.exchange(&f.approve().await, REDIRECT, VERIFIER).await).await;
+    f.app = create_app(
+        &pool,
+        f.owner,
+        ClientType::Public,
+        None,
+        "http://127.0.0.1/cb?registered=yes",
+    )
+    .await;
+    let second = ok(f.exchange(&f.approve().await, REDIRECT, VERIFIER).await).await;
+    let path = f.switcher_path();
+    let url = format!("{}{path}", f.url);
+    let invalid = f
+        .client
+        .get(&url)
+        .bearer_auth("invalid")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(invalid.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(invalid.headers()["x-ratelimit-limit"], "120");
+    assert_eq!(invalid.headers()["x-ratelimit-remaining"], "0");
+    assert!(invalid.headers().contains_key("x-ratelimit-reset"));
+
+    let ip = std::net::Ipv4Addr::LOCALHOST.into();
+    let now = std::time::Instant::now();
+    while limits.requests.check(ip, now).is_ok() {}
+    let blocked = f.manage(GET, &path, &f.cookie, None).await;
+    assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_cors(&blocked);
+
+    let first_request = f
+        .client
+        .get(&url)
+        .bearer_auth(first["access_token"].as_str().unwrap());
+    for remaining in (0..120).rev() {
+        let response = first_request.try_clone().unwrap().send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()["x-ratelimit-limit"], "120");
+        assert_eq!(
+            response.headers()["x-ratelimit-remaining"],
+            remaining.to_string()
+        );
+        let reset = response.headers()["x-ratelimit-reset"]
+            .to_str()
+            .unwrap()
+            .parse::<i64>()
+            .unwrap();
+        assert!(reset > Utc::now().timestamp());
+    }
+    let exhausted = first_request.send().await.unwrap();
+    assert_eq!(exhausted.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(exhausted.headers()["x-ratelimit-limit"], "120");
+    assert_eq!(exhausted.headers()["x-ratelimit-remaining"], "0");
+    assert!(exhausted.headers().contains_key("x-ratelimit-reset"));
+    assert!(
+        exhausted.headers()[header::RETRY_AFTER]
+            .to_str()
+            .unwrap()
+            .parse::<u64>()
+            .unwrap()
+            > 0
+    );
+    assert_cors(&exhausted);
+
+    let independent = f
+        .client
+        .get(&url)
+        .bearer_auth(second["access_token"].as_str().unwrap())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(independent.status(), StatusCode::OK);
+    assert_eq!(independent.headers()["x-ratelimit-remaining"], "119");
+    let not_found = f
+        .client
+        .get(format!("{}/v1/unknown", f.url))
+        .bearer_auth(second["access_token"].as_str().unwrap())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(not_found.status(), StatusCode::NOT_FOUND);
+    assert_eq!(not_found.headers()["x-ratelimit-remaining"], "118");
+    assert_cors(&not_found);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn exhausted_ip_budget_blocks_bearer_requests_before_database_access(pool: PgPool) {
+    let mut limits = RateLimits::default();
+    limits.oauth_invalid_bearer = Limiter::new(1, Duration::from_secs(60));
+    let limits = Arc::new(limits);
+    let f = Fixture::with_limits(
+        &pool,
+        RequestLimits {
+            limits: limits.clone(),
+            client_ip_header: None,
+        },
+    )
+    .await;
+    pool.close().await;
+    let url = format!("{}{}", f.url, f.switcher_path());
+    let request = f.client.get(&url).bearer_auth("noalbs_at_unknown");
+    let miss = request.try_clone().unwrap().send().await.unwrap();
+    assert_eq!(miss.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    for authorization in ["Bearer noalbs_at_unknown", "Bearer"] {
+        let blocked = f
+            .client
+            .get(&url)
+            .header(header::AUTHORIZATION, authorization)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert!(blocked.headers().contains_key(header::RETRY_AFTER));
+        assert_eq!(blocked.headers()["x-ratelimit-remaining"], "0");
+        assert_cors(&blocked);
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn exhausted_token_budget_blocks_before_client_lookup(pool: PgPool) {
+    let mut limits = RateLimits::default();
+    limits.oauth_token = Limiter::new(1, Duration::from_secs(60));
+    let f = Fixture::with_limits(
+        &pool,
+        RequestLimits {
+            limits: Arc::new(limits),
+            client_ip_header: None,
+        },
+    )
+    .await;
+    let request = f.client.post(format!("{}/oauth/token", f.url)).form(&[
+        ("grant_type", "refresh_token"),
+        ("client_id", f.app.client_id.as_str()),
+        ("refresh_token", "invalid"),
+    ]);
+    oauth_error(
+        request.try_clone().unwrap().send().await.unwrap(),
+        StatusCode::BAD_REQUEST,
+        "invalid_grant",
+    )
+    .await;
+    pool.close().await;
+    let blocked = request.send().await.unwrap();
+    assert!(blocked.headers().contains_key(header::RETRY_AFTER));
+    oauth_error(blocked, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) {
+    let mut limits = RateLimits::default();
+    limits.oauth_token = Limiter::new(60, Duration::from_secs(60));
+    let f = Fixture::with_limits(
+        &pool,
+        RequestLimits {
+            limits: Arc::new(limits),
+            client_ip_header: Some(header::HeaderName::from_static("x-real-ip")),
+        },
+    )
+    .await;
+    let url = format!("{}/oauth/token", f.url);
+    let token_request = |client_id: &str, ip: &str| {
+        f.client.post(&url).header("x-real-ip", ip).form(&[
+            ("grant_type", "refresh_token"),
+            ("client_id", client_id),
+            ("refresh_token", "invalid"),
+        ])
+    };
+    let ip = "192.0.2.1";
+    for _ in 0..60 {
+        let response = token_request(&f.app.client_id, ip).send().await.unwrap();
+        oauth_error(response, StatusCode::BAD_REQUEST, "invalid_grant").await;
+    }
+    let exhausted = f
+        .client
+        .post(&url)
+        .header("x-real-ip", ip)
+        .basic_auth(&f.app.client_id, Some("invalid"))
+        .form(&[("grant_type", "refresh_token")])
+        .send()
+        .await
+        .unwrap();
+    assert!(
+        exhausted.headers()[header::RETRY_AFTER]
+            .to_str()
+            .unwrap()
+            .parse::<u64>()
+            .unwrap()
+            > 0
+    );
+    assert_cors(&exhausted);
+    oauth_error(exhausted, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
+
+    let other_ip = token_request(&f.app.client_id, "192.0.2.2")
+        .send()
+        .await
+        .unwrap();
+    oauth_error(other_ip, StatusCode::BAD_REQUEST, "invalid_grant").await;
+    let other = create_app(&pool, f.owner, ClientType::Public, None, REDIRECT).await;
+    let other_app = token_request(&other.client_id, ip).send().await.unwrap();
+    oauth_error(other_app, StatusCode::BAD_REQUEST, "invalid_grant").await;
+    let empty_client = token_request("", ip).send().await.unwrap();
+    oauth_error(empty_client, StatusCode::BAD_REQUEST, "invalid_client").await;
+    for index in 0..59 {
+        let response = token_request(&format!("unknown-{index}"), ip)
+            .send()
+            .await
+            .unwrap();
+        oauth_error(response, StatusCode::BAD_REQUEST, "invalid_client").await;
+    }
+    let next_unknown = token_request("noalbs_app_too_short", ip)
+        .send()
+        .await
+        .unwrap();
+    oauth_error(next_unknown, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
+    let no_client = f
+        .client
+        .post(&url)
+        .header("x-real-ip", ip)
+        .send()
+        .await
+        .unwrap();
+    oauth_error(no_client, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

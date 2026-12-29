@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use axum::{
     Form, Json, Router,
     extract::{FromRef, FromRequest, Request, State},
@@ -13,9 +15,11 @@ use db::oauth::{self, ClientType, OAuthApp, OAuthScope, RefreshOutcome};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::json;
 use subtle::ConstantTimeEq;
+use utoipa::{OpenApi, ToSchema};
+use utoipa_axum::router::OpenApiRouter;
 
 use super::validation::{grant_access, pkce_challenge, scopes};
-use crate::{app::ApiState, permissions::AuthEnv, routes::ErrorCode};
+use crate::{app::ApiState, permissions::AuthEnv, rate_limit::RequestLimits, routes::ErrorCode};
 
 #[derive(Clone)]
 pub(crate) struct Issuer(pub(super) String);
@@ -31,6 +35,7 @@ where
     S: Clone + Send + Sync + 'static,
     AuthEnv: FromRef<S>,
     Issuer: FromRef<S>,
+    RequestLimits: FromRef<S>,
 {
     Router::new()
         .route("/oauth/token", post(token))
@@ -38,6 +43,7 @@ where
         .route("/oauth/validate", get(validate))
         .route("/.well-known/oauth-authorization-server", get(metadata))
         .route_layer(middleware::from_fn(no_store))
+        .route_layer(middleware::from_fn(super::cors::allow))
 }
 
 pub(super) async fn no_store(request: Request, next: Next) -> Response {
@@ -57,6 +63,7 @@ struct OAuthError {
     error: &'static str,
     description: &'static str,
     challenge: Option<&'static str>,
+    retry_after: Option<u64>,
 }
 
 impl OAuthError {
@@ -66,6 +73,7 @@ impl OAuthError {
             error,
             description,
             challenge: None,
+            retry_after: None,
         }
     }
 
@@ -98,6 +106,17 @@ impl OAuthError {
             error: "invalid_token",
             description: "An active bearer token is required",
             challenge: Some("Bearer error=\"invalid_token\""),
+            retry_after: None,
+        }
+    }
+
+    fn rate_limited(wait: Duration) -> Self {
+        Self {
+            status: StatusCode::TOO_MANY_REQUESTS,
+            error: "slow_down",
+            description: "Too many token requests; try again later",
+            challenge: None,
+            retry_after: Some(wait.as_secs() + u64::from(wait.subsec_nanos() > 0)),
         }
     }
 }
@@ -119,6 +138,11 @@ impl IntoResponse for OAuthError {
                 HeaderValue::from_static(challenge),
             );
         }
+        if let Some(seconds) = self.retry_after {
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from(seconds));
+        }
         response
     }
 }
@@ -131,19 +155,26 @@ impl From<db::Error> for OAuthError {
             error: "server_error",
             description: "An unexpected error occurred",
             challenge: None,
+            retry_after: None,
         }
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct TokenRequest {
+    /// Either authorization_code or refresh_token.
     grant_type: String,
     client_id: Option<String>,
     client_secret: Option<String>,
+    /// Required for authorization_code.
     code: Option<String>,
+    /// Required for authorization_code; must match the authorization request.
     redirect_uri: Option<String>,
+    /// Required for authorization_code.
     code_verifier: Option<String>,
+    /// Required for refresh_token.
     refresh_token: Option<String>,
+    /// Optional on refresh; if provided, must match the grant's full scope.
     scope: Option<String>,
 }
 
@@ -154,7 +185,7 @@ struct RevokeRequest {
     token: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct TokenResponse {
     access_token: String,
     token_type: &'static str,
@@ -162,6 +193,14 @@ struct TokenResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     refresh_token: Option<String>,
     scope: String,
+}
+
+#[derive(ToSchema)]
+#[allow(dead_code)]
+struct OAuthErrorBody {
+    #[schema(example = "slow_down")]
+    error: String,
+    error_description: String,
 }
 
 async fn body<T: DeserializeOwned>(request: Request) -> Result<T, OAuthError> {
@@ -203,12 +242,17 @@ fn decode_basic_component(value: &str) -> String {
     }
 }
 
-async fn authenticate(
-    db: &db::DbPool,
+struct ClientCredentials {
+    id: String,
+    secret: Option<String>,
+    basic: bool,
+}
+
+fn client_credentials(
     headers: &HeaderMap,
     body_id: Option<String>,
     body_secret: Option<String>,
-) -> Result<OAuthApp, OAuthError> {
+) -> Result<ClientCredentials, OAuthError> {
     let basic = headers.contains_key(header::AUTHORIZATION);
     let (id, secret) = if basic {
         if body_id.is_some() || body_secret.is_some() {
@@ -238,8 +282,15 @@ async fn authenticate(
         )
     };
 
-    let app = oauth::get_app_by_client_id(db, &id)
-        .await?
+    Ok(ClientCredentials { id, secret, basic })
+}
+
+fn authenticate(
+    app: Option<OAuthApp>,
+    credentials: ClientCredentials,
+) -> Result<OAuthApp, OAuthError> {
+    let ClientCredentials { secret, basic, .. } = credentials;
+    let app = app
         .filter(|app| app.disabled_at.is_none())
         .ok_or_else(|| OAuthError::invalid_client(basic))?;
     let valid = match (
@@ -265,13 +316,37 @@ fn required<'a>(value: Option<&'a str>, message: &'static str) -> Result<&'a str
         .ok_or_else(|| OAuthError::invalid_request(message))
 }
 
+#[utoipa::path(post, path = "/oauth/token", tag = "oauth",
+    request_body(content = TokenRequest, content_type = "application/x-www-form-urlencoded"),
+    responses(
+        (status = OK, description = "Token exchange succeeded", body = TokenResponse),
+        (status = TOO_MANY_REQUESTS, description = "Token request rate limit exceeded; the OAuth error is slow_down and Retry-After gives the wait in seconds", body = OAuthErrorBody,
+            headers(("Retry-After" = u64, description = "Seconds until another request can be attempted")))
+    )
+)]
 async fn token(
     State(env): State<AuthEnv>,
+    State(limits): State<RequestLimits>,
     request: Request,
 ) -> Result<Json<TokenResponse>, OAuthError> {
+    let ip = limits.ip(&request);
     let headers = request.headers().clone();
-    let params = body::<TokenRequest>(request).await?;
-    let app = authenticate(&env.db, &headers, params.client_id, params.client_secret).await?;
+    let parsed = body::<TokenRequest>(request).await.and_then(|mut params| {
+        let credentials = client_credentials(
+            &headers,
+            params.client_id.take(),
+            params.client_secret.take(),
+        )?;
+        Ok((params, credentials))
+    });
+    let client_id = parsed.as_ref().ok().map(|(_, client)| client.id.as_str());
+    limits
+        .oauth_token(client_id, ip)
+        .await
+        .map_err(OAuthError::rate_limited)?;
+    let (params, credentials) = parsed?;
+    let app = oauth::get_app_by_client_id(&env.db, &credentials.id).await?;
+    let app = authenticate(app, credentials)?;
     let now = Utc::now();
     let access_token = tokens::oauth_access_token();
     let refresh_token = tokens::oauth_refresh_token();
@@ -412,11 +487,21 @@ async fn token(
     }))
 }
 
+#[derive(OpenApi)]
+#[openapi(paths(token))]
+struct ProtocolDoc;
+
+pub(crate) fn openapi() -> OpenApiRouter<ApiState> {
+    OpenApiRouter::with_openapi(ProtocolDoc::openapi())
+}
+
 async fn revoke(State(env): State<AuthEnv>, request: Request) -> Result<StatusCode, OAuthError> {
     let headers = request.headers().clone();
     let params = body::<RevokeRequest>(request).await?;
     let token = required(Some(&params.token), "token is required")?;
-    let app = authenticate(&env.db, &headers, params.client_id, params.client_secret).await?;
+    let credentials = client_credentials(&headers, params.client_id, params.client_secret)?;
+    let app = oauth::get_app_by_client_id(&env.db, &credentials.id).await?;
+    let app = authenticate(app, credentials)?;
     oauth::revoke_token_by_hash(&env.db, app.id, &tokens::hash_text(token)).await?;
     Ok(StatusCode::OK)
 }
