@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAuthorized, SwitcherManage, SwitcherView},
+    permissions::{ScopeSwitchersManage, SwitcherAuthorized, SwitcherManage, SwitcherView},
     routes::{ApiError, ApiResult, ErrorBody, stream_servers::OverridesDto},
 };
 
@@ -110,9 +110,9 @@ fn saved(outcome: SaveOutcome) -> ApiResult<SceneRuleDto> {
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/scene-rules", tag = "stream servers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     responses((status = OK, body = Vec<SceneRuleDto>), (status = FORBIDDEN, body = ErrorBody)))]
-async fn list_scene_rules(
+pub(crate) async fn list_scene_rules(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersManage>,
 ) -> ApiResult<Json<Vec<SceneRuleDto>>> {
     let switcher_id = authorized.into_access().switcher.id;
     let rules = db::scene_rules::by_switcher_id(&state.db, switcher_id).await?;
@@ -128,9 +128,9 @@ async fn list_scene_rules(
         (status = BAD_REQUEST, description = "`too_few_servers`, `unknown_server` or `too_many_combinations`", body = ErrorBody),
         (status = CONFLICT, description = "`duplicate_combination` when another combination has the same servers", body = ErrorBody),
     ))]
-async fn create_scene_rule(
+pub(crate) async fn create_scene_rule(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<SaveSceneRule>,
 ) -> ApiResult<(StatusCode, Json<SceneRuleDto>)> {
     let switcher_id = authorized.into_access().switcher.id;
@@ -150,9 +150,9 @@ async fn create_scene_rule(
         (status = NOT_FOUND, body = ErrorBody),
         (status = CONFLICT, description = "`duplicate_combination` when another combination has the same servers", body = ErrorBody),
     ))]
-async fn update_scene_rule(
+pub(crate) async fn update_scene_rule(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Json(request): Json<SaveSceneRule>,
 ) -> ApiResult<Json<SceneRuleDto>> {
@@ -168,9 +168,9 @@ async fn update_scene_rule(
 #[utoipa::path(delete, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/scene-rules/{scene_rule_id}", tag = "stream servers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("scene_rule_id" = Uuid, Path)),
     responses((status = NO_CONTENT, description = "Removed"), (status = NOT_FOUND, body = ErrorBody)))]
-async fn delete_scene_rule(
+pub(crate) async fn delete_scene_rule(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
 ) -> ApiResult<StatusCode> {
     let (_, _, rule_id) = path;
@@ -197,9 +197,9 @@ pub struct ReorderSceneRules {
         (status = OK, body = Vec<SceneRuleDto>),
         (status = BAD_REQUEST, description = "`invalid_order` unless `ids` is every combination once", body = ErrorBody),
     ))]
-async fn reorder_scene_rules(
+pub(crate) async fn reorder_scene_rules(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<ReorderSceneRules>,
 ) -> ApiResult<Json<Vec<SceneRuleDto>>> {
     let switcher_id = authorized.into_access().switcher.id;

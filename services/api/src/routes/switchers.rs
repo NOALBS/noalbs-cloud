@@ -14,9 +14,10 @@ use uuid::Uuid;
 use crate::{
     app::ApiState,
     permissions::{
-        ScopeSwitchersRead, SwitcherAuthorized, SwitcherManage, SwitcherView, WorkspaceAuthorized,
+        ScopeSecretsRead, ScopeSwitchersManage, ScopeSwitchersRead, SwitcherAuthorized,
+        SwitcherManage, SwitcherView, WorkspaceAuthorized,
     },
-    routes::{ApiError, ApiResult, ErrorBody, chat::ChatSettingsDto},
+    routes::{ApiError, ApiResult, ErrorBody, chat::ChatSettingsDto, feed::ConnectVisibility},
     validate,
 };
 
@@ -70,12 +71,10 @@ impl SwitcherSummaryDto {
     fn new(
         switcher: db::switchers::SwitcherSummary,
         mut status: Option<live::SwitcherStatus>,
-        can_view_programs: bool,
+        visibility: ConnectVisibility,
     ) -> Self {
-        if !can_view_programs
-            && let Some(pc) = status.as_mut().and_then(|status| status.pc.as_mut())
-        {
-            pc.programs.clear();
+        if let Some(status) = &mut status {
+            visibility.redact_status(status);
         }
         Self {
             id: switcher.id,
@@ -448,7 +447,11 @@ pub(crate) async fn list_switchers(
     authorized: WorkspaceAuthorized<SwitcherView, ScopeSwitchersRead>,
 ) -> ApiResult<Json<Vec<SwitcherSummaryDto>>> {
     let access = authorized.into_access();
-    let viewer = crate::screenshots::viewer_for(&state, &access).await?;
+    let viewer = if access.oauth.is_some() {
+        None
+    } else {
+        Some(crate::screenshots::viewer_for(&state, &access).await?)
+    };
     let switchers = db::switchers::list_summaries(&state.db, access.workspace_id).await?;
 
     let mut list = Vec::with_capacity(switchers.len());
@@ -457,9 +460,11 @@ pub(crate) async fn list_switchers(
             continue;
         }
         let status = state.status_of(switcher.id).await;
-        let can_view_programs = access.oauth.is_none()
-            && crate::screenshots::connect_allowed(switcher.connect_programs, viewer);
-        list.push(SwitcherSummaryDto::new(switcher, status, can_view_programs));
+        let visibility = match viewer {
+            Some(viewer) => ConnectVisibility::for_cookie(switcher.connect_programs, viewer),
+            None => ConnectVisibility::Hidden,
+        };
+        list.push(SwitcherSummaryDto::new(switcher, status, visibility));
     }
 
     Ok(Json(list))
@@ -596,9 +601,9 @@ async fn rotate_connect_token(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = TriggersDto,
     responses((status = OK, body = SwitcherDto), (status = BAD_REQUEST, body = ErrorBody)))]
-async fn set_triggers(
+pub(crate) async fn set_triggers(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<TriggersDto>,
 ) -> ApiResult<Json<SwitcherDto>> {
     validate_triggers(&request)?;
@@ -619,9 +624,9 @@ async fn set_triggers(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = BehaviourDto,
     responses((status = OK, body = SwitcherDto), (status = BAD_REQUEST, body = ErrorBody)))]
-async fn set_behaviour(
+pub(crate) async fn set_behaviour(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<BehaviourDto>,
 ) -> ApiResult<Json<SwitcherDto>> {
     if has_duplicate_scene_ids(&request.recording_scene_ids) {
@@ -724,9 +729,9 @@ async fn set_preview(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = ScenesDto,
     responses((status = OK, body = SwitcherDto), (status = FORBIDDEN, body = ErrorBody)))]
-async fn set_scenes(
+pub(crate) async fn set_scenes(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<ScenesDto>,
 ) -> ApiResult<Json<SwitcherDto>> {
     let switcher = db::switchers::set_scenes(
@@ -951,9 +956,9 @@ async fn set_moblin(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/moblin/connection", tag = "switchers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     responses((status = OK, body = MoblinSetup), (status = FORBIDDEN, description = "`support_secret` for NOALBS support", body = ErrorBody)))]
-async fn moblin_connection(
+pub(crate) async fn moblin_connection(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSecretsRead>,
 ) -> ApiResult<Json<MoblinSetup>> {
     let access = authorized.into_access();
     access.workspace.secrets_allowed()?;
@@ -980,10 +985,48 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::{
-        TriggersDto, has_duplicate_scene_ids, interface_labels_from, moblin_password_from,
-        remote_key_from, validate_triggers,
+        ConnectVisibility, SwitcherSummaryDto, TriggersDto, has_duplicate_scene_ids,
+        interface_labels_from, moblin_password_from, remote_key_from, validate_triggers,
     };
     use uuid::Uuid;
+
+    #[test]
+    fn switcher_summary_omits_connect_device_metadata_only_for_bearer() {
+        let status = || {
+            let mut status = live::SwitcherStatus::connected(false);
+            status.pc = Some(live::PcStatus {
+                device_id: Some(Uuid::new_v4()),
+                device_name: Some("Private desktop".into()),
+                obs: live::PcObsState::Connected,
+                obs_version: None,
+                programs: vec![],
+            });
+            status
+        };
+        for (visibility, has_pc) in [
+            (ConnectVisibility::Full, true),
+            (ConnectVisibility::WithoutPrograms, true),
+            (ConnectVisibility::Hidden, false),
+        ] {
+            let dto = SwitcherSummaryDto::new(
+                db::switchers::SwitcherSummary {
+                    id: Uuid::new_v4(),
+                    name: "Main".into(),
+                    last_seen_at: None,
+                    stream_server_count: 0,
+                    revoked_channel_count: 0,
+                    created_at: chrono::Utc::now(),
+                    paused: false,
+                    connect_programs: db::connect::ConnectAccess::Owners,
+                },
+                Some(status()),
+                visibility,
+            );
+            let json = serde_json::to_value(dto).unwrap();
+            assert_eq!(json["status"]["browser_source"], true);
+            assert_eq!(json["status"].get("pc").is_some(), has_pc);
+        }
+    }
 
     fn labels(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
         pairs

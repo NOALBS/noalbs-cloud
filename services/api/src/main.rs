@@ -22,10 +22,14 @@ use error::Result;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    // `api --openapi` prints the OpenAPI document and exits, without needing a
-    // database or config. The dashboard generates its API types from it.
+    // Both OpenAPI dumps exit without needing a database or config.
+    // The dashboard generates its API types from `api --openapi`.
     if std::env::args().any(|arg| arg == "--openapi") {
         println!("{}", app::openapi().to_pretty_json()?);
+        return Ok(());
+    }
+    if std::env::args().any(|arg| arg == "--openapi-v1") {
+        println!("{}", routes::v1::openapi().to_pretty_json()?);
         return Ok(());
     }
 
