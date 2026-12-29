@@ -23,8 +23,13 @@ pub(crate) fn redirect_uri(value: &str) -> Option<Url> {
     match scheme {
         "https" if url.has_host() => Some(url),
         "http"
-            if authority.split(':').next() == Some("127.0.0.1")
-                && url.host_str() == Some("127.0.0.1") =>
+            if url.host_str().is_some_and(|host| {
+                matches!(host, "127.0.0.1" | "[::1]")
+                    && (authority == host
+                        || authority
+                            .strip_prefix(host)
+                            .is_some_and(|suffix| suffix.starts_with(':')))
+            }) =>
         {
             Some(url)
         }
@@ -51,7 +56,8 @@ pub(super) fn registered_redirect(value: &str, registered: &[String]) -> Option<
                 return true;
             }
             url.scheme() == "http"
-                && redirect_uri(registration).is_some_and(|other| other.scheme() == "http")
+                && redirect_uri(registration)
+                    .is_some_and(|other| other.scheme() == "http" && other.host() == url.host())
                 && without_port(registration) == without_port(value)
         })
         .then_some(url)
