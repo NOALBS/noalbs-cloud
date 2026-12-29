@@ -16,7 +16,7 @@ use db::oauth::OAuthScope;
 use utoipa::{
     OpenApi,
     openapi::{
-        Ref, RefOr,
+        Ref, RefOr, Server,
         content::Content,
         extensions::Extensions,
         header::Header,
@@ -44,7 +44,6 @@ use crate::{
         version = "1",
         description = "OAuth2-authenticated public API for NOALBS Cloud workspaces and switchers."
     ),
-    servers((url = "/api/v1", description = "NOALBS Cloud Public API v1")),
     components(schemas(
         ErrorBody, live::SwitcherStatus, live::BelaboxStatus, live::MoblinStatus,
         live::StatsSample, live::SwitcherEvent, live::AudioUpdate
@@ -69,8 +68,9 @@ use crate::{
 struct V1ApiDoc;
 
 const OAUTH2_SCHEME: &str = "oauth2";
+const PRODUCTION_ISSUER: &str = "https://noalbs.com";
 
-fn add_security_schemes(components: &mut Components) {
+fn add_security_schemes(components: &mut Components, issuer: &str) {
     let scopes = OAuthScope::ALL
         .iter()
         .map(|scope| {
@@ -87,8 +87,8 @@ fn add_security_schemes(components: &mut Components) {
         })
         .collect();
     let mut oauth2 = OAuth2::new([Flow::AuthorizationCode(AuthorizationCode::new(
-        "/oauth/authorize",
-        "/api/oauth/token",
+        format!("{issuer}/oauth/authorize"),
+        format!("{issuer}/api/oauth/token"),
         scopes,
     ))]);
     oauth2.description = Some("OAuth2 authorization code with PKCE (S256). Send the access token in the Authorization: Bearer header.".into());
@@ -152,6 +152,56 @@ fn describe_auth_response(
             header.description = Some(challenge.into());
             header.into()
         });
+}
+
+const GRANT_RATE_LIMIT_HEADERS: [(&str, &str); 3] = [
+    (
+        "X-RateLimit-Limit",
+        "Maximum requests in the OAuth grant's burst budget.",
+    ),
+    (
+        "X-RateLimit-Remaining",
+        "Whole requests left in the OAuth grant's budget.",
+    ),
+    (
+        "X-RateLimit-Reset",
+        "Unix timestamp in seconds when the OAuth grant's budget is projected to be full again if no more requests are made.",
+    ),
+];
+
+fn rate_limit_header(description: &str) -> Header {
+    let mut header = Header::new(ObjectBuilder::new().schema_type(Type::Integer).build());
+    header.description = Some(description.into());
+    header
+}
+
+fn describe_rate_limit(operation: &mut Operation) {
+    let responses = &mut operation.responses.responses;
+    let rejected = responses.entry("429".into()).or_insert_with(|| {
+        OpenApiResponse::new(
+            "Too Many Requests: `rate_limited`. The request exceeded the OAuth grant's budget or another applicable request limit. Wait for `Retry-After` before retrying.",
+        ).into()
+    });
+    if let RefOr::T(response) = rejected {
+        response
+            .content
+            .entry("application/json".into())
+            .or_insert_with(|| Content::new(Some(Ref::from_schema_name("ErrorBody"))).into());
+        response
+            .headers
+            .entry("Retry-After".into())
+            .or_insert_with(|| rate_limit_header("Seconds to wait before retrying.").into());
+    }
+    for response in responses.values_mut() {
+        if let RefOr::T(response) = response {
+            for (name, description) in GRANT_RATE_LIMIT_HEADERS {
+                response
+                    .headers
+                    .entry(name.into())
+                    .or_insert_with(|| rate_limit_header(description).into());
+            }
+        }
+    }
 }
 
 fn allow_redacted_fields(components: &mut Components, schema: &str, fields: &[&str]) {
@@ -364,7 +414,7 @@ fn describe_operation(path: &str, operation: &mut Operation) {
         return;
     };
     let mut content = Content::new(Some(ObjectBuilder::new().schema_type(Type::String).build()));
-    response.description = "Server-sent events with JSON in each data field. See x-sse-events for payload schemas. The stream closes when OAuth access ends.".into();
+    response.description = "Server-sent events with JSON in each data field. See x-sse-events for payload schemas. The stream closes when OAuth access ends. Opening or reconnecting costs one request from the grant budget; events and keepalives do not count.".into();
     let payloads = serde_json::Value::Object(
         events
             .iter()
@@ -386,9 +436,12 @@ fn describe_operation(path: &str, operation: &mut Operation) {
         .insert("text/event-stream".into(), content.into());
 }
 
-fn enrich_openapi(document: &mut utoipa::openapi::OpenApi) {
+fn enrich_openapi(document: &mut utoipa::openapi::OpenApi, issuer: &str) {
+    let mut server = Server::new(format!("{issuer}/api/v1"));
+    server.description = Some("NOALBS Cloud Public API v1".into());
+    document.servers = Some(vec![server]);
     let components = document.components.get_or_insert_with(Components::new);
-    add_security_schemes(components);
+    add_security_schemes(components, issuer);
     allow_redacted_fields(
         components,
         "BelaboxDetails",
@@ -440,18 +493,18 @@ fn enrich_openapi(document: &mut utoipa::openapi::OpenApi) {
             forbidden,
             "For a missing scope only: `WWW-Authenticate: Bearer error=\"insufficient_scope\"`.",
         );
+        describe_rate_limit(operation);
     }
 }
 
 /// Scope-tagged routes for the public API.
 pub fn router() -> OpenApiRouter<ApiState> {
-    let mut router = scoped_router();
-    enrich_openapi(router.get_openapi_mut());
-    with_bearer_auth(router)
+    with_bearer_auth(scoped_router())
 }
 
 pub(crate) fn mount(router: OpenApiRouter<ApiState>, state: &ApiState) -> axum::Router<ApiState> {
-    let (router, openapi) = router.split_for_parts();
+    let (router, mut openapi) = router.split_for_parts();
+    enrich_openapi(&mut openapi, &state.dashboard_url);
     let router = router.route(
         "/openapi.json",
         axum::routing::get(move || async move { axum::Json(openapi) }),
@@ -469,9 +522,10 @@ fn with_bearer_auth(router: OpenApiRouter<ApiState>) -> OpenApiRouter<ApiState> 
         .layer(axum::Extension(AllowBearerAuth))
 }
 
-#[cfg(test)]
 pub fn openapi() -> utoipa::openapi::OpenApi {
-    router().into_openapi()
+    let mut openapi = router().into_openapi();
+    enrich_openapi(&mut openapi, PRODUCTION_ISSUER);
+    openapi
 }
 
 #[cfg(test)]
@@ -792,8 +846,12 @@ mod tests {
         assert_eq!(schemes["oauth2"]["type"], "oauth2");
         let flow = &schemes["oauth2"]["flows"]["authorizationCode"];
         assert_eq!(schemes["oauth2"]["flows"].as_object().unwrap().len(), 1);
-        assert_eq!(flow["authorizationUrl"], "/oauth/authorize");
-        assert_eq!(flow["tokenUrl"], "/api/oauth/token");
+        assert_eq!(spec["servers"][0]["url"], "https://noalbs.com/api/v1");
+        assert_eq!(
+            flow["authorizationUrl"],
+            "https://noalbs.com/oauth/authorize"
+        );
+        assert_eq!(flow["tokenUrl"], "https://noalbs.com/api/oauth/token");
         let scopes = flow["scopes"].as_object().unwrap();
         assert_eq!(scopes.len(), 7);
         for scope in OAuthScope::ALL {
@@ -909,6 +967,36 @@ mod tests {
                 );
             }
             assert!(forbidden["headers"]["WWW-Authenticate"].is_object());
+            let responses = operation["responses"].as_object().unwrap();
+            let rejected = &responses["429"];
+            assert!(
+                rejected["description"]
+                    .as_str()
+                    .unwrap()
+                    .contains("rate_limited"),
+                "{method} {path}"
+            );
+            assert_eq!(
+                rejected["content"]["application/json"]["schema"]["$ref"],
+                "#/components/schemas/ErrorBody",
+                "{method} {path}"
+            );
+            assert_eq!(
+                rejected["headers"]["Retry-After"]["schema"]["type"], "integer",
+                "{method} {path}"
+            );
+            for (status, response) in responses {
+                for header in [
+                    "X-RateLimit-Limit",
+                    "X-RateLimit-Remaining",
+                    "X-RateLimit-Reset",
+                ] {
+                    assert_eq!(
+                        response["headers"][header]["schema"]["type"], "integer",
+                        "{method} {path}: {status} {header}"
+                    );
+                }
+            }
         }
         assert_eq!(tags, used_tags);
 
@@ -1427,12 +1515,14 @@ mod tests {
     async fn every_real_v1_route_enforces_scope_and_grant_boundary(pool: PgPool) {
         let (nats, nats_task) = route_test_nats().await;
         let (_stop, stopping) = tokio::sync::watch::channel(false);
-        let state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
+        let mut state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
+        state.dashboard_url = "https://staging.example".into();
         let untagged = super::with_bearer_auth(utoipa_axum::router::OpenApiRouter::new().route(
             "/workspaces/{workspace_id}/untagged",
             get(test_untagged_workspace),
         ));
         let api = Router::new()
+            .merge(crate::routes::oauth::protocol::router())
             .nest("/v1", super::mount(super::router().merge(untagged), &state))
             .layer(axum::middleware::from_fn_with_state(
                 crate::rate_limit::RequestLimits::from_ref(&state),
@@ -1443,6 +1533,32 @@ mod tests {
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, api).await.unwrap() });
         let client = reqwest::Client::new();
+
+        let metadata: Value = client
+            .get(format!("{base}/.well-known/oauth-authorization-server"))
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let spec: Value = client
+            .get(format!("{base}/v1/openapi.json"))
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(metadata["issuer"], "https://staging.example");
+        assert_eq!(spec["servers"][0]["url"], "https://staging.example/api/v1");
+        let flow = &spec["components"]["securitySchemes"]["oauth2"]["flows"]["authorizationCode"];
+        assert_eq!(flow["authorizationUrl"], metadata["authorization_endpoint"]);
+        assert_eq!(flow["tokenUrl"], metadata["token_endpoint"]);
 
         let owner = db::users::create(&pool).await.unwrap().id;
         let workspace = db::workspaces::create(&pool, owner, "target", "Target")

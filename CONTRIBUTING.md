@@ -27,6 +27,8 @@ A few rules that are easy to miss:
   backward-compatible (the old services run against the new schema for a moment during a deploy).
 - After changing API routes or DTOs, regenerate the dashboard's types:
   `cargo run -p api -- --openapi > web/dashboard/openapi.json && (cd web/dashboard && pnpm gen:api)`.
+  To export the separate public API specification with production URLs, run
+  `cargo run -p api -- --openapi-v1`. Neither export needs a running API or database.
 - Switching rules live in `services/obs-link/src/decide.rs` and match NOALBS's; a change there
   comes with a test.
 - Stats URLs, stream keys and IPs are secrets: keep them out of `info` logs, span fields and plain view in
