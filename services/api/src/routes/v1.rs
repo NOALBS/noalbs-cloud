@@ -715,10 +715,12 @@ mod tests {
 
         let (nats, nats_task) = route_test_nats().await;
         let (_stop, stopping) = tokio::sync::watch::channel(false);
-        let state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
+        let mut state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
+        Arc::get_mut(&mut state.limits).unwrap().oauth_grants =
+            crate::rate_limit::Limiter::new(2, StdDuration::from_secs(3600));
         let publisher = state.nats.clone();
         let api = Router::new()
-            .nest("/v1", super::router().split_for_parts().0)
+            .nest("/v1", super::mount(super::router(), &state))
             .with_state(state);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -914,6 +916,62 @@ mod tests {
                 assert_eq!(response.headers()[header::WWW_AUTHENTICATE], "Bearer");
             }
         }
+
+        let open_stream = |url: &str| {
+            timeout(
+                StdDuration::from_secs(3),
+                client.get(url).bearer_auth(&raw).send(),
+            )
+        };
+        let mut live_stream = open_stream(&live).await.unwrap().unwrap();
+        assert_eq!(live_stream.status(), StatusCode::OK);
+        assert_eq!(live_stream.headers()["x-ratelimit-limit"], "2");
+        assert_eq!(live_stream.headers()["x-ratelimit-remaining"], "1");
+        timeout(StdDuration::from_secs(3), async {
+            let mut events = Vec::new();
+            while !String::from_utf8_lossy(&events).contains("event: moblin") {
+                events.extend(live_stream.chunk().await.unwrap().unwrap());
+            }
+            assert!(String::from_utf8_lossy(&events).contains("event: status"));
+        })
+        .await
+        .unwrap();
+
+        let mut audio_stream = open_stream(&audio).await.unwrap().unwrap();
+        assert_eq!(audio_stream.status(), StatusCode::OK);
+        assert_eq!(audio_stream.headers()["x-ratelimit-remaining"], "0");
+        for url in [&live, &audio] {
+            let rejected = open_stream(url).await.unwrap().unwrap();
+            assert_eq!(rejected.status(), StatusCode::TOO_MANY_REQUESTS);
+            assert_eq!(rejected.headers()["x-ratelimit-limit"], "2");
+            assert_eq!(rejected.headers()["x-ratelimit-remaining"], "0");
+            assert!(rejected.headers().contains_key("x-ratelimit-reset"));
+            assert!(
+                rejected.headers()[header::RETRY_AFTER]
+                    .to_str()
+                    .unwrap()
+                    .parse::<u64>()
+                    .unwrap()
+                    > 0
+            );
+            assert_eq!(rejected.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            assert_eq!(
+                rejected.json::<Value>().await.unwrap()["error"]["code"],
+                "rate_limited"
+            );
+        }
+        timeout(StdDuration::from_secs(3), async {
+            for _ in 0..2 {
+                publisher
+                    .publish(live::audio_subject(switcher), "{}".into())
+                    .await
+                    .unwrap();
+                let event = audio_stream.chunk().await.unwrap().unwrap();
+                assert!(String::from_utf8_lossy(&event).contains("event: audio"));
+            }
+        })
+        .await
+        .unwrap();
         server.abort();
         nats_task.abort();
     }
