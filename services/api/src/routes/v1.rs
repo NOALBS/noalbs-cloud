@@ -204,15 +204,6 @@ fn describe_rate_limit(operation: &mut Operation) {
     }
 }
 
-fn allow_redacted_fields(components: &mut Components, schema: &str, fields: &[&str]) {
-    let Some(RefOr::T(Schema::Object(object))) = components.schemas.get_mut(schema) else {
-        panic!("expected a public {schema} object schema");
-    };
-    object
-        .required
-        .retain(|property| !fields.contains(&property.as_str()));
-}
-
 /// Attaches RFC 6750 `WWW-Authenticate: Bearer` challenges to `/v1` auth errors
 /// so OAuth2 clients can distinguish missing credentials, invalid/expired tokens,
 /// and insufficient scopes without affecting cookie-only dashboard routes.
@@ -442,27 +433,6 @@ fn enrich_openapi(document: &mut utoipa::openapi::OpenApi, issuer: &str) {
     document.servers = Some(vec![server]);
     let components = document.components.get_or_insert_with(Components::new);
     add_security_schemes(components, issuer);
-    allow_redacted_fields(
-        components,
-        "BelaboxDetails",
-        &[
-            "wifi",
-            "modems",
-            "relay_servers",
-            "relay_accounts",
-            "result",
-        ],
-    );
-    allow_redacted_fields(
-        components,
-        "BelaboxStreamSettings",
-        &[
-            "relay_server",
-            "relay_account",
-            "srtla_address",
-            "srtla_port",
-        ],
-    );
 
     for (method, path, scope) in V1_ROUTES {
         let operation = document
@@ -499,7 +469,43 @@ fn enrich_openapi(document: &mut utoipa::openapi::OpenApi, issuer: &str) {
 
 /// Scope-tagged routes for the public API.
 pub fn router() -> OpenApiRouter<ApiState> {
-    with_bearer_auth(scoped_router())
+    let mut router = scoped_router();
+    let components = router
+        .get_openapi_mut()
+        .components
+        .as_mut()
+        .expect("public OpenAPI components");
+    allow_redacted_fields(
+        components,
+        "BelaboxDetails",
+        &[
+            "wifi",
+            "modems",
+            "relay_servers",
+            "relay_accounts",
+            "result",
+        ],
+    );
+    allow_redacted_fields(
+        components,
+        "BelaboxStreamSettings",
+        &[
+            "relay_server",
+            "relay_account",
+            "srtla_address",
+            "srtla_port",
+        ],
+    );
+    with_bearer_auth(router)
+}
+
+fn allow_redacted_fields(components: &mut Components, schema: &str, fields: &[&str]) {
+    let Some(RefOr::T(Schema::Object(object))) = components.schemas.get_mut(schema) else {
+        panic!("expected a public {schema} object schema");
+    };
+    object
+        .required
+        .retain(|property| !fields.contains(&property.as_str()));
 }
 
 pub(crate) fn mount(router: OpenApiRouter<ApiState>, state: &ApiState) -> axum::Router<ApiState> {
@@ -860,6 +866,57 @@ mod tests {
         assert_eq!(schemes["bearerAuth"]["type"], "http");
         assert_eq!(schemes["bearerAuth"]["scheme"], "bearer");
         assert_eq!(schemes["bearerAuth"]["bearerFormat"], "opaque");
+    }
+
+    #[test]
+    fn v1_openapi_accepts_redacted_belabox_details() {
+        let v1 = serde_json::to_value(super::openapi()).unwrap();
+        let dashboard = serde_json::to_value(crate::app::openapi()).unwrap();
+        let schemas = &v1["components"]["schemas"];
+        let dashboard_schemas = &dashboard["components"]["schemas"];
+        for (name, fields) in [
+            (
+                "BelaboxDetails",
+                &[
+                    "wifi",
+                    "modems",
+                    "relay_servers",
+                    "relay_accounts",
+                    "result",
+                ][..],
+            ),
+            (
+                "BelaboxStreamSettings",
+                &[
+                    "relay_server",
+                    "relay_account",
+                    "srtla_address",
+                    "srtla_port",
+                ][..],
+            ),
+        ] {
+            let schema = &schemas[name];
+            let required = schema["required"].as_array().unwrap();
+            let full = &dashboard_schemas[name];
+            assert_eq!(schema["properties"], full["properties"], "{name}");
+            let expected: Vec<_> = full["required"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|field| !fields.contains(&field.as_str().unwrap()))
+                .collect();
+            assert_eq!(required.iter().collect::<Vec<_>>(), expected, "{name}");
+            for field in fields {
+                assert!(
+                    schema["properties"].get(field).is_some(),
+                    "missing {name}.{field}"
+                );
+                assert!(
+                    !required.contains(&json!(field)),
+                    "redacted {name}.{field} is required"
+                );
+            }
+        }
     }
 
     #[test]
