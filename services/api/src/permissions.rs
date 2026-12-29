@@ -1,14 +1,33 @@
-use axum::extract::{FromRequestParts, MatchedPath, RawPathParams};
+use axum::extract::{FromRef, FromRequestParts, MatchedPath, RawPathParams};
 use axum::http::{HeaderMap, header, request::Parts};
-use axum_extra::extract::cookie::PrivateCookieJar;
+use axum_extra::extract::cookie::{Key, PrivateCookieJar};
 use db::oauth::OAuthScope;
 use db::organizations::OrganizationPermission;
 use db::support::SupportLevel;
 use db::workspaces::{WorkspacePermission, WorkspaceRoleEnum};
 use std::marker::PhantomData;
+use std::sync::Arc;
 use uuid::Uuid;
 
-use crate::{app::ApiState, routes::ApiError};
+use crate::{app::ApiState, auth_cache::AuthCache, routes::ApiError};
+
+/// The subset of [`ApiState`] that authentication and authorization extractors
+/// read, extracted via [`FromRef`] so routes and integration tests can share
+/// the exact same extractors without needing a live NATS cluster.
+#[derive(Clone)]
+pub struct AuthEnv {
+    pub db: db::DbPool,
+    pub auth: Arc<AuthCache>,
+}
+
+impl FromRef<ApiState> for AuthEnv {
+    fn from_ref(state: &ApiState) -> Self {
+        Self {
+            db: state.db.clone(),
+            auth: state.auth.clone(),
+        }
+    }
+}
 
 /// Request extension inserted by the `/v1` router layer to allow OAuth2
 /// `Authorization: Bearer` authentication on scope-tagged routes.
@@ -88,25 +107,31 @@ impl CurrentUser {
     }
 }
 
-impl FromRequestParts<ApiState> for CurrentUser {
+impl<St> FromRequestParts<St> for CurrentUser
+where
+    St: Send + Sync,
+    AuthEnv: FromRef<St>,
+    Key: FromRef<St>,
+{
     type Rejection = ApiError;
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &ApiState,
+        state: &St,
     ) -> std::result::Result<Self, Self::Rejection> {
         if !matches!(bearer_header(&parts.headers), BearerHeader::Absent) {
             return Err(ApiError::unauthorized(
                 "This endpoint does not accept bearer authentication",
             ));
         }
+        let env = AuthEnv::from_ref(state);
         let cookies = PrivateCookieJar::from_request_parts(parts, state)
             .await
             .expect("PrivateCookieJar extraction is infallible");
         let session_id = session_id_from_cookie(&cookies)?;
-        let user = state
+        let user = env
             .auth
-            .user(&state.db, session_id)
+            .user(&env.db, session_id)
             .await?
             .ok_or_else(|| ApiError::unauthorized("Invalid or expired session"))?;
         record_on_request("user.id", user.id);
@@ -119,12 +144,17 @@ impl FromRequestParts<ApiState> for CurrentUser {
 #[derive(Debug, Clone)]
 pub struct Staff(pub CurrentUser);
 
-impl FromRequestParts<ApiState> for Staff {
+impl<St> FromRequestParts<St> for Staff
+where
+    St: Send + Sync,
+    AuthEnv: FromRef<St>,
+    Key: FromRef<St>,
+{
     type Rejection = ApiError;
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &ApiState,
+        state: &St,
     ) -> std::result::Result<Self, Self::Rejection> {
         let user = CurrentUser::from_request_parts(parts, state).await?;
         if !user.is_staff() {
@@ -142,23 +172,29 @@ pub struct CurrentSession {
     pub session_id: Uuid,
 }
 
-impl FromRequestParts<ApiState> for CurrentSession {
+impl<St> FromRequestParts<St> for CurrentSession
+where
+    St: Send + Sync,
+    AuthEnv: FromRef<St>,
+    Key: FromRef<St>,
+{
     type Rejection = ApiError;
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &ApiState,
+        state: &St,
     ) -> std::result::Result<Self, Self::Rejection> {
         if !matches!(bearer_header(&parts.headers), BearerHeader::Absent) {
             return Err(ApiError::unauthorized(
                 "This endpoint does not accept bearer authentication",
             ));
         }
+        let env = AuthEnv::from_ref(state);
         let cookies = PrivateCookieJar::from_request_parts(parts, state)
             .await
             .expect("PrivateCookieJar extraction is infallible");
         let session_id = session_id_from_cookie(&cookies)?;
-        let user_id = db::sessions::user_id_for_active_session(&state.db, session_id)
+        let user_id = db::sessions::user_id_for_active_session(&env.db, session_id)
             .await?
             .ok_or_else(|| ApiError::unauthorized("Invalid or expired session"))?;
         record_on_request("user.id", user_id);
@@ -251,27 +287,31 @@ pub struct OrganizationAccess {
     pub user: CurrentUser,
 }
 
-impl<P> FromRequestParts<ApiState> for OrganizationAuthorized<P>
+impl<P, St> FromRequestParts<St> for OrganizationAuthorized<P>
 where
     P: OrganizationPermissionRequirement + Send + Sync,
+    St: Send + Sync,
+    AuthEnv: FromRef<St>,
+    Key: FromRef<St>,
 {
     type Rejection = ApiError;
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &ApiState,
+        state: &St,
     ) -> std::result::Result<Self, Self::Rejection> {
+        let env = AuthEnv::from_ref(state);
         let organization_id = uuid_path_param(parts, state, "organization_id").await?;
         let user = CurrentUser::from_request_parts(parts, state).await?;
 
         // Not on the team: the same answer as for one that doesn't exist.
-        if db::organizations::member_role(&state.db, organization_id, user.id())
+        if db::organizations::member_role(&env.db, organization_id, user.id())
             .await?
             .is_none()
         {
             return Err(ApiError::not_found("Organization not found"));
         }
-        if !db::organizations::has_permission(&state.db, organization_id, user.id(), P::PERMISSION)
+        if !db::organizations::has_permission(&env.db, organization_id, user.id(), P::PERMISSION)
             .await?
         {
             return Err(ApiError::forbidden(
@@ -303,16 +343,19 @@ impl<P, S> WorkspaceAuthorized<P, S> {
     }
 }
 
-impl<P, S> FromRequestParts<ApiState> for WorkspaceAuthorized<P, S>
+impl<P, S, St> FromRequestParts<St> for WorkspaceAuthorized<P, S>
 where
     P: WorkspacePermissionRequirement + Send + Sync,
     S: OAuthScopeRequirement + Send + Sync,
+    St: Send + Sync,
+    AuthEnv: FromRef<St>,
+    Key: FromRef<St>,
 {
     type Rejection = ApiError;
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &ApiState,
+        state: &St,
     ) -> std::result::Result<Self, Self::Rejection> {
         WorkspaceAccess::extract(parts, state, P::PERMISSION, S::SCOPE)
             .await
@@ -353,12 +396,18 @@ pub enum Via {
 }
 
 impl WorkspaceAccess {
-    async fn extract(
+    async fn extract<St>(
         parts: &mut Parts,
-        state: &ApiState,
+        state: &St,
         permission: WorkspacePermission,
         required_scope: Option<OAuthScope>,
-    ) -> std::result::Result<Self, ApiError> {
+    ) -> std::result::Result<Self, ApiError>
+    where
+        St: Send + Sync,
+        AuthEnv: FromRef<St>,
+        Key: FromRef<St>,
+    {
+        let env = AuthEnv::from_ref(state);
         let workspace_id = uuid_path_param(parts, state, "workspace_id").await?;
         record_on_request("workspace.id", workspace_id);
 
@@ -371,7 +420,7 @@ impl WorkspaceAccess {
                 let token = token.to_owned();
                 return Self::extract_bearer(
                     parts,
-                    state,
+                    &env.db,
                     workspace_id,
                     permission,
                     required_scope,
@@ -383,9 +432,9 @@ impl WorkspaceAccess {
 
         let user = CurrentUser::from_request_parts(parts, state).await?;
 
-        let member = state
+        let member = env
             .auth
-            .member_access(&state.db, workspace_id, user.id(), permission)
+            .member_access(&env.db, workspace_id, user.id(), permission)
             .await?;
         if member.allowed || member.organization_allowed {
             let suspension = suspension_message(&member);
@@ -419,7 +468,7 @@ impl WorkspaceAccess {
         }
 
         // Nothing was seen or done without a grant, so a refusal isn't logged.
-        let grant = db::support::active_grants(&state.db, workspace_id)
+        let grant = db::support::active_grants(&env.db, workspace_id)
             .await?
             .into_iter()
             .find(|grant| support_allows(grant.level, permission))
@@ -429,14 +478,14 @@ impl WorkspaceAccess {
                     "The workspace hasn't allowed NOALBS support to do this",
                 )
             })?;
-        let staff_name = user_display_name(state, user.id()).await?;
+        let staff_name = user_display_name_with_db(&env.db, user.id()).await?;
         let route = parts.extensions.get::<MatchedPath>().map_or_else(
             || parts.uri.path().to_owned(),
             |path| path.as_str().to_owned(),
         );
         let switcher_id = uuid_path_param(parts, state, "switcher_id").await.ok();
         db::support::log_access(
-            &state.db,
+            &env.db,
             &db::support::Access {
                 workspace_id,
                 grant_id: Some(grant.id),
@@ -465,7 +514,7 @@ impl WorkspaceAccess {
 
     async fn extract_bearer(
         parts: &Parts,
-        state: &ApiState,
+        db: &db::DbPool,
         workspace_id: Uuid,
         permission: WorkspacePermission,
         required_scope: Option<OAuthScope>,
@@ -483,7 +532,7 @@ impl WorkspaceAccess {
         };
 
         let token_hash = common::tokens::hash_text(token);
-        let active = db::oauth::lookup_active_access_token(&state.db, &token_hash)
+        let active = db::oauth::lookup_active_access_token(db, &token_hash)
             .await?
             .ok_or_else(|| ApiError::unauthorized("Invalid or expired access token"))?;
         let mut user = active.user;
@@ -515,8 +564,7 @@ impl WorkspaceAccess {
 
         // Read current role permissions directly (never from the 5s dashboard cache)
         // so role downgrades, removals, and admins-only changes take effect at once.
-        let member =
-            db::workspaces::member_access(&state.db, workspace_id, user.id, permission).await?;
+        let member = db::workspaces::member_access(db, workspace_id, user.id, permission).await?;
         if !(member.allowed || member.organization_allowed) {
             return Err(ApiError::forbidden(
                 "forbidden",
@@ -632,7 +680,14 @@ impl WorkspaceAccess {
 
     /// Who did it, for the activity feed; support and OAuth apps are marked as such.
     pub async fn display_name(&self, state: &ApiState) -> std::result::Result<String, ApiError> {
-        let name = user_display_name(state, self.user.id()).await?;
+        self.display_name_with_db(&state.db).await
+    }
+
+    pub async fn display_name_with_db(
+        &self,
+        db: &db::DbPool,
+    ) -> std::result::Result<String, ApiError> {
+        let name = user_display_name_with_db(db, self.user.id()).await?;
         if let Some(oauth) = &self.oauth {
             return Ok(format!("{name} ({})", oauth.app_name));
         }
@@ -669,7 +724,14 @@ pub async fn user_display_name(
     state: &ApiState,
     user_id: Uuid,
 ) -> std::result::Result<String, ApiError> {
-    let profiles = db::oauth2_connections::list_profiles_for_user(&state.db, user_id).await?;
+    user_display_name_with_db(&state.db, user_id).await
+}
+
+async fn user_display_name_with_db(
+    db: &db::DbPool,
+    user_id: Uuid,
+) -> std::result::Result<String, ApiError> {
+    let profiles = db::oauth2_connections::list_profiles_for_user(db, user_id).await?;
     Ok(profiles
         .into_iter()
         .next()
@@ -766,17 +828,21 @@ pub struct SwitcherAccess {
     pub switcher: db::switchers::Switcher,
 }
 
-impl<P, S> FromRequestParts<ApiState> for SwitcherAuthorized<P, S>
+impl<P, S, St> FromRequestParts<St> for SwitcherAuthorized<P, S>
 where
     P: WorkspacePermissionRequirement + Send + Sync,
     S: OAuthScopeRequirement + Send + Sync,
+    St: Send + Sync,
+    AuthEnv: FromRef<St>,
+    Key: FromRef<St>,
 {
     type Rejection = ApiError;
 
     async fn from_request_parts(
         parts: &mut Parts,
-        state: &ApiState,
+        state: &St,
     ) -> std::result::Result<Self, Self::Rejection> {
+        let env = AuthEnv::from_ref(state);
         let workspace = WorkspaceAccess::extract(parts, state, P::PERMISSION, S::SCOPE).await?;
         let switcher_id = uuid_path_param(parts, state, "switcher_id").await?;
         record_on_request("switcher.id", switcher_id);
@@ -787,7 +853,7 @@ where
             ));
         }
         let switcher =
-            db::switchers::get_in_workspace(&state.db, workspace.workspace_id, switcher_id)
+            db::switchers::get_in_workspace(&env.db, workspace.workspace_id, switcher_id)
                 .await?
                 .ok_or_else(|| ApiError::not_found("Switcher not found"))?;
 
@@ -820,6 +886,10 @@ enum BearerHeader<'a> {
     Token(&'a str),
 }
 
+pub(crate) fn has_bearer_header(headers: &HeaderMap) -> bool {
+    !matches!(bearer_header(headers), BearerHeader::Absent)
+}
+
 fn bearer_header(headers: &HeaderMap) -> BearerHeader<'_> {
     let Some(raw) = headers.get(header::AUTHORIZATION) else {
         return BearerHeader::Absent;
@@ -848,11 +918,14 @@ fn bearer_header(headers: &HeaderMap) -> BearerHeader<'_> {
 
 /// Reads a UUID path parameter by name, so extractors work on routes with
 /// several parameters.
-async fn uuid_path_param(
+async fn uuid_path_param<St>(
     parts: &mut Parts,
-    state: &ApiState,
+    state: &St,
     name: &str,
-) -> std::result::Result<Uuid, ApiError> {
+) -> std::result::Result<Uuid, ApiError>
+where
+    St: Send + Sync,
+{
     let params = RawPathParams::from_request_parts(parts, state)
         .await
         .map_err(|_| ApiError::bad_request("invalid_path", "Invalid path parameters"))?;

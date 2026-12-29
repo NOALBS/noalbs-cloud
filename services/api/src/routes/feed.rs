@@ -39,7 +39,8 @@ use uuid::Uuid;
 use crate::{
     app::ApiState,
     permissions::{
-        SwitcherAuthorized, SwitcherControl, SwitcherManage, SwitcherView, Via, user_display_name,
+        ScopeSwitchersControl, SwitcherAuthorized, SwitcherControl, SwitcherManage, SwitcherView,
+        Via, user_display_name,
     },
     routes::{ApiError, ApiResult, ErrorBody},
     screenshots::{self, Announce},
@@ -2063,9 +2064,9 @@ pub struct SetActive {
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
         (status = BAD_GATEWAY, description = "`obs_error`", body = ErrorBody),
     ))]
-async fn switch_scene(
+pub(crate) async fn switch_scene(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeSwitchersControl>,
     Json(request): Json<SwitchScene>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();

@@ -28,6 +28,7 @@ pub mod stream_info;
 pub mod stream_servers;
 pub mod support;
 pub mod switchers;
+pub mod v1;
 pub mod workspaces;
 
 use axum::{

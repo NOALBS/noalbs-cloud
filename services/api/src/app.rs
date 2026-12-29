@@ -13,7 +13,7 @@ use crate::{
         ErrorBody, admin, admin_actions, admin_organizations, admin_status, aitum, auth, belabox,
         billing, chat, chat_bots, connect, feed, feeds, history, invites, markers, me, members,
         moblin, my_workspaces, notices, organization_audit, organization_ops, organizations, plans,
-        scene_rules, stream_info, stream_servers, support, switchers, workspaces,
+        scene_rules, stream_info, stream_servers, support, switchers, v1, workspaces,
     },
 };
 
@@ -348,7 +348,13 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
     let probe_nats = state.nats.clone();
     let probe_db = state.db.clone();
     let (router, openapi) = api_router().split_for_parts();
+    let (v1_router, v1_openapi) = v1::router().split_for_parts();
+    let v1_router = v1_router.route(
+        "/openapi.json",
+        axum::routing::get(move || async move { Json(v1_openapi) }),
+    );
     let app = router
+        .nest("/v1", v1_router)
         .route("/", axum::routing::get(root))
         .route(
             "/openapi.json",
