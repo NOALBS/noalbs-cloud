@@ -3112,6 +3112,177 @@
         }
       }
     },
+    "/oauth/authorize": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "authorize",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "redirect_uri",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code_challenge",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code_challenge_method",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "response_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Consent"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/authorize/approve": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "approve",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRedirect"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/authorize/deny": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "deny",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DenyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRedirect"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/organization-invites/{token}": {
       "get": {
         "tags": [
@@ -16679,6 +16850,43 @@
           "bottom_right"
         ]
       },
+      "ApproveRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AuthorizeRequest"
+          },
+          {
+            "type": "object",
+            "required": [
+              "workspace_id",
+              "all_switchers",
+              "granted_scopes"
+            ],
+            "properties": {
+              "all_switchers": {
+                "type": "boolean"
+              },
+              "granted_scopes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OAuthScope"
+                }
+              },
+              "switcher_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "workspace_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ]
+      },
       "AttachFeed": {
         "type": "object",
         "required": [
@@ -16819,6 +17027,43 @@
               "null"
             ],
             "description": "What it was about, e.g. a client's or member's name."
+          }
+        }
+      },
+      "AuthorizeRequest": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "redirect_uri",
+          "scope",
+          "code_challenge",
+          "code_challenge_method",
+          "response_type"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "code_challenge": {
+            "type": "string"
+          },
+          "code_challenge_method": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "response_type": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -19483,6 +19728,161 @@
           }
         }
       },
+      "Consent": {
+        "type": "object",
+        "required": [
+          "app",
+          "requested_scopes",
+          "redirect_uri",
+          "workspaces"
+        ],
+        "properties": {
+          "app": {
+            "$ref": "#/components/schemas/ConsentApp"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "requested_scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuthScope"
+            }
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentWorkspace"
+            }
+          }
+        }
+      },
+      "ConsentApp": {
+        "type": "object",
+        "required": [
+          "id",
+          "client_id",
+          "name",
+          "description",
+          "website_url",
+          "privacy_policy_url",
+          "unverified"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "privacy_policy_url": {
+            "type": "string"
+          },
+          "unverified": {
+            "type": "boolean"
+          },
+          "website_url": {
+            "type": "string"
+          }
+        }
+      },
+      "ConsentRedirect": {
+        "type": "object",
+        "required": [
+          "redirect_url"
+        ],
+        "properties": {
+          "redirect_url": {
+            "type": "string"
+          }
+        }
+      },
+      "ConsentRole": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "admin",
+          "operator",
+          "organization"
+        ]
+      },
+      "ConsentSwitcher": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ConsentWorkspace": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "role",
+          "can_authorize",
+          "grantable_scopes",
+          "switchers"
+        ],
+        "properties": {
+          "blocked_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "can_authorize": {
+            "type": "boolean"
+          },
+          "grantable_scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuthScope"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ConsentRole"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "switchers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentSwitcher"
+            }
+          }
+        }
+      },
       "CountDto": {
         "type": "object",
         "required": [
@@ -19934,6 +20334,27 @@
           }
         ],
         "description": "\"Download my data\" (GDPR access and portability): everything NOALBS Cloud\nkeeps about you but your stream history, which is `/me/export/history`."
+      },
+      "DenyRequest": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "redirect_uri"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "Destination": {
         "type": "object",
@@ -24302,6 +24723,19 @@
             "type": "string"
           }
         }
+      },
+      "OAuthScope": {
+        "type": "string",
+        "description": "Every OAuth2 scope supported in v1.",
+        "enum": [
+          "workspace:read",
+          "switchers:read",
+          "switchers:control",
+          "stream-info:write",
+          "devices:control",
+          "switchers:manage",
+          "secrets:read"
+        ]
       },
       "ObsAudioDto": {
         "type": "object",
