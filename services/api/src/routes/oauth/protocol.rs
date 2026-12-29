@@ -355,7 +355,7 @@ async fn token(
                 access_expires_at,
                 public.then_some(refresh_hash.as_str()),
                 refresh_expires_at,
-                requested_scopes.as_deref().unwrap_or_default(),
+                requested_scopes.as_deref(),
                 allowed,
             )
             .await?
@@ -368,7 +368,7 @@ async fn token(
                 RefreshOutcome::InvalidScope => {
                     return Err(OAuthError::bad_request(
                         "invalid_scope",
-                        "Scope was not originally granted",
+                        "Per-token scope narrowing is not supported; omit scope or request the grant's full scopes",
                     ));
                 }
                 RefreshOutcome::Invalid | RefreshOutcome::ReusedRevoked { .. } => {

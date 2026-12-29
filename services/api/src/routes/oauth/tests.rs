@@ -426,6 +426,51 @@ async fn code_is_bound_to_proof_redirect_and_exact_grant(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn refresh_scope_must_match_the_grant_when_provided(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let request = f.approve_request(
+        "workspace:read switchers:read",
+        &["workspace:read", "switchers:read"],
+    );
+    let approved = ok(f.consent_post("approve", &request, &f.cookie).await).await;
+    let redirect = Url::parse(approved["redirect_url"].as_str().unwrap()).unwrap();
+    let code = redirect
+        .query_pairs()
+        .find(|(key, _)| key == "code")
+        .unwrap()
+        .1;
+    let initial = ok(f.exchange(&code, REDIRECT, VERIFIER).await).await;
+    let refresh_with_scope = |scope: &str| {
+        f.client
+            .post(format!("{}/oauth/token", f.url))
+            .json(&json!({
+                "grant_type": "refresh_token", "client_id": f.app.client_id,
+                "refresh_token": initial["refresh_token"], "scope": scope,
+            }))
+    };
+    for scope in [
+        "switchers:read",
+        "workspace:read switchers:read secrets:read",
+        "",
+    ] {
+        oauth_error(
+            refresh_with_scope(scope).send().await.unwrap(),
+            StatusCode::BAD_REQUEST,
+            "invalid_scope",
+        )
+        .await;
+    }
+    let exact = ok(refresh_with_scope("switchers:read workspace:read")
+        .send()
+        .await
+        .unwrap())
+    .await;
+    assert_eq!(exact["scope"], initial["scope"]);
+    let omitted = ok(f.refresh(&exact["refresh_token"]).await).await;
+    assert_eq!(omitted["scope"], initial["scope"]);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn reuse_of_rotated_refresh_revokes_grant(pool: PgPool) {
     let f = Fixture::new(&pool).await;
     let code = f.approve().await;

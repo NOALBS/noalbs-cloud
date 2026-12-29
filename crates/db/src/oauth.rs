@@ -1014,7 +1014,7 @@ pub async fn refresh_tokens(
         new_access_expires_at,
         new_refresh_hash,
         new_refresh_expires_at,
-        &[],
+        None,
         true,
     )
     .await
@@ -1048,7 +1048,7 @@ pub async fn refresh_tokens_checked(
     new_access_expires_at: DateTime<Utc>,
     new_refresh_hash: Option<&str>,
     new_refresh_expires_at: DateTime<Utc>,
-    requested_scopes: &[OAuthScope],
+    requested_scopes: Option<&[OAuthScope]>,
     allowed: bool,
 ) -> Result<RefreshOutcome> {
     let mut tx = pool.begin().await?;
@@ -1110,10 +1110,15 @@ pub async fn refresh_tokens_checked(
     if !allowed || row.token_revoked || row.grant_revoked || row.app_disabled || row.user_disabled {
         return Ok(RefreshOutcome::Invalid);
     }
-    if requested_scopes
-        .iter()
-        .any(|scope| !row.scopes.iter().any(|granted| granted == scope.as_str()))
-    {
+    if requested_scopes.is_some_and(|requested| {
+        requested
+            .iter()
+            .any(|scope| !row.scopes.iter().any(|granted| granted == scope.as_str()))
+            || row
+                .scopes
+                .iter()
+                .any(|granted| !requested.iter().any(|scope| granted == scope.as_str()))
+    }) {
         return Ok(RefreshOutcome::InvalidScope);
     }
 
