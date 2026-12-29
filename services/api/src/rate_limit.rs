@@ -428,8 +428,17 @@ async fn limit_oauth_grant(
 ) -> Response {
     let token = match bearer_header(request.headers()) {
         BearerHeader::Absent => return next.run(request).await,
-        BearerHeader::Malformed => return limit_unresolved_bearer(&state, request, next).await,
-        BearerHeader::Token(token) => token,
+        BearerHeader::Malformed => None,
+        BearerHeader::Token(token) => Some(token),
+    };
+    let ip = state.ip(&request);
+    if let Some(ip) = ip
+        && let Err(wait) = state.limits.requests.check(ip, Instant::now())
+    {
+        return no_grant_headers(&state, ApiError::rate_limited(wait).into_response());
+    }
+    let Some(token) = token else {
+        return no_grant_headers(&state, next.run(request).await);
     };
     let active =
         match db::oauth::lookup_active_access_token(&env.db, &common::tokens::hash_text(token))
@@ -441,8 +450,11 @@ async fn limit_oauth_grant(
     let grant_id = active.as_ref().map(|token| token.grant_id);
     request.extensions_mut().insert(ResolvedBearer(active));
     let Some(grant_id) = grant_id else {
-        return limit_unresolved_bearer(&state, request, next).await;
+        return no_grant_headers(&state, next.run(request).await);
     };
+    if let Some(ip) = ip {
+        state.limits.requests.refund(&ip, Instant::now());
+    }
     let (limit, remaining, reset, response) = match state.limits.oauth_grant(grant_id).await {
         Ok((limit, remaining, reset)) => (limit, remaining, reset, next.run(request).await),
         Err((limit, remaining, reset, wait)) => (
@@ -453,17 +465,6 @@ async fn limit_oauth_grant(
         ),
     };
     grant_headers(response, limit, remaining, reset)
-}
-
-async fn limit_unresolved_bearer(state: &RequestLimits, request: Request, next: Next) -> Response {
-    let response = if let Some(ip) = state.ip(&request)
-        && let Err(wait) = state.limits.requests.check(ip, Instant::now())
-    {
-        ApiError::rate_limited(wait).into_response()
-    } else {
-        next.run(request).await
-    };
-    no_grant_headers(state, response)
 }
 
 fn no_grant_headers(state: &RequestLimits, response: Response) -> Response {

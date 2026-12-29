@@ -98,61 +98,98 @@ struct OAuthAppFields {
 
 impl OAuthAppFields {
     fn validate(mut self) -> ApiResult<Self> {
-        self.name = self.name.trim().to_owned();
-        if self.name.is_empty()
-            || self.name.chars().count() > 100
-            || self.name.chars().any(char::is_control)
-            || validation::impersonates_noalbs(&self.name)
-        {
-            return Err(ApiError::bad_request(
-                "invalid_app_name",
-                "Enter an app name of 1 to 100 characters that doesn't imitate NOALBS",
-            ));
-        }
-        if self.description.chars().count() > 500 || self.description.contains('\0') {
-            return Err(ApiError::bad_request(
-                "invalid_description",
-                "Enter a description of at most 500 characters",
-            ));
-        }
-        for value in [&self.website_url, &self.privacy_policy_url]
-            .into_iter()
-            .flatten()
-        {
-            if !valid_https_url(value) {
-                return Err(ApiError::bad_request(
-                    "invalid_app_url",
-                    "Website and privacy policy must be valid HTTPS URLs of at most 500 characters",
-                ));
-            }
-        }
-        if let Some(email) = self.contact_email.as_mut() {
-            *email = email.trim().to_owned();
-            if email.chars().count() > 320
-                || email.chars().any(|c| c.is_control() || c.is_whitespace())
-                || !email.split_once('@').is_some_and(|(local, domain)| {
-                    !local.is_empty() && !domain.is_empty() && !domain.contains('@')
-                })
-            {
-                return Err(ApiError::bad_request(
-                    "invalid_contact_email",
-                    "Enter a valid contact email",
-                ));
-            }
-        }
-        if self.redirect_uris.is_empty()
-            || self
-                .redirect_uris
-                .iter()
-                .any(|uri| validation::redirect_uri(uri).is_none())
-        {
-            return Err(ApiError::bad_request(
-                "invalid_redirect_uri",
-                "Register at least one HTTPS or 127.0.0.1 HTTP redirect URI without a fragment",
-            ));
-        }
+        self.name = validate_name(self.name)?;
+        validate_description(&self.description)?;
+        validate_urls(
+            self.website_url.as_deref(),
+            self.privacy_policy_url.as_deref(),
+        )?;
+        self.contact_email = self.contact_email.map(validate_email).transpose()?;
+        validate_redirects(&self.redirect_uris)?;
         Ok(self)
     }
+}
+
+fn validate_name(name: String) -> ApiResult<String> {
+    let name = name.trim();
+    if name.is_empty()
+        || name.chars().count() > 100
+        || name.chars().any(char::is_control)
+        || validation::impersonates_noalbs(name)
+    {
+        return Err(ApiError::bad_request(
+            "invalid_app_name",
+            "Enter an app name of 1 to 100 characters that doesn't imitate NOALBS",
+        ));
+    }
+    Ok(name.to_owned())
+}
+
+fn validate_description(description: &str) -> ApiResult<()> {
+    if description.chars().count() > 500 || description.contains('\0') {
+        return Err(ApiError::bad_request(
+            "invalid_description",
+            "Enter a description of at most 500 characters",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_urls(website: Option<&str>, privacy: Option<&str>) -> ApiResult<()> {
+    if [website, privacy]
+        .into_iter()
+        .flatten()
+        .any(|url| !valid_https_url(url))
+    {
+        return Err(ApiError::bad_request(
+            "invalid_app_url",
+            "Website and privacy policy must be valid HTTPS URLs of at most 500 characters",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_email(email: String) -> ApiResult<String> {
+    let email = email.trim();
+    let valid = email.split_once('@').is_some_and(|(local, domain)| {
+        !local.is_empty()
+            && !local.starts_with('.')
+            && !local.ends_with('.')
+            && !local.contains("..")
+            && domain.split('.').all(|label| {
+                !label.is_empty()
+                    && label.len() <= 63
+                    && !label.starts_with('-')
+                    && !label.ends_with('-')
+                    && label
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+            })
+    });
+    if !valid
+        || email.chars().count() > 320
+        || email.chars().any(|c| c.is_control() || c.is_whitespace())
+    {
+        return Err(ApiError::bad_request(
+            "invalid_contact_email",
+            "Enter a valid contact email",
+        ));
+    }
+    Ok(email.to_owned())
+}
+
+fn validate_redirects(redirects: &[String]) -> ApiResult<()> {
+    if redirects.is_empty()
+        || redirects
+            .iter()
+            .any(|uri| validation::redirect_uri(uri).is_none())
+    {
+        return Err(ApiError::bad_request(
+            "invalid_redirect_uri",
+            "Register at least one HTTPS or 127.0.0.1 HTTP redirect URI without a fragment",
+        ));
+    }
+    Ok(())
 }
 
 fn valid_https_url(value: &str) -> bool {
@@ -362,27 +399,31 @@ async fn update_app(
     Path(app_id): Path<Uuid>,
     Json(request): Json<PatchOAuthApp>,
 ) -> ApiResult<Json<OAuthAppDto>> {
-    let app = owned_app(&env.db, app_id, user.id()).await?;
-    let fields = OAuthAppFields {
-        name: request.name.unwrap_or(app.name),
-        description: request.description.unwrap_or(app.description),
-        website_url: request.website_url.unwrap_or(app.website_url),
-        privacy_policy_url: request.privacy_policy_url.unwrap_or(app.privacy_policy_url),
-        contact_email: request.contact_email.unwrap_or(app.contact_email),
-        redirect_uris: request.redirect_uris.unwrap_or(app.redirect_uris),
+    let name = request.name.map(validate_name).transpose()?;
+    if let Some(description) = request.description.as_deref() {
+        validate_description(description)?;
     }
-    .validate()?;
+    let website = request.website_url.as_ref().map(Option::as_deref);
+    let privacy = request.privacy_policy_url.as_ref().map(Option::as_deref);
+    validate_urls(website.flatten(), privacy.flatten())?;
+    let email = request
+        .contact_email
+        .map(|email| email.map(validate_email).transpose())
+        .transpose()?;
+    if let Some(redirects) = request.redirect_uris.as_deref() {
+        validate_redirects(redirects)?;
+    }
     let updated = oauth::update_app(
         &env.db,
         app_id,
         user.id(),
         &UpdateOAuthApp {
-            name: &fields.name,
-            description: &fields.description,
-            website_url: fields.website_url.as_deref(),
-            privacy_policy_url: fields.privacy_policy_url.as_deref(),
-            contact_email: fields.contact_email.as_deref(),
-            redirect_uris: &fields.redirect_uris,
+            name: name.as_deref(),
+            description: request.description.as_deref(),
+            website_url: website,
+            privacy_policy_url: privacy,
+            contact_email: email.as_ref().map(Option::as_deref),
+            redirect_uris: request.redirect_uris.as_deref(),
         },
     )
     .await?
