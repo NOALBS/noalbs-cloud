@@ -814,7 +814,7 @@ mod tests {
             pool,
             grant.id,
             &tokens::hash_text(&raw_access),
-            now + Duration::hours(1),
+            now + db::oauth::ACCESS_TOKEN_TTL,
             &tokens::hash_text(&raw_refresh),
             now + Duration::days(90),
         )
@@ -1355,7 +1355,7 @@ mod tests {
                 + if expires {
                     Duration::seconds(2)
                 } else {
-                    Duration::hours(1)
+                    db::oauth::ACCESS_TOKEN_TTL
                 };
             let token =
                 db::oauth::issue_access_token(&pool, grant.id, &tokens::hash_text(&raw), expiry)
