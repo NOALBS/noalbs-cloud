@@ -314,7 +314,7 @@ async fn authorize_redirects_parameter_errors_only_after_validating_the_destinat
         ("code_challenge", None, "invalid_request"),
         ("code_challenge_method", None, "invalid_request"),
         ("response_type", None, "invalid_request"),
-        ("scope", None, "invalid_request"),
+        ("scope", None, "invalid_scope"),
     ] {
         let mut request = f.authorize_request("switchers:read");
         if let Some(value) = value {
