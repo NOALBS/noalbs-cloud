@@ -410,6 +410,21 @@ pub async fn list_summaries(pool: &PgPool, user_id: Uuid) -> Result<Vec<Workspac
     Ok(workspaces)
 }
 
+#[tracing::instrument(skip(pool))]
+pub async fn list_summaries_including_org_team(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<Vec<WorkspaceSummary>> {
+    Ok(sqlx::query_as(concat!(
+        summary_select!(),
+        " WHERE members.user_id IS NOT NULL OR organization_members.user_id IS NOT NULL
+          ORDER BY workspaces.created_at"
+    ))
+    .bind(user_id)
+    .fetch_all(pool)
+    .await?)
+}
+
 /// Which of a user's workspaces to list, and in what order.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct MemberFilter<'a> {

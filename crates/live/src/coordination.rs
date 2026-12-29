@@ -153,6 +153,19 @@ pub async fn take_token(
     per: Duration,
     max_wait: Duration,
 ) -> Result<bool> {
+    Ok(take_token_with_balance(store, key, capacity, per, max_wait)
+        .await?
+        .is_ok())
+}
+
+/// Returns the committed bucket balance, or the wait for the next token.
+pub async fn take_token_with_balance(
+    store: &Store,
+    key: &str,
+    capacity: f64,
+    per: Duration,
+    max_wait: Duration,
+) -> Result<std::result::Result<TokenBucket, Duration>> {
     let deadline = tokio::time::Instant::now() + max_wait;
     loop {
         let entry = store.entry(key).await.map_err(Error::nats)?;
@@ -171,13 +184,13 @@ pub async fn take_token(
                     None => store.create(key, value).await.is_ok(),
                 };
                 if written {
-                    return Ok(true);
+                    return Ok(Ok(next));
                 }
                 // Another instance took one meanwhile: count again.
             }
             Err(wait) => {
                 if tokio::time::Instant::now() + wait > deadline {
-                    return Ok(false);
+                    return Ok(Err(wait));
                 }
                 tokio::time::sleep(wait).await;
             }

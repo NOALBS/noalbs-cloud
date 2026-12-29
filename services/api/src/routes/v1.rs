@@ -7,7 +7,7 @@
 //! duplicating business logic.
 
 use axum::{
-    extract::Request,
+    extract::{FromRef, Request},
     http::{HeaderValue, Method, StatusCode, header},
     middleware::{self, Next},
     response::Response,
@@ -189,6 +189,19 @@ v1_routes! {
 /// Scope-tagged routes for the public API.
 pub fn router() -> OpenApiRouter<ApiState> {
     with_bearer_auth(scoped_router())
+}
+
+pub(crate) fn mount(router: OpenApiRouter<ApiState>, state: &ApiState) -> axum::Router<ApiState> {
+    let (router, openapi) = router.split_for_parts();
+    let router = router.route(
+        "/openapi.json",
+        axum::routing::get(move || async move { axum::Json(openapi) }),
+    );
+    crate::rate_limit::v1_layers(
+        router,
+        crate::permissions::AuthEnv::from_ref(state),
+        crate::rate_limit::RequestLimits::from_ref(state),
+    )
 }
 
 fn with_bearer_auth(router: OpenApiRouter<ApiState>) -> OpenApiRouter<ApiState> {
@@ -443,9 +456,9 @@ mod tests {
                 client_secret_hash: None,
                 name,
                 description: "Test app",
-                website_url: "https://example.com",
-                privacy_policy_url: "https://example.com/privacy",
-                contact_email: "dev@example.com",
+                website_url: Some("https://example.com"),
+                privacy_policy_url: Some("https://example.com/privacy"),
+                contact_email: Some("dev@example.com"),
                 redirect_uris: &["http://127.0.0.1/cb".to_owned()],
                 developer_terms_accepted_at: Utc::now(),
             },
@@ -915,7 +928,11 @@ mod tests {
             get(test_untagged_workspace),
         ));
         let api = Router::new()
-            .nest("/v1", super::router().merge(untagged).split_for_parts().0)
+            .nest("/v1", super::mount(super::router().merge(untagged), &state))
+            .layer(axum::middleware::from_fn_with_state(
+                crate::rate_limit::RequestLimits::from_ref(&state),
+                crate::rate_limit::limit_requests,
+            ))
             .with_state(state);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -973,8 +990,34 @@ mod tests {
 
         for (method, template, scope) in V1_ROUTES {
             let path = route_path(template, workspace, allowed);
+            let preflight = client
+                .request(Method::OPTIONS, format!("{base}{path}"))
+                .header(header::ORIGIN, "https://app.example")
+                .header(header::ACCESS_CONTROL_REQUEST_METHOD, method.as_str())
+                .header(header::ACCESS_CONTROL_REQUEST_HEADERS, "Authorization")
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(
+                preflight.status(),
+                StatusCode::NO_CONTENT,
+                "{method} {template}"
+            );
+            assert_eq!(
+                preflight.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN],
+                "*"
+            );
+            assert!(
+                preflight.headers()[header::ACCESS_CONTROL_ALLOW_HEADERS]
+                    .to_str()
+                    .unwrap()
+                    .contains("Authorization")
+            );
+            assert!(!preflight.headers().contains_key("x-ratelimit-remaining"));
+
             let response = client
                 .request(method.clone(), format!("{base}{path}"))
+                .header(header::ORIGIN, "https://app.example")
                 .bearer_auth(&missing_scope_tokens[scope.as_str()])
                 .send()
                 .await
@@ -989,6 +1032,27 @@ mod tests {
                 r#"Bearer error="insufficient_scope""#,
                 "{method} {template}"
             );
+            assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            let exposed = response.headers()[header::ACCESS_CONTROL_EXPOSE_HEADERS]
+                .to_str()
+                .unwrap();
+            assert!(
+                exposed.contains("WWW-Authenticate") && exposed.contains("X-RateLimit-Remaining")
+            );
+            for name in [
+                "x-ratelimit-limit",
+                "x-ratelimit-remaining",
+                "x-ratelimit-reset",
+            ] {
+                assert!(
+                    response.headers()[name]
+                        .to_str()
+                        .unwrap()
+                        .parse::<u64>()
+                        .is_ok(),
+                    "{method} {template}: {name}"
+                );
+            }
             let body: Value = response.json().await.unwrap();
             assert_eq!(
                 body["error"]["code"], "insufficient_scope",
@@ -1017,6 +1081,8 @@ mod tests {
                 StatusCode::FORBIDDEN,
                 "{method} {template}"
             );
+            assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            assert!(response.headers().contains_key("x-ratelimit-remaining"));
             let body: Value = response.json().await.unwrap();
             assert_eq!(body["error"]["code"], code, "{method} {template}");
         }
