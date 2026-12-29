@@ -7554,7 +7554,7 @@ msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a numbe
 msgstr "每行一個客戶，最多 {BULK_MAX} 個。URL 會依名稱產生（已被使用時會加上數字）。"
 
 #: src/routes/_app/oauth.apps.tsx
-msgid "One HTTPS or HTTP 127.0.0.1 redirect URI per line. Do not include fragments."
+msgid "One redirect URI per line. Use HTTPS, or HTTP with 127.0.0.1 or [::1] on any port. Do not include fragments."
 msgstr ""
 
 #. placeholder {0}: pcObsLabel(onlineObs)
@@ -12140,6 +12140,10 @@ msgstr "當特定伺服器同時在直播時改用其他場景，例如兩台攝
 #: src/components/feed-editor.tsx
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
 msgstr "請使用在 OBS 中開啟以觀看此來源的位址，不要使用編碼器傳送串流的位址。"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Use valid HTTPS or HTTP loopback redirect URIs without fragments."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."

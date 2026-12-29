@@ -7557,7 +7557,7 @@ msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a numbe
 msgstr "أدخل عميلًا واحدًا في كل سطر، بحد أقصى {BULK_MAX}. يُنشأ عنوان URL من الاسم ويُضاف إليه رقم إذا كان العنوان مستخدمًا."
 
 #: src/routes/_app/oauth.apps.tsx
-msgid "One HTTPS or HTTP 127.0.0.1 redirect URI per line. Do not include fragments."
+msgid "One redirect URI per line. Use HTTPS, or HTTP with 127.0.0.1 or [::1] on any port. Do not include fragments."
 msgstr ""
 
 #. placeholder {0}: pcObsLabel(onlineObs)
@@ -12143,6 +12143,10 @@ msgstr "استخدم مشاهد أخرى عندما تبثّ خوادم معيّ
 #: src/components/feed-editor.tsx
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
 msgstr "استخدم العنوان الذي تفتحه في OBS لمشاهدة الإشارة، لا العنوان الذي يرسل إليه جهاز أو برنامج الترميز."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Use valid HTTPS or HTTP loopback redirect URIs without fragments."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."

@@ -21,12 +21,21 @@ describe("parseAuthorizeRequest", () => {
     expect(parseAuthorizeRequest(`${query}&state=`)?.state).toBe("");
   });
 
-  it("rejects missing or duplicate parameters and unsupported flows", () => {
+  it("rejects missing client identifiers or redirect URIs and duplicate parameters", () => {
     expect(parseAuthorizeRequest("?client_id=123")).toBeNull();
     expect(parseAuthorizeRequest(`${query}&redirect_uri=https://other.example`)).toBeNull();
     expect(parseAuthorizeRequest(`${query}&state=a&state=b`)).toBeNull();
-    expect(parseAuthorizeRequest(query.replace("S256", "plain"))).toBeNull();
-    expect(parseAuthorizeRequest(query.replace("=code", "=token"))).toBeNull();
+  });
+
+  it("lets the server validate missing and unsupported authorization parameters", () => {
+    expect(parseAuthorizeRequest(query.replace("S256", "plain"))?.code_challenge_method).toBe(
+      "plain",
+    );
+    expect(parseAuthorizeRequest(query.replace("=code", "=token"))?.response_type).toBe("token");
+    expect(parseAuthorizeRequest(query.replace("&code_challenge=challenge", ""))).toMatchObject({
+      client_id: "00123",
+      code_challenge: undefined,
+    });
   });
 });
 
