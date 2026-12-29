@@ -15,7 +15,7 @@ use db::oauth::{self, ClientType, OAuthApp, OAuthScope, RefreshOutcome};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::json;
 use subtle::ConstantTimeEq;
-use utoipa::OpenApi;
+use utoipa::{OpenApi, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 
 use super::validation::{grant_access, pkce_challenge, scopes};
@@ -160,15 +160,21 @@ impl From<db::Error> for OAuthError {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct TokenRequest {
+    /// Either authorization_code or refresh_token.
     grant_type: String,
     client_id: Option<String>,
     client_secret: Option<String>,
+    /// Required for authorization_code.
     code: Option<String>,
+    /// Required for authorization_code; must match the authorization request.
     redirect_uri: Option<String>,
+    /// Required for authorization_code.
     code_verifier: Option<String>,
+    /// Required for refresh_token.
     refresh_token: Option<String>,
+    /// Optional on refresh; if provided, must match the grant's full scope.
     scope: Option<String>,
 }
 
@@ -179,7 +185,7 @@ struct RevokeRequest {
     token: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 struct TokenResponse {
     access_token: String,
     token_type: &'static str,
@@ -187,6 +193,14 @@ struct TokenResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     refresh_token: Option<String>,
     scope: String,
+}
+
+#[derive(ToSchema)]
+#[allow(dead_code)]
+struct OAuthErrorBody {
+    #[schema(example = "slow_down")]
+    error: String,
+    error_description: String,
 }
 
 async fn body<T: DeserializeOwned>(request: Request) -> Result<T, OAuthError> {
@@ -303,9 +317,10 @@ fn required<'a>(value: Option<&'a str>, message: &'static str) -> Result<&'a str
 }
 
 #[utoipa::path(post, path = "/oauth/token", tag = "oauth",
+    request_body(content = TokenRequest, content_type = "application/x-www-form-urlencoded"),
     responses(
-        (status = OK, description = "Token exchange succeeded"),
-        (status = TOO_MANY_REQUESTS, description = "Token request rate limit exceeded; the OAuth error is slow_down and Retry-After gives the wait in seconds",
+        (status = OK, description = "Token exchange succeeded", body = TokenResponse),
+        (status = TOO_MANY_REQUESTS, description = "Token request rate limit exceeded; the OAuth error is slow_down and Retry-After gives the wait in seconds", body = OAuthErrorBody,
             headers(("Retry-After" = u64, description = "Seconds until another request can be attempted")))
     )
 )]
