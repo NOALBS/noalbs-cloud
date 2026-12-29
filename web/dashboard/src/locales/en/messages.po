@@ -7554,8 +7554,8 @@ msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a numbe
 msgstr "One client per line, up to {BULK_MAX}. Each URL follows its name (a number is added when it’s taken)."
 
 #: src/routes/_app/oauth.apps.tsx
-msgid "One HTTPS or HTTP 127.0.0.1 redirect URI per line. Do not include fragments."
-msgstr "One HTTPS or HTTP 127.0.0.1 redirect URI per line. Do not include fragments."
+msgid "One redirect URI per line. Use HTTPS, or HTTP with 127.0.0.1 or [::1] on any port. Do not include fragments."
+msgstr "One redirect URI per line. Use HTTPS, or HTTP with 127.0.0.1 or [::1] on any port. Do not include fragments."
 
 #. placeholder {0}: pcObsLabel(onlineObs)
 #: src/components/connect-settings.tsx
@@ -12140,6 +12140,10 @@ msgstr "Use other scenes while certain servers are live together, like a two-cam
 #: src/components/feed-editor.tsx
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
 msgstr "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Use valid HTTPS or HTTP loopback redirect URIs without fragments."
+msgstr "Use valid HTTPS or HTTP loopback redirect URIs without fragments."
 
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."

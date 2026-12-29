@@ -44,3 +44,20 @@ export function validContactEmail(value: string | null | undefined): boolean {
   const labels = domain.split(".");
   return labels.length >= 2 && labels.every(Boolean);
 }
+
+export function validRedirectUris(uris: string[]): boolean {
+  return (
+    uris.length > 0 &&
+    uris.every((uri) => {
+      if (/[\s\\#]/u.test(uri)) return false;
+      const authority = /^https?:\/\/([^/?#]+)/.exec(uri)?.[1];
+      if (!authority || authority.includes("@")) return false;
+      try {
+        const url = new URL(uri);
+        return url.protocol === "https:" || /^(127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(authority);
+      } catch {
+        return false;
+      }
+    })
+  );
+}

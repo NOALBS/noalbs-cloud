@@ -69,7 +69,12 @@ export class ApiRequestError extends Error {
   readonly status: number;
   readonly code: string;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    readonly redirectUrl?: string,
+  ) {
     super(message);
     this.name = "ApiRequestError";
     this.status = status;
@@ -100,7 +105,13 @@ export async function unwrap<T>(request: Promise<FetchResult<T>>): Promise<T> {
 
   if (error !== undefined || !response.ok) {
     if (isErrorBody(error)) {
-      throw new ApiRequestError(response.status, error.error.code, error.error.message);
+      const { code, message, redirect_url: redirectUrl } = error.error;
+      throw new ApiRequestError(
+        response.status,
+        code,
+        message,
+        typeof redirectUrl === "string" ? redirectUrl : undefined,
+      );
     }
     // A proxy's error page rather than the API's: NOALBS is down or restarting.
     if (response.status >= 502 && response.status <= 504) {
