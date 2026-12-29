@@ -870,6 +870,41 @@ async fn manages_only_owned_apps_and_returns_secrets_once(pool: PgPool) {
         ),
         ("contact_email", json!("   "), "invalid_contact_email"),
         (
+            "contact_email",
+            json!("dev@example..com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("dev@.example.com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("dev@example.com."),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!(".dev@example.com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("dev.@example.com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("d..ev@example.com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("dev@-example.com"),
+            "invalid_contact_email",
+        ),
+        (
             "developer_terms_accepted",
             json!(false),
             "developer_terms_required",
@@ -1040,6 +1075,87 @@ async fn manages_only_owned_apps_and_returns_secrets_once(pool: PgPool) {
         "not_found",
     )
     .await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn overlapping_app_patches_preserve_disjoint_fields(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let path = format!("/oauth/apps/{}", f.app.id);
+    let left = json!({"name": "Renamed app", "contact_email": "dev+oauth@example.com"});
+    let right =
+        json!({"description": "Changed independently", "website_url": "https://example.com"});
+    let mut lock = pool.begin().await.unwrap();
+    sqlx::query("SELECT id FROM oauth_apps WHERE id = $1 FOR UPDATE")
+        .bind(f.app.id)
+        .fetch_one(&mut *lock)
+        .await
+        .unwrap();
+    let release = async {
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            loop {
+                let waiting: i64 = sqlx::query_scalar(
+                    "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()
+                     AND wait_event_type = 'Lock' AND query LIKE '%UPDATE oauth_apps%'",
+                )
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+                if waiting == 2 {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("both PATCH requests should wait on the row lock");
+        lock.commit().await.unwrap();
+    };
+    let (left, right, ()) = tokio::join!(
+        f.manage(PATCH, &path, &f.cookie, Some(&left)),
+        f.manage(PATCH, &path, &f.cookie, Some(&right)),
+        release,
+    );
+    ok(left).await;
+    ok(right).await;
+    let final_app = ok(f.manage(GET, &path, &f.cookie, None).await).await;
+    assert_eq!(final_app["name"], "Renamed app");
+    assert_eq!(final_app["description"], "Changed independently");
+    assert_eq!(final_app["contact_email"], "dev+oauth@example.com");
+    assert_eq!(final_app["website_url"], "https://example.com");
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn grant_history_hides_renamed_workspaces_after_membership_ends(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let member = db::users::create(&pool).await.unwrap().id;
+    workspaces::add_member(&pool, f.workspace, member, WorkspaceRoleEnum::Operator)
+        .await
+        .unwrap();
+    let cookie = session_cookie(&pool, &f.key, member).await;
+    let request = f.approve_request("switchers:read", &["switchers:read"]);
+    ok(f.consent_post("approve", &request, &cookie).await).await;
+    let path = "/oauth/grants?include_revoked=true";
+    let grants = ok(f.manage(GET, path, &cookie, None).await).await;
+    let id = grants[0]["id"].as_str().unwrap();
+    assert_ne!(grants[0]["workspace_name"], "Former workspace");
+    assert_eq!(
+        f.manage(DELETE, &format!("/oauth/grants/{id}"), &cookie, None)
+            .await
+            .status(),
+        StatusCode::NO_CONTENT
+    );
+    workspaces::remove_member(&pool, f.workspace, member)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE workspaces SET name = 'Renamed workspace' WHERE id = $1")
+        .bind(f.workspace)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let history = ok(f.manage(GET, path, &cookie, None).await).await;
+    assert_eq!(history[0]["id"], id);
+    assert_eq!(history[0]["workspace_name"], "Former workspace");
+    assert_eq!(history[0]["revoked_reason"], "user_revoked");
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
