@@ -1703,6 +1703,10 @@ msgstr "配额 {0} → {1}"
 msgid "Allocation set"
 msgstr "配额已设置"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Allow"
+msgstr ""
+
 #: src/components/belabox/modem-panel.tsx
 msgid "Allow roaming"
 msgstr "允许漫游"
@@ -1819,6 +1823,14 @@ msgstr "APN 密码"
 #: src/components/belabox/modem-panel.tsx
 msgid "APN username"
 msgstr "APN 用户名"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "App privacy policy"
+msgstr ""
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "App website"
+msgstr ""
 
 #: src/lib/stream-server-kinds.ts
 msgid "Application"
@@ -2328,6 +2340,10 @@ msgstr "继续即表示你同意<0>服务条款</0>和<1>隐私政策</1>。"
 msgid "By name"
 msgstr "按名称"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Can’t connect this app"
+msgstr ""
+
 #. placeholder {0}: source.source_name
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Can’t play in {0}"
@@ -2409,6 +2425,10 @@ msgstr "更改 NOALBS 连接此服务器的方式。"
 #: src/components/admin/products.tsx
 msgid "Change price"
 msgstr "更改价格"
+
+#: src/lib/oauth-consent.ts
+msgid "Change scenes, start or stop streams and recordings, and control audio and auto-switching"
+msgstr ""
 
 #: src/routes/_app/invite.$token.tsx
 msgid "Change the plan or billing"
@@ -2616,6 +2636,10 @@ msgstr "请检查链接，或索取新的邀请。"
 msgid "Check the suggested address and port against your provider's settings."
 msgstr "请对照服务提供商的设置，核对建议的地址和端口。"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Checking authorization request…"
+msgstr ""
+
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
 msgstr "正在检查此配对码…"
@@ -2656,6 +2680,7 @@ msgid "Choose a switcher"
 msgstr "选择切换器"
 
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/oauth.authorize.tsx
 msgid "Choose a workspace"
 msgstr "选择工作区"
 
@@ -2819,6 +2844,11 @@ msgstr "连接 {0}"
 #: src/components/chat/chat-links.tsx
 msgid "Connect {0} channel"
 msgstr "连接 {0} 频道"
+
+#. placeholder {0}: app.name
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Connect {0} to NOALBS Cloud"
+msgstr ""
 
 #: src/components/belabox-settings.tsx
 msgid "Connect BELABOX"
@@ -3563,6 +3593,10 @@ msgstr "删除其切换器、直播历史、成员和邀请。此操作无法撤
 msgid "Deleting…"
 msgstr "删除中……"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Deny"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Description"
 msgstr "描述"
@@ -3793,6 +3827,10 @@ msgstr "编辑场景"
 msgid "Edit server combination"
 msgstr "编辑服务器组合"
 
+#: src/lib/oauth-consent.ts
+msgid "Edit stream titles, categories and presets"
+msgstr ""
+
 #: src/components/live/source-list.tsx
 msgid "Edit…"
 msgstr "编辑…"
@@ -4020,6 +4058,10 @@ msgstr "请输入来源要播放的内容。"
 #: src/lib/belabox.ts
 msgid "Enter your stream ID"
 msgstr "请输入你的流 ID"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Entire workspace (includes future switchers)"
+msgstr ""
 
 #: src/routes/_app/admin/audit.tsx
 msgid "Entries"
@@ -5545,6 +5587,10 @@ msgstr "管理推流服务器"
 msgid "Manage switchers, stream servers and members"
 msgstr "管理切换器、推流服务器和成员"
 
+#: src/lib/oauth-consent.ts
+msgid "Manage triggers, scene rules, stream servers and chat settings"
+msgstr ""
+
 #. placeholder {0}: candidate.managed_by.name
 #. placeholder {0}: workspace.managed_by.name
 #: src/components/app-shell.tsx
@@ -6671,6 +6717,10 @@ msgstr "未启用任何项"
 msgid "None linked."
 msgstr "未关联。"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "None of your workspaces can connect this app."
+msgstr ""
+
 #: src/components/settings-hub.tsx
 msgid "None picked yet"
 msgstr "尚未选择"
@@ -7343,6 +7393,10 @@ msgstr "只有管理员可以更改调制解调器。"
 msgid "Only admins can change the setup of a switcher."
 msgstr "只有管理员可以更改切换器的配置。"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Only admins can connect apps here"
+msgstr ""
+
 #: src/components/transfer-ownership.tsx
 msgid "Only an admin can become the owner. <0>Make someone an admin</0> first."
 msgstr "只有管理员才能成为所有者。请先<0>将某人设为管理员</0>。"
@@ -7374,6 +7428,10 @@ msgstr "只有在没有客户时才能执行：请先在其“客户”页面中
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Only record on these scenes"
 msgstr "仅在这些场景中录制"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Only selected switchers"
+msgstr ""
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Only the first {BULK_MAX} are imported: do the rest in another go."
@@ -8123,6 +8181,18 @@ msgstr "可访问"
 msgid "Read more"
 msgstr "阅读全文"
 
+#: src/lib/oauth-consent.ts
+msgid "Read stream keys, stats URLs and raw stats"
+msgstr ""
+
+#: src/lib/oauth-consent.ts
+msgid "Read switcher status, scenes, activity, past streams and stats"
+msgstr ""
+
+#: src/lib/oauth-consent.ts
+msgid "Read workspace details and settings"
+msgstr ""
+
 #: src/components/feed-editor.tsx
 msgid "Reading playback sources from OBS…"
 msgstr "正在从 OBS 读取播放源…"
@@ -8311,6 +8381,10 @@ msgstr "重新加载正在播出场景中的浏览器源"
 #: src/lib/live-format.ts
 msgid "Reloaded {0}"
 msgstr "已重新加载：{0}"
+
+#: src/lib/oauth-consent.ts
+msgid "Remotely control BELABOX and Moblin devices"
+msgstr ""
 
 #: src/components/admin/products.tsx
 #: src/components/chat/chat-links.tsx
@@ -8583,6 +8657,10 @@ msgstr "请求失败（{0}）"
 #: src/lib/live-format.ts
 msgid "Requested an OBS log through Connect"
 msgstr "通过 Connect 请求了 OBS 日志"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Requested permissions"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Reset"
@@ -10336,6 +10414,10 @@ msgstr "已切换为按年计费"
 msgid "Switcher"
 msgstr "切换器"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Switcher access"
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Switcher not found"
 msgstr "未找到切换器"
@@ -11104,6 +11186,14 @@ msgstr "此账号已被禁用。如果你认为这是误操作，请发送邮件
 msgid "This alias is already used"
 msgstr "此别名已被使用"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "This app can read your stream keys and stats URLs if you grant this permission. Only allow apps you trust."
+msgstr ""
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "This authorization link is incomplete or invalid."
+msgstr ""
+
 #: src/components/belabox/modem-panel.tsx
 msgid "This BELABOX reports no modems."
 msgstr "此 BELABOX 未报告任何调制解调器。"
@@ -11521,6 +11611,10 @@ msgstr "输入 <0>{phrase}</0> 以确认"
 msgid "Type text instead"
 msgstr "改为输入文本"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Unavailable for your role"
+msgstr ""
+
 #: src/components/belabox/modem-panel.tsx
 #: src/components/belabox/stream-panel.tsx
 #: src/components/belabox/wifi-panel.tsx
@@ -11634,6 +11728,10 @@ msgstr "至 {0}"
 #: src/routes/_app/admin/notices.tsx
 msgid "Until ended"
 msgstr "直到手动结束"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Unverified app"
+msgstr ""
 
 #. placeholder {0}: countUnits(addon.max_quantity, addon.unit)
 #: src/components/admin/products.tsx
@@ -12150,6 +12248,7 @@ msgstr "工作区"
 #: src/routes/_app/admin/workspaces/index.tsx
 #: src/routes/_app/connect.tsx
 #: src/routes/_app/feeds.accept.tsx
+#: src/routes/_app/oauth.authorize.tsx
 msgid "Workspace"
 msgstr "工作区"
 
@@ -12502,6 +12601,10 @@ msgstr "来自 BELABOX Cloud 的中继统计 URL，以 https://stats.srt.belabox
 #: src/routes/_app/workspaces/index.tsx
 msgid "Your role"
 msgstr "你的角色"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Your role cannot grant any requested permissions"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Your subscription continues"

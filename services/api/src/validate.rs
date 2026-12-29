@@ -23,6 +23,7 @@ const RESERVED_SLUGS: &[&str] = &[
     "login",
     "logout",
     "new",
+    "oauth",
     "org-invite",
     "orgs",
     "organizations",
@@ -133,6 +134,7 @@ mod tests {
         assert!(url_slug("welcome").is_err());
         assert!(url_slug("invite").is_err());
         assert!(url_slug("add-server").is_err());
+        assert!(url_slug("oauth").is_err());
         assert!(url_slug("integrate-stream-server").is_err());
         assert!(url_slug("privacy").is_err());
         assert!(url_slug("terms").is_err());

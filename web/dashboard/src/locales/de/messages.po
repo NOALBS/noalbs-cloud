@@ -1703,6 +1703,10 @@ msgstr "Kontingent {0} → {1}"
 msgid "Allocation set"
 msgstr "Kontingent festgelegt"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Allow"
+msgstr ""
+
 #: src/components/belabox/modem-panel.tsx
 msgid "Allow roaming"
 msgstr "Roaming erlauben"
@@ -1819,6 +1823,14 @@ msgstr "APN-Passwort"
 #: src/components/belabox/modem-panel.tsx
 msgid "APN username"
 msgstr "APN-Benutzername"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "App privacy policy"
+msgstr ""
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "App website"
+msgstr ""
 
 #: src/lib/stream-server-kinds.ts
 msgid "Application"
@@ -2328,6 +2340,10 @@ msgstr "Wenn du fortfährst, stimmst du den <0>Nutzungsbedingungen</0> und der <
 msgid "By name"
 msgstr "Nach Name"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Can’t connect this app"
+msgstr ""
+
 #. placeholder {0}: source.source_name
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
 msgid "Can’t play in {0}"
@@ -2409,6 +2425,10 @@ msgstr "Ändere, wie NOALBS diesen Server erreicht."
 #: src/components/admin/products.tsx
 msgid "Change price"
 msgstr "Preis ändern"
+
+#: src/lib/oauth-consent.ts
+msgid "Change scenes, start or stop streams and recordings, and control audio and auto-switching"
+msgstr ""
 
 #: src/routes/_app/invite.$token.tsx
 msgid "Change the plan or billing"
@@ -2616,6 +2636,10 @@ msgstr "Prüfe den Link oder bitte um eine neue Einladung."
 msgid "Check the suggested address and port against your provider's settings."
 msgstr "Prüfe die vorgeschlagene Adresse und den Port anhand der Einstellungen deines Anbieters."
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Checking authorization request…"
+msgstr ""
+
 #: src/routes/_app/connect.tsx
 msgid "Checking this pairing code…"
 msgstr "Kopplungscode wird geprüft…"
@@ -2656,6 +2680,7 @@ msgid "Choose a switcher"
 msgstr "Switcher auswählen"
 
 #: src/routes/_app/connect.tsx
+#: src/routes/_app/oauth.authorize.tsx
 msgid "Choose a workspace"
 msgstr "Workspace auswählen"
 
@@ -2819,6 +2844,11 @@ msgstr "{0} verbinden"
 #: src/components/chat/chat-links.tsx
 msgid "Connect {0} channel"
 msgstr "{0}-Kanal verbinden"
+
+#. placeholder {0}: app.name
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Connect {0} to NOALBS Cloud"
+msgstr ""
 
 #: src/components/belabox-settings.tsx
 msgid "Connect BELABOX"
@@ -3563,6 +3593,10 @@ msgstr "Löscht seine Switcher, den Stream-Verlauf, Mitglieder und Einladungen. 
 msgid "Deleting…"
 msgstr "Wird gelöscht…"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Deny"
+msgstr ""
+
 #: src/components/admin/products.tsx
 msgid "Description"
 msgstr "Beschreibung"
@@ -3793,6 +3827,10 @@ msgstr "Szenen bearbeiten"
 msgid "Edit server combination"
 msgstr "Server-Kombination bearbeiten"
 
+#: src/lib/oauth-consent.ts
+msgid "Edit stream titles, categories and presets"
+msgstr ""
+
 #: src/components/live/source-list.tsx
 msgid "Edit…"
 msgstr "Bearbeiten…"
@@ -4020,6 +4058,10 @@ msgstr "Gib ein, was die Quelle abspielt."
 #: src/lib/belabox.ts
 msgid "Enter your stream ID"
 msgstr "Gib deine Stream-ID ein"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Entire workspace (includes future switchers)"
+msgstr ""
 
 #: src/routes/_app/admin/audit.tsx
 msgid "Entries"
@@ -5545,6 +5587,10 @@ msgstr "Stream-Server verwalten"
 msgid "Manage switchers, stream servers and members"
 msgstr "Switcher, Stream-Server und Mitglieder verwalten"
 
+#: src/lib/oauth-consent.ts
+msgid "Manage triggers, scene rules, stream servers and chat settings"
+msgstr ""
+
 #. placeholder {0}: candidate.managed_by.name
 #. placeholder {0}: workspace.managed_by.name
 #: src/components/app-shell.tsx
@@ -6671,6 +6717,10 @@ msgstr "Keine aktiv"
 msgid "None linked."
 msgstr "Keine verknüpft."
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "None of your workspaces can connect this app."
+msgstr ""
+
 #: src/components/settings-hub.tsx
 msgid "None picked yet"
 msgstr "Noch keine gewählt"
@@ -7343,6 +7393,10 @@ msgstr "Nur Admins können das Modem ändern."
 msgid "Only admins can change the setup of a switcher."
 msgstr "Nur Admins können die Einrichtung eines Switchers ändern."
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Only admins can connect apps here"
+msgstr ""
+
 #: src/components/transfer-ownership.tsx
 msgid "Only an admin can become the owner. <0>Make someone an admin</0> first."
 msgstr "Nur ein Admin kann Inhaber werden. <0>Mache zuerst jemanden zum Admin</0>."
@@ -7374,6 +7428,10 @@ msgstr "Erst wenn keine Kunden mehr übrig sind: Lösche sie zuerst auf der Seit
 #: src/routes/_app/$workspace/s/$switcher/triggers.tsx
 msgid "Only record on these scenes"
 msgstr "Nur in diesen Szenen aufnehmen"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Only selected switchers"
+msgstr ""
 
 #: src/components/orgs/bulk-dialogs.tsx
 msgid "Only the first {BULK_MAX} are imported: do the rest in another go."
@@ -8123,6 +8181,18 @@ msgstr "Erreichbar"
 msgid "Read more"
 msgstr "Weiterlesen"
 
+#: src/lib/oauth-consent.ts
+msgid "Read stream keys, stats URLs and raw stats"
+msgstr ""
+
+#: src/lib/oauth-consent.ts
+msgid "Read switcher status, scenes, activity, past streams and stats"
+msgstr ""
+
+#: src/lib/oauth-consent.ts
+msgid "Read workspace details and settings"
+msgstr ""
+
 #: src/components/feed-editor.tsx
 msgid "Reading playback sources from OBS…"
 msgstr "Wiedergabequellen werden aus OBS gelesen…"
@@ -8311,6 +8381,10 @@ msgstr "Die Browserquellen in der aktiven Szene neu laden"
 #: src/lib/live-format.ts
 msgid "Reloaded {0}"
 msgstr "Neu geladen: {0}"
+
+#: src/lib/oauth-consent.ts
+msgid "Remotely control BELABOX and Moblin devices"
+msgstr ""
 
 #: src/components/admin/products.tsx
 #: src/components/chat/chat-links.tsx
@@ -8583,6 +8657,10 @@ msgstr "Anfrage fehlgeschlagen ({0})"
 #: src/lib/live-format.ts
 msgid "Requested an OBS log through Connect"
 msgstr "Über Connect ein OBS-Log angefordert"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Requested permissions"
+msgstr ""
 
 #: src/components/live/pane-layout.tsx
 msgid "Reset"
@@ -10336,6 +10414,10 @@ msgstr "Zu jährlicher Abrechnung gewechselt"
 msgid "Switcher"
 msgstr "Switcher"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Switcher access"
+msgstr ""
+
 #: src/lib/api-messages.ts
 msgid "Switcher not found"
 msgstr "Switcher wurde nicht gefunden"
@@ -11104,6 +11186,14 @@ msgstr "Dieses Konto wurde deaktiviert. Wenn du das für einen Fehler hältst, s
 msgid "This alias is already used"
 msgstr "Dieser Alias wird schon verwendet"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "This app can read your stream keys and stats URLs if you grant this permission. Only allow apps you trust."
+msgstr ""
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "This authorization link is incomplete or invalid."
+msgstr ""
+
 #: src/components/belabox/modem-panel.tsx
 msgid "This BELABOX reports no modems."
 msgstr "Diese BELABOX meldet keine Modems."
@@ -11521,6 +11611,10 @@ msgstr "Gib zur Bestätigung <0>{phrase}</0> ein"
 msgid "Type text instead"
 msgstr "Stattdessen Text eingeben"
 
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Unavailable for your role"
+msgstr ""
+
 #: src/components/belabox/modem-panel.tsx
 #: src/components/belabox/stream-panel.tsx
 #: src/components/belabox/wifi-panel.tsx
@@ -11634,6 +11728,10 @@ msgstr "Bis {0}"
 #: src/routes/_app/admin/notices.tsx
 msgid "Until ended"
 msgstr "Bis beendet"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Unverified app"
+msgstr ""
 
 #. placeholder {0}: countUnits(addon.max_quantity, addon.unit)
 #: src/components/admin/products.tsx
@@ -12150,6 +12248,7 @@ msgstr "Workspace"
 #: src/routes/_app/admin/workspaces/index.tsx
 #: src/routes/_app/connect.tsx
 #: src/routes/_app/feeds.accept.tsx
+#: src/routes/_app/oauth.authorize.tsx
 msgid "Workspace"
 msgstr "Workspace"
 
@@ -12502,6 +12601,10 @@ msgstr "Die Stats-URL deines Relays von BELABOX Cloud; sie beginnt mit https://s
 #: src/routes/_app/workspaces/index.tsx
 msgid "Your role"
 msgstr "Deine Rolle"
+
+#: src/routes/_app/oauth.authorize.tsx
+msgid "Your role cannot grant any requested permissions"
+msgstr ""
 
 #: src/routes/_app/$workspace/settings/plan.tsx
 msgid "Your subscription continues"

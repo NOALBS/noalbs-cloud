@@ -31,6 +31,7 @@ import { Route as AppAdminProductsRouteImport } from './routes/_app/admin/produc
 import { Route as AppAdminStatusRouteImport } from './routes/_app/admin/status'
 import { Route as AppFeedsAcceptRouteImport } from './routes/_app/feeds.accept'
 import { Route as AppInviteTokenRouteImport } from './routes/_app/invite.$token'
+import { Route as AppOauthAuthorizeRouteImport } from './routes/_app/oauth.authorize'
 import { Route as AppOrgInviteTokenRouteImport } from './routes/_app/org-invite.$token'
 import { Route as AppOrgsOrganizationRouteImport } from './routes/_app/orgs/$organization'
 import { Route as AppWorkspacesIndexRouteImport } from './routes/_app/workspaces/index'
@@ -170,6 +171,11 @@ const AppFeedsAcceptRoute = AppFeedsAcceptRouteImport.update({
 const AppInviteTokenRoute = AppInviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOauthAuthorizeRoute = AppOauthAuthorizeRouteImport.update({
+  id: '/oauth/authorize',
+  path: '/oauth/authorize',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOrgInviteTokenRoute = AppOrgInviteTokenRouteImport.update({
@@ -368,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/admin/status': typeof AppAdminStatusRoute
   '/feeds/accept': typeof AppFeedsAcceptRoute
   '/invite/$token': typeof AppInviteTokenRoute
+  '/oauth/authorize': typeof AppOauthAuthorizeRoute
   '/org-invite/$token': typeof AppOrgInviteTokenRoute
   '/orgs/$organization': typeof AppOrgsOrganizationRouteWithChildren
   '/workspaces/live': typeof AppWorkspacesLiveRoute
@@ -419,6 +426,7 @@ export interface FileRoutesByTo {
   '/admin/status': typeof AppAdminStatusRoute
   '/feeds/accept': typeof AppFeedsAcceptRoute
   '/invite/$token': typeof AppInviteTokenRoute
+  '/oauth/authorize': typeof AppOauthAuthorizeRoute
   '/org-invite/$token': typeof AppOrgInviteTokenRoute
   '/workspaces/live': typeof AppWorkspacesLiveRoute
   '/$workspace': typeof AppWorkspaceIndexRoute
@@ -473,6 +481,7 @@ export interface FileRoutesById {
   '/_app/admin/status': typeof AppAdminStatusRoute
   '/_app/feeds/accept': typeof AppFeedsAcceptRoute
   '/_app/invite/$token': typeof AppInviteTokenRoute
+  '/_app/oauth/authorize': typeof AppOauthAuthorizeRoute
   '/_app/org-invite/$token': typeof AppOrgInviteTokenRoute
   '/_app/orgs/$organization': typeof AppOrgsOrganizationRouteWithChildren
   '/_app/workspaces/live': typeof AppWorkspacesLiveRoute
@@ -529,6 +538,7 @@ export interface FileRouteTypes {
     | '/admin/status'
     | '/feeds/accept'
     | '/invite/$token'
+    | '/oauth/authorize'
     | '/org-invite/$token'
     | '/orgs/$organization'
     | '/workspaces/live'
@@ -580,6 +590,7 @@ export interface FileRouteTypes {
     | '/admin/status'
     | '/feeds/accept'
     | '/invite/$token'
+    | '/oauth/authorize'
     | '/org-invite/$token'
     | '/workspaces/live'
     | '/$workspace'
@@ -633,6 +644,7 @@ export interface FileRouteTypes {
     | '/_app/admin/status'
     | '/_app/feeds/accept'
     | '/_app/invite/$token'
+    | '/_app/oauth/authorize'
     | '/_app/org-invite/$token'
     | '/_app/orgs/$organization'
     | '/_app/workspaces/live'
@@ -828,6 +840,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof AppInviteTokenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/oauth/authorize': {
+      id: '/_app/oauth/authorize'
+      path: '/oauth/authorize'
+      fullPath: '/oauth/authorize'
+      preLoaderRoute: typeof AppOauthAuthorizeRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/org-invite/$token': {
@@ -1191,6 +1210,7 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppFeedsAcceptRoute: typeof AppFeedsAcceptRoute
   AppInviteTokenRoute: typeof AppInviteTokenRoute
+  AppOauthAuthorizeRoute: typeof AppOauthAuthorizeRoute
   AppOrgInviteTokenRoute: typeof AppOrgInviteTokenRoute
   AppOrgsOrganizationRoute: typeof AppOrgsOrganizationRouteWithChildren
 }
@@ -1205,6 +1225,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppFeedsAcceptRoute: AppFeedsAcceptRoute,
   AppInviteTokenRoute: AppInviteTokenRoute,
+  AppOauthAuthorizeRoute: AppOauthAuthorizeRoute,
   AppOrgInviteTokenRoute: AppOrgInviteTokenRoute,
   AppOrgsOrganizationRoute: AppOrgsOrganizationRouteWithChildren,
 }
