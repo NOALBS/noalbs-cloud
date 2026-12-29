@@ -267,7 +267,8 @@ function AppEditor({
               <Input
                 id="app-contact"
                 name="contact_email"
-                type="email"
+                type="text"
+                inputMode="email"
                 maxLength={320}
                 defaultValue={app?.contact_email ?? ""}
               />
