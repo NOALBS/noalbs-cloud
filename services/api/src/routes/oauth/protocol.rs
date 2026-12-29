@@ -342,47 +342,67 @@ async fn token(
     let (granted, include_refresh) = match params.grant_type.as_str() {
         "authorization_code" => {
             let code = required(params.code.as_deref(), "An authorization code is required")?;
-            let redirect = required(params.redirect_uri.as_deref(), "redirect_uri is required")?;
-            let verifier = required(params.code_verifier.as_deref(), "code_verifier is required")?;
-            let challenge = pkce_challenge(verifier).ok_or_else(OAuthError::invalid_grant)?;
-            let code = oauth::consume_granted_code(
-                &env.db,
-                &tokens::hash_text(code),
-                app.id,
-                redirect,
-                &challenge,
-            )
-            .await?
-            .ok_or_else(OAuthError::invalid_grant)?;
-
-            let grant = match code.grant_id {
-                Some(id) => oauth::get_grant(&env.db, id).await?,
-                None => None,
-            }
-            .filter(|grant| grant.revoked_at.is_none())
-            .ok_or_else(OAuthError::invalid_grant)?;
-            let active_user = db::users::get_by_id(&env.db, code.user_id)
-                .await?
-                .is_some_and(|user| user.disabled_at.is_none());
-            let access = grant_access(&env.db, code.workspace_id, code.user_id).await?;
-            if !active_user
-                || grant.scopes.iter().any(|scope| {
-                    !OAuthScope::parse(scope).is_some_and(|scope| access.scopes.contains(&scope))
-                })
-            {
+            let proof = (|| {
+                let redirect =
+                    required(params.redirect_uri.as_deref(), "redirect_uri is required")?;
+                let verifier =
+                    required(params.code_verifier.as_deref(), "code_verifier is required")?;
+                let challenge = pkce_challenge(verifier).ok_or_else(OAuthError::invalid_grant)?;
+                Ok::<_, OAuthError>((redirect, challenge))
+            })();
+            let Some(code) =
+                oauth::get_granted_code(&env.db, &tokens::hash_text(code), app.id).await?
+            else {
+                proof?;
                 return Err(OAuthError::invalid_grant());
-            }
-
-            oauth::issue_tokens(
+            };
+            let grant = if code.used_at.is_none()
+                && let Ok((redirect, challenge)) = &proof
+                && code.redirect_uri == *redirect
+                && code.code_challenge == *challenge
+                && code.code_challenge_method == "S256"
+                && let Some(id) = code.grant_id
+            {
+                oauth::get_grant(&env.db, id)
+                    .await?
+                    .filter(|grant| grant.revoked_at.is_none())
+            } else {
+                None
+            };
+            let grant = if let Some(grant) = grant {
+                let active_user = db::users::get_by_id(&env.db, code.user_id)
+                    .await?
+                    .is_some_and(|user| user.disabled_at.is_none());
+                let access = grant_access(&env.db, code.workspace_id, code.user_id).await?;
+                (active_user
+                    && grant.scopes.iter().all(|scope| {
+                        OAuthScope::parse(scope).is_some_and(|scope| access.scopes.contains(&scope))
+                    }))
+                .then_some(grant)
+            } else {
+                None
+            };
+            match oauth::exchange_granted_code(
                 &env.db,
-                grant.id,
+                code.id,
+                app.id,
+                grant.is_some(),
                 &access_hash,
                 access_expires_at,
                 &refresh_hash,
                 refresh_expires_at,
             )
-            .await?;
-            (grant.scopes, true)
+            .await?
+            {
+                oauth::CodeExchange::Issued => {
+                    (grant.ok_or_else(OAuthError::invalid_grant)?.scopes, true)
+                }
+                oauth::CodeExchange::Replayed => return Err(OAuthError::invalid_grant()),
+                oauth::CodeExchange::Invalid => {
+                    proof?;
+                    return Err(OAuthError::invalid_grant());
+                }
+            }
         }
         "refresh_token" => {
             let refresh = required(params.refresh_token.as_deref(), "refresh_token is required")?;
