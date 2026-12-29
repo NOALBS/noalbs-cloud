@@ -97,12 +97,12 @@ async fn app_lifecycle_update_secret_rotation_and_disable(pool: PgPool) {
     // Non-owner cannot update or rotate secret.
     let updated_redirects = vec!["https://app.example/cb2".to_owned()];
     let update = UpdateOAuthApp {
-        name: "Renamed",
-        description: "Updated",
-        website_url: None,
-        privacy_policy_url: None,
-        contact_email: None,
-        redirect_uris: &updated_redirects,
+        name: Some("Renamed"),
+        description: Some("Updated"),
+        website_url: Some(None),
+        privacy_policy_url: Some(None),
+        contact_email: Some(None),
+        redirect_uris: Some(&updated_redirects),
     };
     assert!(
         oauth::update_app(&pool, app_id, other, &update)

@@ -863,6 +863,57 @@ mod tests {
     }
 
     #[test]
+    fn v1_openapi_accepts_redacted_belabox_details() {
+        let v1 = serde_json::to_value(super::openapi()).unwrap();
+        let dashboard = serde_json::to_value(crate::app::openapi()).unwrap();
+        let schemas = &v1["components"]["schemas"];
+        let dashboard_schemas = &dashboard["components"]["schemas"];
+        for (name, fields) in [
+            (
+                "BelaboxDetails",
+                &[
+                    "wifi",
+                    "modems",
+                    "relay_servers",
+                    "relay_accounts",
+                    "result",
+                ][..],
+            ),
+            (
+                "BelaboxStreamSettings",
+                &[
+                    "relay_server",
+                    "relay_account",
+                    "srtla_address",
+                    "srtla_port",
+                ][..],
+            ),
+        ] {
+            let schema = &schemas[name];
+            let required = schema["required"].as_array().unwrap();
+            let full = &dashboard_schemas[name];
+            assert_eq!(schema["properties"], full["properties"], "{name}");
+            let expected: Vec<_> = full["required"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|field| !fields.contains(&field.as_str().unwrap()))
+                .collect();
+            assert_eq!(required.iter().collect::<Vec<_>>(), expected, "{name}");
+            for field in fields {
+                assert!(
+                    schema["properties"].get(field).is_some(),
+                    "missing {name}.{field}"
+                );
+                assert!(
+                    !required.contains(&json!(field)),
+                    "redacted {name}.{field} is required"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn v1_openapi_matches_scoped_route_table() {
         let v1_doc = super::openapi();
         let paths = &v1_doc.paths.paths;
