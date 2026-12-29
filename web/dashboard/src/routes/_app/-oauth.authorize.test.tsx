@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { api } from "@/api/client";
 import { OAuthAuthorizePage } from "./oauth.authorize";
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
@@ -18,6 +19,67 @@ const query =
 let normalizedSearch: string;
 
 afterEach(() => window.history.replaceState(null, "", "/"));
+
+it.each([true, false])(
+  "only follows server-provided error redirects (present: %s)",
+  async (redirect) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const queryClient = new QueryClient();
+    normalizedSearch = query.replace("=code", "=token");
+    window.history.replaceState(null, "", `/oauth/authorize${normalizedSearch}`);
+    const initialUrl = window.location.href;
+    const redirectUrl = `${initialUrl}#server-error`;
+    const get = vi.spyOn(api, "GET").mockResolvedValue({
+      error: {
+        error: redirect
+          ? {
+              code: "unsupported_response_type",
+              message: "Unsupported response",
+              redirect_url: redirectUrl,
+            }
+          : { code: "invalid_redirect_uri", message: "Unregistered redirect URI" },
+      },
+      response: new Response(null, { status: 400 }),
+    });
+
+    try {
+      await act(async () => {
+        root.render(
+          <I18nProvider i18n={i18n}>
+            <QueryClientProvider client={queryClient}>
+              <OAuthAuthorizePage />
+            </QueryClientProvider>
+          </I18nProvider>,
+        );
+      });
+      expect(get).toHaveBeenCalledWith(
+        "/oauth/authorize",
+        expect.objectContaining({
+          params: { query: expect.objectContaining({ response_type: "token" }) },
+        }),
+      );
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        if (redirect) {
+          expect(window.location.href).toBe(redirectUrl);
+          expect(host.querySelector('[role="alert"]')).toBeNull();
+        } else {
+          expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+            "Unregistered redirect URI",
+          );
+          expect(window.location.href).toBe(initialUrl);
+        }
+      });
+    } finally {
+      act(() => root.unmount());
+      queryClient.clear();
+      get.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  },
+);
 
 it("uses the browser's OAuth parameters instead of the router's normalized search", () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
