@@ -14,8 +14,8 @@ use crate::{error::Result, users::User};
 
 /// How long an authorization code stays exchangeable.
 pub const AUTH_CODE_TTL: TimeDelta = TimeDelta::seconds(60);
-/// How long an access token is valid.
-pub const ACCESS_TOKEN_TTL: TimeDelta = TimeDelta::hours(1);
+/// How long an access token is valid (4 hours).
+pub const ACCESS_TOKEN_TTL: TimeDelta = TimeDelta::hours(4);
 /// How long a refresh token stays valid without being used.
 pub const REFRESH_TOKEN_IDLE_TTL: TimeDelta = TimeDelta::days(90);
 
