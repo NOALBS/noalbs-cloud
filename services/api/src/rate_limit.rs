@@ -2,7 +2,9 @@
 //!
 //! | Limit | Key | Where |
 //! |---|---|---|
-//! | [`RateLimits::requests`] | client IP | every request ([`limit_requests`]), except Stripe's webhook |
+//! | [`RateLimits::requests`] | client IP | default budget ([`limit_requests`]) |
+//! | [`RateLimits::oauth_grants`] | OAuth grant | bearer requests under /v1 |
+//! | [`RateLimits::oauth_token`] | OAuth client ID + IP | token exchanges |
 //! | [`RateLimits::sign_in`] | client IP | OAuth sign-in/linking, dev login and device pairing |
 //! | [`RateLimits::outbound`] | user | stats probe, chatter lookup, Stripe Checkout/portal, stream-info updates, current metadata, categories and YouTube broadcasts |
 //! | [`RateLimits::exports`] | user | "Download my data" and its stream history (heavy reads) |
@@ -18,13 +20,14 @@ use std::{
     collections::HashMap,
     hash::Hash,
     net::{IpAddr, SocketAddr},
+    sync::Arc,
     sync::Mutex,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 use axum::{
-    extract::{ConnectInfo, Request, State},
-    http::{HeaderMap, HeaderName},
+    extract::{ConnectInfo, FromRef, Request, State},
+    http::{HeaderMap, HeaderName, HeaderValue},
     middleware::Next,
     response::{IntoResponse, Response},
 };
@@ -32,7 +35,11 @@ use common::shutdown::ShutdownHandler;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::{app::ApiState, routes::ApiError};
+use crate::{
+    app::ApiState,
+    permissions::{AuthEnv, BearerHeader, ResolvedBearer, bearer_header, has_bearer_header},
+    routes::{ApiError, oauth::cors},
+};
 
 pub const BUCKET: &str = "api-ratelimits";
 /// Longer than the slowest bucket takes to fill up again (wrong pairing codes).
@@ -67,6 +74,8 @@ pub struct RateLimits {
     /// Any request: generous, so a team on one address (or a carrier's NAT)
     /// never notices; it only stops floods.
     pub requests: Limiter<IpAddr>,
+    pub oauth_grants: Limiter<Uuid>,
+    pub oauth_token: Limiter<String>,
     /// Starting or finishing an OAuth sign-in (each calls the platform).
     pub sign_in: Limiter<IpAddr>,
     /// Requests that make us call another service for the user.
@@ -86,6 +95,8 @@ impl Default for RateLimits {
         Self {
             shared: None,
             requests: Limiter::new(600, Duration::from_millis(50)),
+            oauth_grants: Limiter::new(120, Duration::from_millis(500)),
+            oauth_token: Limiter::new(60, Duration::from_secs(1)),
             sign_in: Limiter::new(20, Duration::from_secs(6)),
             outbound: Limiter::new(20, Duration::from_secs(3)),
             exports: Limiter::new(5, Duration::from_secs(60)),
@@ -150,12 +161,52 @@ impl RateLimits {
     }
     fn prune(&self, now: Instant) {
         self.requests.prune(now);
+        self.oauth_grants.prune(now);
+        self.oauth_token.prune(now);
         self.sign_in.prune(now);
         self.outbound.prune(now);
         self.exports.prune(now);
         self.pairing_networks.prune(now);
         self.pairing_attempts.prune(now);
         self.pairing_failures.prune(now);
+    }
+
+    pub async fn oauth_grant(
+        &self,
+        grant_id: Uuid,
+    ) -> Result<(u32, u32, u64), (u32, u32, u64, Duration)> {
+        let limiter = &self.oauth_grants;
+        let local = || limiter.take(grant_id, Instant::now());
+        let balance = if let Some(store) = &self.shared {
+            let key = key_name("oauth-grants", &grant_id);
+            let shared = live::coordination::take_token_with_balance(
+                store,
+                &key,
+                limiter.capacity,
+                limiter.refill.mul_f64(limiter.capacity),
+                Duration::ZERO,
+            );
+            match tokio::time::timeout(Duration::from_millis(200), shared).await {
+                Ok(Ok(result)) => result.map(|bucket| bucket.tokens),
+                _ => local(),
+            }
+        } else {
+            local()
+        };
+        let limit = limiter.capacity as u32;
+        match balance {
+            Ok(tokens) => Ok((
+                limit,
+                tokens as u32,
+                reset_epoch(limiter.refill.mul_f64(limiter.capacity - tokens)),
+            )),
+            Err(wait) => Err((
+                limit,
+                0,
+                reset_epoch(limiter.refill.mul_f64(limiter.capacity - 1.0) + wait),
+                wait,
+            )),
+        }
     }
 
     /// Takes one of the user's outbound requests, or 429.
@@ -258,6 +309,10 @@ impl<K: Hash + Eq> Limiter<K> {
 
     /// Takes a token for `key`; `Err` says how long until one is back.
     pub fn check(&self, key: K, now: Instant) -> Result<(), Duration> {
+        self.take(key, now).map(|_| ())
+    }
+
+    fn take(&self, key: K, now: Instant) -> Result<f64, Duration> {
         let mut buckets = self
             .buckets
             .lock()
@@ -270,7 +325,7 @@ impl<K: Hash + Eq> Limiter<K> {
         bucket.at = now;
         if bucket.tokens >= 1.0 {
             bucket.tokens -= 1.0;
-            Ok(())
+            Ok(bucket.tokens)
         } else {
             Err(self.refill.mul_f64(1.0 - bucket.tokens))
         }
@@ -304,23 +359,140 @@ impl<K: Hash + Eq> Limiter<K> {
     }
 }
 
+fn reset_epoch(until_full: Duration) -> u64 {
+    let reset = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap_or_default()
+        + until_full;
+    reset.as_secs() + u64::from(reset.subsec_nanos() > 0)
+}
+
+#[derive(Clone)]
+pub(crate) struct RequestLimits {
+    pub(crate) limits: Arc<RateLimits>,
+    pub(crate) client_ip_header: Option<HeaderName>,
+}
+
+impl FromRef<ApiState> for RequestLimits {
+    fn from_ref(state: &ApiState) -> Self {
+        Self {
+            limits: state.limits.clone(),
+            client_ip_header: state.client_ip_header.clone(),
+        }
+    }
+}
+
+impl RequestLimits {
+    pub(crate) fn ip(&self, request: &Request) -> Option<IpAddr> {
+        let peer = request
+            .extensions()
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|ConnectInfo(address)| address.ip());
+        client_ip(request.headers(), self.client_ip_header.as_ref(), peer)
+    }
+
+    pub(crate) async fn oauth_token(
+        &self,
+        client_id: Option<&str>,
+        ip: Option<IpAddr>,
+    ) -> Result<(), Duration> {
+        let ip = ip.map_or_else(|| "unknown".to_owned(), |address| address.to_string());
+        let key = match client_id.filter(|id| !id.is_empty()) {
+            Some(id) => format!("{id}:{ip}"),
+            None => ip,
+        };
+        self.limits
+            .check("oauth-token", &self.limits.oauth_token, key)
+            .await
+    }
+}
+
+pub(crate) fn v1_layers<S>(
+    router: axum::Router<S>,
+    env: AuthEnv,
+    limits: Arc<RateLimits>,
+) -> axum::Router<S>
+where
+    S: Clone + Send + Sync + 'static,
+{
+    router
+        .fallback(|| async { axum::http::StatusCode::NOT_FOUND })
+        .layer(axum::middleware::from_fn_with_state(
+            (env, limits),
+            limit_oauth_grant,
+        ))
+        .layer(axum::middleware::from_fn(cors::allow))
+}
+
+async fn limit_oauth_grant(
+    State((env, limits)): State<(AuthEnv, Arc<RateLimits>)>,
+    mut request: Request,
+    next: Next,
+) -> Response {
+    let no_grant = |response| {
+        grant_headers(
+            response,
+            limits.oauth_grants.capacity as u32,
+            0,
+            reset_epoch(Duration::ZERO),
+        )
+    };
+    let token = match bearer_header(request.headers()) {
+        BearerHeader::Absent => return next.run(request).await,
+        BearerHeader::Malformed => return no_grant(next.run(request).await),
+        BearerHeader::Token(token) => token,
+    };
+    let active =
+        match db::oauth::lookup_active_access_token(&env.db, &common::tokens::hash_text(token))
+            .await
+        {
+            Ok(active) => active,
+            Err(error) => return no_grant(ApiError::from(error).into_response()),
+        };
+    let grant_id = active.as_ref().map(|token| token.grant_id);
+    request.extensions_mut().insert(ResolvedBearer(active));
+    let Some(grant_id) = grant_id else {
+        return no_grant(next.run(request).await);
+    };
+    let (limit, remaining, reset, response) = match limits.oauth_grant(grant_id).await {
+        Ok((limit, remaining, reset)) => (limit, remaining, reset, next.run(request).await),
+        Err((limit, remaining, reset, wait)) => (
+            limit,
+            remaining,
+            reset,
+            ApiError::rate_limited(wait).into_response(),
+        ),
+    };
+    grant_headers(response, limit, remaining, reset)
+}
+
+fn grant_headers(mut response: Response, limit: u32, remaining: u32, reset: u64) -> Response {
+    for (name, value) in [
+        ("x-ratelimit-limit", HeaderValue::from(limit)),
+        ("x-ratelimit-remaining", HeaderValue::from(remaining)),
+        ("x-ratelimit-reset", HeaderValue::from(reset)),
+    ] {
+        response.headers_mut().insert(name, value);
+    }
+    response
+}
+
 /// The per-IP limits, as middleware in front of every route.
-pub async fn limit_requests(
-    State(state): State<ApiState>,
+pub(crate) async fn limit_requests(
+    State(state): State<RequestLimits>,
     request: Request,
     next: Next,
 ) -> Response {
     let path = request.uri().path();
     // Stripe retries on its own and may send bursts; the signature guards it.
-    if path == "/billing/webhook" {
+    if path == "/billing/webhook"
+        || (cors::v1_path(path) && has_bearer_header(request.headers()))
+        || (cors::surface(path) && cors::is_preflight(&request))
+    {
         return next.run(request).await;
     }
 
-    let peer = request
-        .extensions()
-        .get::<ConnectInfo<SocketAddr>>()
-        .map(|ConnectInfo(address)| address.ip());
-    if let Some(ip) = client_ip(request.headers(), state.client_ip_header.as_ref(), peer) {
+    if let Some(ip) = state.ip(&request) {
         let now = Instant::now();
         let mut result = state.limits.requests.check(ip, now);
         if result.is_ok() && is_sign_in(path) {
@@ -340,7 +512,11 @@ pub async fn limit_requests(
                 .await;
         }
         if let Err(wait) = result {
-            return ApiError::rate_limited(wait).into_response();
+            let mut response = ApiError::rate_limited(wait).into_response();
+            if cors::surface(path) {
+                cors::headers(response.headers_mut());
+            }
+            return response;
         }
     }
 

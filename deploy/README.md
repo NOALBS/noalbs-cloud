@@ -349,6 +349,7 @@ serves the app) and set up these routes on one domain:
 | Path | To | Notes |
 |---|---|---|
 | `/api/*` | `api:12000` | **Strip the `/api` prefix.** `GET …/live` is server-sent events: don't buffer it. |
+| `/.well-known/oauth-authorization-server` | `api:12000` | OAuth discovery. Preserve the path. |
 | `/link` | `obs-link:11000` | WebSocket (upgrade headers). Connections stay open for as long as OBS runs. |
 | `/moblin/*` | `obs-link:11000` | WebSocket, like `/link`: Moblin's remote control (optional). |
 | `/chat/webhooks/*` | `chat:13000` | Kick's chat webhooks. Any chat instance. |
@@ -365,6 +366,10 @@ location /api/ {
     proxy_http_version 1.1;
     proxy_buffering off;                   # live data (server-sent events)
     proxy_read_timeout 1h;
+    proxy_set_header Host $host;
+}
+location = /.well-known/oauth-authorization-server {
+    proxy_pass http://api:12000;
     proxy_set_header Host $host;
 }
 location = /link {

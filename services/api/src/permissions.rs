@@ -513,7 +513,7 @@ impl WorkspaceAccess {
     }
 
     async fn extract_bearer(
-        parts: &Parts,
+        parts: &mut Parts,
         db: &db::DbPool,
         workspace_id: Uuid,
         permission: WorkspacePermission,
@@ -531,10 +531,13 @@ impl WorkspaceAccess {
             ));
         };
 
-        let token_hash = common::tokens::hash_text(token);
-        let active = db::oauth::lookup_active_access_token(db, &token_hash)
-            .await?
-            .ok_or_else(|| ApiError::unauthorized("Invalid or expired access token"))?;
+        let active = match parts.extensions.remove::<ResolvedBearer>() {
+            Some(ResolvedBearer(active)) => active,
+            None => {
+                db::oauth::lookup_active_access_token(db, &common::tokens::hash_text(token)).await?
+            }
+        }
+        .ok_or_else(|| ApiError::unauthorized("Invalid or expired access token"))?;
         let mut user = active.user;
         record_on_request("user.id", user.id);
 
@@ -880,7 +883,7 @@ fn suspension_message(member: &db::workspaces::MemberAccess) -> Option<String> {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-enum BearerHeader<'a> {
+pub(crate) enum BearerHeader<'a> {
     Absent,
     Malformed,
     Token(&'a str),
@@ -890,7 +893,10 @@ pub(crate) fn has_bearer_header(headers: &HeaderMap) -> bool {
     !matches!(bearer_header(headers), BearerHeader::Absent)
 }
 
-fn bearer_header(headers: &HeaderMap) -> BearerHeader<'_> {
+#[derive(Clone)]
+pub(crate) struct ResolvedBearer(pub(crate) Option<db::oauth::ActiveAccessToken>);
+
+pub(crate) fn bearer_header(headers: &HeaderMap) -> BearerHeader<'_> {
     let Some(raw) = headers.get(header::AUTHORIZATION) else {
         return BearerHeader::Absent;
     };
