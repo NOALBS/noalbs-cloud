@@ -1454,7 +1454,7 @@ async fn manages_only_owned_apps_and_returns_secrets_once(pool: PgPool) {
 async fn overlapping_app_patches_preserve_disjoint_fields(pool: PgPool) {
     let f = Fixture::new(&pool).await;
     let path = format!("/oauth/apps/{}", f.app.id);
-    let left = json!({"name": "Renamed app", "contact_email": "dev+oauth@example.com"});
+    let left = json!({"name": "Renamed app", "contact_email": "josé+oauth@bücher.de"});
     let right =
         json!({"description": "Changed independently", "website_url": "https://example.com"});
     let mut lock = pool.begin().await.unwrap();
@@ -1493,7 +1493,7 @@ async fn overlapping_app_patches_preserve_disjoint_fields(pool: PgPool) {
     let final_app = ok(f.manage(GET, &path, &f.cookie, None).await).await;
     assert_eq!(final_app["name"], "Renamed app");
     assert_eq!(final_app["description"], "Changed independently");
-    assert_eq!(final_app["contact_email"], "dev+oauth@example.com");
+    assert_eq!(final_app["contact_email"], "josé+oauth@bücher.de");
     assert_eq!(final_app["website_url"], "https://example.com");
 }
 
