@@ -4771,12 +4771,12 @@ export interface components {
             subject?: string | null;
         };
         AuthorizeRequest: {
-            client_id: string;
-            code_challenge: string;
-            code_challenge_method: string;
-            redirect_uri: string;
-            response_type: string;
-            scope: string;
+            client_id?: string | null;
+            code_challenge?: string | null;
+            code_challenge_method?: string | null;
+            redirect_uri?: string | null;
+            response_type?: string | null;
+            scope?: string | null;
             state?: string | null;
         };
         AuthorizedChannel: {
@@ -5924,6 +5924,8 @@ export interface components {
             code: string;
             /** @description Human-readable description of the error. */
             message: string;
+            /** @description OAuth client redirect, present only after the client and redirect URI are validated. */
+            redirect_url?: string | null;
         };
         /** @description What happened, with the details the activity feed shows. */
         EventDetail: {
@@ -11643,14 +11645,14 @@ export interface operations {
     };
     authorize: {
         parameters: {
-            query: {
-                client_id: string;
-                redirect_uri: string;
-                scope: string;
+            query?: {
+                client_id?: string;
+                redirect_uri?: string;
+                scope?: string;
                 state?: string;
-                code_challenge: string;
-                code_challenge_method: string;
-                response_type: string;
+                code_challenge?: string;
+                code_challenge_method?: string;
+                response_type?: string;
             };
             header?: never;
             path?: never;
