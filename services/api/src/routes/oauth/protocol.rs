@@ -111,7 +111,7 @@ impl OAuthError {
     fn rate_limited(wait: Duration) -> Self {
         Self {
             status: StatusCode::TOO_MANY_REQUESTS,
-            error: "temporarily_unavailable",
+            error: "slow_down",
             description: "Too many token requests; try again later",
             challenge: None,
             retry_after: Some(wait.as_secs() + u64::from(wait.subsec_nanos() > 0)),

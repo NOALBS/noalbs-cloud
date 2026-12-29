@@ -633,7 +633,7 @@ async fn exhausted_token_budget_blocks_before_client_lookup(pool: PgPool) {
     oauth_error(
         blocked,
         StatusCode::TOO_MANY_REQUESTS,
-        "temporarily_unavailable",
+        "slow_down",
     )
     .await;
 }
@@ -684,7 +684,7 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
     oauth_error(
         exhausted,
         StatusCode::TOO_MANY_REQUESTS,
-        "temporarily_unavailable",
+        "slow_down",
     )
     .await;
 
@@ -712,7 +712,7 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
     oauth_error(
         next_unknown,
         StatusCode::TOO_MANY_REQUESTS,
-        "temporarily_unavailable",
+        "slow_down",
     )
     .await;
     let no_client = f
@@ -725,7 +725,7 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
     oauth_error(
         no_client,
         StatusCode::TOO_MANY_REQUESTS,
-        "temporarily_unavailable",
+        "slow_down",
     )
     .await;
 }
