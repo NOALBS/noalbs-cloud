@@ -1099,23 +1099,10 @@ pub async fn lookup_active_access_token(
 
 /// Checks an access token without changing the token's or grant's last-used time.
 pub async fn is_access_token_active(pool: &PgPool, token_id: Uuid) -> Result<bool> {
-    check_access_token(pool, token_id, None).await
+    check_access_token(pool, token_id).await
 }
 
-/// Also verifies that the token's grant still covers an existing switcher.
-pub async fn is_access_token_active_for_switcher(
-    pool: &PgPool,
-    token_id: Uuid,
-    switcher_id: Uuid,
-) -> Result<bool> {
-    check_access_token(pool, token_id, Some(switcher_id)).await
-}
-
-async fn check_access_token(
-    pool: &PgPool,
-    token_id: Uuid,
-    switcher_id: Option<Uuid>,
-) -> Result<bool> {
+async fn check_access_token(pool: &PgPool, token_id: Uuid) -> Result<bool> {
     Ok(sqlx::query_scalar(
         "
         SELECT EXISTS (
@@ -1131,19 +1118,70 @@ async fn check_access_token(
               AND g.revoked_at IS NULL
               AND a.disabled_at IS NULL
               AND u.disabled_at IS NULL
-              AND ($2::uuid IS NULL OR EXISTS (
+        )
+        ",
+    )
+    .bind(token_id)
+    .fetch_one(pool)
+    .await?)
+}
+
+/// Whether a connection opened with `token_id` under `grant_id` may stay open on
+/// `switcher_id`. The token's expiry doesn't end it: the grant, its app and user
+/// must be active, the grant must still cover the switcher, the user must still
+/// be allowed to use apps on the workspace's switchers, the token must not be revoked, and the grant must still have a usable token
+/// (revoking its refresh token leaves none).
+pub async fn is_grant_active_for_switcher(
+    pool: &PgPool,
+    grant_id: Uuid,
+    token_id: Uuid,
+    switcher_id: Uuid,
+) -> Result<bool> {
+    Ok(sqlx::query_scalar(
+        "
+        SELECT EXISTS (
+            SELECT 1
+            FROM oauth_grants AS g
+            JOIN oauth_apps AS a ON a.id = g.app_id
+            JOIN users AS u ON u.id = g.user_id
+            JOIN switchers AS s ON s.id = $3 AND s.workspace_id = g.workspace_id
+            JOIN workspaces AS w ON w.id = g.workspace_id
+            WHERE g.id = $1
+              AND g.revoked_at IS NULL
+              AND a.disabled_at IS NULL
+              AND u.disabled_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM oauth_tokens AS t
+                  WHERE t.id = $2 AND t.revoked_at IS NOT NULL
+              )
+              AND EXISTS (
+                  SELECT 1 FROM oauth_tokens AS t
+                  WHERE t.grant_id = g.id AND t.revoked_at IS NULL
+                    AND t.rotated_at IS NULL AND t.expires_at > now()
+              )
+              AND (g.all_switchers OR EXISTS (
                   SELECT 1
-                  FROM switchers AS s
-                  WHERE s.id = $2 AND s.workspace_id = g.workspace_id
-                    AND (g.all_switchers OR EXISTS (
-                        SELECT 1
-                        FROM oauth_grant_switchers AS gs
-                        WHERE gs.grant_id = g.id AND gs.switcher_id = s.id
-                    ))
+                  FROM oauth_grant_switchers AS gs
+                  WHERE gs.grant_id = g.id AND gs.switcher_id = s.id
+              ))
+              AND (EXISTS (
+                  SELECT 1
+                  FROM workspace_members AS m
+                  JOIN workspace_role_permissions AS p ON p.role = m.role
+                  WHERE m.workspace_id = w.id AND m.user_id = g.user_id
+                    AND p.permission = 'switcher.view'
+                    AND (NOT w.apps_admins_only OR m.role IN ('owner', 'admin'))
+              ) OR EXISTS (
+                  SELECT 1
+                  FROM organization_members AS m
+                  JOIN organization_role_permissions AS p ON p.role = m.role
+                  WHERE m.organization_id = w.organization_id AND m.user_id = g.user_id
+                    AND p.permission = 'switcher.view'
               ))
         )
         ",
     )
+    .bind(grant_id)
     .bind(token_id)
     .bind(switcher_id)
     .fetch_one(pool)

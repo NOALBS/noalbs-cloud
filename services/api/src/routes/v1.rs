@@ -411,7 +411,7 @@ fn describe_operation(path: &str, operation: &mut Operation) {
         return;
     };
     let mut content = Content::new(Some(ObjectBuilder::new().schema_type(Type::String).build()));
-    response.description = "Server-sent events with JSON in each data field. See x-sse-events for payload schemas. The stream closes when OAuth access ends. Opening or reconnecting costs one request from the grant budget; events and keepalives do not count.".into();
+    response.description = "Server-sent events with JSON in each data field. See x-sse-events for payload schemas. The stream stays open after the access token expires and closes when the grant is revoked, the app is disabled, or the user loses access to the switcher. Opening or reconnecting costs one request from the grant budget; events and keepalives do not count.".into();
     let payloads = serde_json::Value::Object(
         events
             .iter()
@@ -1304,10 +1304,11 @@ mod tests {
         RevokeGrant,
         DisableApp,
         RemoveSwitcher,
+        RemoveMember,
     }
 
     #[sqlx::test(migrator = "db::MIGRATOR")]
-    async fn v1_sse_ends_on_expiry_or_lost_access(pool: PgPool) {
+    async fn v1_sse_outlives_the_token_and_ends_on_lost_access(pool: PgPool) {
         use std::time::Duration as StdDuration;
         use tokio::time::timeout;
 
@@ -1342,6 +1343,7 @@ mod tests {
             SseStop::RevokeGrant,
             SseStop::DisableApp,
             SseStop::RemoveSwitcher,
+            SseStop::RemoveMember,
         ] {
             let app = create_app(&pool, owner, &format!("{scenario:?}")).await;
             let grant = db::oauth::create_or_replace_grant(
@@ -1359,7 +1361,7 @@ mod tests {
             let expires = matches!(scenario, SseStop::Expires);
             let expiry = Utc::now()
                 + if expires {
-                    Duration::seconds(2)
+                    Duration::seconds(1)
                 } else {
                     db::oauth::ACCESS_TOKEN_TTL
                 };
@@ -1367,6 +1369,16 @@ mod tests {
                 db::oauth::issue_access_token(&pool, grant.id, &tokens::hash_text(&raw), expiry)
                     .await
                     .unwrap();
+            let refresh_hash = tokens::hash_text(&format!("refresh {scenario:?}"));
+            sqlx::query(
+                "INSERT INTO oauth_tokens (grant_id, token_kind, token_hash, expires_at)
+                 VALUES ($1, 'refresh', $2, now() + interval '90 days')",
+            )
+            .bind(grant.id)
+            .bind(&refresh_hash)
+            .execute(&pool)
+            .await
+            .unwrap();
             assert!(
                 db::oauth::is_access_token_active(&pool, token.id)
                     .await
@@ -1380,7 +1392,7 @@ mod tests {
                     .unwrap();
             assert_eq!(last_used, None);
 
-            let is_live = matches!(scenario, SseStop::Expires | SseStop::RemoveSwitcher);
+            let is_live = matches!(scenario, SseStop::RemoveSwitcher);
             let mut response = timeout(
                 StdDuration::from_secs(5),
                 client
@@ -1443,7 +1455,23 @@ mod tests {
             };
 
             match scenario {
-                SseStop::Expires => {}
+                SseStop::Expires => {
+                    tokio::time::sleep((expiry - Utc::now()).to_std().unwrap_or_default()).await;
+                    assert!(db::oauth::delete_expired_tokens(&pool).await.unwrap() >= 1);
+                    assert!(
+                        timeout(StdDuration::from_millis(300), response.chunk())
+                            .await
+                            .is_err(),
+                        "stream closed when its token expired"
+                    );
+                    // The app revoking its refresh token ends the stream, although
+                    // the access token row it was opened with is already gone.
+                    assert!(
+                        db::oauth::revoke_token_by_hash(&pool, app.id, &refresh_hash)
+                            .await
+                            .unwrap()
+                    );
+                }
                 SseStop::RevokeGrant => {
                     assert!(
                         db::oauth::revoke_grant(&pool, grant.id, "test")
@@ -1467,18 +1495,19 @@ mod tests {
                             .unwrap();
                     assert_eq!(removed.rows_affected(), 1);
                 }
+                SseStop::RemoveMember => {
+                    assert!(
+                        db::workspaces::remove_member(&pool, workspace, owner)
+                            .await
+                            .unwrap()
+                    );
+                }
             }
             timeout(StdDuration::from_secs(4), async {
                 while response.chunk().await.unwrap().is_some() {}
             })
             .await
             .unwrap_or_else(|_| panic!("{scenario:?}: SSE did not close"));
-            if expires {
-                assert!(
-                    Utc::now() >= expiry - Duration::milliseconds(5),
-                    "stream ended before expiry"
-                );
-            }
             if let Some(traffic) = traffic {
                 traffic.abort();
             }
@@ -1486,8 +1515,18 @@ mod tests {
                 db::oauth::is_access_token_active(&pool, token.id)
                     .await
                     .unwrap(),
-                matches!(scenario, SseStop::RemoveSwitcher),
+                matches!(scenario, SseStop::RemoveSwitcher | SseStop::RemoveMember),
             );
+            if matches!(scenario, SseStop::RemoveMember) {
+                db::workspaces::add_member(
+                    &pool,
+                    workspace,
+                    owner,
+                    db::workspaces::WorkspaceRoleEnum::Owner,
+                )
+                .await
+                .unwrap();
+            }
         }
 
         let app = create_app(&pool, owner, "Query string").await;
