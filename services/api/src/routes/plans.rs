@@ -367,10 +367,9 @@ pub(crate) struct PublicWorkspacePlanDto {
 }
 
 impl PublicWorkspacePlanDto {
-    fn new(plan: db::plans::Plan, workspace: &db::workspaces::Workspace, via: Via) -> Self {
-        let hides_pool_limit = via == Via::Member
-            && workspace.organization_id.is_some()
-            && workspace.switcher_allocation.is_none();
+    fn new(workspace: db::plans::WorkspacePlan, via: Via) -> Self {
+        let plan = workspace.plan;
+        let hides_pool_limit = via == Via::Member && workspace.uses_organization_pool;
         Self {
             code: plan.code,
             name: plan.name,
@@ -393,15 +392,10 @@ pub(crate) async fn workspace_plan_v1(
     authorized: WorkspaceAuthorized<AccountView, ScopeWorkspaceRead>,
 ) -> ApiResult<Json<PublicWorkspacePlanDto>> {
     let access = authorized.into_access();
-    let workspace = db::workspaces::get_by_id(&state.db, access.workspace_id)
+    let workspace = db::plans::for_workspace_with_settings(&state.db, access.workspace_id)
         .await?
         .ok_or_else(|| ApiError::not_found("Workspace not found"))?;
-    let plan = db::plans::for_workspace(&state.db, access.workspace_id)
-        .await?
-        .ok_or_else(|| ApiError::not_found("Workspace not found"))?;
-    Ok(Json(PublicWorkspacePlanDto::new(
-        plan, &workspace, access.via,
-    )))
+    Ok(Json(PublicWorkspacePlanDto::new(workspace, access.via)))
 }
 
 #[cfg(test)]
@@ -412,21 +406,6 @@ mod tests {
 
     #[test]
     fn public_plan_only_serializes_entitlements_and_app_setting() {
-        let now = chrono::Utc::now();
-        let workspace = db::workspaces::Workspace {
-            id: Uuid::new_v4(),
-            created_by: None,
-            name: "Client".into(),
-            url_slug: "client".into(),
-            stripe_customer_id: Some("stripe-customer".into()),
-            plan_code: "hosted".into(),
-            needs_payment_method: true,
-            organization_id: Some(Uuid::new_v4()),
-            switcher_allocation: None,
-            apps_admins_only: true,
-            created_at: now,
-            updated_at: now,
-        };
         let plan = db::plans::Plan {
             id: Uuid::new_v4(),
             code: "hosted".into(),
@@ -442,14 +421,64 @@ mod tests {
             custom_chat_bot: false,
         };
 
-        for (via, max_switchers) in [(Via::Member, None), (Via::Organization, Some(14))] {
+        for (via, uses_organization_pool, max_switchers) in [
+            (Via::Member, true, None),
+            (Via::Member, false, Some(14)),
+            (Via::Organization, true, Some(14)),
+        ] {
+            let workspace = db::plans::WorkspacePlan {
+                plan: plan.clone(),
+                uses_organization_pool,
+                apps_admins_only: true,
+            };
             assert_eq!(
-                serde_json::to_value(PublicWorkspacePlanDto::new(plan.clone(), &workspace, via))
-                    .unwrap(),
+                serde_json::to_value(PublicWorkspacePlanDto::new(workspace, via)).unwrap(),
                 json!({"code":"hosted", "name":"Hosted", "max_switchers":max_switchers,
                        "max_stream_servers":3, "max_members":5, "history_days":7,
                        "custom_chat_bot":false, "apps_admins_only":true})
             );
         }
+    }
+
+    #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn public_plan_uses_allocation_and_effective_limit_from_the_same_read(
+        pool: sqlx::PgPool,
+    ) {
+        let owner = db::users::create(&pool).await.unwrap().id;
+        let org = db::organizations::create(
+            &pool,
+            "Host",
+            "host",
+            db::organizations::Limits {
+                max_switchers: 14,
+                max_stream_servers: 3,
+                max_workspace_members: 5,
+                history_days: 7,
+            },
+            owner,
+        )
+        .await
+        .unwrap();
+        for (slug, allocation) in [("pooled", None), ("allocated", Some(2))] {
+            let workspace =
+                db::organizations::create_client(&pool, org.id, owner, slug, slug, allocation)
+                    .await
+                    .unwrap();
+            let snapshot = db::plans::for_workspace_with_settings(&pool, workspace.id)
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(snapshot.plan.max_switchers, allocation.unwrap_or(14));
+            assert_eq!(
+                PublicWorkspacePlanDto::new(snapshot, Via::Member).max_switchers,
+                allocation
+            );
+        }
+        assert!(
+            db::plans::for_workspace_with_settings(&pool, Uuid::new_v4())
+                .await
+                .unwrap()
+                .is_none()
+        );
     }
 }
