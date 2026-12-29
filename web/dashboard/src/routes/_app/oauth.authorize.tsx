@@ -3,8 +3,8 @@ import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
-import { useState } from "react";
-import { api, unwrap } from "@/api/client";
+import { useEffect, useState } from "react";
+import { api, ApiRequestError, unwrap } from "@/api/client";
 import { oauthConsentQuery } from "@/api/queries";
 import type { components } from "@/api/schema";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,14 @@ function ConsentError({ message }: { message: string }) {
 
 function Authorization({ request }: { request: Request }) {
   const consent = useQuery(oauthConsentQuery(request));
-  if (consent.isError) return <ConsentError message={errorMessage(consent.error)} />;
+  const redirectUrl =
+    consent.error instanceof ApiRequestError ? consent.error.redirectUrl : undefined;
+  useEffect(() => {
+    if (redirectUrl) window.location.assign(redirectUrl);
+  }, [redirectUrl]);
+
+  if (consent.isError && !redirectUrl)
+    return <ConsentError message={errorMessage(consent.error)} />;
   if (!consent.data)
     return (
       <p role="status">

@@ -33,22 +33,14 @@ export function parseAuthorizeRequest(
 ): components["schemas"]["AuthorizeRequest"] | null {
   const params = new URLSearchParams(search);
   if (
-    authorizeParams.some((name) => params.getAll(name).length !== 1) ||
+    authorizeParams.some((name) => params.getAll(name).length > 1) ||
     params.getAll("state").length > 1
   ) {
     return null;
   }
   const [client_id, redirect_uri, scope, code_challenge, code_challenge_method, response_type] =
-    authorizeParams.map((name) => params.get(name) ?? "");
-  if (
-    !client_id ||
-    !redirect_uri ||
-    !scope ||
-    !code_challenge ||
-    code_challenge_method !== "S256" ||
-    response_type !== "code"
-  )
-    return null;
+    authorizeParams.map((name) => params.get(name) ?? undefined);
+  if (!client_id || !redirect_uri) return null;
   return {
     client_id,
     redirect_uri,
