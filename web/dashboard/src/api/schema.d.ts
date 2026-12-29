@@ -1182,6 +1182,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oauth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organization-invites/{token}": {
         parameters: {
             query?: never;
@@ -4771,12 +4787,12 @@ export interface components {
             subject?: string | null;
         };
         AuthorizeRequest: {
-            client_id: string;
-            code_challenge: string;
-            code_challenge_method: string;
-            redirect_uri: string;
-            response_type: string;
-            scope: string;
+            client_id?: string | null;
+            code_challenge?: string | null;
+            code_challenge_method?: string | null;
+            redirect_uri?: string | null;
+            response_type?: string | null;
+            scope?: string | null;
             state?: string | null;
         };
         AuthorizedChannel: {
@@ -5924,6 +5940,8 @@ export interface components {
             code: string;
             /** @description Human-readable description of the error. */
             message: string;
+            /** @description OAuth client redirect, present only after the client and redirect URI are validated. */
+            redirect_url?: string | null;
         };
         /** @description What happened, with the details the activity feed shows. */
         EventDetail: {
@@ -11646,14 +11664,14 @@ export interface operations {
     };
     authorize: {
         parameters: {
-            query: {
-                client_id: string;
-                redirect_uri: string;
-                scope: string;
+            query?: {
+                client_id?: string;
+                redirect_uri?: string;
+                scope?: string;
                 state?: string;
-                code_challenge: string;
-                code_challenge_method: string;
-                response_type: string;
+                code_challenge?: string;
+                code_challenge_method?: string;
+                response_type?: string;
             };
             header?: never;
             path?: never;
@@ -11802,6 +11820,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
+            };
+        };
+    };
+    token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Token exchange succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token request rate limit exceeded; the OAuth error is slow_down and Retry-After gives the wait in seconds */
+            429: {
+                headers: {
+                    /** @description Seconds until another request can be attempted */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

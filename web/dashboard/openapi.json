@@ -3491,7 +3491,7 @@
           {
             "name": "client_id",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3499,7 +3499,7 @@
           {
             "name": "redirect_uri",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3507,7 +3507,7 @@
           {
             "name": "scope",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3523,7 +3523,7 @@
           {
             "name": "code_challenge",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3531,7 +3531,7 @@
           {
             "name": "code_challenge_method",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3539,7 +3539,7 @@
           {
             "name": "response_type",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3718,6 +3718,32 @@
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/token": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "token",
+        "responses": {
+          "200": {
+            "description": "Token exchange succeeded"
+          },
+          "429": {
+            "description": "Token request rate limit exceeded; the OAuth error is slow_down and Retry-After gives the wait in seconds",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds until another request can be attempted"
               }
             }
           }
@@ -17610,32 +17636,42 @@
       },
       "AuthorizeRequest": {
         "type": "object",
-        "required": [
-          "client_id",
-          "redirect_uri",
-          "scope",
-          "code_challenge",
-          "code_challenge_method",
-          "response_type"
-        ],
         "properties": {
           "client_id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "code_challenge": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "code_challenge_method": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "redirect_uri": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "response_type": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "scope": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "state": {
             "type": [
@@ -21307,6 +21343,13 @@
           "message": {
             "type": "string",
             "description": "Human-readable description of the error."
+          },
+          "redirect_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "OAuth client redirect, present only after the client and redirect URI are validated."
           }
         }
       },

@@ -36,13 +36,13 @@ pub fn consent_openapi() -> OpenApiRouter<ApiState> {
 #[derive(Deserialize, IntoParams, ToSchema)]
 #[into_params(parameter_in = Query)]
 pub(super) struct AuthorizeRequest {
-    client_id: String,
-    redirect_uri: String,
-    scope: String,
+    client_id: Option<String>,
+    redirect_uri: Option<String>,
+    scope: Option<String>,
     state: Option<String>,
-    code_challenge: String,
-    code_challenge_method: String,
-    response_type: String,
+    code_challenge: Option<String>,
+    code_challenge_method: Option<String>,
+    response_type: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -136,23 +136,52 @@ async fn app_redirect(
 
 impl AuthorizeRequest {
     async fn validate(&self, db: &db::DbPool) -> ApiResult<(OAuthApp, Url, Vec<OAuthScope>)> {
-        let (app, url) = app_redirect(db, &self.client_id, &self.redirect_uri).await?;
-        if self.response_type != "code" {
+        let (app, url) = app_redirect(
+            db,
+            self.client_id.as_deref().unwrap_or_default(),
+            self.redirect_uri.as_deref().unwrap_or_default(),
+        )
+        .await?;
+        let requested = self.requested_scopes().map_err(|error| {
+            let redirect_url = redirect_url(
+                url.clone(),
+                "error",
+                error.code(),
+                Some(error.message()),
+                self.state.as_deref(),
+            );
+            error.with_redirect_url(redirect_url)
+        })?;
+        Ok((app, url, requested))
+    }
+
+    fn requested_scopes(&self) -> ApiResult<Vec<OAuthScope>> {
+        let response_type = self
+            .response_type
+            .as_deref()
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| ApiError::bad_request("invalid_request", "response_type is required"))?;
+        if response_type != "code" {
             return Err(ApiError::bad_request(
                 "unsupported_response_type",
                 "Only response_type=code is supported",
             ));
         }
-        if self.code_challenge_method != "S256" || !valid_challenge(&self.code_challenge) {
+        if self.code_challenge_method.as_deref() != Some("S256")
+            || !self.code_challenge.as_deref().is_some_and(valid_challenge)
+        {
             return Err(ApiError::bad_request(
                 "invalid_request",
                 "A valid S256 code challenge is required",
             ));
         }
-        let scopes = scopes(&self.scope).ok_or_else(|| {
+        let scope = self
+            .scope
+            .as_deref()
+            .ok_or_else(|| ApiError::bad_request("invalid_request", "scope is required"))?;
+        scopes(scope).ok_or_else(|| {
             ApiError::bad_request("invalid_scope", "At least one supported scope is required")
-        })?;
-        Ok((app, url, scopes))
+        })
     }
 }
 
@@ -214,7 +243,7 @@ pub(super) async fn authorize(
         },
         requested_scopes,
         state: request.state,
-        redirect_uri: request.redirect_uri,
+        redirect_uri: request.redirect_uri.unwrap_or_default(),
         workspaces,
     }))
 }
@@ -295,8 +324,16 @@ pub(super) async fn approve(
             app_id: app.id,
             user_id: user.id(),
             workspace_id: request.workspace_id,
-            redirect_uri: &request.authorize.redirect_uri,
-            code_challenge: &request.authorize.code_challenge,
+            redirect_uri: request
+                .authorize
+                .redirect_uri
+                .as_deref()
+                .unwrap_or_default(),
+            code_challenge: request
+                .authorize
+                .code_challenge
+                .as_deref()
+                .unwrap_or_default(),
             scopes: &granted_scopes,
             all_switchers: request.all_switchers,
             switcher_ids: &switcher_ids,
@@ -331,15 +368,28 @@ pub(super) async fn deny(
     ))
 }
 
-fn redirect(mut url: Url, key: &str, value: &str, state: Option<&str>) -> Json<ConsentRedirect> {
+fn redirect(url: Url, key: &str, value: &str, state: Option<&str>) -> Json<ConsentRedirect> {
+    Json(ConsentRedirect {
+        redirect_url: redirect_url(url, key, value, None, state),
+    })
+}
+
+fn redirect_url(
+    mut url: Url,
+    key: &str,
+    value: &str,
+    description: Option<&str>,
+    state: Option<&str>,
+) -> String {
     {
         let mut query = url.query_pairs_mut();
         query.append_pair(key, value);
+        if let Some(description) = description {
+            query.append_pair("error_description", description);
+        }
         if let Some(state) = state {
             query.append_pair("state", state);
         }
     }
-    Json(ConsentRedirect {
-        redirect_url: url.into(),
-    })
+    url.into()
 }
