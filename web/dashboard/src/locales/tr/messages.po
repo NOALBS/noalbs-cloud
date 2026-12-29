@@ -3712,6 +3712,10 @@ msgstr "Geliştirici girişi"
 msgid "Developer apps"
 msgstr ""
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer docs"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 msgid "Device removed"
 msgstr "Cihaz kaldırıldı"
