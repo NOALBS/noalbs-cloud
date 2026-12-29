@@ -1832,6 +1832,10 @@ msgstr ""
 msgid "App name"
 msgstr ""
 
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "App owner"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "App privacy policy"
 msgstr ""
@@ -2401,6 +2405,7 @@ msgstr "Retrait impossible : {blockedBy}"
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/admin/organizations/index.tsx
 #: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
@@ -2860,6 +2865,7 @@ msgstr "Shards du conduit"
 msgid "Confidential (server with a client secret)"
 msgstr ""
 
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/oauth.apps.tsx
 msgid "Confidential client"
 msgstr ""
@@ -3718,9 +3724,18 @@ msgstr "Appareils"
 msgid "Disable"
 msgstr "Désactiver"
 
+#. placeholder {0}: app.name
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Disable {0}?"
+msgstr ""
+
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Disable account…"
 msgstr "Désactiver le compte…"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Disable app"
+msgstr ""
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Disable this account?"
@@ -3728,10 +3743,16 @@ msgstr "Désactiver ce compte ?"
 
 #: src/components/live/server-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
 msgid "Disabled"
 msgstr "Désactivé"
+
+#. placeholder {0}: formatDate(app.disabled_at)
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Disabled {0}:"
+msgstr ""
 
 #: src/lib/admin.ts
 msgid "Disabled {target}"
@@ -3982,6 +4003,11 @@ msgstr "Activer"
 msgid "Enable {0}"
 msgstr "Activer {0}"
 
+#. placeholder {0}: app.name
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Enable {0}?"
+msgstr ""
+
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable account"
 msgstr "Activer le compte"
@@ -3989,6 +4015,10 @@ msgstr "Activer le compte"
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Enable Aitum Multistream controls"
 msgstr "Activer les commandes d’Aitum Multistream"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Enable app"
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Enable stream editing"
@@ -4007,6 +4037,7 @@ msgid "enabled"
 msgstr "activé"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 msgid "Enabled"
 msgstr "Activé"
 
@@ -5476,6 +5507,7 @@ msgstr "Charger plus ancien"
 msgid "Load older streams"
 msgstr "Charger des streams plus anciens"
 
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/oauth.apps.tsx
 msgid "Loading apps…"
 msgstr ""
@@ -6394,6 +6426,10 @@ msgstr "Pas encore de bot {0}"
 msgid "No {0} user is called {1}."
 msgstr "Aucun utilisateur {0} ne s’appelle {1}."
 
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "No apps registered."
+msgstr ""
+
 #: src/routes/_app/oauth.apps.tsx
 msgid "No apps yet"
 msgstr ""
@@ -7128,6 +7164,11 @@ msgstr "Annonces"
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "now"
 msgstr "maintenant"
+
+#: src/components/admin/admin-shell.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "OAuth apps"
+msgstr ""
 
 #: src/components/connect-controls.tsx
 #: src/components/live/obs-stats-popover.tsx
@@ -8307,6 +8348,7 @@ msgstr "Programmes gérés par l’ordinateur Connect appairé."
 msgid "Public (browser, desktop or CLI)"
 msgstr ""
 
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/oauth.apps.tsx
 msgid "Public client"
 msgstr ""
@@ -8366,6 +8408,7 @@ msgstr "Récupération des sources de lecture depuis OBS…"
 
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 msgid "Reason"
 msgstr "Motif"
 
@@ -8515,6 +8558,10 @@ msgstr "Rafraîchir"
 
 #: src/routes/_app/oauth.apps.tsx
 msgid "Register and manage apps that connect to NOALBS Cloud."
+msgstr ""
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Registered apps"
 msgstr ""
 
 #: src/components/live/belabox-card.tsx
@@ -8925,6 +8972,10 @@ msgstr "Retournez dans l’app NOALBS Cloud Connect pour lancer un nouvel appair
 #: src/components/app-shell.tsx
 msgid "Review"
 msgstr "Examiner"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Review and moderate apps registered with NOALBS Cloud."
+msgstr ""
 
 #: src/components/connect-settings.tsx
 #: src/components/feed-shares-dialog.tsx
@@ -11402,6 +11453,10 @@ msgstr "Ce compte a été désactivé. Si vous pensez qu’il s’agit d’une e
 msgid "This alias is already used"
 msgstr "Cet alias est déjà utilisé"
 
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "This app can connect again. Existing connections that haven’t been revoked may work again."
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "This app can read your stream keys and stats URLs if you grant this permission. Only allow apps you trust."
 msgstr ""
@@ -11417,6 +11472,10 @@ msgstr "Ce BELABOX ne signale aucun modem."
 #: src/components/belabox/wifi-panel.tsx
 msgid "This BELABOX reports no WiFi adapter."
 msgstr "Ce BELABOX ne signale aucun adaptateur WiFi."
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "This blocks new connections and stops existing connections from working. The developer can see the reason."
+msgstr ""
 
 #: src/routes/_app/$workspace/account.tsx
 msgid "This browser"

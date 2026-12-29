@@ -7,6 +7,7 @@ import {
   Building2,
   ChevronLeft,
   Gauge,
+  Link2,
   Megaphone,
   Package,
   ScrollText,
@@ -35,6 +36,7 @@ export const adminPages = () =>
     { label: t`Products`, to: "/admin/products", icon: Package, exact: false },
     { label: t`Notices`, to: "/admin/notices", icon: Megaphone, exact: false },
     { label: t`Chat bots`, to: "/admin/chat-bots", icon: Bot, exact: false },
+    { label: t`OAuth apps`, to: "/admin/oauth-apps", icon: Link2, exact: false },
     { label: t`Audit log`, to: "/admin/audit", icon: ScrollText, exact: false },
   ] as const;
 
