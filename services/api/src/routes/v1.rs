@@ -351,7 +351,7 @@ mod tests {
             pool,
             grant.id,
             &tokens::hash_text(&raw_access),
-            now + Duration::hours(1),
+            now + db::oauth::ACCESS_TOKEN_TTL,
             &tokens::hash_text(&raw_refresh),
             now + Duration::days(90),
         )
