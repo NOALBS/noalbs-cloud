@@ -364,6 +364,73 @@ async fn consent_error(response: reqwest::Response, status: StatusCode, code: &s
     let body: Value = response.json().await.unwrap();
     assert_eq!(body["error"]["code"], code);
     assert!(body.get("redirect_url").is_none());
+    assert!(body["error"].get("redirect_url").is_none());
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn authorize_redirects_parameter_errors_only_after_validating_the_destination(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    for (field, value, code) in [
+        ("response_type", Some("token"), "unsupported_response_type"),
+        ("scope", Some("unsupported:read"), "invalid_scope"),
+        ("code_challenge", Some("short"), "invalid_request"),
+        ("code_challenge_method", Some("plain"), "invalid_request"),
+        ("code_challenge", None, "invalid_request"),
+        ("code_challenge_method", None, "invalid_request"),
+        ("response_type", None, "invalid_request"),
+        ("scope", None, "invalid_request"),
+    ] {
+        let mut request = f.authorize_request("switchers:read");
+        if let Some(value) = value {
+            request[field] = json!(value);
+        } else {
+            request.as_object_mut().unwrap().remove(field);
+        }
+        let response = f.consent(&request, &f.cookie).await;
+        assert_eq!(
+            response.status(),
+            StatusCode::BAD_REQUEST,
+            "{field}={value:?}"
+        );
+        assert!(!response.headers().contains_key(header::LOCATION));
+        let body: Value = response.json().await.unwrap();
+        let error = &body["error"];
+        assert_eq!(error["code"], code);
+        let url = Url::parse(error["redirect_url"].as_str().unwrap()).unwrap();
+        assert_eq!(url.port(), Some(12345));
+        assert_eq!(url.path(), "/cb");
+        let pairs: std::collections::HashMap<_, _> = url.query_pairs().collect();
+        assert_eq!(pairs["registered"], "yes");
+        assert_eq!(pairs["error"], code);
+        assert_eq!(
+            pairs["error_description"],
+            error["message"].as_str().unwrap()
+        );
+        assert_eq!(pairs["state"], "a&b=☀");
+    }
+    for (field, value, code) in [
+        ("client_id", Some("unknown"), "invalid_client"),
+        (
+            "redirect_uri",
+            Some("https://elsewhere.test/cb"),
+            "invalid_redirect_uri",
+        ),
+        ("client_id", None, "invalid_client"),
+        ("redirect_uri", None, "invalid_redirect_uri"),
+    ] {
+        let mut request = f.authorize_request("unsupported");
+        if let Some(value) = value {
+            request[field] = json!(value);
+        } else {
+            request.as_object_mut().unwrap().remove(field);
+        }
+        consent_error(
+            f.consent(&request, &f.cookie).await,
+            StatusCode::BAD_REQUEST,
+            code,
+        )
+        .await;
+    }
 }
 
 fn assert_cors(response: &reqwest::Response) {
@@ -630,12 +697,7 @@ async fn exhausted_token_budget_blocks_before_client_lookup(pool: PgPool) {
     pool.close().await;
     let blocked = request.send().await.unwrap();
     assert!(blocked.headers().contains_key(header::RETRY_AFTER));
-    oauth_error(
-        blocked,
-        StatusCode::TOO_MANY_REQUESTS,
-        "temporarily_unavailable",
-    )
-    .await;
+    oauth_error(blocked, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -681,12 +743,7 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
             > 0
     );
     assert_cors(&exhausted);
-    oauth_error(
-        exhausted,
-        StatusCode::TOO_MANY_REQUESTS,
-        "temporarily_unavailable",
-    )
-    .await;
+    oauth_error(exhausted, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
 
     let other_ip = token_request(&f.app.client_id, "192.0.2.2")
         .send()
@@ -709,12 +766,7 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
         .send()
         .await
         .unwrap();
-    oauth_error(
-        next_unknown,
-        StatusCode::TOO_MANY_REQUESTS,
-        "temporarily_unavailable",
-    )
-    .await;
+    oauth_error(next_unknown, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
     let no_client = f
         .client
         .post(&url)
@@ -722,12 +774,7 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
         .send()
         .await
         .unwrap();
-    oauth_error(
-        no_client,
-        StatusCode::TOO_MANY_REQUESTS,
-        "temporarily_unavailable",
-    )
-    .await;
+    oauth_error(no_client, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -851,6 +898,107 @@ async fn code_is_bound_to_proof_redirect_and_exact_grant(pool: PgPool) {
         "invalid_grant",
     )
     .await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn only_same_app_code_replay_revokes_the_first_exchange(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let expired = f.approve().await;
+    sqlx::query("UPDATE oauth_authorization_codes SET expires_at = now() WHERE code_hash = $1")
+        .bind(tokens::hash_text(&expired))
+        .execute(&pool)
+        .await
+        .unwrap();
+    let code = f.approve().await;
+    let issued = ok(f.exchange(&code, REDIRECT, VERIFIER).await).await;
+    let other = create_app(&pool, f.owner, ClientType::Public, None, REDIRECT).await;
+    let wrong_app = f
+        .client
+        .post(format!("{}/oauth/token", f.url))
+        .json(&json!({
+            "grant_type": "authorization_code", "client_id": other.client_id, "code": code,
+            "redirect_uri": REDIRECT, "code_verifier": VERIFIER,
+        }))
+        .send()
+        .await
+        .unwrap();
+    oauth_error(wrong_app, StatusCode::BAD_REQUEST, "invalid_grant").await;
+    for rejected in [tokens::oauth_authorization_code(), expired] {
+        oauth_error(
+            f.exchange(&rejected, REDIRECT, VERIFIER).await,
+            StatusCode::BAD_REQUEST,
+            "invalid_grant",
+        )
+        .await;
+    }
+    ok(f.validate(&issued["access_token"]).await).await;
+    let refreshed = ok(f.refresh(&issued["refresh_token"]).await).await;
+    sqlx::query("UPDATE oauth_authorization_codes SET expires_at = now() WHERE code_hash = $1")
+        .bind(tokens::hash_text(&code))
+        .execute(&pool)
+        .await
+        .unwrap();
+    oauth::delete_expired_authorization_codes(&pool)
+        .await
+        .unwrap();
+    oauth_error(
+        f.exchange(&code, REDIRECT, VERIFIER).await,
+        StatusCode::BAD_REQUEST,
+        "invalid_grant",
+    )
+    .await;
+    for pair in [&issued, &refreshed] {
+        let response = f
+            .client
+            .get(format!(
+                "{}/v1/workspaces/{}/switchers/{}",
+                f.url, f.workspace, f.switcher
+            ))
+            .bearer_auth(pair["access_token"].as_str().unwrap())
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        oauth_error(
+            f.refresh(&pair["refresh_token"]).await,
+            StatusCode::BAD_REQUEST,
+            "invalid_grant",
+        )
+        .await;
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn ipv6_loopback_can_choose_a_port_but_must_exchange_with_that_exact_port(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let app = create_app(&pool, f.owner, ClientType::Public, None, "http://[::1]/cb").await;
+    let mut request = f.approve_request("switchers:read", &["switchers:read"]);
+    request["client_id"] = json!(app.client_id);
+    request["redirect_uri"] = json!("http://[::1]:8080/cb");
+    let mut authorize = f.authorize_request("switchers:read");
+    authorize["client_id"] = request["client_id"].clone();
+    authorize["redirect_uri"] = request["redirect_uri"].clone();
+    ok(f.consent(&authorize, &f.cookie).await).await;
+    let approved = ok(f.consent_post("approve", &request, &f.cookie).await).await;
+    let url = Url::parse(approved["redirect_url"].as_str().unwrap()).unwrap();
+    assert_eq!(url.port(), Some(8080));
+    let code = url.query_pairs().find(|(key, _)| key == "code").unwrap().1;
+    let exchange = |redirect: &str| {
+        f.client
+            .post(format!("{}/oauth/token", f.url))
+            .json(&json!({
+                "grant_type": "authorization_code", "client_id": app.client_id, "code": code,
+                "redirect_uri": redirect, "code_verifier": VERIFIER,
+            }))
+            .send()
+    };
+    oauth_error(
+        exchange("http://[::1]:8081/cb").await.unwrap(),
+        StatusCode::BAD_REQUEST,
+        "invalid_grant",
+    )
+    .await;
+    ok(exchange("http://[::1]:8080/cb").await.unwrap()).await;
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -1218,7 +1366,6 @@ fn validates_redirects_and_rejects_names_imitating_noalbs() {
     assert!(!validation::impersonates_noalbs("Stream Deck Companion"));
     for url in [
         "http://localhost/callback",
-        "http://[::1]/cb",
         "http://127.1/cb",
         "http://127.0.0.1/cb#fragment",
         "https://user@example.test/cb",
@@ -1235,6 +1382,11 @@ fn validates_redirects_and_rejects_names_imitating_noalbs() {
         validation::registered_redirect("http://127.0.0.1:123/cb?registered=no", &loopback)
             .is_none()
     );
+    assert!(validation::redirect_uri("http://[::1]").is_some());
+    assert!(validation::redirect_uri("http://[::1]:8080/cb").is_some());
+    let ipv6 = ["http://[::1]/cb".into()];
+    assert!(validation::registered_redirect("http://[::1]:8080/cb", &ipv6).is_some());
+    assert!(validation::registered_redirect("http://127.0.0.1:8080/cb", &ipv6).is_none());
 }
 
 fn assert_no_app_secret(app: &Value) {
