@@ -756,7 +756,7 @@ async fn public_authorize_exchange_validate_refresh_revoke(pool: PgPool) {
     assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
     let initial = ok(response).await;
     assert_eq!(initial["token_type"], "Bearer");
-    assert_eq!(initial["expires_in"], 3600);
+    assert_eq!(initial["expires_in"], 14_400);
     assert_eq!(initial["scope"], "switchers:read");
     let switcher = f
         .client
