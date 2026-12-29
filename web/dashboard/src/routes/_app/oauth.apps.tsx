@@ -179,12 +179,14 @@ function AppEditor({
       const fields = oauthAppFields(form);
       if (app) {
         const body = oauthAppPatch(fields, app);
+        if (!validContactEmail(body.contact_email)) throw new Error(t`Enter a valid contact email`);
         if (Object.keys(body).length > 0)
           await unwrap(
             api.PATCH("/oauth/apps/{app_id}", { params: { path: { app_id: app.id } }, body }),
           );
         return undefined;
       }
+      if (!validContactEmail(fields.contact_email)) throw new Error(t`Enter a valid contact email`);
       // Keep the one-time value out of the mutation cache.
       const created = await unwrap(
         api.POST("/oauth/apps", {
@@ -204,15 +206,7 @@ function AppEditor({
   });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (save.isPending) return;
-    const form = event.currentTarget;
-    const contact = form.elements.namedItem("contact_email");
-    if (contact instanceof HTMLInputElement && !validContactEmail(contact.value)) {
-      contact.setCustomValidity(t`Enter a valid contact email`);
-      contact.reportValidity();
-      return;
-    }
-    save.mutate(new FormData(form));
+    if (!save.isPending) save.mutate(new FormData(event.currentTarget));
   };
   return (
     <Dialog
@@ -287,7 +281,6 @@ function AppEditor({
                 inputMode="email"
                 maxLength={320}
                 defaultValue={app?.contact_email ?? ""}
-                onChange={(event) => event.currentTarget.setCustomValidity("")}
               />
             </div>
             <div className="space-y-1.5">
