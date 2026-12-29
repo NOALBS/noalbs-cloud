@@ -186,7 +186,7 @@ fn validate_redirects(redirects: &[String]) -> ApiResult<()> {
     {
         return Err(ApiError::bad_request(
             "invalid_redirect_uri",
-            "Register at least one HTTPS or 127.0.0.1 HTTP redirect URI without a fragment",
+            "Register at least one HTTPS or loopback HTTP (127.0.0.1 or [::1]) redirect URI without a fragment",
         ));
     }
     Ok(())

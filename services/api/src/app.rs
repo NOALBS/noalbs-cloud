@@ -245,6 +245,7 @@ fn api_router() -> OpenApiRouter<ApiState> {
         .merge(markers::router())
         .merge(support::router())
         .merge(crate::routes::oauth::consent_openapi())
+        .merge(crate::routes::oauth::protocol::openapi())
         .merge(crate::routes::oauth::management::router())
 }
 
