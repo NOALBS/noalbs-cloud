@@ -10,7 +10,10 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{AccountManage, AccountView, CurrentUser, WorkspaceAuthorized, WorkspaceDelete},
+    permissions::{
+        AccountManage, AccountView, CurrentUser, ScopeWorkspaceRead, WorkspaceAuthorized,
+        WorkspaceDelete,
+    },
     routes::{
         ApiError, ApiResult, ErrorBody,
         organization_audit::{record, record_in_client},
@@ -299,9 +302,9 @@ async fn slug_available(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}", tag = "workspaces",
     params(("workspace_id" = Uuid, Path)),
     responses((status = OK, body = WorkspaceDto), (status = FORBIDDEN, body = ErrorBody)))]
-async fn get_workspace(
+pub(crate) async fn get_workspace(
     State(state): State<ApiState>,
-    authorized: WorkspaceAuthorized<AccountView>,
+    authorized: WorkspaceAuthorized<AccountView, ScopeWorkspaceRead>,
 ) -> ApiResult<Json<WorkspaceDto>> {
     let access = authorized.into_access();
 

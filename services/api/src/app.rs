@@ -257,6 +257,50 @@ impl FromRef<ApiState> for Key {
     }
 }
 
+#[cfg(test)]
+impl ApiState {
+    pub(crate) async fn for_route_tests(db: db::DbPool, nats_url: &str) -> Self {
+        let config = Config::default();
+        let (nats, nats_connections) = live::connect(nats_url, async_nats::ConnectOptions::new)
+            .await
+            .unwrap();
+        let stores = live::Stores::open(&async_nats::jetstream::new(nats.clone()))
+            .await
+            .unwrap();
+        let (_stop, stopping) = tokio::sync::watch::channel(false);
+        let (waiter, _) = tokio::sync::mpsc::channel(1);
+        let shutdown = shutdown::ShutdownHandler::new(stopping.clone(), waiter);
+        let leadership =
+            crate::leadership::Leadership::start(nats.clone(), nats_connections.clone(), shutdown)
+                .await
+                .unwrap();
+        Self {
+            leadership,
+            stopping,
+            db,
+            nats,
+            nats_connections,
+            http: http_client(),
+            oauth: OAuthProviders::from_config(&config),
+            youtube_categories: std::sync::Arc::default(),
+            dev_login: false,
+            allow_private_stats_urls: false,
+            data_key: common::crypto::DataKey::from_hex(&config.data_encryption_key).unwrap(),
+            links: browser_source_links(&config).unwrap(),
+            stores,
+            billing: None,
+            dashboard_url: config.dashboard_url,
+            chat_environment: "route-tests".to_owned(),
+            screenshots: std::sync::Arc::default(),
+            preview_watchers: std::sync::Arc::default(),
+            auth: std::sync::Arc::new(crate::auth_cache::AuthCache::new()),
+            limits: std::sync::Arc::default(),
+            client_ip_header: None,
+            cookie_key: Key::generate(),
+        }
+    }
+}
+
 pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler) -> Result<()> {
     tracing::info!(host = %config.host, port = config.port, "Running API");
 

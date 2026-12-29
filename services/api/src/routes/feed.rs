@@ -40,8 +40,8 @@ use uuid::Uuid;
 use crate::{
     app::ApiState,
     permissions::{
-        ScopeSwitchersControl, SwitcherAuthorized, SwitcherControl, SwitcherManage, SwitcherView,
-        Via, WorkspaceAccess, user_display_name,
+        ScopeSwitchersControl, ScopeSwitchersRead, SwitcherAuthorized, SwitcherControl,
+        SwitcherManage, SwitcherView, Via, WorkspaceAccess, user_display_name,
     },
     routes::{ApiError, ApiResult, ErrorBody},
     screenshots::{self, Announce},
@@ -485,9 +485,9 @@ pub struct EventsQuery {
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/events", tag = "live",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), EventsQuery),
     responses((status = OK, body = Vec<SwitcherEvent>), (status = FORBIDDEN, body = ErrorBody)))]
-async fn list_events(
+pub(crate) async fn list_events(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
     Query(query): Query<EventsQuery>,
 ) -> ApiResult<Json<Vec<SwitcherEvent>>> {
     let access = authorized.into_access();
@@ -840,9 +840,9 @@ pub struct ObsScenesDto {
         (status = OK, body = ObsScenesDto),
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
     ))]
-async fn obs_scenes(
+pub(crate) async fn obs_scenes(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
 ) -> ApiResult<Json<ObsScenesDto>> {
     let obs = connected_obs(&state, authorized.into_access().switcher.id).await?;
     let mut list = obs
@@ -1270,9 +1270,9 @@ pub struct SceneLayoutDto {
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
         (status = BAD_GATEWAY, description = "`obs_error`: no such scene", body = ErrorBody),
     ))]
-async fn scene_layout(
+pub(crate) async fn scene_layout(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
     Query(query): Query<LayoutQuery>,
 ) -> ApiResult<Json<SceneLayoutDto>> {
     let layout = state
@@ -1692,9 +1692,9 @@ pub struct ObsAudioDto {
         (status = NOT_FOUND, description = "`scene_not_found`: no scene with that UUID", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
     ))]
-async fn obs_audio(
+pub(crate) async fn obs_audio(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
     Query(query): Query<ObsSceneQuery>,
 ) -> ApiResult<Json<ObsAudioDto>> {
     let (scene, inputs) = state
@@ -1736,9 +1736,9 @@ pub struct SetInputMuted {
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
         (status = BAD_GATEWAY, description = "`obs_error`", body = ErrorBody),
     ))]
-async fn set_input_muted(
+pub(crate) async fn set_input_muted(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeSwitchersControl>,
     Json(request): Json<SetInputMuted>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
@@ -2060,9 +2060,9 @@ pub struct ObsStatsDto {
         (status = OK, body = ObsStatsDto),
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
     ))]
-async fn obs_stats(
+pub(crate) async fn obs_stats(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
 ) -> ApiResult<Json<ObsStatsDto>> {
     let stats = state
         .control()
@@ -2126,9 +2126,9 @@ pub struct ObsTransitionsDto {
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
         (status = BAD_GATEWAY, description = "`obs_error`", body = ErrorBody),
     ))]
-async fn obs_transitions(
+pub(crate) async fn obs_transitions(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
 ) -> ApiResult<Json<ObsTransitionsDto>> {
     let obs = connected_obs(&state, authorized.into_access().switcher.id).await?;
     let list = obs
@@ -2214,9 +2214,9 @@ pub(crate) async fn switch_scene(
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
         (status = BAD_GATEWAY, description = "`obs_error`, e.g. already streaming", body = ErrorBody),
     ))]
-async fn set_streaming(
+pub(crate) async fn set_streaming(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeSwitchersControl>,
     Json(request): Json<SetActive>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
@@ -2239,9 +2239,9 @@ async fn set_streaming(
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
         (status = BAD_GATEWAY, description = "`obs_error`", body = ErrorBody),
     ))]
-async fn set_recording(
+pub(crate) async fn set_recording(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeSwitchersControl>,
     Json(request): Json<SetActive>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
@@ -2274,9 +2274,9 @@ pub struct FixedFeed {
         (status = SERVICE_UNAVAILABLE, description = "`obs_offline`", body = ErrorBody),
         (status = BAD_GATEWAY, description = "`obs_error`", body = ErrorBody),
     ))]
-async fn fix_feed(
+pub(crate) async fn fix_feed(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeSwitchersControl>,
 ) -> ApiResult<Json<FixedFeed>> {
     let access = authorized.into_access();
     let by = access.workspace.display_name(&state).await?;
@@ -2365,9 +2365,9 @@ pub struct SetAutoSwitch {
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = SetAutoSwitch,
     responses((status = NO_CONTENT, description = "Saved"), (status = FORBIDDEN, body = ErrorBody)))]
-async fn set_auto_switch(
+pub(crate) async fn set_auto_switch(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeSwitchersControl>,
     Json(request): Json<SetAutoSwitch>,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();

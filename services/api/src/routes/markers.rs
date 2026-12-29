@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAuthorized, SwitcherControl, SwitcherView},
+    permissions::{ScopeSwitchersRead, SwitcherAuthorized, SwitcherControl, SwitcherView},
     routes::{ApiResult, ErrorBody, feed::control_error, history::find_stream},
 };
 
@@ -82,9 +82,9 @@ async fn create_marker(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/streams/{stream_id}/markers", tag = "history",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("stream_id" = Uuid, Path)),
     responses((status = OK, body = Vec<MarkerDto>), (status = NOT_FOUND, body = ErrorBody)))]
-async fn list_markers(
+pub(crate) async fn list_markers(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
 ) -> ApiResult<Json<Vec<MarkerDto>>> {
     let access = authorized.into_access();

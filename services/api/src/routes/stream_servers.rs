@@ -15,7 +15,9 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAuthorized, SwitcherManage, SwitcherView, WorkspaceAccess},
+    permissions::{
+        ScopeSwitchersManage, SwitcherAuthorized, SwitcherManage, SwitcherView, WorkspaceAccess,
+    },
     routes::{ApiError, ApiResult, ErrorBody},
     server_details::{self, DetailsDto, DetailsInput},
     stats_probe::{self, StatsProbe},
@@ -247,9 +249,9 @@ async fn server_in_switcher(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers", tag = "stream servers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     responses((status = OK, body = Vec<StreamServerDto>), (status = FORBIDDEN, body = ErrorBody)))]
-async fn list_stream_servers(
+pub(crate) async fn list_stream_servers(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersManage>,
 ) -> ApiResult<Json<Vec<StreamServerDto>>> {
     let access = authorized.into_access();
     // Support at any level: a mistyped stats URL is what they're most often
@@ -279,9 +281,9 @@ async fn list_stream_servers(
         (status = FORBIDDEN, description = "`plan_limit` when the switcher has its plan's number of stream servers", body = ErrorBody),
         (status = CONFLICT, body = ErrorBody),
     ))]
-async fn create_stream_server(
+pub(crate) async fn create_stream_server(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<CreateStreamServer>,
 ) -> ApiResult<(StatusCode, Json<StreamServerDto>)> {
     let access = authorized.into_access();
@@ -371,9 +373,9 @@ fn shared_connection_read_only() -> ApiError {
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("stream_server_id" = Uuid, Path)),
     request_body = UpdateStreamServer,
     responses((status = OK, body = StreamServerDto), (status = NOT_FOUND, body = ErrorBody)))]
-async fn update_stream_server(
+pub(crate) async fn update_stream_server(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Json(request): Json<UpdateStreamServer>,
 ) -> ApiResult<Json<StreamServerDto>> {
@@ -451,9 +453,9 @@ fn retains_credentials(stored: &Details, updated: &Details) -> bool {
 #[utoipa::path(delete, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/stream-servers/{stream_server_id}", tag = "stream servers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("stream_server_id" = Uuid, Path)),
     responses((status = NO_CONTENT, description = "Removed"), (status = NOT_FOUND, body = ErrorBody)))]
-async fn delete_stream_server(
+pub(crate) async fn delete_stream_server(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
 ) -> ApiResult<StatusCode> {
     let (_, _, stream_server_id) = path;
@@ -472,9 +474,9 @@ async fn delete_stream_server(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("stream_server_id" = Uuid, Path)),
     request_body = OverridesDto,
     responses((status = OK, body = StreamServerDto), (status = NOT_FOUND, body = ErrorBody)))]
-async fn set_overrides(
+pub(crate) async fn set_overrides(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Json(request): Json<OverridesDto>,
 ) -> ApiResult<Json<StreamServerDto>> {
@@ -579,9 +581,9 @@ async fn test_stream_server(
         (status = OK, body = Vec<StreamServerDto>),
         (status = BAD_REQUEST, description = "`invalid_order` unless `ids` is every server once", body = ErrorBody),
     ))]
-async fn reorder_stream_servers(
+pub(crate) async fn reorder_stream_servers(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<ReorderStreamServers>,
 ) -> ApiResult<Json<Vec<StreamServerDto>>> {
     let access = authorized.into_access();
