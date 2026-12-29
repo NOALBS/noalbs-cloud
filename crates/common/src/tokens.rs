@@ -68,6 +68,49 @@ pub fn user_code() -> String {
     code
 }
 
+/// Recognisable prefixes for OAuth2 identifiers and opaque tokens so secret
+/// scanners and operators can tell them apart at a glance.
+pub const OAUTH_CLIENT_ID_PREFIX: &str = "noalbs_app_";
+pub const OAUTH_CLIENT_SECRET_PREFIX: &str = "noalbs_cs_";
+pub const OAUTH_AUTH_CODE_PREFIX: &str = "noalbs_ac_";
+pub const OAUTH_ACCESS_TOKEN_PREFIX: &str = "noalbs_at_";
+pub const OAUTH_REFRESH_TOKEN_PREFIX: &str = "noalbs_rt_";
+
+/// Generates a public OAuth2 `client_id` (`noalbs_app_…`).
+pub fn oauth_client_id() -> String {
+    format!("{OAUTH_CLIENT_ID_PREFIX}{}", generate())
+}
+
+/// Generates an OAuth2 client secret (`noalbs_cs_…`) for a confidential app.
+/// Store only [`hash_text`] of this value.
+pub fn oauth_client_secret() -> String {
+    format!("{OAUTH_CLIENT_SECRET_PREFIX}{}", generate())
+}
+
+/// Generates a single-use OAuth2 authorization code (`noalbs_ac_…`).
+/// Store only [`hash_text`] of this value.
+pub fn oauth_authorization_code() -> String {
+    format!("{OAUTH_AUTH_CODE_PREFIX}{}", generate())
+}
+
+/// Generates an opaque OAuth2 access token (`noalbs_at_…`).
+/// Store only [`hash_text`] of this value.
+pub fn oauth_access_token() -> String {
+    format!("{OAUTH_ACCESS_TOKEN_PREFIX}{}", generate())
+}
+
+/// Generates an opaque OAuth2 refresh token (`noalbs_rt_…`).
+/// Store only [`hash_text`] of this value.
+pub fn oauth_refresh_token() -> String {
+    format!("{OAUTH_REFRESH_TOKEN_PREFIX}{}", generate())
+}
+
+/// Computes the PKCE S256 `code_challenge` for `verifier`:
+/// `BASE64URL-ENCODE(SHA256(ASCII(verifier)))` (RFC 7636 §4.2).
+pub fn pkce_s256_challenge(verifier: &str) -> String {
+    hash_text(verifier)
+}
+
 /// The SHA-256 of a token, which is what gets stored and looked up.
 pub fn hash(token: &str) -> [u8; 32] {
     Sha256::digest(token.as_bytes()).into()
@@ -80,7 +123,12 @@ pub fn hash_text(token: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{USER_CODE_CHARS, generate, hash, password, user_code};
+    use super::{
+        OAUTH_ACCESS_TOKEN_PREFIX, OAUTH_AUTH_CODE_PREFIX, OAUTH_CLIENT_ID_PREFIX,
+        OAUTH_CLIENT_SECRET_PREFIX, OAUTH_REFRESH_TOKEN_PREFIX, USER_CODE_CHARS, generate, hash,
+        hash_text, oauth_access_token, oauth_authorization_code, oauth_client_id,
+        oauth_client_secret, oauth_refresh_token, password, pkce_s256_challenge, user_code,
+    };
 
     #[test]
     fn passwords_are_alphanumeric_and_unique() {
@@ -119,5 +167,56 @@ mod tests {
     fn hash_is_stable_and_distinguishes_tokens() {
         assert_eq!(hash("abc"), hash("abc"));
         assert_ne!(hash("abc"), hash("abd"));
+        assert_eq!(hash_text("abc"), hash_text("abc"));
+        assert_ne!(hash_text("abc"), hash_text("abd"));
+    }
+
+    #[test]
+    fn oauth_tokens_have_distinct_prefixes_and_high_entropy() {
+        let cases = [
+            (oauth_client_id(), oauth_client_id(), OAUTH_CLIENT_ID_PREFIX),
+            (
+                oauth_client_secret(),
+                oauth_client_secret(),
+                OAUTH_CLIENT_SECRET_PREFIX,
+            ),
+            (
+                oauth_authorization_code(),
+                oauth_authorization_code(),
+                OAUTH_AUTH_CODE_PREFIX,
+            ),
+            (
+                oauth_access_token(),
+                oauth_access_token(),
+                OAUTH_ACCESS_TOKEN_PREFIX,
+            ),
+            (
+                oauth_refresh_token(),
+                oauth_refresh_token(),
+                OAUTH_REFRESH_TOKEN_PREFIX,
+            ),
+        ];
+
+        for (first, second, prefix) in cases {
+            assert!(
+                first.starts_with(prefix),
+                "{first} should start with {prefix}"
+            );
+            assert_eq!(first.len(), prefix.len() + 43);
+            assert_ne!(first, second);
+            assert!(
+                first
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            );
+        }
+    }
+
+    #[test]
+    fn pkce_s256_matches_rfc_7636_appendix_b() {
+        // RFC 7636 Appendix B test vector.
+        let verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+        let expected = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+        assert_eq!(pkce_s256_challenge(verifier), expected);
     }
 }
