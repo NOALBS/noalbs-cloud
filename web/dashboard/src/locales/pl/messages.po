@@ -3706,6 +3706,10 @@ msgstr "Logowanie deweloperskie"
 msgid "Developer apps"
 msgstr ""
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer docs"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 msgid "Device removed"
 msgstr "Urządzenie usunięte"

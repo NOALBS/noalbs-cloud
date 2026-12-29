@@ -8,6 +8,7 @@ import { api, unwrap } from "@/api/client";
 import { developerAppsQuery, meQuery } from "@/api/queries";
 import type { components } from "@/api/schema";
 import { CopyField } from "@/components/copy-field";
+import { DocsLink } from "@/components/docs-link";
 import { HomeShell } from "@/components/home-shell";
 import { Page, Section } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -46,10 +47,15 @@ function DeveloperApps() {
         title={t`Developer apps`}
         description={t`Register and manage apps that connect to NOALBS Cloud.`}
         actions={
-          <Button onClick={() => setAction({ kind: "create" })}>
-            <Plus />
-            <Trans>Create app</Trans>
-          </Button>
+          <>
+            <DocsLink page="developers/overview" className="text-sm">
+              <Trans>Developer docs</Trans>
+            </DocsLink>
+            <Button onClick={() => setAction({ kind: "create" })}>
+              <Plus />
+              <Trans>Create app</Trans>
+            </Button>
+          </>
         }
       >
         {apps.isPending && (
