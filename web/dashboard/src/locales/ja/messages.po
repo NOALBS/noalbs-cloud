@@ -7450,7 +7450,7 @@ msgid "One client per line, up to {BULK_MAX}. Each URL follows its name (a numbe
 msgstr "1 行に 1 クライアント、最大 {BULK_MAX} 件まで。URLは名前から作られます（使用済みの場合は番号が付きます）。"
 
 #: src/routes/_app/oauth.apps.tsx
-msgid "One HTTPS or HTTP 127.0.0.1 redirect URI per line. Do not include fragments."
+msgid "One redirect URI per line. Use HTTPS, or HTTP with 127.0.0.1 or [::1] on any port. Do not include fragments."
 msgstr ""
 
 #. placeholder {0}: pcObsLabel(onlineObs)
@@ -11989,6 +11989,10 @@ msgstr "特定のサーバーが同時にライブの間、別のシーンを使
 #: src/components/feed-editor.tsx
 msgid "Use the address you would open in OBS to watch the feed, not the address your encoder publishes to."
 msgstr "エンコーダーが配信する先のアドレスではなく、OBS でフィードを見るときに開くアドレスを使ってください。"
+
+#: src/routes/_app/oauth.apps.tsx
+msgid "Use valid HTTPS or HTTP loopback redirect URIs without fragments."
+msgstr ""
 
 #: src/lib/api-messages.ts
 msgid "Use your own account page for your own sessions."

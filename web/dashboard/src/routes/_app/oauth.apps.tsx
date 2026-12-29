@@ -23,7 +23,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/errors";
-import { oauthAppFields, oauthAppPatch, validContactEmail } from "@/lib/oauth-app-fields";
+import {
+  oauthAppFields,
+  oauthAppPatch,
+  validContactEmail,
+  validRedirectUris,
+} from "@/lib/oauth-app-fields";
 
 type App = components["schemas"]["OAuthAppDto"];
 type ClientType = App["client_type"];
@@ -177,16 +182,22 @@ function AppEditor({
   const save = useMutation({
     mutationFn: async (form: FormData) => {
       const fields = oauthAppFields(form);
-      if (app) {
-        const body = oauthAppPatch(fields, app);
-        if (!validContactEmail(body.contact_email)) throw new Error(t`Enter a valid contact email`);
-        if (Object.keys(body).length > 0)
+      const patch = app ? oauthAppPatch(fields, app) : undefined;
+      const changed = patch ?? fields;
+      if (!validContactEmail(changed.contact_email))
+        throw new Error(t`Enter a valid contact email`);
+      if (changed.redirect_uris && !validRedirectUris(changed.redirect_uris))
+        throw new Error(t`Use valid HTTPS or HTTP loopback redirect URIs without fragments.`);
+      if (app && patch) {
+        if (Object.keys(patch).length > 0)
           await unwrap(
-            api.PATCH("/oauth/apps/{app_id}", { params: { path: { app_id: app.id } }, body }),
+            api.PATCH("/oauth/apps/{app_id}", {
+              params: { path: { app_id: app.id } },
+              body: patch,
+            }),
           );
         return undefined;
       }
-      if (!validContactEmail(fields.contact_email)) throw new Error(t`Enter a valid contact email`);
       // Keep the one-time value out of the mutation cache.
       const created = await unwrap(
         api.POST("/oauth/apps", {
@@ -320,7 +331,8 @@ function AppEditor({
               />
               <p id="app-redirects-help" className="text-xs text-muted-foreground">
                 <Trans>
-                  One HTTPS or HTTP 127.0.0.1 redirect URI per line. Do not include fragments.
+                  One redirect URI per line. Use HTTPS, or HTTP with 127.0.0.1 or [::1] on any port.
+                  Do not include fragments.
                 </Trans>
               </p>
             </div>

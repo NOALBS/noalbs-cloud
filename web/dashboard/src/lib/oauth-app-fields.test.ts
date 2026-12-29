@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { oauthAppFields, oauthAppPatch, validContactEmail } from "./oauth-app-fields";
+import {
+  oauthAppFields,
+  oauthAppPatch,
+  validContactEmail,
+  validRedirectUris,
+} from "./oauth-app-fields";
 
 describe("oauthAppFields", () => {
   it("sends null to clear optional metadata and keeps each redirect URI intact", () => {
@@ -19,6 +24,32 @@ describe("oauthAppFields", () => {
       contact_email: "dev@example.com",
       redirect_uris: ["https://example.com/return?a=1&b=2", "http://127.0.0.1/callback"],
     });
+  });
+});
+
+describe("validRedirectUris", () => {
+  it("accepts HTTPS and both loopback literals with or without a port", () => {
+    expect(
+      validRedirectUris([
+        "https://example.com/callback",
+        "http://127.0.0.1/callback",
+        "http://127.0.0.1:49152/callback",
+        "http://[::1]/callback",
+        "http://[::1]:49152/callback?continue=1",
+      ]),
+    ).toBe(true);
+  });
+
+  it.each([
+    "http://localhost:49152/callback",
+    "http://example.com/callback",
+    "http://[::2]/callback",
+    "http://127.1/callback",
+    "http://[::1]:99999/callback",
+    "http://[::1]/callback#",
+    "https://user@example.com/callback",
+  ])("rejects invalid redirect URI %s", (uri) => {
+    expect(validRedirectUris(["https://example.com/callback", uri])).toBe(false);
   });
 });
 
