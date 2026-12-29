@@ -15,4 +15,4 @@ can see all connections in **Settings → Connected apps** and choose whether on
 connect apps.
 
 Building an integration? Open **Developer apps** in the account menu to register your app, and
-see the [NOALBS Cloud documentation](https://docs.noalbs.com/) to get started.
+see the [NOALBS Cloud developer documentation](https://docs.noalbs.com/developers/overview/) to get started.
