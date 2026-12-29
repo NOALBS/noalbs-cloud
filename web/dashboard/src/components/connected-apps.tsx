@@ -19,7 +19,7 @@ import {
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/time";
 
-export type ConnectedAppGrant = components["schemas"]["OAuthGrantDto"];
+export type ConnectedAppGrant = components["schemas"]["WorkspaceOAuthGrantDto"];
 
 export function MyConnectedApps() {
   const grants = useQuery(connectedAppsQuery);
@@ -115,7 +115,7 @@ export function ConnectedAppList({
                 {workspaceId
                   ? grant.user_id === viewerId
                     ? t`Connected by you`
-                    : t`Connected by ${memberNames?.get(grant.user_id) ?? grant.user_id}`
+                    : t`Connected by ${grant.user_name || (memberNames?.get(grant.user_id) ?? grant.user_id)}`
                   : grant.workspace_name}
               </p>
               <p className="text-xs text-muted-foreground">

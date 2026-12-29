@@ -3035,7 +3035,7 @@ msgstr ""
 msgid "Connected as a WiFi client"
 msgstr "已作为 WiFi 客户端连接"
 
-#. placeholder {0}: memberNames?.get(grant.user_id) ?? grant.user_id
+#. placeholder {0}: grant.user_name || (memberNames?.get(grant.user_id) ?? grant.user_id)
 #: src/components/connected-apps.tsx
 msgid "Connected by {0}"
 msgstr ""

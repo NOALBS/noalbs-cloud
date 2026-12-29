@@ -9079,9 +9079,12 @@ export interface components {
             switcher_count: number;
             url_slug: string;
         };
+        WorkspaceOAuthGrantDto: components["schemas"]["OAuthGrantDto"] & {
+            user_name?: string | null;
+        };
         WorkspaceOAuthGrants: {
             apps_admins_only: boolean;
-            grants: components["schemas"]["OAuthGrantDto"][];
+            grants: components["schemas"]["WorkspaceOAuthGrantDto"][];
         };
         WorkspaceOAuthSettings: {
             apps_admins_only: boolean;

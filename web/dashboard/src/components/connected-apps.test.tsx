@@ -36,6 +36,8 @@ it("marks secret access and offers revoke only for active grants", () => {
                   ...active,
                   id: "old",
                   app_name: "Old app",
+                  user_id: "org-member-id",
+                  user_name: "Org teammate",
                   scopes: [],
                   revoked_at: "2026-12-29T00:00:00Z",
                 },
@@ -50,6 +52,7 @@ it("marks secret access and offers revoke only for active grants", () => {
     expect(live.textContent).toContain("Can read secrets");
     expect(live.querySelector("button")?.textContent).toBe("Revoke access");
     expect(history.textContent).toContain("Revoked");
+    expect(history.textContent).toContain("Connected by Org teammate");
     expect(history.querySelector("button")).toBeNull();
   } finally {
     act(() => root.unmount());
