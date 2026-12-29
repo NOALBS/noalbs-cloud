@@ -18,8 +18,8 @@ type Workspace = components["schemas"]["ConsentWorkspace"];
 
 export const Route = createFileRoute("/_app/oauth/authorize")({ component: OAuthAuthorizePage });
 
-function OAuthAuthorizePage() {
-  const search = useLocation({ select: (location) => location.searchStr });
+export function OAuthAuthorizePage() {
+  const search = useLocation({ select: () => window.location.search });
   const request = parseAuthorizeRequest(search);
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
