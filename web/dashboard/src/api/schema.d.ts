@@ -4771,12 +4771,12 @@ export interface components {
             subject?: string | null;
         };
         AuthorizeRequest: {
-            client_id?: string | null;
-            code_challenge?: string | null;
-            code_challenge_method?: string | null;
-            redirect_uri?: string | null;
-            response_type?: string | null;
-            scope?: string | null;
+            client_id?: string;
+            code_challenge?: string;
+            code_challenge_method?: string;
+            redirect_uri?: string;
+            response_type?: string;
+            scope?: string;
             state?: string | null;
         };
         AuthorizedChannel: {

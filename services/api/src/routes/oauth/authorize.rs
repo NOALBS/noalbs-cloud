@@ -36,12 +36,18 @@ pub fn consent_openapi() -> OpenApiRouter<ApiState> {
 #[derive(Deserialize, IntoParams, ToSchema)]
 #[into_params(parameter_in = Query)]
 pub(super) struct AuthorizeRequest {
+    #[schema(value_type = String, required = false)]
     client_id: Option<String>,
+    #[schema(value_type = String, required = false)]
     redirect_uri: Option<String>,
+    #[schema(value_type = String, required = false)]
     scope: Option<String>,
     state: Option<String>,
+    #[schema(value_type = String, required = false)]
     code_challenge: Option<String>,
+    #[schema(value_type = String, required = false)]
     code_challenge_method: Option<String>,
+    #[schema(value_type = String, required = false)]
     response_type: Option<String>,
 }
 
