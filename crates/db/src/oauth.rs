@@ -333,6 +333,15 @@ pub async fn list_apps_for_owner(pool: &PgPool, owner_user_id: Uuid) -> Result<V
     Ok(apps)
 }
 
+#[tracing::instrument(skip(pool))]
+pub async fn list_all_apps(pool: &PgPool) -> Result<Vec<OAuthApp>> {
+    Ok(
+        sqlx::query_as("SELECT * FROM oauth_apps ORDER BY created_at DESC, id")
+            .fetch_all(pool)
+            .await?,
+    )
+}
+
 #[tracing::instrument(skip(pool, update))]
 pub async fn update_app(
     pool: &PgPool,

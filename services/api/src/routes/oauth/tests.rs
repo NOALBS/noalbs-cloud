@@ -15,12 +15,13 @@ use db::{
     organizations::{self, OrganizationRole},
     workspaces::{self, WorkspaceRoleEnum},
 };
+use reqwest::Method;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use url::Url;
 use uuid::Uuid;
 
-use super::{authorize, protocol, validation};
+use super::{authorize, management, protocol, validation};
 use crate::{
     auth_cache::AuthCache,
     permissions::{AllowBearerAuth, AuthEnv, SESSION_COOKIE_NAME},
@@ -30,6 +31,10 @@ use crate::{
 const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const REDIRECT: &str = "http://127.0.0.1:12345/cb?registered=yes";
 const ISSUER: &str = "https://cloud.example.test";
+const DELETE: Method = Method::DELETE;
+const GET: Method = Method::GET;
+const PATCH: Method = Method::PATCH;
+const POST: Method = Method::POST;
 
 #[derive(Clone)]
 struct TestState {
@@ -81,7 +86,9 @@ impl Fixture {
                 get(switchers::get_switcher),
             )
             .layer(Extension(AllowBearerAuth));
+        let (management, _) = management::router::<TestState>().split_for_parts();
         let router = protocol::router()
+            .merge(management)
             .route("/oauth/authorize", get(authorize::authorize))
             .route("/oauth/authorize/approve", post(authorize::approve))
             .route("/oauth/authorize/deny", post(authorize::deny))
@@ -223,6 +230,23 @@ impl Fixture {
             .send()
             .await
             .unwrap()
+    }
+
+    async fn manage(
+        &self,
+        method: Method,
+        path: &str,
+        cookie: &str,
+        body: Option<&Value>,
+    ) -> reqwest::Response {
+        let mut request = self
+            .client
+            .request(method, format!("{}{path}", self.url))
+            .header(header::COOKIE, cookie);
+        if let Some(body) = body {
+            request = request.json(body);
+        }
+        request.send().await.unwrap()
     }
 }
 
@@ -759,4 +783,439 @@ fn validates_redirects_and_rejects_names_imitating_noalbs() {
         validation::registered_redirect("http://127.0.0.1:123/cb?registered=no", &loopback)
             .is_none()
     );
+}
+
+fn assert_no_app_secret(app: &Value) {
+    assert!(app.get("client_secret").is_none());
+    assert!(app.get("client_secret_hash").is_none());
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn manages_only_owned_apps_and_returns_secrets_once(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let request = json!({
+        "name": "Switcher Companion",
+        "website_url": "https://example.test",
+        "privacy_policy_url": "https://example.test/privacy#policy",
+        "contact_email": "owner@example.test",
+        "client_type": "confidential",
+        "redirect_uris": ["https://example.test/callback"],
+        "developer_terms_accepted": true,
+    });
+    for (field, value, code) in [
+        ("name", json!("NO-ALBS Official Client"), "invalid_app_name"),
+        (
+            "redirect_uris",
+            json!(["http://example.test/callback"]),
+            "invalid_redirect_uri",
+        ),
+        ("redirect_uris", json!([]), "invalid_redirect_uri"),
+        (
+            "website_url",
+            json!("https:///example.test"),
+            "invalid_app_url",
+        ),
+        (
+            "privacy_policy_url",
+            json!("http://example.test/privacy"),
+            "invalid_app_url",
+        ),
+        ("contact_email", json!("   "), "invalid_contact_email"),
+        (
+            "developer_terms_accepted",
+            json!(false),
+            "developer_terms_required",
+        ),
+    ] {
+        let mut invalid = request.clone();
+        invalid[field] = value;
+        consent_error(
+            f.manage(POST, "/oauth/apps", &f.cookie, Some(&invalid))
+                .await,
+            StatusCode::BAD_REQUEST,
+            code,
+        )
+        .await;
+    }
+
+    let response = f
+        .manage(POST, "/oauth/apps", &f.cookie, Some(&request))
+        .await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    let created: Value = response.json().await.unwrap();
+    let id: Uuid = serde_json::from_value(created["id"].clone()).unwrap();
+    let secret = created["client_secret"].as_str().unwrap();
+    assert!(secret.starts_with(tokens::OAUTH_CLIENT_SECRET_PREFIX));
+    assert!(created.get("client_secret_hash").is_none());
+    assert_eq!(created["description"], "");
+    assert!(created["developer_terms_accepted_at"].is_string());
+    let stored = oauth::get_app_by_id(&pool, id).await.unwrap().unwrap();
+    assert_eq!(
+        stored.client_secret_hash.as_deref(),
+        Some(tokens::hash_text(secret).as_str())
+    );
+
+    let mut public_request = request.clone();
+    public_request["client_type"] = json!("public");
+    public_request["redirect_uris"] = json!(["http://127.0.0.1/callback"]);
+    let response = f
+        .manage(POST, "/oauth/apps", &f.cookie, Some(&public_request))
+        .await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let public: Value = response.json().await.unwrap();
+    assert_no_app_secret(&public);
+    let public_id = public["id"].as_str().unwrap();
+    consent_error(
+        f.manage(
+            POST,
+            &format!("/oauth/apps/{public_id}/rotate-secret"),
+            &f.cookie,
+            None,
+        )
+        .await,
+        StatusCode::BAD_REQUEST,
+        "public_client",
+    )
+    .await;
+
+    let path = format!("/oauth/apps/{id}");
+    let rotate = format!("{path}/rotate-secret");
+    let stranger = db::users::create(&pool).await.unwrap().id;
+    let stranger_cookie = session_cookie(&pool, &f.key, stranger).await;
+    assert_eq!(
+        ok(f.manage(GET, "/oauth/apps", &stranger_cookie, None).await).await,
+        json!([])
+    );
+    for (method, path, body) in [
+        (GET, path.as_str(), None),
+        (PATCH, path.as_str(), Some(json!({"name": "Not mine"}))),
+        (POST, rotate.as_str(), None),
+        (DELETE, path.as_str(), None),
+    ] {
+        consent_error(
+            f.manage(method, path, &stranger_cookie, body.as_ref())
+                .await,
+            StatusCode::NOT_FOUND,
+            "not_found",
+        )
+        .await;
+    }
+
+    assert_no_app_secret(&ok(f.manage(GET, &path, &f.cookie, None).await).await);
+    let apps = ok(f.manage(GET, "/oauth/apps", &f.cookie, None).await).await;
+    assert_eq!(apps.as_array().unwrap().len(), 3);
+    for app in apps.as_array().unwrap() {
+        assert_no_app_secret(app);
+    }
+    consent_error(
+        f.manage(
+            PATCH,
+            &path,
+            &f.cookie,
+            Some(&json!({"redirect_uris": ["https://example.test/cb#fragment"]})),
+        )
+        .await,
+        StatusCode::BAD_REQUEST,
+        "invalid_redirect_uri",
+    )
+    .await;
+    let update = json!({
+        "name": "Renamed Companion",
+        "description": "Connects an external application",
+        "redirect_uris": ["https://elsewhere.example.test/callback"],
+    });
+    let updated = ok(f.manage(PATCH, &path, &f.cookie, Some(&update)).await).await;
+    assert_eq!(updated["name"], update["name"]);
+    assert_eq!(updated["description"], update["description"]);
+    assert_eq!(updated["redirect_uris"], update["redirect_uris"]);
+    assert_eq!(updated["website_url"], request["website_url"]);
+    assert_eq!(
+        updated["developer_terms_accepted_at"],
+        created["developer_terms_accepted_at"]
+    );
+    assert_no_app_secret(&updated);
+
+    let response = f.manage(POST, &rotate, &f.cookie, None).await;
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    let rotated = ok(response).await;
+    let latest = rotated["client_secret"].as_str().unwrap();
+    assert_ne!(latest, secret);
+    assert!(rotated.get("client_secret_hash").is_none());
+    let saved = oauth::get_app_by_id(&pool, id).await.unwrap().unwrap();
+    assert_eq!(
+        saved.client_secret_hash.as_deref(),
+        Some(tokens::hash_text(latest).as_str())
+    );
+    assert_no_app_secret(&ok(f.manage(GET, &path, &f.cookie, None).await).await);
+    assert_eq!(
+        f.manage(DELETE, &path, &f.cookie, None).await.status(),
+        StatusCode::NO_CONTENT
+    );
+    consent_error(
+        f.manage(GET, &path, &f.cookie, None).await,
+        StatusCode::NOT_FOUND,
+        "not_found",
+    )
+    .await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn manages_own_and_workspace_grants_with_revoked_history(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let list = "/oauth/grants";
+    let workspace_base = format!("/workspaces/{}/oauth", f.workspace);
+    let grants_path = format!("{workspace_base}/grants");
+    let settings_path = format!("{workspace_base}/settings");
+    assert_eq!(
+        ok(f.manage(GET, list, &f.cookie, None).await).await,
+        json!([])
+    );
+    let empty = ok(f.manage(GET, &grants_path, &f.cookie, None).await).await;
+    assert_eq!(empty, json!({"apps_admins_only": false, "grants": []}));
+
+    let consent_code = f.approve().await;
+    let issued = ok(f.exchange(&consent_code, REDIRECT, VERIFIER).await).await;
+    let own = ok(f.manage(GET, list, &f.cookie, None).await).await;
+    let id = own[0]["id"].as_str().unwrap();
+    let own_path = format!("{list}/{id}");
+    assert_eq!(own[0]["workspace_id"], json!(f.workspace));
+    assert_eq!(own[0]["switcher_ids"], json!([f.switcher]));
+    let bearer = f
+        .client
+        .get(format!("{}{grants_path}", f.url))
+        .header(header::COOKIE, &f.cookie)
+        .bearer_auth(issued["access_token"].as_str().unwrap())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bearer.status(), StatusCode::UNAUTHORIZED);
+
+    let operator = db::users::create(&pool).await.unwrap().id;
+    workspaces::add_member(&pool, f.workspace, operator, WorkspaceRoleEnum::Operator)
+        .await
+        .unwrap();
+    let operator_cookie = session_cookie(&pool, &f.key, operator).await;
+    assert_eq!(
+        ok(f.manage(GET, list, &operator_cookie, None).await).await,
+        json!([])
+    );
+    consent_error(
+        f.manage(DELETE, &own_path, &operator_cookie, None).await,
+        StatusCode::NOT_FOUND,
+        "not_found",
+    )
+    .await;
+    let settings = json!({"apps_admins_only": true});
+    let workspace_revoke = format!("{grants_path}/{id}");
+    for (method, path, body) in [
+        (GET, grants_path.as_str(), None),
+        (DELETE, workspace_revoke.as_str(), None),
+        (PATCH, settings_path.as_str(), Some(&settings)),
+    ] {
+        assert_eq!(
+            f.manage(method, path, &operator_cookie, body)
+                .await
+                .status(),
+            StatusCode::FORBIDDEN
+        );
+    }
+
+    assert_eq!(
+        f.manage(DELETE, &own_path, &f.cookie, None).await.status(),
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        ok(f.manage(GET, list, &f.cookie, None).await).await,
+        json!([])
+    );
+    let history = ok(f
+        .manage(GET, "/oauth/grants?include_revoked=true", &f.cookie, None)
+        .await)
+    .await;
+    assert_eq!(history[0]["revoked_reason"], "user_revoked");
+    assert!(history[0]["revoked_at"].is_string());
+    oauth_error(
+        f.validate(&issued["access_token"]).await,
+        StatusCode::UNAUTHORIZED,
+        "invalid_token",
+    )
+    .await;
+
+    f.approve().await;
+    let admin = db::users::create(&pool).await.unwrap().id;
+    workspaces::add_member(&pool, f.workspace, admin, WorkspaceRoleEnum::Admin)
+        .await
+        .unwrap();
+    let admin_cookie = session_cookie(&pool, &f.key, admin).await;
+    let listed = ok(f.manage(GET, &grants_path, &admin_cookie, None).await).await;
+    let active = &listed["grants"][0];
+    assert!(active["revoked_at"].is_null());
+    assert_eq!(listed["grants"][1]["revoked_reason"], "user_revoked");
+    let active_id = active["id"].as_str().unwrap();
+    let other = workspaces::create(&pool, f.owner, "Other", "other")
+        .await
+        .unwrap();
+    let other_path = format!("/workspaces/{}/oauth/grants/{active_id}", other.id);
+    consent_error(
+        f.manage(DELETE, &other_path, &f.cookie, None).await,
+        StatusCode::NOT_FOUND,
+        "not_found",
+    )
+    .await;
+    let revoke = format!("{grants_path}/{active_id}");
+    assert_eq!(
+        f.manage(DELETE, &revoke, &admin_cookie, None)
+            .await
+            .status(),
+        StatusCode::NO_CONTENT
+    );
+    let toggled = ok(f
+        .manage(PATCH, &settings_path, &admin_cookie, Some(&settings))
+        .await)
+    .await;
+    assert_eq!(toggled, settings);
+    let listed = ok(f.manage(GET, &grants_path, &admin_cookie, None).await).await;
+    assert_eq!(listed["apps_admins_only"], true);
+    assert_eq!(
+        listed["grants"][0]["revoked_reason"],
+        "workspace_admin_revoked"
+    );
+
+    let org = organizations::create(
+        &pool,
+        "Team",
+        "team",
+        organizations::Limits {
+            max_switchers: 3,
+            max_stream_servers: 1,
+            max_workspace_members: 3,
+            history_days: 7,
+        },
+        f.owner,
+    )
+    .await
+    .unwrap();
+    organizations::add_member(&pool, org.id, operator, OrganizationRole::Member)
+        .await
+        .unwrap();
+    let client = organizations::create_client(&pool, org.id, f.owner, "Client", "client", None)
+        .await
+        .unwrap();
+    let org_settings = format!("/workspaces/{}/oauth/settings", client.id);
+    assert_eq!(
+        ok(
+            f.manage(PATCH, &org_settings, &operator_cookie, Some(&settings))
+                .await
+        )
+        .await,
+        settings
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn only_staff_can_list_disable_and_enable_apps(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let list = "/admin/oauth/apps";
+    let disable = format!("{list}/{}/disable", f.app.id);
+    let enable = format!("{list}/{}/enable", f.app.id);
+    let reason = json!({"reason": "policy review"});
+    for (method, path, body) in [
+        (GET, list, None),
+        (POST, &disable, Some(&reason)),
+        (POST, &enable, None),
+    ] {
+        assert_eq!(
+            f.manage(method, path, &f.cookie, body).await.status(),
+            StatusCode::FORBIDDEN
+        );
+    }
+
+    let staff = db::users::create(&pool).await.unwrap().id;
+    sqlx::query("UPDATE users SET staff = true WHERE id = $1")
+        .bind(staff)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let cookie = session_cookie(&pool, &f.key, staff).await;
+    let workspace_grants = format!("/workspaces/{}/oauth/grants", f.workspace);
+    db::support::grant(
+        &pool,
+        f.workspace,
+        db::support::SupportLevel::Control,
+        f.owner,
+        Utc::now() + chrono::TimeDelta::hours(1),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        f.manage(GET, &workspace_grants, &cookie, None)
+            .await
+            .status(),
+        StatusCode::FORBIDDEN
+    );
+    let secret = tokens::oauth_client_secret();
+    let confidential = create_app(
+        &pool,
+        f.owner,
+        ClientType::Confidential,
+        Some(&secret),
+        "https://example.test/callback",
+    )
+    .await;
+    let apps = ok(f.manage(GET, list, &cookie, None).await).await;
+    assert_eq!(apps.as_array().unwrap().len(), 2);
+    assert!(
+        apps.as_array()
+            .unwrap()
+            .iter()
+            .any(|app| app["id"] == json!(confidential.id))
+    );
+    for app in apps.as_array().unwrap() {
+        assert_no_app_secret(app);
+    }
+    consent_error(
+        f.manage(POST, &disable, &cookie, Some(&json!({"reason": "  "})))
+            .await,
+        StatusCode::BAD_REQUEST,
+        "invalid_reason",
+    )
+    .await;
+    let code = f.approve().await;
+    let token = ok(f.exchange(&code, REDIRECT, VERIFIER).await).await;
+    assert_eq!(
+        f.manage(POST, &disable, &cookie, Some(&reason))
+            .await
+            .status(),
+        StatusCode::NO_CONTENT
+    );
+    let apps = ok(f.manage(GET, list, &cookie, None).await).await;
+    let disabled = apps
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|app| app["id"] == json!(f.app.id))
+        .unwrap();
+    assert_eq!(disabled["disabled_reason"], reason["reason"]);
+    assert!(disabled["disabled_at"].is_string());
+    oauth_error(
+        f.validate(&token["access_token"]).await,
+        StatusCode::UNAUTHORIZED,
+        "invalid_token",
+    )
+    .await;
+    assert_eq!(
+        f.manage(POST, &enable, &cookie, None).await.status(),
+        StatusCode::NO_CONTENT
+    );
+    ok(f.validate(&token["access_token"]).await).await;
+    let apps = ok(f.manage(GET, list, &cookie, None).await).await;
+    let enabled = apps
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|app| app["id"] == json!(f.app.id))
+        .unwrap();
+    assert!(enabled["disabled_at"].is_null());
+    assert!(enabled["disabled_reason"].is_null());
 }

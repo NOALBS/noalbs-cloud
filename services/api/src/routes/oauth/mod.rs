@@ -1,4 +1,5 @@
 mod authorize;
+pub(crate) mod management;
 pub(crate) mod protocol;
 pub(crate) mod validation;
 
