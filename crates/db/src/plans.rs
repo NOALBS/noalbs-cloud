@@ -104,6 +104,31 @@ pub async fn for_workspace<'a>(
     Ok(plan)
 }
 
+#[derive(sqlx::FromRow)]
+pub struct WorkspacePlan {
+    #[sqlx(flatten)]
+    pub plan: Plan,
+    pub uses_organization_pool: bool,
+    pub apps_admins_only: bool,
+}
+
+pub async fn for_workspace_with_settings(
+    pool: &PgPool,
+    workspace_id: Uuid,
+) -> Result<Option<WorkspacePlan>> {
+    Ok(sqlx::query_as::<_, WorkspacePlan>(concat!(
+        "SELECT ",
+        plan_columns!(),
+        ", (w.organization_id IS NOT NULL AND w.switcher_allocation IS NULL) AS uses_organization_pool,
+         w.apps_admins_only
+         FROM workspace_plans plans JOIN workspaces w ON w.id = plans.workspace_id
+         WHERE w.id = $1"
+    ))
+    .bind(workspace_id)
+    .fetch_optional(pool)
+    .await?)
+}
+
 /// Creates a plan. A taken code is a unique violation.
 #[tracing::instrument(skip(pool, fields))]
 pub async fn create(pool: &PgPool, code: &str, fields: &PlanFields<'_>) -> Result<Plan> {
