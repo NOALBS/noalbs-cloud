@@ -8,7 +8,7 @@ use uuid::Uuid;
 use crate::{
     app::ApiState,
     billing::{BillingInterval, Catalog},
-    permissions::{AccountView, CurrentUser, Via, WorkspaceAuthorized},
+    permissions::{AccountView, CurrentUser, ScopeWorkspaceRead, Via, WorkspaceAuthorized},
     routes::{ApiError, ApiResult, ErrorBody, billing::payment_method_missing},
 };
 
@@ -349,4 +349,107 @@ async fn workspace_plan(
     }
 
     Ok(Json(dto))
+}
+
+/// The workspace's effective plan and limits, without its billing details.
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct PublicWorkspacePlanDto {
+    pub code: String,
+    pub name: String,
+    /// Null for a client workspace whose limit is the organization's pool,
+    /// when the requester is not on the organization's team.
+    pub max_switchers: Option<i32>,
+    pub max_stream_servers: i32,
+    pub max_members: i32,
+    pub history_days: i32,
+    pub custom_chat_bot: bool,
+    pub apps_admins_only: bool,
+}
+
+impl PublicWorkspacePlanDto {
+    fn new(plan: db::plans::Plan, workspace: &db::workspaces::Workspace, via: Via) -> Self {
+        let hides_pool_limit = via == Via::Member
+            && workspace.organization_id.is_some()
+            && workspace.switcher_allocation.is_none();
+        Self {
+            code: plan.code,
+            name: plan.name,
+            max_switchers: (!hides_pool_limit).then_some(plan.max_switchers),
+            max_stream_servers: plan.max_stream_servers,
+            max_members: plan.max_workspace_members,
+            history_days: plan.history_days,
+            custom_chat_bot: plan.custom_chat_bot,
+            apps_admins_only: workspace.apps_admins_only,
+        }
+    }
+}
+
+/// Get a workspace's plan, limits and app access setting.
+#[utoipa::path(get, path = "/workspaces/{workspace_id}/plan", tag = "plans",
+    params(("workspace_id" = Uuid, Path)),
+    responses((status = OK, body = PublicWorkspacePlanDto), (status = FORBIDDEN, body = ErrorBody)))]
+pub(crate) async fn workspace_plan_v1(
+    State(state): State<ApiState>,
+    authorized: WorkspaceAuthorized<AccountView, ScopeWorkspaceRead>,
+) -> ApiResult<Json<PublicWorkspacePlanDto>> {
+    let access = authorized.into_access();
+    let workspace = db::workspaces::get_by_id(&state.db, access.workspace_id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Workspace not found"))?;
+    let plan = db::plans::for_workspace(&state.db, access.workspace_id)
+        .await?
+        .ok_or_else(|| ApiError::not_found("Workspace not found"))?;
+    Ok(Json(PublicWorkspacePlanDto::new(
+        plan, &workspace, access.via,
+    )))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{PublicWorkspacePlanDto, Uuid, Via};
+
+    #[test]
+    fn public_plan_only_serializes_entitlements_and_app_setting() {
+        let now = chrono::Utc::now();
+        let workspace = db::workspaces::Workspace {
+            id: Uuid::new_v4(),
+            created_by: None,
+            name: "Client".into(),
+            url_slug: "client".into(),
+            stripe_customer_id: Some("stripe-customer".into()),
+            plan_code: "hosted".into(),
+            needs_payment_method: true,
+            organization_id: Some(Uuid::new_v4()),
+            switcher_allocation: None,
+            apps_admins_only: true,
+            created_at: now,
+            updated_at: now,
+        };
+        let plan = db::plans::Plan {
+            id: Uuid::new_v4(),
+            code: "hosted".into(),
+            name: "Hosted".into(),
+            description: String::new(),
+            is_active: true,
+            position: 0,
+            stripe_product_id: Some("stripe-product".into()),
+            max_switchers: 14,
+            max_stream_servers: 3,
+            max_workspace_members: 5,
+            history_days: 7,
+            custom_chat_bot: false,
+        };
+
+        for (via, max_switchers) in [(Via::Member, None), (Via::Organization, Some(14))] {
+            assert_eq!(
+                serde_json::to_value(PublicWorkspacePlanDto::new(plan.clone(), &workspace, via))
+                    .unwrap(),
+                json!({"code":"hosted", "name":"Hosted", "max_switchers":max_switchers,
+                       "max_stream_servers":3, "max_members":5, "history_days":7,
+                       "custom_chat_bot":false, "apps_admins_only":true})
+            );
+        }
+    }
 }
