@@ -364,9 +364,7 @@ fn describe_operation(path: &str, operation: &mut Operation) {
         return;
     };
     let mut content = Content::new(Some(ObjectBuilder::new().schema_type(Type::String).build()));
-    content.description = Some(
-        "Server-sent events with JSON in each data field. See x-sse-events for payload schemas. The stream closes when OAuth access ends.".into()
-    );
+    response.description = "Server-sent events with JSON in each data field. See x-sse-events for payload schemas. The stream closes when OAuth access ends.".into();
     let payloads = serde_json::Value::Object(
         events
             .iter()
