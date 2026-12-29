@@ -6885,7 +6885,7 @@ export interface components {
         OAuthApp: {
             client_id: string;
             client_type: string;
-            contact_email: string;
+            contact_email?: string | null;
             /** Format: date-time */
             created_at: string;
             description: string;
@@ -6897,11 +6897,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            privacy_policy_url: string;
+            privacy_policy_url?: string | null;
             redirect_uris: string[];
             /** Format: date-time */
             updated_at: string;
-            website_url: string;
+            website_url?: string | null;
         };
         OAuthAuthorizationCode: {
             all_switchers: boolean;

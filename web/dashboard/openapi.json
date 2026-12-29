@@ -24117,9 +24117,6 @@
           "client_type",
           "name",
           "description",
-          "website_url",
-          "privacy_policy_url",
-          "contact_email",
           "redirect_uris",
           "developer_terms_accepted_at",
           "created_at",
@@ -24133,7 +24130,10 @@
             "type": "string"
           },
           "contact_email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",
@@ -24167,7 +24167,10 @@
             "type": "string"
           },
           "privacy_policy_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "redirect_uris": {
             "type": "array",
@@ -24180,7 +24183,10 @@
             "format": "date-time"
           },
           "website_url": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
