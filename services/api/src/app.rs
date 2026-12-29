@@ -244,6 +244,7 @@ fn api_router() -> OpenApiRouter<ApiState> {
         .merge(history::router())
         .merge(markers::router())
         .merge(support::router())
+        .merge(crate::routes::oauth::consent_openapi())
 }
 
 /// The OpenAPI document for the API, e.g. for generating the dashboard's types.
@@ -354,6 +355,7 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
         axum::routing::get(move || async move { Json(v1_openapi) }),
     );
     let app = router
+        .merge(crate::routes::oauth::protocol::router())
         .nest("/v1", v1_router)
         .route("/", axum::routing::get(root))
         .route(
