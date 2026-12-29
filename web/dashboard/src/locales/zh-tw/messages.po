@@ -3677,6 +3677,10 @@ msgstr "開發者登入"
 msgid "Developer apps"
 msgstr ""
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Developer docs"
+msgstr ""
+
 #: src/components/connect-settings.tsx
 msgid "Device removed"
 msgstr "裝置已移除"
