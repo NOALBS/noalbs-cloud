@@ -63,7 +63,6 @@ pub(super) fn registered_redirect(value: &str, registered: &[String]) -> Option<
         .then_some(url)
 }
 
-#[allow(dead_code)] // Used by app registration.
 pub(crate) fn impersonates_noalbs(name: &str) -> bool {
     let normalized: String = name
         .chars()
