@@ -1832,6 +1832,10 @@ msgstr ""
 msgid "App name"
 msgstr ""
 
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "App owner"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "App privacy policy"
 msgstr ""
@@ -2401,6 +2405,7 @@ msgstr "無法移除：{blockedBy}"
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/admin/organizations/index.tsx
 #: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
@@ -2860,6 +2865,7 @@ msgstr "Conduit 分片"
 msgid "Confidential (server with a client secret)"
 msgstr ""
 
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/oauth.apps.tsx
 msgid "Confidential client"
 msgstr ""
@@ -3722,9 +3728,18 @@ msgstr "裝置"
 msgid "Disable"
 msgstr "停用"
 
+#. placeholder {0}: app.name
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Disable {0}?"
+msgstr ""
+
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Disable account…"
 msgstr "停用帳號…"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Disable app"
+msgstr ""
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Disable this account?"
@@ -3732,10 +3747,16 @@ msgstr "要停用這個帳號嗎？"
 
 #: src/components/live/server-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
 msgid "Disabled"
 msgstr "已停用"
+
+#. placeholder {0}: formatDate(app.disabled_at)
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Disabled {0}:"
+msgstr ""
 
 #: src/lib/admin.ts
 msgid "Disabled {target}"
@@ -3986,6 +4007,11 @@ msgstr "啟用"
 msgid "Enable {0}"
 msgstr "啟用 {0}"
 
+#. placeholder {0}: app.name
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Enable {0}?"
+msgstr ""
+
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable account"
 msgstr "啟用帳號"
@@ -3993,6 +4019,10 @@ msgstr "啟用帳號"
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Enable Aitum Multistream controls"
 msgstr "啟用 Aitum Multistream 控制"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Enable app"
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Enable stream editing"
@@ -4011,6 +4041,7 @@ msgid "enabled"
 msgstr "已啟用"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 msgid "Enabled"
 msgstr "已啟用"
 
@@ -5484,6 +5515,7 @@ msgstr "載入更早的內容"
 msgid "Load older streams"
 msgstr "載入更早的實況"
 
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/oauth.apps.tsx
 msgid "Loading apps…"
 msgstr ""
@@ -6402,6 +6434,10 @@ msgstr "尚無 {0} 機器人"
 msgid "No {0} user is called {1}."
 msgstr "沒有名為 {1} 的 {0} 使用者。"
 
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "No apps registered."
+msgstr ""
+
 #: src/routes/_app/oauth.apps.tsx
 msgid "No apps yet"
 msgstr ""
@@ -7136,6 +7172,11 @@ msgstr "公告"
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "now"
 msgstr "現在"
+
+#: src/components/admin/admin-shell.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "OAuth apps"
+msgstr ""
 
 #: src/components/connect-controls.tsx
 #: src/components/live/obs-stats-popover.tsx
@@ -8315,6 +8356,7 @@ msgstr "由已配對的 Connect 電腦管理的程式。"
 msgid "Public (browser, desktop or CLI)"
 msgstr ""
 
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/oauth.apps.tsx
 msgid "Public client"
 msgstr ""
@@ -8374,6 +8416,7 @@ msgstr "正在從 OBS 讀取播放來源…"
 
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 msgid "Reason"
 msgstr "原因"
 
@@ -8523,6 +8566,10 @@ msgstr "重新整理"
 
 #: src/routes/_app/oauth.apps.tsx
 msgid "Register and manage apps that connect to NOALBS Cloud."
+msgstr ""
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Registered apps"
 msgstr ""
 
 #: src/components/live/belabox-card.tsx
@@ -8933,6 +8980,10 @@ msgstr "請回到 NOALBS Cloud Connect 應用程式，開始新的配對。"
 #: src/components/app-shell.tsx
 msgid "Review"
 msgstr "查看"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Review and moderate apps registered with NOALBS Cloud."
+msgstr ""
 
 #: src/components/connect-settings.tsx
 #: src/components/feed-shares-dialog.tsx
@@ -11410,6 +11461,10 @@ msgstr "這個帳號已停用。如果你認為這是錯誤，請寄信至 <0>su
 msgid "This alias is already used"
 msgstr "這個別名已被使用"
 
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "This app can connect again. Existing connections that haven’t been revoked may work again."
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "This app can read your stream keys and stats URLs if you grant this permission. Only allow apps you trust."
 msgstr ""
@@ -11425,6 +11480,10 @@ msgstr "這台 BELABOX 未回報任何數據機。"
 #: src/components/belabox/wifi-panel.tsx
 msgid "This BELABOX reports no WiFi adapter."
 msgstr "這台 BELABOX 未回報任何 WiFi 網卡。"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "This blocks new connections and stops existing connections from working. The developer can see the reason."
+msgstr ""
 
 #: src/routes/_app/$workspace/account.tsx
 msgid "This browser"

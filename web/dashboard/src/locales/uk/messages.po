@@ -1832,6 +1832,10 @@ msgstr ""
 msgid "App name"
 msgstr ""
 
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "App owner"
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "App privacy policy"
 msgstr ""
@@ -2401,6 +2405,7 @@ msgstr "Не вдається вилучити: {blockedBy}"
 #: src/routes/_app/$workspace/s/$switcher/setup.tsx
 #: src/routes/_app/$workspace/settings/members.tsx
 #: src/routes/_app/add-server.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/admin/organizations/index.tsx
 #: src/routes/_app/oauth.apps.tsx
 #: src/routes/_app/orgs/$organization/team.tsx
@@ -2860,6 +2865,7 @@ msgstr "Шарди conduit"
 msgid "Confidential (server with a client secret)"
 msgstr ""
 
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/oauth.apps.tsx
 msgid "Confidential client"
 msgstr ""
@@ -3722,9 +3728,18 @@ msgstr "Пристрої"
 msgid "Disable"
 msgstr "Вимкнути"
 
+#. placeholder {0}: app.name
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Disable {0}?"
+msgstr ""
+
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Disable account…"
 msgstr "Вимкнути обліковий запис…"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Disable app"
+msgstr ""
 
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Disable this account?"
@@ -3732,10 +3747,16 @@ msgstr "Вимкнути цей обліковий запис?"
 
 #: src/components/live/server-card.tsx
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/admin/users/$user.tsx
 #: src/routes/_app/admin/users/index.tsx
 msgid "Disabled"
 msgstr "Вимкнено"
+
+#. placeholder {0}: formatDate(app.disabled_at)
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Disabled {0}:"
+msgstr ""
 
 #: src/lib/admin.ts
 msgid "Disabled {target}"
@@ -3986,6 +4007,11 @@ msgstr "Увімкнути"
 msgid "Enable {0}"
 msgstr "Увімкнути {0}"
 
+#. placeholder {0}: app.name
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Enable {0}?"
+msgstr ""
+
 #: src/routes/_app/admin/users/$user.tsx
 msgid "Enable account"
 msgstr "Увімкнути обліковий запис"
@@ -3993,6 +4019,10 @@ msgstr "Увімкнути обліковий запис"
 #: src/routes/_app/$workspace/s/$switcher/obs.tsx
 msgid "Enable Aitum Multistream controls"
 msgstr "Увімкнути керування Aitum Multistream"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Enable app"
+msgstr ""
 
 #: src/components/live/stream-info-editor.tsx
 msgid "Enable stream editing"
@@ -4011,6 +4041,7 @@ msgid "enabled"
 msgstr "увімкнено"
 
 #: src/routes/_app/$workspace/s/$switcher/servers.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 msgid "Enabled"
 msgstr "Увімкнено"
 
@@ -5484,6 +5515,7 @@ msgstr "Завантажити старіші"
 msgid "Load older streams"
 msgstr "Завантажити старіші стріми"
 
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/oauth.apps.tsx
 msgid "Loading apps…"
 msgstr ""
@@ -6402,6 +6434,10 @@ msgstr "Бота {0} ще немає"
 msgid "No {0} user is called {1}."
 msgstr "Користувача {0} на ім’я {1} немає."
 
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "No apps registered."
+msgstr ""
+
 #: src/routes/_app/oauth.apps.tsx
 msgid "No apps yet"
 msgstr ""
@@ -7136,6 +7172,11 @@ msgstr "Оголошення"
 #: src/routes/_app/$workspace/s/$switcher/history/index.tsx
 msgid "now"
 msgstr "зараз"
+
+#: src/components/admin/admin-shell.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "OAuth apps"
+msgstr ""
 
 #: src/components/connect-controls.tsx
 #: src/components/live/obs-stats-popover.tsx
@@ -8315,6 +8356,7 @@ msgstr "Програми, якими керує сполучений комп’
 msgid "Public (browser, desktop or CLI)"
 msgstr ""
 
+#: src/routes/_app/admin/oauth-apps.tsx
 #: src/routes/_app/oauth.apps.tsx
 msgid "Public client"
 msgstr ""
@@ -8374,6 +8416,7 @@ msgstr "Отримання джерел відтворення з OBS…"
 
 #: src/components/admin/reason-dialog.tsx
 #: src/components/support/break-glass-dialog.tsx
+#: src/routes/_app/admin/oauth-apps.tsx
 msgid "Reason"
 msgstr "Причина"
 
@@ -8523,6 +8566,10 @@ msgstr "Оновлення"
 
 #: src/routes/_app/oauth.apps.tsx
 msgid "Register and manage apps that connect to NOALBS Cloud."
+msgstr ""
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Registered apps"
 msgstr ""
 
 #: src/components/live/belabox-card.tsx
@@ -8933,6 +8980,10 @@ msgstr "Повернися до застосунку NOALBS Cloud Connect, що�
 #: src/components/app-shell.tsx
 msgid "Review"
 msgstr "Переглянути"
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "Review and moderate apps registered with NOALBS Cloud."
+msgstr ""
 
 #: src/components/connect-settings.tsx
 #: src/components/feed-shares-dialog.tsx
@@ -11410,6 +11461,10 @@ msgstr "Цей обліковий запис вимкнено. Якщо вваж
 msgid "This alias is already used"
 msgstr "Цей псевдонім уже використовується"
 
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "This app can connect again. Existing connections that haven’t been revoked may work again."
+msgstr ""
+
 #: src/routes/_app/oauth.authorize.tsx
 msgid "This app can read your stream keys and stats URLs if you grant this permission. Only allow apps you trust."
 msgstr ""
@@ -11425,6 +11480,10 @@ msgstr "Цей BELABOX не повідомляє про модеми."
 #: src/components/belabox/wifi-panel.tsx
 msgid "This BELABOX reports no WiFi adapter."
 msgstr "Цей BELABOX не повідомляє про адаптер WiFi."
+
+#: src/routes/_app/admin/oauth-apps.tsx
+msgid "This blocks new connections and stops existing connections from working. The developer can see the reason."
+msgstr ""
 
 #: src/routes/_app/$workspace/account.tsx
 msgid "This browser"

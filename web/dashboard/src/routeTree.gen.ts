@@ -27,6 +27,7 @@ import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminAuditRouteImport } from './routes/_app/admin/audit'
 import { Route as AppAdminChatBotsRouteImport } from './routes/_app/admin/chat-bots'
 import { Route as AppAdminNoticesRouteImport } from './routes/_app/admin/notices'
+import { Route as AppAdminOauthAppsRouteImport } from './routes/_app/admin/oauth-apps'
 import { Route as AppAdminProductsRouteImport } from './routes/_app/admin/products'
 import { Route as AppAdminStatusRouteImport } from './routes/_app/admin/status'
 import { Route as AppFeedsAcceptRouteImport } from './routes/_app/feeds.accept'
@@ -153,6 +154,11 @@ const AppAdminChatBotsRoute = AppAdminChatBotsRouteImport.update({
 const AppAdminNoticesRoute = AppAdminNoticesRouteImport.update({
   id: '/notices',
   path: '/notices',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminOauthAppsRoute = AppAdminOauthAppsRouteImport.update({
+  id: '/oauth-apps',
+  path: '/oauth-apps',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppAdminProductsRoute = AppAdminProductsRouteImport.update({
@@ -383,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit': typeof AppAdminAuditRoute
   '/admin/chat-bots': typeof AppAdminChatBotsRoute
   '/admin/notices': typeof AppAdminNoticesRoute
+  '/admin/oauth-apps': typeof AppAdminOauthAppsRoute
   '/admin/products': typeof AppAdminProductsRoute
   '/admin/status': typeof AppAdminStatusRoute
   '/feeds/accept': typeof AppFeedsAcceptRoute
@@ -437,6 +444,7 @@ export interface FileRoutesByTo {
   '/admin/audit': typeof AppAdminAuditRoute
   '/admin/chat-bots': typeof AppAdminChatBotsRoute
   '/admin/notices': typeof AppAdminNoticesRoute
+  '/admin/oauth-apps': typeof AppAdminOauthAppsRoute
   '/admin/products': typeof AppAdminProductsRoute
   '/admin/status': typeof AppAdminStatusRoute
   '/feeds/accept': typeof AppFeedsAcceptRoute
@@ -494,6 +502,7 @@ export interface FileRoutesById {
   '/_app/admin/audit': typeof AppAdminAuditRoute
   '/_app/admin/chat-bots': typeof AppAdminChatBotsRoute
   '/_app/admin/notices': typeof AppAdminNoticesRoute
+  '/_app/admin/oauth-apps': typeof AppAdminOauthAppsRoute
   '/_app/admin/products': typeof AppAdminProductsRoute
   '/_app/admin/status': typeof AppAdminStatusRoute
   '/_app/feeds/accept': typeof AppFeedsAcceptRoute
@@ -553,6 +562,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/chat-bots'
     | '/admin/notices'
+    | '/admin/oauth-apps'
     | '/admin/products'
     | '/admin/status'
     | '/feeds/accept'
@@ -607,6 +617,7 @@ export interface FileRouteTypes {
     | '/admin/audit'
     | '/admin/chat-bots'
     | '/admin/notices'
+    | '/admin/oauth-apps'
     | '/admin/products'
     | '/admin/status'
     | '/feeds/accept'
@@ -663,6 +674,7 @@ export interface FileRouteTypes {
     | '/_app/admin/audit'
     | '/_app/admin/chat-bots'
     | '/_app/admin/notices'
+    | '/_app/admin/oauth-apps'
     | '/_app/admin/products'
     | '/_app/admin/status'
     | '/_app/feeds/accept'
@@ -837,6 +849,13 @@ declare module '@tanstack/react-router' {
       path: '/notices'
       fullPath: '/admin/notices'
       preLoaderRoute: typeof AppAdminNoticesRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/oauth-apps': {
+      id: '/_app/admin/oauth-apps'
+      path: '/oauth-apps'
+      fullPath: '/admin/oauth-apps'
+      preLoaderRoute: typeof AppAdminOauthAppsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/admin/products': {
@@ -1112,6 +1131,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminAuditRoute: typeof AppAdminAuditRoute
   AppAdminChatBotsRoute: typeof AppAdminChatBotsRoute
   AppAdminNoticesRoute: typeof AppAdminNoticesRoute
+  AppAdminOauthAppsRoute: typeof AppAdminOauthAppsRoute
   AppAdminProductsRoute: typeof AppAdminProductsRoute
   AppAdminStatusRoute: typeof AppAdminStatusRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
@@ -1127,6 +1147,7 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminAuditRoute: AppAdminAuditRoute,
   AppAdminChatBotsRoute: AppAdminChatBotsRoute,
   AppAdminNoticesRoute: AppAdminNoticesRoute,
+  AppAdminOauthAppsRoute: AppAdminOauthAppsRoute,
   AppAdminProductsRoute: AppAdminProductsRoute,
   AppAdminStatusRoute: AppAdminStatusRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,

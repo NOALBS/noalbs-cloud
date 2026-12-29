@@ -132,6 +132,11 @@ export const developerAppsQuery = queryOptions({
   queryFn: () => unwrap(api.GET("/oauth/apps")),
 });
 
+export const adminOAuthAppsQuery = queryOptions({
+  queryKey: ["admin", "oauth", "apps"],
+  queryFn: () => unwrap(api.GET("/admin/oauth/apps")),
+});
+
 export const connectedAppsQuery = queryOptions({
   queryKey: ["oauth", "grants"],
   queryFn: () => unwrap(api.GET("/oauth/grants")),
