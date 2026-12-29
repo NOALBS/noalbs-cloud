@@ -529,6 +529,7 @@ async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool
         assert_cors(&response);
     }
 
+    limits.requests.refund(&ip, std::time::Instant::now());
     let first_request = f
         .client
         .get(&url)
@@ -582,6 +583,31 @@ async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool
     assert_eq!(not_found.status(), StatusCode::NOT_FOUND);
     assert_eq!(not_found.headers()["x-ratelimit-remaining"], "118");
     assert_cors(&not_found);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn exhausted_ip_budget_blocks_bearer_requests_before_database_access(pool: PgPool) {
+    let mut limits = RateLimits::default();
+    limits.requests = Limiter::new(1, Duration::from_secs(60));
+    let limits = Arc::new(limits);
+    let f = Fixture::with_limits(
+        &pool,
+        RequestLimits {
+            limits: limits.clone(),
+            client_ip_header: None,
+        },
+    )
+    .await;
+    pool.close().await;
+    let url = format!("{}{}", f.url, f.switcher_path());
+    let request = f.client.get(&url).bearer_auth("noalbs_at_unknown");
+    let miss = request.try_clone().unwrap().send().await.unwrap();
+    assert_eq!(miss.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    let blocked = request.send().await.unwrap();
+    assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert!(blocked.headers().contains_key(header::RETRY_AFTER));
+    assert_eq!(blocked.headers()["x-ratelimit-remaining"], "0");
+    assert_cors(&blocked);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -794,6 +820,51 @@ async fn code_is_bound_to_proof_redirect_and_exact_grant(pool: PgPool) {
         "invalid_grant",
     )
     .await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn refresh_scope_must_match_the_grant_when_provided(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let request = f.approve_request(
+        "workspace:read switchers:read",
+        &["workspace:read", "switchers:read"],
+    );
+    let approved = ok(f.consent_post("approve", &request, &f.cookie).await).await;
+    let redirect = Url::parse(approved["redirect_url"].as_str().unwrap()).unwrap();
+    let code = redirect
+        .query_pairs()
+        .find(|(key, _)| key == "code")
+        .unwrap()
+        .1;
+    let initial = ok(f.exchange(&code, REDIRECT, VERIFIER).await).await;
+    let refresh_with_scope = |scope: &str| {
+        f.client
+            .post(format!("{}/oauth/token", f.url))
+            .json(&json!({
+                "grant_type": "refresh_token", "client_id": f.app.client_id,
+                "refresh_token": initial["refresh_token"], "scope": scope,
+            }))
+    };
+    for scope in [
+        "switchers:read",
+        "workspace:read switchers:read secrets:read",
+        "",
+    ] {
+        oauth_error(
+            refresh_with_scope(scope).send().await.unwrap(),
+            StatusCode::BAD_REQUEST,
+            "invalid_scope",
+        )
+        .await;
+    }
+    let exact = ok(refresh_with_scope("switchers:read workspace:read")
+        .send()
+        .await
+        .unwrap())
+    .await;
+    assert_eq!(exact["scope"], initial["scope"]);
+    let omitted = ok(f.refresh(&exact["refresh_token"]).await).await;
+    assert_eq!(omitted["scope"], initial["scope"]);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -1172,6 +1243,41 @@ async fn manages_only_owned_apps_and_returns_secrets_once(pool: PgPool) {
         ),
         ("contact_email", json!("   "), "invalid_contact_email"),
         (
+            "contact_email",
+            json!("dev@example..com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("dev@.example.com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("dev@example.com."),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!(".dev@example.com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("dev.@example.com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("d..ev@example.com"),
+            "invalid_contact_email",
+        ),
+        (
+            "contact_email",
+            json!("dev@-example.com"),
+            "invalid_contact_email",
+        ),
+        (
             "developer_terms_accepted",
             json!(false),
             "developer_terms_required",
@@ -1342,6 +1448,87 @@ async fn manages_only_owned_apps_and_returns_secrets_once(pool: PgPool) {
         "not_found",
     )
     .await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn overlapping_app_patches_preserve_disjoint_fields(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let path = format!("/oauth/apps/{}", f.app.id);
+    let left = json!({"name": "Renamed app", "contact_email": "dev+oauth@example.com"});
+    let right =
+        json!({"description": "Changed independently", "website_url": "https://example.com"});
+    let mut lock = pool.begin().await.unwrap();
+    sqlx::query("SELECT id FROM oauth_apps WHERE id = $1 FOR UPDATE")
+        .bind(f.app.id)
+        .fetch_one(&mut *lock)
+        .await
+        .unwrap();
+    let release = async {
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            loop {
+                let waiting: i64 = sqlx::query_scalar(
+                    "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()
+                     AND wait_event_type = 'Lock' AND query LIKE '%UPDATE oauth_apps%'",
+                )
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+                if waiting == 2 {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("both PATCH requests should wait on the row lock");
+        lock.commit().await.unwrap();
+    };
+    let (left, right, ()) = tokio::join!(
+        f.manage(PATCH, &path, &f.cookie, Some(&left)),
+        f.manage(PATCH, &path, &f.cookie, Some(&right)),
+        release,
+    );
+    ok(left).await;
+    ok(right).await;
+    let final_app = ok(f.manage(GET, &path, &f.cookie, None).await).await;
+    assert_eq!(final_app["name"], "Renamed app");
+    assert_eq!(final_app["description"], "Changed independently");
+    assert_eq!(final_app["contact_email"], "dev+oauth@example.com");
+    assert_eq!(final_app["website_url"], "https://example.com");
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn grant_history_hides_renamed_workspaces_after_membership_ends(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let member = db::users::create(&pool).await.unwrap().id;
+    workspaces::add_member(&pool, f.workspace, member, WorkspaceRoleEnum::Operator)
+        .await
+        .unwrap();
+    let cookie = session_cookie(&pool, &f.key, member).await;
+    let request = f.approve_request("switchers:read", &["switchers:read"]);
+    ok(f.consent_post("approve", &request, &cookie).await).await;
+    let path = "/oauth/grants?include_revoked=true";
+    let grants = ok(f.manage(GET, path, &cookie, None).await).await;
+    let id = grants[0]["id"].as_str().unwrap();
+    assert_ne!(grants[0]["workspace_name"], "Former workspace");
+    assert_eq!(
+        f.manage(DELETE, &format!("/oauth/grants/{id}"), &cookie, None)
+            .await
+            .status(),
+        StatusCode::NO_CONTENT
+    );
+    workspaces::remove_member(&pool, f.workspace, member)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE workspaces SET name = 'Renamed workspace' WHERE id = $1")
+        .bind(f.workspace)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let history = ok(f.manage(GET, path, &cookie, None).await).await;
+    assert_eq!(history[0]["id"], id);
+    assert_eq!(history[0]["workspace_name"], "Former workspace");
+    assert_eq!(history[0]["revoked_reason"], "user_revoked");
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

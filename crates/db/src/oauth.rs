@@ -149,12 +149,12 @@ pub struct NewOAuthApp<'a> {
 }
 
 pub struct UpdateOAuthApp<'a> {
-    pub name: &'a str,
-    pub description: &'a str,
-    pub website_url: Option<&'a str>,
-    pub privacy_policy_url: Option<&'a str>,
-    pub contact_email: Option<&'a str>,
-    pub redirect_uris: &'a [String],
+    pub name: Option<&'a str>,
+    pub description: Option<&'a str>,
+    pub website_url: Option<Option<&'a str>>,
+    pub privacy_policy_url: Option<Option<&'a str>>,
+    pub contact_email: Option<Option<&'a str>>,
+    pub redirect_uris: Option<&'a [String]>,
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -359,12 +359,12 @@ pub async fn update_app(
     let app = sqlx::query_as::<_, OAuthApp>(
         "
         UPDATE oauth_apps
-        SET name = $3,
-            description = $4,
-            website_url = $5,
-            privacy_policy_url = $6,
-            contact_email = $7,
-            redirect_uris = $8
+        SET name = COALESCE($3, name),
+            description = COALESCE($4, description),
+            website_url = CASE WHEN $5 THEN $6 ELSE website_url END,
+            privacy_policy_url = CASE WHEN $7 THEN $8 ELSE privacy_policy_url END,
+            contact_email = CASE WHEN $9 THEN $10 ELSE contact_email END,
+            redirect_uris = COALESCE($11, redirect_uris)
         WHERE id = $1 AND owner_user_id = $2
         RETURNING *
         ",
@@ -373,9 +373,12 @@ pub async fn update_app(
     .bind(owner_user_id)
     .bind(update.name)
     .bind(update.description)
-    .bind(update.website_url)
-    .bind(update.privacy_policy_url)
-    .bind(update.contact_email)
+    .bind(update.website_url.is_some())
+    .bind(update.website_url.flatten())
+    .bind(update.privacy_policy_url.is_some())
+    .bind(update.privacy_policy_url.flatten())
+    .bind(update.contact_email.is_some())
+    .bind(update.contact_email.flatten())
     .bind(update.redirect_uris)
     .fetch_optional(pool)
     .await?;
@@ -560,7 +563,13 @@ pub async fn list_grants_for_user(
         "
         SELECT g.id, g.app_id, a.name AS app_name, a.website_url AS app_website_url,
                a.disabled_at AS app_disabled_at,
-               g.user_id, g.workspace_id, w.name AS workspace_name,
+               g.user_id, g.workspace_id,
+               CASE WHEN EXISTS (
+                   SELECT 1 FROM workspace_members m WHERE m.workspace_id = w.id AND m.user_id = $1
+               ) OR EXISTS (
+                   SELECT 1 FROM organization_members m
+                   WHERE m.organization_id = w.organization_id AND m.user_id = $1
+               ) THEN w.name ELSE 'Former workspace' END AS workspace_name,
                g.scopes, g.all_switchers,
                ARRAY(
                    SELECT gs.switcher_id
@@ -1091,7 +1100,7 @@ pub async fn refresh_tokens(
         new_access_expires_at,
         new_refresh_hash,
         new_refresh_expires_at,
-        &[],
+        None,
         true,
     )
     .await
@@ -1125,7 +1134,7 @@ pub async fn refresh_tokens_checked(
     new_access_expires_at: DateTime<Utc>,
     new_refresh_hash: Option<&str>,
     new_refresh_expires_at: DateTime<Utc>,
-    requested_scopes: &[OAuthScope],
+    requested_scopes: Option<&[OAuthScope]>,
     allowed: bool,
 ) -> Result<RefreshOutcome> {
     let mut tx = pool.begin().await?;
@@ -1187,10 +1196,15 @@ pub async fn refresh_tokens_checked(
     if !allowed || row.token_revoked || row.grant_revoked || row.app_disabled || row.user_disabled {
         return Ok(RefreshOutcome::Invalid);
     }
-    if requested_scopes
-        .iter()
-        .any(|scope| !row.scopes.iter().any(|granted| granted == scope.as_str()))
-    {
+    if requested_scopes.is_some_and(|requested| {
+        requested
+            .iter()
+            .any(|scope| !row.scopes.iter().any(|granted| granted == scope.as_str()))
+            || row
+                .scopes
+                .iter()
+                .any(|granted| !requested.iter().any(|scope| granted == scope.as_str()))
+    }) {
         return Ok(RefreshOutcome::InvalidScope);
     }
 
