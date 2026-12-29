@@ -6,10 +6,20 @@
 //! Handlers are reused directly from the existing route modules rather than
 //! duplicating business logic.
 
+use axum::{
+    extract::Request,
+    http::{HeaderValue, StatusCode, header},
+    middleware::{self, Next},
+    response::Response,
+};
 use utoipa::OpenApi;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use crate::{app::ApiState, permissions::AllowBearerAuth, routes::ErrorBody};
+use crate::{
+    app::ApiState,
+    permissions::AllowBearerAuth,
+    routes::{ErrorBody, ErrorCode},
+};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -23,12 +33,40 @@ use crate::{app::ApiState, permissions::AllowBearerAuth, routes::ErrorBody};
 )]
 struct V1ApiDoc;
 
+/// Attaches RFC 6750 `WWW-Authenticate: Bearer` challenges to `/v1` auth errors
+/// so OAuth2 clients can distinguish missing credentials, invalid/expired tokens,
+/// and insufficient scopes without affecting cookie-only dashboard routes.
+async fn bearer_challenge(request: Request, next: Next) -> Response {
+    let has_authorization = request.headers().contains_key(header::AUTHORIZATION);
+    let mut response = next.run(request).await;
+    let code = response.extensions().get::<ErrorCode>().map(|c| c.0);
+    let challenge = match response.status() {
+        StatusCode::UNAUTHORIZED => Some(if has_authorization {
+            HeaderValue::from_static(r#"Bearer error="invalid_token""#)
+        } else {
+            HeaderValue::from_static("Bearer")
+        }),
+        StatusCode::FORBIDDEN if code == Some("insufficient_scope") => Some(
+            HeaderValue::from_static(r#"Bearer error="insufficient_scope""#),
+        ),
+        _ => None,
+    };
+    if let Some(value) = challenge {
+        response
+            .headers_mut()
+            .entry(header::WWW_AUTHENTICATE)
+            .or_insert(value);
+    }
+    response
+}
+
 /// The `/v1` proof set of scope-tagged routes, reusing existing handlers.
 pub fn router() -> OpenApiRouter<ApiState> {
     OpenApiRouter::with_openapi(V1ApiDoc::openapi())
         .routes(routes!(crate::routes::switchers::list_switchers))
         .routes(routes!(crate::routes::switchers::get_switcher))
         .routes(routes!(crate::routes::feed::switch_scene))
+        .layer(middleware::from_fn(bearer_challenge))
         .layer(axum::Extension(AllowBearerAuth))
 }
 
@@ -174,6 +212,7 @@ mod tests {
                     "/workspaces/{workspace_id}/untagged",
                     get(test_untagged_workspace),
                 )
+                .layer(axum::middleware::from_fn(super::bearer_challenge))
                 .layer(axum::Extension(AllowBearerAuth));
 
             let app = Router::new()
@@ -865,5 +904,72 @@ mod tests {
             .get_bearer(&format!("/v1/workspaces/{ws}/switchers/{sw}"), &expired_raw)
             .await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+        // RFC 6750 WWW-Authenticate headers on /v1 auth failures.
+        let unauthed = server
+            .client
+            .get(format!(
+                "{}/v1/workspaces/{ws}/switchers/{sw}",
+                server.base_url
+            ))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(unauthed.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            unauthed
+                .headers()
+                .get(header::WWW_AUTHENTICATE)
+                .and_then(|v| v.to_str().ok()),
+            Some("Bearer")
+        );
+
+        let expired_resp = server
+            .client
+            .get(format!(
+                "{}/v1/workspaces/{ws}/switchers/{sw}",
+                server.base_url
+            ))
+            .header(header::AUTHORIZATION, format!("Bearer {expired_raw}"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(expired_resp.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            expired_resp
+                .headers()
+                .get(header::WWW_AUTHENTICATE)
+                .and_then(|v| v.to_str().ok()),
+            Some(r#"Bearer error="invalid_token""#)
+        );
+
+        let (_, read_only_token) = issue_grant_token(
+            &pool,
+            app.id,
+            owner,
+            ws,
+            &[OAuthScope::SwitchersRead],
+            true,
+            &[],
+        )
+        .await;
+        let scope_resp = server
+            .client
+            .post(format!(
+                "{}/v1/workspaces/{ws}/switchers/{sw}/obs/scene",
+                server.base_url
+            ))
+            .header(header::AUTHORIZATION, format!("Bearer {read_only_token}"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(scope_resp.status(), StatusCode::FORBIDDEN);
+        assert_eq!(
+            scope_resp
+                .headers()
+                .get(header::WWW_AUTHENTICATE)
+                .and_then(|v| v.to_str().ok()),
+            Some(r#"Bearer error="insufficient_scope""#)
+        );
     }
 }
