@@ -529,6 +529,7 @@ async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool
         assert_cors(&response);
     }
 
+    limits.requests.refund(&ip, std::time::Instant::now());
     let first_request = f
         .client
         .get(&url)
@@ -582,6 +583,31 @@ async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool
     assert_eq!(not_found.status(), StatusCode::NOT_FOUND);
     assert_eq!(not_found.headers()["x-ratelimit-remaining"], "118");
     assert_cors(&not_found);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn exhausted_ip_budget_blocks_bearer_requests_before_database_access(pool: PgPool) {
+    let mut limits = RateLimits::default();
+    limits.requests = Limiter::new(1, Duration::from_secs(60));
+    let limits = Arc::new(limits);
+    let f = Fixture::with_limits(
+        &pool,
+        RequestLimits {
+            limits: limits.clone(),
+            client_ip_header: None,
+        },
+    )
+    .await;
+    pool.close().await;
+    let url = format!("{}{}", f.url, f.switcher_path());
+    let request = f.client.get(&url).bearer_auth("noalbs_at_unknown");
+    let miss = request.try_clone().unwrap().send().await.unwrap();
+    assert_eq!(miss.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    let blocked = request.send().await.unwrap();
+    assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert!(blocked.headers().contains_key(header::RETRY_AFTER));
+    assert_eq!(blocked.headers()["x-ratelimit-remaining"], "0");
+    assert_cors(&blocked);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
