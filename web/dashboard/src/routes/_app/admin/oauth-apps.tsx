@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_app/admin/oauth-apps")({ component: Admi
 
 function AdminOAuthApps() {
   const apps = useQuery(adminOAuthAppsQuery);
-  const [selected, setSelected] = useState<App>();
+  const [selected, setSelected] = useState<{ app: App; trigger: HTMLButtonElement }>();
   return (
     <Page
       title={t`OAuth apps`}
@@ -83,19 +83,37 @@ function AdminOAuthApps() {
                   </p>
                 )}
               </div>
-              <Button variant="outline" size="sm" onClick={() => setSelected(app)}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(event) => setSelected({ app, trigger: event.currentTarget })}
+              >
                 {app.disabled_at ? t`Enable app` : t`Disable app`}
               </Button>
             </li>
           ))}
         </ul>
       </Section>
-      {selected && <ModerateApp app={selected} close={() => setSelected(undefined)} />}
+      {selected && (
+        <ModerateApp
+          app={selected.app}
+          trigger={selected.trigger}
+          close={() => setSelected(undefined)}
+        />
+      )}
     </Page>
   );
 }
 
-function ModerateApp({ app, close }: { app: App; close: () => void }) {
+function ModerateApp({
+  app,
+  trigger,
+  close,
+}: {
+  app: App;
+  trigger: HTMLButtonElement;
+  close: () => void;
+}) {
   const queryClient = useQueryClient();
   const enable = !!app.disabled_at;
   const [reason, setReason] = useState("");
@@ -127,7 +145,13 @@ function ModerateApp({ app, close }: { app: App; close: () => void }) {
         if (!open && !moderate.isPending) close();
       }}
     >
-      <DialogContent showCloseButton={!moderate.isPending}>
+      <DialogContent
+        showCloseButton={!moderate.isPending}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          trigger.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{enable ? t`Enable ${app.name}?` : t`Disable ${app.name}?`}</DialogTitle>
           <DialogDescription>
