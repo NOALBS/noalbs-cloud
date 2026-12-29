@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, ApiRequestError, unwrap } from "@/api/client";
+import { ApiRequestError, api, unwrap } from "@/api/client";
 import { oauthConsentQuery } from "@/api/queries";
 import type { components } from "@/api/schema";
 import { Button } from "@/components/ui/button";
