@@ -25,6 +25,10 @@ const EXPORTED: &[&str] = &[
     "noalbs_chat_command_overrides",
     "notices",
     "oauth2_connections",
+    "oauth_apps",
+    "oauth_authorization_codes",
+    "oauth_grant_switchers",
+    "oauth_grants",
     "organization_audit",
     "organization_invites",
     "organization_members",
@@ -73,6 +77,10 @@ const NOT_PERSONAL: &[(&str, &str)] = &[
         "transient retry jobs for updating OBS inputs, derived from feeds",
     ),
     ("noalbs_chat_commands", "the command catalogue"),
+    (
+        "oauth_tokens",
+        "hashed OAuth access and refresh tokens; the grants they belong to are exported",
+    ),
     ("organization_role_permissions", "what each role may do"),
     ("organization_roles", "the role catalogue"),
     ("permissions", "the permission catalogue"),
@@ -90,6 +98,9 @@ const USER_REFERENCES: &[&str] = &[
     "connect_pairings.confirmed_by",
     "notices.created_by",
     "oauth2_connections.user_id",
+    "oauth_apps.owner_user_id",
+    "oauth_authorization_codes.user_id",
+    "oauth_grants.user_id",
     "organization_audit.actor_user_id",
     "organization_invites.accepted_by",
     "organization_invites.invited_by",
@@ -250,6 +261,63 @@ async fn fixture(pool: &PgPool) -> Fixture {
     .bind(SECRET)
     .bind(backpack)
     .bind(kate)
+    .execute(pool)
+    .await
+    .unwrap();
+    let oauth_app: Uuid = sqlx::query_scalar(
+        "INSERT INTO oauth_apps
+             (owner_user_id, client_id, client_type, client_secret_hash, name, description,
+              website_url, privacy_policy_url, contact_email, redirect_uris,
+              developer_terms_accepted_at)
+         VALUES ($1, 'noalbs_app_kate', 'confidential', $2, 'Deck Remote', 'Stream deck bridge',
+                 'https://deck.example', 'https://deck.example/privacy', 'dev@deck.example',
+                 ARRAY['https://deck.example/cb'], now())
+         RETURNING id",
+    )
+    .bind(kate)
+    .bind(SECRET)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    let oauth_grant: Uuid = sqlx::query_scalar(
+        "INSERT INTO oauth_grants (app_id, user_id, workspace_id, scopes, all_switchers)
+         VALUES ($1, $2, $3, ARRAY['switchers:read', 'switchers:control'], false)
+         RETURNING id",
+    )
+    .bind(oauth_app)
+    .bind(kate)
+    .bind(own.id)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO oauth_grant_switchers (grant_id, switcher_id) VALUES ($1, $2)")
+        .bind(oauth_grant)
+        .bind(backpack)
+        .execute(pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO oauth_tokens (grant_id, token_kind, token_hash, expires_at)
+         VALUES ($1, 'access', $2, now() + interval '4 hours')",
+    )
+    .bind(oauth_grant)
+    .bind(SECRET)
+    .execute(pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO oauth_authorization_codes
+             (code_hash, app_id, user_id, workspace_id, redirect_uri, code_challenge,
+              scopes, all_switchers, switcher_ids, expires_at)
+         VALUES ($1, $2, $3, $4, 'https://deck.example/cb', $5,
+                 ARRAY['switchers:read'], false, ARRAY[$6], now() + interval '60 seconds')",
+    )
+    .bind(SECRET)
+    .bind(oauth_app)
+    .bind(kate)
+    .bind(own.id)
+    .bind("a".repeat(43))
+    .bind(backpack)
     .execute(pool)
     .await
     .unwrap();
@@ -574,6 +642,19 @@ async fn the_export_holds_what_is_kept_about_the_user(pool: PgPool) {
     assert_eq!(
         export["connect_pairings"][0]["switcher_id"],
         json!(fixture.backpack)
+    );
+    assert_eq!(export["oauth_apps"][0]["name"], "Deck Remote");
+    assert_eq!(export["oauth_apps"][0]["client_id"], "noalbs_app_kate");
+    assert!(export["oauth_apps"][0].get("client_secret_hash").is_none());
+    assert_eq!(export["oauth_grants"][0]["app_name"], "Deck Remote");
+    assert_eq!(export["oauth_grants"][0]["workspace"], "Kate");
+    assert_eq!(
+        export["oauth_grants"][0]["switcher_ids"],
+        json!([fixture.backpack])
+    );
+    assert_eq!(
+        export["oauth_authorization_codes"][0]["app_name"],
+        "Deck Remote"
     );
 
     let own = workspace(&export, "Kate");

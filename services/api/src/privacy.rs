@@ -110,4 +110,19 @@ async fn upkeep(db: &db::DbPool) {
         Ok(deleted) => tracing::info!(deleted, "Deleted removed Connect devices"),
         Err(error) => tracing::warn!(%error, "Couldn't delete removed Connect devices"),
     }
+    match db::oauth::delete_expired_authorization_codes(db).await {
+        Ok(0) => {}
+        Ok(deleted) => tracing::info!(deleted, "Deleted expired OAuth authorization codes"),
+        Err(error) => tracing::warn!(%error, "Couldn't delete expired OAuth authorization codes"),
+    }
+    match db::oauth::delete_expired_tokens(db).await {
+        Ok(0) => {}
+        Ok(deleted) => tracing::info!(deleted, "Deleted expired OAuth tokens"),
+        Err(error) => tracing::warn!(%error, "Couldn't delete expired OAuth tokens"),
+    }
+    match db::oauth::delete_old_revoked_grants(db).await {
+        Ok(0) => {}
+        Ok(deleted) => tracing::info!(deleted, "Deleted old revoked OAuth grants"),
+        Err(error) => tracing::warn!(%error, "Couldn't delete old revoked OAuth grants"),
+    }
 }

@@ -57,6 +57,8 @@ pub struct Workspace {
     pub organization_id: Option<Uuid>,
     /// Most switchers this client may have, within the organization's pool.
     pub switcher_allocation: Option<i32>,
+    /// When true, OAuth grants authorized by operators do not work in this workspace.
+    pub apps_admins_only: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -172,6 +174,10 @@ pub struct MemberAccess {
     /// The organization that owns the workspace, if it's a client workspace.
     pub organization_id: Option<Uuid>,
     pub organization_name: Option<String>,
+    /// The user's direct membership role in this workspace, if they are a member.
+    pub member_role: Option<WorkspaceRoleEnum>,
+    /// When true, OAuth grants authorized by operators do not work here.
+    pub apps_admins_only: bool,
 }
 
 /// [`has_permission`] together with the workspace's suspension and the user's
@@ -220,7 +226,13 @@ pub async fn member_access(
                   AND role_permissions.permission = $3
             ) AS organization_allowed,
             organizations.id AS organization_id,
-            organizations.name AS organization_name
+            organizations.name AS organization_name,
+            (
+                SELECT members.role
+                FROM workspace_members AS members
+                WHERE members.workspace_id = $1 AND members.user_id = $2
+            ) AS member_role,
+            COALESCE(workspaces.apps_admins_only, false) AS apps_admins_only
         FROM (SELECT 1) AS one
         LEFT JOIN workspaces ON workspaces.id = $1
         LEFT JOIN organizations ON organizations.id = workspaces.organization_id
@@ -233,6 +245,20 @@ pub async fn member_access(
     .await?;
 
     Ok(access)
+}
+
+#[tracing::instrument(skip(pool))]
+pub async fn set_apps_admins_only(
+    pool: &PgPool,
+    workspace_id: Uuid,
+    admins_only: bool,
+) -> Result<bool> {
+    let result = sqlx::query("UPDATE workspaces SET apps_admins_only = $2 WHERE id = $1")
+        .bind(workspace_id)
+        .bind(admins_only)
+        .execute(pool)
+        .await?;
+    Ok(result.rows_affected() > 0)
 }
 
 #[tracing::instrument(skip(pool))]
