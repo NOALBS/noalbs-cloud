@@ -4095,6 +4095,10 @@ msgstr "Enter"
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
 msgstr "Gib eine Stream-URL ein, z. B. srt://, rtmp:// oder https://. Dateien auf dem OBS-Rechner lassen sich nur in OBS auswählen."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Enter a valid contact email"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
 msgstr "Gib einen gültigen Titel ein (bis zu 140 Zeichen auf Twitch oder 100 auf YouTube; auf YouTube ohne < oder >)."

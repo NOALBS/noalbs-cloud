@@ -4095,6 +4095,10 @@ msgstr "Enter"
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
 msgstr "srt://、rtmp://、https:// などのストリーム URL を入力してください。OBS のパソコン上のファイルは OBS でしか選べません。"
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Enter a valid contact email"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
 msgstr "有効なタイトルを入力してください（Twitch は140文字、YouTube は100文字まで。YouTube では < と > は使えません）。"

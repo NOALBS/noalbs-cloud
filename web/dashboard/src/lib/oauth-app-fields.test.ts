@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { oauthAppFields, oauthAppPatch } from "./oauth-app-fields";
+import { oauthAppFields, oauthAppPatch, validContactEmail } from "./oauth-app-fields";
 
 describe("oauthAppFields", () => {
   it("sends null to clear optional metadata and keeps each redirect URI intact", () => {
@@ -58,4 +58,24 @@ describe("oauthAppPatch", () => {
       [...app.redirect_uris].reverse(),
     );
   });
+});
+
+describe("validContactEmail", () => {
+  it.each(["", "  ", " josé+noalbs@example.com ", "dev@example.co.uk"])(
+    "accepts optional or valid addresses: %j",
+    (email) => expect(validContactEmail(email)).toBe(true),
+  );
+
+  it.each([
+    "dev",
+    "@example.com",
+    "dev@@example.com",
+    "dev@example",
+    "dev@example..com",
+    "dev@example.com.",
+    "dev@-example.com",
+    "dev@example_.com",
+    "de v@example.com",
+    "dev..name@example.com",
+  ])("rejects malformed addresses: %j", (email) => expect(validContactEmail(email)).toBe(false));
 });

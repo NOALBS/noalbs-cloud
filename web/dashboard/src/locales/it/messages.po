@@ -4095,6 +4095,10 @@ msgstr "Invio"
 msgid "Enter a stream URL, like srt://, rtmp:// or https://. Files on the OBS computer can only be picked in OBS."
 msgstr "Inserisci un URL di stream, come srt://, rtmp:// o https://. I file del computer di OBS si scelgono solo in OBS."
 
+#: src/routes/_app/oauth.apps.tsx
+msgid "Enter a valid contact email"
+msgstr ""
+
 #: src/components/live/stream-info-editor.tsx
 msgid "Enter a valid title (up to 140 characters on Twitch or 100 on YouTube; no < or > on YouTube)."
 msgstr "Inserisci un titolo valido (fino a 140 caratteri su Twitch o 100 su YouTube; niente < o > su YouTube)."
