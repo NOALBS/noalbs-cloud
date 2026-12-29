@@ -106,6 +106,8 @@ v1_routes! {
         GET S "/obs/scene-layout" => crate::routes::feed::scene_layout,
         GET S "/obs/transitions" => crate::routes::feed::obs_transitions,
         GET S "/obs/audio" => crate::routes::feed::obs_audio,
+        GET S "/live" => crate::routes::feed::live_feed,
+        GET S "/obs/audio/live" => crate::routes::feed::audio_feed,
         GET S "/obs/stats" => crate::routes::feed::obs_stats,
         GET S "/streams" => crate::routes::history::list_streams,
         GET S "/streams/{stream_id}" => crate::routes::history::get_stream,
@@ -654,7 +656,6 @@ mod tests {
             }
         }
         assert_eq!(documented, declared, "v1 OpenAPI and scope metadata differ");
-        assert!(!paths.keys().any(|path| path.ends_with("/live")));
 
         let dashboard_doc = crate::app::openapi();
         let dashboard_plan = serde_json::to_value(&dashboard_doc.paths.paths[plan_path]).unwrap();
@@ -672,8 +673,7 @@ mod tests {
         );
     }
 
-    // Authentication rejects these requests before any handler can use NATS.
-    // Reply only to the stream-info requests needed to construct ApiState.
+    // The route tests need empty JetStream feeds and a live audio subscription.
     async fn route_test_nats() -> (String, tokio::task::JoinHandle<()>) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -691,42 +691,80 @@ mod tests {
                 let words: Vec<_> = line.split_ascii_whitespace().collect();
                 match words.as_slice() {
                     ["PING"] => write.write_all(b"PONG\r\n").await.unwrap(),
-                    ["SUB", subject, sid] => subscriptions.push((
-                        subject.trim_end_matches(['>', '*']).to_owned(),
-                        sid.to_string(),
-                    )),
+                    ["SUB", subject, sid] => {
+                        subscriptions.push((subject.to_string(), sid.to_string()));
+                    }
+                    ["UNSUB", sid] => subscriptions.retain(|(_, id)| id != sid),
+                    ["HPUB", _, _, _, len] => {
+                        let mut body = vec![0; len.parse::<usize>().unwrap() + 2];
+                        read.read_exact(&mut body).await.unwrap();
+                    }
+                    ["PUB", subject, len] => {
+                        let len = len.parse::<usize>().unwrap();
+                        let mut body = vec![0; len + 2];
+                        read.read_exact(&mut body).await.unwrap();
+                        for (_, sid) in subscriptions.iter().filter(|(sub, _)| sub == subject) {
+                            write
+                                .write_all(format!("MSG {subject} {sid} {len}\r\n").as_bytes())
+                                .await
+                                .unwrap();
+                            write.write_all(&body).await.unwrap();
+                        }
+                    }
                     ["PUB", subject, reply, len] => {
                         let mut body = vec![0; len.parse::<usize>().unwrap() + 2];
                         read.read_exact(&mut body).await.unwrap();
-                        if let Some(name) = subject.strip_prefix("$JS.API.STREAM.INFO.") {
-                            let (_, sid) = subscriptions
-                                .iter()
-                                .find(|(prefix, _)| reply.starts_with(prefix))
-                                .unwrap();
-                            let time = "2026-01-01T00:00:00Z";
+                        let time = "2026-01-01T00:00:00Z";
+                        let response = if let Some(name) =
+                            subject.strip_prefix("$JS.API.STREAM.INFO.")
+                        {
                             let config = async_nats::jetstream::stream::Config {
                                 name: name.to_owned(),
                                 max_messages_per_subject: 1,
                                 ..Default::default()
                             };
-                            let response = json!({
+                            json!({
                                 "config": config, "created": time,
                                 "state": {"messages": 0, "bytes": 0, "first_seq": 0,
                                     "first_ts": time, "last_seq": 0, "last_ts": time,
                                     "consumer_count": 0}
                             })
-                            .to_string();
-                            write
-                                .write_all(
-                                    format!(
-                                        "MSG {reply} {sid} {}\r\n{response}\r\n",
-                                        response.len()
-                                    )
+                        } else if let Some(consumer) =
+                            subject.strip_prefix("$JS.API.CONSUMER.CREATE.")
+                        {
+                            let stream_name = consumer.split('.').next().unwrap();
+                            let request: Value =
+                                serde_json::from_slice(&body[..body.len() - 2]).unwrap();
+                            let sequence = json!({"consumer_seq": 0, "stream_seq": 0});
+                            json!({
+                                "stream_name": stream_name, "name": Uuid::new_v4(), "created": time,
+                                "config": request["config"],
+                                "delivered": sequence, "ack_floor": sequence,
+                                "num_ack_pending": 0, "num_redelivered": 0,
+                                "num_waiting": 0, "num_pending": 0
+                            })
+                        } else if subject.starts_with("$JS.API.STREAM.MSG.GET.") {
+                            json!({"error": {"code": 404, "err_code": 10037, "description": "no message found"}})
+                        } else {
+                            line.clear();
+                            continue;
+                        };
+                        let response = response.to_string();
+                        let (_, sid) = subscriptions
+                            .iter()
+                            .find(|(sub, _)| {
+                                sub.strip_suffix('*')
+                                    .is_some_and(|prefix| reply.starts_with(prefix))
+                                    || sub == reply
+                            })
+                            .unwrap();
+                        write
+                            .write_all(
+                                format!("MSG {reply} {sid} {}\r\n{response}\r\n", response.len())
                                     .as_bytes(),
-                                )
-                                .await
-                                .unwrap();
-                        }
+                            )
+                            .await
+                            .unwrap();
                     }
                     ["CONNECT", ..] | ["UNSUB", ..] => {}
                     _ => panic!("unexpected NATS operation: {line}"),
@@ -755,10 +793,287 @@ mod tests {
         path
     }
 
+    #[derive(Clone, Copy, Debug)]
+    enum SseStop {
+        Expires,
+        RevokeGrant,
+        DisableApp,
+        RemoveSwitcher,
+    }
+
+    #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn v1_sse_ends_on_expiry_or_lost_access(pool: PgPool) {
+        use std::time::Duration as StdDuration;
+        use tokio::time::timeout;
+
+        let (nats, nats_task) = route_test_nats().await;
+        let (_stop, stopping) = tokio::sync::watch::channel(false);
+        let mut state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
+        Arc::get_mut(&mut state.limits).unwrap().oauth_grants =
+            crate::rate_limit::Limiter::new(2, StdDuration::from_secs(3600));
+        let publisher = state.nats.clone();
+        let api = Router::new()
+            .nest("/v1", super::mount(super::router(), &state))
+            .with_state(state);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, api).await.unwrap() });
+        let client = reqwest::Client::new();
+
+        let owner = db::users::create(&pool).await.unwrap().id;
+        let workspace = db::workspaces::create(&pool, owner, "sse", "SSE")
+            .await
+            .unwrap()
+            .id;
+        let switcher = db::switchers::create(&pool, workspace, "Live", b"live")
+            .await
+            .unwrap()
+            .id;
+        let live = format!("{base}/v1/workspaces/{workspace}/switchers/{switcher}/live");
+        let audio = format!("{base}/v1/workspaces/{workspace}/switchers/{switcher}/obs/audio/live");
+
+        for scenario in [
+            SseStop::Expires,
+            SseStop::RevokeGrant,
+            SseStop::DisableApp,
+            SseStop::RemoveSwitcher,
+        ] {
+            let app = create_app(&pool, owner, &format!("{scenario:?}")).await;
+            let grant = db::oauth::create_or_replace_grant(
+                &pool,
+                app.id,
+                owner,
+                workspace,
+                &[OAuthScope::SwitchersRead.as_str().to_owned()],
+                false,
+                &[switcher],
+            )
+            .await
+            .unwrap();
+            let raw = tokens::oauth_access_token();
+            let expires = matches!(scenario, SseStop::Expires);
+            let expiry = Utc::now()
+                + if expires {
+                    Duration::seconds(2)
+                } else {
+                    db::oauth::ACCESS_TOKEN_TTL
+                };
+            let token =
+                db::oauth::issue_access_token(&pool, grant.id, &tokens::hash_text(&raw), expiry)
+                    .await
+                    .unwrap();
+            assert!(
+                db::oauth::is_access_token_active(&pool, token.id)
+                    .await
+                    .unwrap()
+            );
+            let last_used: Option<chrono::DateTime<Utc>> =
+                sqlx::query_scalar("SELECT last_used_at FROM oauth_tokens WHERE id = $1")
+                    .bind(token.id)
+                    .fetch_one(&pool)
+                    .await
+                    .unwrap();
+            assert_eq!(last_used, None);
+
+            let is_live = matches!(scenario, SseStop::Expires | SseStop::RemoveSwitcher);
+            let mut response = timeout(
+                StdDuration::from_secs(5),
+                client
+                    .get(if is_live { &live } else { &audio })
+                    .bearer_auth(&raw)
+                    .send(),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert_eq!(response.status(), StatusCode::OK, "{scenario:?}");
+            assert_eq!(
+                response.headers()[header::CONTENT_TYPE],
+                "text/event-stream"
+            );
+
+            let traffic = if is_live {
+                timeout(StdDuration::from_secs(1), async {
+                    let mut initial = Vec::new();
+                    while !String::from_utf8_lossy(&initial).contains("event: moblin") {
+                        initial.extend(
+                            response
+                                .chunk()
+                                .await
+                                .unwrap()
+                                .expect("live stream closed early"),
+                        );
+                    }
+                })
+                .await
+                .expect("no initial live events");
+                None
+            } else if matches!(scenario, SseStop::DisableApp) {
+                let publisher = publisher.clone();
+                let traffic = tokio::spawn(async move {
+                    let mut tick = tokio::time::interval(StdDuration::from_millis(15));
+                    loop {
+                        tick.tick().await;
+                        publisher
+                            .publish(live::audio_subject(switcher), "{}".into())
+                            .await
+                            .unwrap();
+                    }
+                });
+                let first = timeout(StdDuration::from_secs(1), response.chunk())
+                    .await
+                    .unwrap()
+                    .unwrap()
+                    .expect("audio stream closed early");
+                assert!(String::from_utf8_lossy(&first).contains("event: audio"));
+                Some(traffic)
+            } else {
+                assert!(
+                    timeout(StdDuration::from_millis(100), response.chunk())
+                        .await
+                        .is_err(),
+                    "idle audio stream closed before revocation"
+                );
+                None
+            };
+
+            match scenario {
+                SseStop::Expires => {}
+                SseStop::RevokeGrant => {
+                    assert!(
+                        db::oauth::revoke_grant(&pool, grant.id, "test")
+                            .await
+                            .unwrap()
+                    );
+                }
+                SseStop::DisableApp => {
+                    assert!(
+                        db::oauth::set_app_disabled(&pool, app.id, Some("test"))
+                            .await
+                            .unwrap()
+                    );
+                }
+                SseStop::RemoveSwitcher => {
+                    let removed =
+                        sqlx::query("DELETE FROM oauth_grant_switchers WHERE grant_id = $1")
+                            .bind(grant.id)
+                            .execute(&pool)
+                            .await
+                            .unwrap();
+                    assert_eq!(removed.rows_affected(), 1);
+                }
+            }
+            timeout(StdDuration::from_secs(4), async {
+                while response.chunk().await.unwrap().is_some() {}
+            })
+            .await
+            .unwrap_or_else(|_| panic!("{scenario:?}: SSE did not close"));
+            if expires {
+                assert!(
+                    Utc::now() >= expiry - Duration::milliseconds(5),
+                    "stream ended before expiry"
+                );
+            }
+            if let Some(traffic) = traffic {
+                traffic.abort();
+            }
+            assert_eq!(
+                db::oauth::is_access_token_active(&pool, token.id)
+                    .await
+                    .unwrap(),
+                matches!(scenario, SseStop::RemoveSwitcher),
+            );
+        }
+
+        let app = create_app(&pool, owner, "Query string").await;
+        let (_, raw) = issue_grant_token(
+            &pool,
+            app.id,
+            owner,
+            workspace,
+            &[OAuthScope::SwitchersRead],
+            true,
+            &[],
+        )
+        .await;
+        for url in [&live, &audio] {
+            for param in ["access_token", "token"] {
+                let response = client
+                    .get(url)
+                    .query(&[(param, &raw)])
+                    .send()
+                    .await
+                    .map_err(reqwest::Error::without_url)
+                    .unwrap();
+                assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{param}");
+                assert_eq!(response.headers()[header::WWW_AUTHENTICATE], "Bearer");
+            }
+        }
+
+        let open_stream = |url: &str| {
+            timeout(
+                StdDuration::from_secs(3),
+                client.get(url).bearer_auth(&raw).send(),
+            )
+        };
+        let mut live_stream = open_stream(&live).await.unwrap().unwrap();
+        assert_eq!(live_stream.status(), StatusCode::OK);
+        assert_eq!(live_stream.headers()["x-ratelimit-limit"], "2");
+        assert_eq!(live_stream.headers()["x-ratelimit-remaining"], "1");
+        timeout(StdDuration::from_secs(3), async {
+            let mut events = Vec::new();
+            while !String::from_utf8_lossy(&events).contains("event: moblin") {
+                events.extend(live_stream.chunk().await.unwrap().unwrap());
+            }
+            assert!(String::from_utf8_lossy(&events).contains("event: status"));
+        })
+        .await
+        .unwrap();
+
+        let mut audio_stream = open_stream(&audio).await.unwrap().unwrap();
+        assert_eq!(audio_stream.status(), StatusCode::OK);
+        assert_eq!(audio_stream.headers()["x-ratelimit-remaining"], "0");
+        for url in [&live, &audio] {
+            let rejected = open_stream(url).await.unwrap().unwrap();
+            assert_eq!(rejected.status(), StatusCode::TOO_MANY_REQUESTS);
+            assert_eq!(rejected.headers()["x-ratelimit-limit"], "2");
+            assert_eq!(rejected.headers()["x-ratelimit-remaining"], "0");
+            assert!(rejected.headers().contains_key("x-ratelimit-reset"));
+            assert!(
+                rejected.headers()[header::RETRY_AFTER]
+                    .to_str()
+                    .unwrap()
+                    .parse::<u64>()
+                    .unwrap()
+                    > 0
+            );
+            assert_eq!(rejected.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
+            assert_eq!(
+                rejected.json::<Value>().await.unwrap()["error"]["code"],
+                "rate_limited"
+            );
+        }
+        timeout(StdDuration::from_secs(3), async {
+            for _ in 0..2 {
+                publisher
+                    .publish(live::audio_subject(switcher), "{}".into())
+                    .await
+                    .unwrap();
+                let event = audio_stream.chunk().await.unwrap().unwrap();
+                assert!(String::from_utf8_lossy(&event).contains("event: audio"));
+            }
+        })
+        .await
+        .unwrap();
+        server.abort();
+        nats_task.abort();
+    }
+
     #[sqlx::test(migrator = "db::MIGRATOR")]
     async fn every_real_v1_route_enforces_scope_and_grant_boundary(pool: PgPool) {
         let (nats, nats_task) = route_test_nats().await;
-        let state = ApiState::for_route_tests(pool.clone(), &nats).await;
+        let (_stop, stopping) = tokio::sync::watch::channel(false);
+        let state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
         let untagged = super::with_bearer_auth(utoipa_axum::router::OpenApiRouter::new().route(
             "/workspaces/{workspace_id}/untagged",
             get(test_untagged_workspace),
