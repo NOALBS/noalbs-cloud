@@ -10,7 +10,10 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{AccountManage, AccountView, CurrentUser, WorkspaceAuthorized, WorkspaceDelete},
+    permissions::{
+        AccountManage, AccountView, CurrentUser, ScopeWorkspaceRead, WorkspaceAuthorized,
+        WorkspaceDelete,
+    },
     routes::{
         ApiError, ApiResult, ErrorBody,
         organization_audit::{record, record_in_client},
@@ -299,9 +302,9 @@ async fn slug_available(
 #[utoipa::path(get, path = "/workspaces/{workspace_id}", tag = "workspaces",
     params(("workspace_id" = Uuid, Path)),
     responses((status = OK, body = WorkspaceDto), (status = FORBIDDEN, body = ErrorBody)))]
-async fn get_workspace(
+pub(crate) async fn get_workspace(
     State(state): State<ApiState>,
-    authorized: WorkspaceAuthorized<AccountView>,
+    authorized: WorkspaceAuthorized<AccountView, ScopeWorkspaceRead>,
 ) -> ApiResult<Json<WorkspaceDto>> {
     let access = authorized.into_access();
 
@@ -432,4 +435,39 @@ async fn delete_workspace(
         .await?;
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Uuid, WorkspaceDto, WorkspaceRole};
+
+    #[test]
+    fn workspace_summary_does_not_serialize_member_profiles_or_support_grant() {
+        let summary = db::workspaces::WorkspaceSummary {
+            id: Uuid::new_v4(),
+            name: "Studio".into(),
+            url_slug: "studio".into(),
+            plan_code: "free".into(),
+            role: Some(db::workspaces::WorkspaceRoleEnum::Owner),
+            switcher_count: 1,
+            created_at: chrono::Utc::now(),
+            suspended_at: None,
+            suspended_reason: None,
+            suspended_by_organization: false,
+            organization_id: None,
+            organization_name: None,
+            organization_slug: None,
+            organization_role: None,
+            switcher_allocation: None,
+        };
+        let dto = WorkspaceDto::from(summary);
+        assert_eq!(dto.role, Some(WorkspaceRole::Owner));
+        let json = serde_json::to_value(dto).unwrap();
+        assert_eq!(json["name"], "Studio");
+        assert_eq!(json["role"], "owner");
+        assert!(json["support_access"].is_null());
+        for field in ["members", "member_name", "username", "email"] {
+            assert!(json.get(field).is_none(), "{field}");
+        }
+    }
 }

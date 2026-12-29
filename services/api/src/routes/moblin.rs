@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAuthorized, SwitcherControl},
+    permissions::{ScopeDevicesControl, SwitcherAuthorized, SwitcherControl},
     routes::{
         ApiResult, ErrorBody,
         feed::{SetActive, control_error},
@@ -40,7 +40,7 @@ pub fn router() -> OpenApiRouter<ApiState> {
 
 async fn send(
     state: &ApiState,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     action: MoblinAction,
 ) -> ApiResult<StatusCode> {
     let access = authorized.into_access();
@@ -65,9 +65,9 @@ async fn send(
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
         (status = GATEWAY_TIMEOUT, description = "`moblin_timeout`", body = ErrorBody),
     ))]
-async fn set_moblin_streaming(
+pub(crate) async fn set_moblin_streaming(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetActive>,
 ) -> ApiResult<StatusCode> {
     let action = MoblinAction::Stream {
@@ -84,9 +84,9 @@ async fn set_moblin_streaming(
         (status = NO_CONTENT, description = "Done by Moblin"),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_recording(
+pub(crate) async fn set_moblin_recording(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetActive>,
 ) -> ApiResult<StatusCode> {
     let action = MoblinAction::Record {
@@ -108,9 +108,9 @@ pub struct SetMoblinMuted {
         (status = NO_CONTENT, description = "Done by Moblin"),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_muted(
+pub(crate) async fn set_moblin_muted(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetMoblinMuted>,
 ) -> ApiResult<StatusCode> {
     let action = MoblinAction::Mute {
@@ -134,9 +134,9 @@ pub struct SetMoblinChoice {
         (status = NOT_FOUND, description = "`unknown_preset`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_bitrate_preset(
+pub(crate) async fn set_moblin_bitrate_preset(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetMoblinChoice>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -156,9 +156,9 @@ async fn set_moblin_bitrate_preset(
         (status = NOT_FOUND, description = "`unknown_scene`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_scene(
+pub(crate) async fn set_moblin_scene(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetMoblinChoice>,
 ) -> ApiResult<StatusCode> {
     send(&state, authorized, MoblinAction::Scene { id: request.id }).await
@@ -179,9 +179,9 @@ pub struct SetMoblinZoom {
         (status = BAD_REQUEST, description = "`invalid_zoom`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_zoom(
+pub(crate) async fn set_moblin_zoom(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetMoblinZoom>,
 ) -> ApiResult<StatusCode> {
     send(&state, authorized, MoblinAction::Zoom { x: request.x }).await
@@ -196,9 +196,9 @@ async fn set_moblin_zoom(
         (status = NOT_FOUND, description = "`unknown_zoom_preset`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_zoom_preset(
+pub(crate) async fn set_moblin_zoom_preset(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetMoblinChoice>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -222,9 +222,9 @@ pub struct SetMoblinOn {
         (status = NO_CONTENT, description = "Done by Moblin"),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_torch(
+pub(crate) async fn set_moblin_torch(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetMoblinOn>,
 ) -> ApiResult<StatusCode> {
     send(&state, authorized, MoblinAction::Torch { on: request.on }).await
@@ -239,9 +239,9 @@ async fn set_moblin_torch(
         (status = NO_CONTENT, description = "Done by Moblin"),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_stealth_mode(
+pub(crate) async fn set_moblin_stealth_mode(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetMoblinOn>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -266,9 +266,9 @@ pub struct SetMoblinConnectionPriorities {
         (status = NO_CONTENT, description = "Done by Moblin"),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_connection_priorities(
+pub(crate) async fn set_moblin_connection_priorities(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetMoblinConnectionPriorities>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -300,9 +300,9 @@ pub struct SetMoblinConnection {
         (status = CONFLICT, description = "`last_connection`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`moblin_unreachable`", body = ErrorBody),
     ))]
-async fn set_moblin_connection(
+pub(crate) async fn set_moblin_connection(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetMoblinConnection>,
 ) -> ApiResult<StatusCode> {

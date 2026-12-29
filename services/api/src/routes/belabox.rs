@@ -13,16 +13,20 @@ use axum::{
     Json,
     extract::{Path, State},
     http::StatusCode,
+    response::{IntoResponse, Response},
 };
+use db::oauth::OAuthScope;
 use live::{BelaboxAction, BelaboxDetails, BelaboxSettingsUpdate};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAccess, SwitcherAuthorized, SwitcherControl, SwitcherManage},
+    permissions::{
+        ScopeDevicesControl, SwitcherAccess, SwitcherAuthorized, SwitcherControl, SwitcherManage,
+    },
     routes::{
         ApiResult, ErrorBody,
         feed::{SetActive, control_error},
@@ -73,9 +77,9 @@ async fn send(
         (status = CONFLICT, description = "`belabox_already_streaming`, `belabox_not_streaming`, `belabox_no_config`, `belabox_invalid_key`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_streaming(
+pub(crate) async fn set_belabox_streaming(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetActive>,
 ) -> ApiResult<StatusCode> {
     let action = if request.active {
@@ -102,9 +106,9 @@ pub struct SetBelaboxBitrate {
         (status = BAD_REQUEST, description = "`invalid_bitrate`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_bitrate(
+pub(crate) async fn set_belabox_bitrate(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<SetBelaboxBitrate>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -132,9 +136,9 @@ pub struct SetBelaboxInterface {
         (status = CONFLICT, description = "`last_interface`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_interface(
+pub(crate) async fn set_belabox_interface(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetBelaboxInterface>,
 ) -> ApiResult<StatusCode> {
@@ -161,19 +165,129 @@ async fn set_belabox_interface(
         (status = NOT_FOUND, description = "`belabox_not_set_up`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn get_belabox_details(
+pub(crate) async fn get_belabox_details(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
-) -> ApiResult<Json<BelaboxDetails>> {
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
+) -> ApiResult<Response> {
     let access = authorized.into_access();
-    access.workspace.secrets_allowed()?;
+    if access.workspace.oauth.is_none() {
+        access.workspace.secrets_allowed()?;
+    }
     let details = state
         .control()
         .belabox_details(access.switcher.id)
         .await
         .map_err(control_error)?;
 
-    Ok(Json(details))
+    Ok(details_response(
+        details,
+        access.workspace.has_scope(OAuthScope::SecretsRead),
+    ))
+}
+
+#[derive(Serialize)]
+struct RedactedBelaboxDetails {
+    streaming: bool,
+    audio_sources: Vec<String>,
+    audio_codecs: Vec<live::BelaboxChoice>,
+    pipelines: Vec<live::BelaboxPipeline>,
+    settings: RedactedBelaboxSettings,
+    settings_pending: bool,
+}
+
+#[derive(Serialize)]
+struct RedactedBelaboxSettings {
+    pipeline: Option<String>,
+    audio_source: Option<String>,
+    audio_codec: Option<String>,
+    audio_delay: Option<i32>,
+    srt_latency: Option<u32>,
+    bitrate_overlay: Option<bool>,
+    has_stream_id: bool,
+}
+
+fn details_response(details: BelaboxDetails, show_configuration: bool) -> Response {
+    if show_configuration {
+        return Json(details).into_response();
+    }
+    let settings = details.settings;
+    Json(RedactedBelaboxDetails {
+        streaming: details.streaming,
+        audio_sources: details.audio_sources,
+        audio_codecs: details.audio_codecs,
+        pipelines: details.pipelines,
+        settings: RedactedBelaboxSettings {
+            pipeline: settings.pipeline,
+            audio_source: settings.audio_source,
+            audio_codec: settings.audio_codec,
+            audio_delay: settings.audio_delay,
+            srt_latency: settings.srt_latency,
+            bitrate_overlay: settings.bitrate_overlay,
+            has_stream_id: settings.has_stream_id,
+        },
+        settings_pending: details.settings_pending,
+    })
+    .into_response()
+}
+
+#[cfg(test)]
+mod details_tests {
+    use axum::body::to_bytes;
+    use live::BelaboxDetails;
+    use serde_json::{Value, json};
+
+    use super::details_response;
+
+    #[tokio::test]
+    async fn only_authorized_responses_contain_belabox_configuration() {
+        let details: BelaboxDetails = serde_json::from_value(json!({
+            "streaming": true,
+            "wifi": [{"id":"wifi","interface":"wlan0","networks":[
+                {"ssid":"Private","available":true,"connected":true}
+            ],"supports_hotspot":true}],
+            "modems": [],
+            "audio_sources": ["Mic"],
+            "audio_codecs": [],
+            "pipelines": [],
+            "relay_servers": [{"id":"relay","name":"Region","default":true}],
+            "relay_accounts": [{"id":"account","name":"Private","disabled":false}],
+            "settings": {"pipeline":"video","relay_server":"relay","relay_account":"account",
+                         "srtla_address":"ingest.example","srtla_port":9000,"has_stream_id":true},
+            "settings_pending": true,
+            "result": null
+        }))
+        .unwrap();
+        for show_configuration in [false, true] {
+            let response = details_response(details.clone(), show_configuration);
+            let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            let json: Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(json["streaming"], true);
+            assert_eq!(json["audio_sources"], json!(["Mic"]));
+            assert_eq!(json["settings"]["pipeline"], "video");
+            assert_eq!(json["settings_pending"], true);
+            if show_configuration {
+                assert_eq!(json, serde_json::to_value(&details).unwrap());
+            } else {
+                for field in [
+                    "wifi",
+                    "modems",
+                    "relay_servers",
+                    "relay_accounts",
+                    "result",
+                ] {
+                    assert!(json.get(field).is_none(), "{field}");
+                }
+                for field in [
+                    "relay_server",
+                    "relay_account",
+                    "srtla_address",
+                    "srtla_port",
+                ] {
+                    assert!(json["settings"].get(field).is_none(), "{field}");
+                }
+            }
+        }
+    }
 }
 
 /// Stream settings, used from the BELABOX's next start from here (the dashboard, chat or the
@@ -188,9 +302,9 @@ async fn get_belabox_details(
         (status = CONFLICT, description = "`belabox_streaming`, `belabox_no_config`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_settings(
+pub(crate) async fn set_belabox_settings(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(settings): Json<BelaboxSettingsUpdate>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -208,9 +322,9 @@ async fn set_belabox_settings(
         (status = NO_CONTENT, description = "Sent to the BELABOX"),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn scan_belabox_wifi(
+pub(crate) async fn scan_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
 ) -> ApiResult<StatusCode> {
     send(&state, authorized.into_access(), BelaboxAction::WifiScan).await
 }
@@ -230,9 +344,9 @@ pub struct BelaboxWifiConnection {
         (status = NOT_FOUND, description = "`unknown_wifi`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn connect_belabox_wifi(
+pub(crate) async fn connect_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<BelaboxWifiConnection>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -252,9 +366,9 @@ async fn connect_belabox_wifi(
         (status = NOT_FOUND, description = "`unknown_wifi`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn disconnect_belabox_wifi(
+pub(crate) async fn disconnect_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Json(request): Json<BelaboxWifiConnection>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -285,9 +399,9 @@ pub struct AddBelaboxWifi {
         (status = NOT_FOUND, description = "`unknown_wifi`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn add_belabox_wifi(
+pub(crate) async fn add_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeDevicesControl>,
     Json(request): Json<AddBelaboxWifi>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -310,9 +424,9 @@ async fn add_belabox_wifi(
         (status = NOT_FOUND, description = "`unknown_wifi`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn forget_belabox_wifi(
+pub(crate) async fn forget_belabox_wifi(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
 ) -> ApiResult<StatusCode> {
     send(
@@ -332,9 +446,9 @@ async fn forget_belabox_wifi(
         (status = NOT_FOUND, description = "`unknown_wifi` (no such adapter, or it can't be a hotspot)", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_hotspot(
+pub(crate) async fn set_belabox_hotspot(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetActive>,
 ) -> ApiResult<StatusCode> {
@@ -370,9 +484,9 @@ pub struct SetBelaboxHotspotConfig {
         (status = NOT_FOUND, description = "`unknown_wifi` (no such adapter, or it isn't a hotspot now)", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_hotspot_config(
+pub(crate) async fn set_belabox_hotspot_config(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetBelaboxHotspotConfig>,
 ) -> ApiResult<StatusCode> {
@@ -415,9 +529,9 @@ pub struct SetBelaboxModem {
         (status = NOT_FOUND, description = "`unknown_modem`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn set_belabox_modem(
+pub(crate) async fn set_belabox_modem(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetBelaboxModem>,
 ) -> ApiResult<StatusCode> {
@@ -447,9 +561,9 @@ async fn set_belabox_modem(
         (status = NOT_FOUND, description = "`unknown_modem`", body = ErrorBody),
         (status = SERVICE_UNAVAILABLE, description = "`belabox_unreachable`, `belabox_connecting`, `belabox_offline`", body = ErrorBody),
     ))]
-async fn scan_belabox_modem(
+pub(crate) async fn scan_belabox_modem(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherControl>,
+    authorized: SwitcherAuthorized<SwitcherControl, ScopeDevicesControl>,
     Path(path): Path<(Uuid, Uuid, String)>,
 ) -> ApiResult<StatusCode> {
     send(
