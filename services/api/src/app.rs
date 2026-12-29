@@ -244,6 +244,8 @@ fn api_router() -> OpenApiRouter<ApiState> {
         .merge(history::router())
         .merge(markers::router())
         .merge(support::router())
+        .merge(crate::routes::oauth::consent_openapi())
+        .merge(crate::routes::oauth::management::router())
 }
 
 /// The OpenAPI document for the API, e.g. for generating the dashboard's types.
@@ -397,7 +399,13 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
         "/openapi.json",
         axum::routing::get(move || async move { Json(v1_openapi) }),
     );
+    let v1_router = crate::rate_limit::v1_layers(
+        v1_router,
+        crate::permissions::AuthEnv::from_ref(&state),
+        crate::rate_limit::RequestLimits::from_ref(&state),
+    );
     let app = router
+        .merge(crate::routes::oauth::protocol::router())
         .nest("/v1", v1_router)
         .route("/", axum::routing::get(root))
         .route(
@@ -405,7 +413,7 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
             axum::routing::get(move || async move { Json(openapi) }),
         )
         .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
+            crate::rate_limit::RequestLimits::from_ref(&state),
             crate::rate_limit::limit_requests,
         ))
         // Outermost, so rate-limited requests are measured too.
