@@ -15186,6 +15186,9 @@
           "invites",
           "connect_devices",
           "connect_pairings",
+          "oauth_apps",
+          "oauth_grants",
+          "oauth_authorization_codes",
           "chat",
           "support_grants",
           "organization_audit",
@@ -15226,6 +15229,27 @@
               "$ref": "#/components/schemas/Invite"
             },
             "description": "Invites you made or accepted."
+          },
+          "oauth_apps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuthApp"
+            },
+            "description": "OAuth apps you registered."
+          },
+          "oauth_authorization_codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuthAuthorizationCode"
+            },
+            "description": "Pending OAuth authorization codes you approved that have not expired yet."
+          },
+          "oauth_grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuthGrant"
+            },
+            "description": "OAuth app grants you authorized."
           },
           "organization_audit": {
             "type": "array",
@@ -24082,6 +24106,200 @@
             ],
             "format": "date-time",
             "description": "When it starts showing; `null` = now."
+          }
+        }
+      },
+      "OAuthApp": {
+        "type": "object",
+        "required": [
+          "id",
+          "client_id",
+          "client_type",
+          "name",
+          "description",
+          "website_url",
+          "privacy_policy_url",
+          "contact_email",
+          "redirect_uris",
+          "developer_terms_accepted_at",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "client_type": {
+            "type": "string"
+          },
+          "contact_email": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "developer_terms_accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "disabled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "disabled_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "privacy_policy_url": {
+            "type": "string"
+          },
+          "redirect_uris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "website_url": {
+            "type": "string"
+          }
+        }
+      },
+      "OAuthAuthorizationCode": {
+        "type": "object",
+        "required": [
+          "app_name",
+          "workspace",
+          "redirect_uri",
+          "scopes",
+          "all_switchers",
+          "switcher_ids",
+          "created_at",
+          "expires_at"
+        ],
+        "properties": {
+          "all_switchers": {
+            "type": "boolean"
+          },
+          "app_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "switcher_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "workspace": {
+            "type": "string"
+          }
+        }
+      },
+      "OAuthGrant": {
+        "type": "object",
+        "required": [
+          "id",
+          "app_name",
+          "workspace",
+          "scopes",
+          "all_switchers",
+          "switcher_ids",
+          "created_at"
+        ],
+        "properties": {
+          "all_switchers": {
+            "type": "boolean"
+          },
+          "app_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revoked_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "switcher_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "workspace": {
+            "type": "string"
           }
         }
       },

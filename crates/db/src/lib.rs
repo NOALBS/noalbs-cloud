@@ -12,6 +12,7 @@ pub mod feed_shares;
 pub mod feeds;
 pub mod invites;
 pub mod notices;
+pub mod oauth;
 pub mod oauth2_connections;
 pub mod organization_audit;
 pub mod organizations;

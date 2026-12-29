@@ -4045,6 +4045,12 @@ export interface components {
             connections: components["schemas"]["Connection"][];
             /** @description Invites you made or accepted. */
             invites: components["schemas"]["Invite"][];
+            /** @description OAuth apps you registered. */
+            oauth_apps: components["schemas"]["OAuthApp"][];
+            /** @description Pending OAuth authorization codes you approved that have not expired yet. */
+            oauth_authorization_codes: components["schemas"]["OAuthAuthorizationCode"][];
+            /** @description OAuth app grants you authorized. */
+            oauth_grants: components["schemas"]["OAuthGrant"][];
             /** @description What you did in organizations, from their audit logs. */
             organization_audit: components["schemas"]["OrganizationAuditEntry"][];
             /** @description Organizations whose team you're on. */
@@ -6875,6 +6881,57 @@ export interface components {
              * @description When it starts showing; `null` = now.
              */
             starts_at?: string | null;
+        };
+        OAuthApp: {
+            client_id: string;
+            client_type: string;
+            contact_email: string;
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            /** Format: date-time */
+            developer_terms_accepted_at: string;
+            /** Format: date-time */
+            disabled_at?: string | null;
+            disabled_reason?: string | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            privacy_policy_url: string;
+            redirect_uris: string[];
+            /** Format: date-time */
+            updated_at: string;
+            website_url: string;
+        };
+        OAuthAuthorizationCode: {
+            all_switchers: boolean;
+            app_name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            redirect_uri: string;
+            scopes: string[];
+            switcher_ids: string[];
+            /** Format: date-time */
+            used_at?: string | null;
+            workspace: string;
+        };
+        OAuthGrant: {
+            all_switchers: boolean;
+            app_name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_used_at?: string | null;
+            /** Format: date-time */
+            revoked_at?: string | null;
+            revoked_reason?: string | null;
+            scopes: string[];
+            switcher_ids: string[];
+            workspace: string;
         };
         ObsAudioDto: {
             /**

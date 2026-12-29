@@ -74,6 +74,12 @@ pub struct AccountExport {
     pub connect_devices: Vec<ConnectDevice>,
     /// Connect pairings you confirmed and that are waiting to be claimed.
     pub connect_pairings: Vec<ConnectPairing>,
+    /// OAuth apps you registered.
+    pub oauth_apps: Vec<OAuthApp>,
+    /// OAuth app grants you authorized.
+    pub oauth_grants: Vec<OAuthGrant>,
+    /// Pending OAuth authorization codes you approved that have not expired yet.
+    pub oauth_authorization_codes: Vec<OAuthAuthorizationCode>,
     pub chat: Chat,
     /// NOALBS support access you gave (or, as staff, opened).
     pub support_grants: Vec<SupportGrant>,
@@ -382,6 +388,54 @@ pub struct ConnectPairing {
     pub expires_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct OAuthApp {
+    pub id: Uuid,
+    pub client_id: String,
+    pub client_type: String,
+    pub name: String,
+    pub description: String,
+    pub website_url: String,
+    pub privacy_policy_url: String,
+    pub contact_email: String,
+    pub redirect_uris: Vec<String>,
+    pub developer_terms_accepted_at: DateTime<Utc>,
+    pub disabled_at: Option<DateTime<Utc>>,
+    pub disabled_reason: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct OAuthGrant {
+    pub id: Uuid,
+    pub app_name: String,
+    pub workspace: String,
+    pub scopes: Vec<String>,
+    pub all_switchers: bool,
+    pub switcher_ids: Vec<Uuid>,
+    pub created_at: DateTime<Utc>,
+    pub last_used_at: Option<DateTime<Utc>>,
+    pub revoked_at: Option<DateTime<Utc>>,
+    pub revoked_reason: Option<String>,
+}
+
+#[derive(Debug, Serialize, FromRow)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct OAuthAuthorizationCode {
+    pub app_name: String,
+    pub workspace: String,
+    pub redirect_uri: String,
+    pub scopes: Vec<String>,
+    pub all_switchers: bool,
+    pub switcher_ids: Vec<Uuid>,
+    pub created_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+    pub used_at: Option<DateTime<Utc>>,
+}
+
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct Chat {
@@ -678,6 +732,50 @@ pub async fn account(pool: &PgPool, user_id: Uuid) -> Result<Option<AccountExpor
             user_id,
             "SELECT switcher_id, name, os, app_version, created_at, expires_at
              FROM connect_pairings WHERE confirmed_by = $1 ORDER BY created_at",
+        )
+        .await?,
+        oauth_apps: all(
+            pool,
+            user_id,
+            "SELECT id, client_id, client_type, name, description, website_url,
+                    privacy_policy_url, contact_email, redirect_uris,
+                    developer_terms_accepted_at, disabled_at, disabled_reason,
+                    created_at, updated_at
+             FROM oauth_apps
+             WHERE owner_user_id = $1
+             ORDER BY created_at, id",
+        )
+        .await?,
+        oauth_grants: all(
+            pool,
+            user_id,
+            "SELECT g.id, a.name AS app_name, w.name AS workspace,
+                    g.scopes, g.all_switchers,
+                    ARRAY(
+                        SELECT gs.switcher_id
+                        FROM oauth_grant_switchers AS gs
+                        WHERE gs.grant_id = g.id
+                        ORDER BY gs.switcher_id
+                    ) AS switcher_ids,
+                    g.created_at, g.last_used_at, g.revoked_at, g.revoked_reason
+             FROM oauth_grants AS g
+             JOIN oauth_apps AS a ON a.id = g.app_id
+             JOIN workspaces AS w ON w.id = g.workspace_id
+             WHERE g.user_id = $1
+             ORDER BY g.created_at, g.id",
+        )
+        .await?,
+        oauth_authorization_codes: all(
+            pool,
+            user_id,
+            "SELECT a.name AS app_name, w.name AS workspace,
+                    c.redirect_uri, c.scopes, c.all_switchers, c.switcher_ids,
+                    c.created_at, c.expires_at, c.used_at
+             FROM oauth_authorization_codes AS c
+             JOIN oauth_apps AS a ON a.id = c.app_id
+             JOIN workspaces AS w ON w.id = c.workspace_id
+             WHERE c.user_id = $1 AND c.expires_at > now()
+             ORDER BY c.created_at, c.id",
         )
         .await?,
         chat: Chat {

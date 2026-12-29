@@ -419,38 +419,32 @@ async fn member_access_says_who_may_and_whether_the_workspace_is_suspended(pool:
                 .unwrap()
         }
     };
-    let allowed = MemberAccess {
-        allowed: true,
+    let expected = |allowed, member_role| MemberAccess {
+        allowed,
         suspended_reason: None,
         suspended_by_organization: false,
         organization_allowed: false,
         organization_id: None,
         organization_name: None,
-    };
-    let refused = MemberAccess {
-        allowed: false,
-        suspended_reason: None,
-        suspended_by_organization: false,
-        organization_allowed: false,
-        organization_id: None,
-        organization_name: None,
+        member_role,
+        apps_admins_only: false,
     };
 
     assert_eq!(
         access(owner, WorkspacePermission::SWITCHER_MANAGE).await,
-        allowed
+        expected(true, Some(WorkspaceRoleEnum::Owner))
     );
     assert_eq!(
         access(operator, WorkspacePermission::SWITCHER_CONTROL).await,
-        allowed
+        expected(true, Some(WorkspaceRoleEnum::Operator))
     );
     assert_eq!(
         access(operator, WorkspacePermission::SWITCHER_MANAGE).await,
-        refused
+        expected(false, Some(WorkspaceRoleEnum::Operator))
     );
     assert_eq!(
         access(outsider, WorkspacePermission::SWITCHER_VIEW).await,
-        refused
+        expected(false, None)
     );
     assert!(
         workspaces::has_permission(&pool, workspace, owner, WorkspacePermission::BILLING_MANAGE)
