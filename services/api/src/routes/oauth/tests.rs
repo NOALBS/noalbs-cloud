@@ -1857,6 +1857,23 @@ async fn manages_own_and_workspace_grants_with_revoked_history(pool: PgPool) {
         .await
         .unwrap();
     let org_settings = format!("/workspaces/{}/oauth/settings", client.id);
+    let mut request = f.approve_request("switchers:read", &["switchers:read"]);
+    request["workspace_id"] = json!(client.id);
+    request["switcher_ids"] = json!([]);
+    request["all_switchers"] = json!(true);
+    assert!(
+        workspaces::member_role(&pool, client.id, operator)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    ok(f.consent_post("approve", &request, &operator_cookie).await).await;
+    let org_grants = format!("/workspaces/{}/oauth/grants", client.id);
+    let listed = ok(f.manage(GET, &org_grants, &operator_cookie, None).await).await;
+    assert_eq!(listed["grants"][0]["user_id"], json!(operator));
+    assert_eq!(listed["grants"][0]["user_name"], "User");
+    assert!(own[0].get("user_name").is_none());
+
     assert_eq!(
         ok(
             f.manage(PATCH, &org_settings, &operator_cookie, Some(&settings))

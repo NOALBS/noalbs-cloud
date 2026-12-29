@@ -291,9 +291,16 @@ struct OAuthGrantFilter {
 }
 
 #[derive(Serialize, ToSchema)]
+struct WorkspaceOAuthGrantDto {
+    #[serde(flatten)]
+    grant: OAuthGrantDto,
+    user_name: Option<String>,
+}
+
+#[derive(Serialize, ToSchema)]
 struct WorkspaceOAuthGrants {
     apps_admins_only: bool,
-    grants: Vec<OAuthGrantDto>,
+    grants: Vec<WorkspaceOAuthGrantDto>,
 }
 
 #[derive(Deserialize, Serialize, ToSchema)]
@@ -517,7 +524,10 @@ async fn list_workspace_grants(
     let grants = oauth::list_grants_for_workspace(&env.db, workspace.id, true)
         .await?
         .into_iter()
-        .map(Into::into)
+        .map(|summary| WorkspaceOAuthGrantDto {
+            grant: summary.grant.into(),
+            user_name: summary.user_name,
+        })
         .collect();
     Ok(Json(WorkspaceOAuthGrants {
         apps_admins_only: workspace.apps_admins_only,

@@ -30891,6 +30891,24 @@
           }
         }
       },
+      "WorkspaceOAuthGrantDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/OAuthGrantDto"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "user_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        ]
+      },
       "WorkspaceOAuthGrants": {
         "type": "object",
         "required": [
@@ -30904,7 +30922,7 @@
           "grants": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OAuthGrantDto"
+              "$ref": "#/components/schemas/WorkspaceOAuthGrantDto"
             }
           }
         }

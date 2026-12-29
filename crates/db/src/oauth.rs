@@ -192,6 +192,13 @@ pub struct OAuthGrantSummary {
 }
 
 #[derive(Debug, Clone, sqlx::FromRow)]
+pub struct WorkspaceOAuthGrantSummary {
+    #[sqlx(flatten)]
+    pub grant: OAuthGrantSummary,
+    pub user_name: Option<String>,
+}
+
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct OAuthAuthorizationCode {
     pub id: Uuid,
     pub grant_id: Option<Uuid>,
@@ -591,11 +598,12 @@ pub async fn list_grants_for_workspace(
     pool: &PgPool,
     workspace_id: Uuid,
     include_revoked: bool,
-) -> Result<Vec<OAuthGrantSummary>> {
-    let grants = sqlx::query_as::<_, OAuthGrantSummary>(
+) -> Result<Vec<WorkspaceOAuthGrantSummary>> {
+    let grants = sqlx::query_as::<_, WorkspaceOAuthGrantSummary>(
         "
         SELECT g.id, g.app_id, a.name AS app_name, a.website_url AS app_website_url,
                a.disabled_at AS app_disabled_at,
+               profile.provider_username AS user_name,
                g.user_id, g.workspace_id, w.name AS workspace_name,
                g.scopes, g.all_switchers,
                ARRAY(
@@ -608,6 +616,13 @@ pub async fn list_grants_for_workspace(
         FROM oauth_grants AS g
         JOIN oauth_apps AS a ON a.id = g.app_id
         JOIN workspaces AS w ON w.id = g.workspace_id
+        LEFT JOIN LATERAL (
+            SELECT provider_username
+            FROM oauth2_connections
+            WHERE user_id = g.user_id
+            ORDER BY updated_at DESC
+            LIMIT 1
+        ) AS profile ON true
         WHERE g.workspace_id = $1
           AND ($2 OR g.revoked_at IS NULL)
         ORDER BY g.created_at DESC, g.id
