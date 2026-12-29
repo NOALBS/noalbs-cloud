@@ -242,9 +242,9 @@ async fn create_app(
             client_secret_hash: secret.map(tokens::hash_text).as_deref(),
             name: "Deck Controller",
             description: "App description",
-            website_url: "https://example.test",
-            privacy_policy_url: "https://example.test/privacy",
-            contact_email: "contact@example.test",
+            website_url: None,
+            privacy_policy_url: None,
+            contact_email: None,
             redirect_uris: &[redirect.to_owned()],
             developer_terms_accepted_at: Utc::now(),
         },
@@ -314,6 +314,9 @@ async fn public_authorize_exchange_validate_refresh_revoke(pool: PgPool) {
     .await;
     assert_eq!(consent["app"]["id"], json!(f.app.id));
     assert_eq!(consent["app"]["unverified"], true);
+    for field in ["website_url", "privacy_policy_url", "contact_email"] {
+        assert_eq!(consent["app"].get(field), Some(&Value::Null));
+    }
     assert_eq!(consent["requested_scopes"], json!(["switchers:read"]));
     assert_eq!(
         consent["workspaces"][0]["switchers"][0]["id"],
