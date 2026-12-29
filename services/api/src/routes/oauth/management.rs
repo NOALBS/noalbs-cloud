@@ -156,15 +156,15 @@ fn validate_email(email: String) -> ApiResult<String> {
             && !local.starts_with('.')
             && !local.ends_with('.')
             && !local.contains("..")
-            && domain.split('.').all(|label| {
+            && !domain.contains('%')
+            && matches!(url::Host::parse(domain), Ok(url::Host::Domain(domain))
+            if domain.split('.').all(|label| {
                 !label.is_empty()
                     && label.len() <= 63
                     && !label.starts_with('-')
                     && !label.ends_with('-')
-                    && label
-                        .bytes()
-                        .all(|c| c.is_ascii_alphanumeric() || c == b'-')
-            })
+                    && label.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+            }))
     });
     if !valid
         || email.chars().count() > 320
