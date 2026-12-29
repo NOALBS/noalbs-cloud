@@ -1006,6 +1006,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oauth/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["authorize"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/authorize/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/authorize/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deny"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organization-invites/{token}": {
         parameters: {
             query?: never;
@@ -4497,6 +4545,13 @@ export interface components {
          * @enum {string}
          */
         Anchor: "top_left" | "top" | "top_right" | "left" | "center" | "right" | "bottom_left" | "bottom" | "bottom_right";
+        ApproveRequest: components["schemas"]["AuthorizeRequest"] & {
+            all_switchers: boolean;
+            granted_scopes: components["schemas"]["OAuthScope"][];
+            switcher_ids?: string[];
+            /** Format: uuid */
+            workspace_id: string;
+        };
         AttachFeed: {
             name: string;
             scene: string;
@@ -4538,6 +4593,15 @@ export interface components {
             id: string;
             /** @description What it was about, e.g. a client's or member's name. */
             subject?: string | null;
+        };
+        AuthorizeRequest: {
+            client_id?: string;
+            code_challenge?: string;
+            code_challenge_method?: string;
+            redirect_uri?: string;
+            response_type?: string;
+            scope?: string;
+            state?: string | null;
         };
         AuthorizedChannel: {
             channel_id: string;
@@ -5385,6 +5449,45 @@ export interface components {
             provider: string;
             username: string;
         };
+        Consent: {
+            app: components["schemas"]["ConsentApp"];
+            redirect_uri: string;
+            requested_scopes: components["schemas"]["OAuthScope"][];
+            state?: string | null;
+            workspaces: components["schemas"]["ConsentWorkspace"][];
+        };
+        ConsentApp: {
+            client_id: string;
+            contact_email?: string | null;
+            description: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            privacy_policy_url?: string | null;
+            unverified: boolean;
+            website_url?: string | null;
+        };
+        ConsentRedirect: {
+            redirect_url: string;
+        };
+        /** @enum {string} */
+        ConsentRole: "owner" | "admin" | "operator" | "organization";
+        ConsentSwitcher: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ConsentWorkspace: {
+            blocked_reason?: string | null;
+            can_authorize: boolean;
+            grantable_scopes: components["schemas"]["OAuthScope"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: components["schemas"]["ConsentRole"];
+            slug: string;
+            switchers: components["schemas"]["ConsentSwitcher"][];
+        };
         CountDto: {
             code: string;
             /** Format: int64 */
@@ -5531,6 +5634,11 @@ export interface components {
             /** @description What's in the file, what's left out and why. */
             notes: string[];
         };
+        DenyRequest: {
+            client_id: string;
+            redirect_uri: string;
+            state?: string | null;
+        };
         Destination: {
             active?: boolean | null;
             enabled: boolean;
@@ -5628,6 +5736,8 @@ export interface components {
             code: string;
             /** @description Human-readable description of the error. */
             message: string;
+            /** @description OAuth client redirect, present only after the client and redirect URI are validated. */
+            redirect_url?: string | null;
         };
         /** @description What happened, with the details the activity feed shows. */
         EventDetail: {
@@ -6933,6 +7043,11 @@ export interface components {
             switcher_ids: string[];
             workspace: string;
         };
+        /**
+         * @description Every OAuth2 scope supported in v1.
+         * @enum {string}
+         */
+        OAuthScope: "workspace:read" | "switchers:read" | "switchers:control" | "stream-info:write" | "devices:control" | "switchers:manage" | "secrets:read";
         ObsAudioDto: {
             /**
              * @description Like OBS's Audio Mixer: the global devices, then the inputs with audio
@@ -10961,6 +11076,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoticeDto"][];
+                };
+            };
+        };
+    };
+    authorize: {
+        parameters: {
+            query?: {
+                client_id?: string;
+                redirect_uri?: string;
+                scope?: string;
+                state?: string;
+                code_challenge?: string;
+                code_challenge_method?: string;
+                response_type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRedirect"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    deny: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DenyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRedirect"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

@@ -19,6 +19,7 @@ pub mod members;
 pub mod moblin;
 pub mod my_workspaces;
 pub mod notices;
+pub mod oauth;
 pub mod organization_audit;
 pub mod organization_ops;
 pub mod organizations;
@@ -50,6 +51,7 @@ pub struct ApiError {
     status: StatusCode,
     code: &'static str,
     message: String,
+    redirect_url: Option<String>,
     /// Seconds until a retry may work, sent as `Retry-After`.
     retry_after: Option<u64>,
 }
@@ -64,6 +66,7 @@ impl ApiError {
             status,
             code,
             message: message.into(),
+            redirect_url: None,
             retry_after: None,
         }
     }
@@ -128,6 +131,11 @@ impl ApiError {
     pub fn message(&self) -> &str {
         &self.message
     }
+
+    pub(crate) fn with_redirect_url(mut self, redirect_url: String) -> Self {
+        self.redirect_url = Some(redirect_url);
+        self
+    }
 }
 
 /// The JSON body of every error response.
@@ -142,6 +150,9 @@ pub struct ErrorDetail {
     pub code: String,
     /// Human-readable description of the error.
     pub message: String,
+    /// OAuth client redirect, present only after the client and redirect URI are validated.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub redirect_url: Option<String>,
 }
 
 impl IntoResponse for ApiError {
@@ -150,6 +161,7 @@ impl IntoResponse for ApiError {
             error: ErrorDetail {
                 code: self.code.to_owned(),
                 message: self.message,
+                redirect_url: self.redirect_url,
             },
         };
 
