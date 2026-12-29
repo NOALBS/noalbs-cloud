@@ -1,6 +1,7 @@
 use axum::extract::{FromRequestParts, MatchedPath, RawPathParams};
-use axum::http::request::Parts;
+use axum::http::{HeaderMap, header, request::Parts};
 use axum_extra::extract::cookie::PrivateCookieJar;
+use db::oauth::OAuthScope;
 use db::organizations::OrganizationPermission;
 use db::support::SupportLevel;
 use db::workspaces::{WorkspacePermission, WorkspaceRoleEnum};
@@ -8,6 +9,70 @@ use std::marker::PhantomData;
 use uuid::Uuid;
 
 use crate::{app::ApiState, routes::ApiError};
+
+/// Request extension inserted by the `/v1` router layer to allow OAuth2
+/// `Authorization: Bearer` authentication on scope-tagged routes.
+///
+/// Any route mounted outside `/v1` does not carry this extension and therefore
+/// rejects bearer tokens even if the handler itself declares an OAuth scope.
+#[derive(Debug, Clone, Copy)]
+pub struct AllowBearerAuth;
+
+/// The static OAuth2 scope a route requires for `Authorization: Bearer`
+/// requests, or `None` when the route is cookie-only.
+pub trait OAuthScopeRequirement {
+    const SCOPE: Option<OAuthScope>;
+}
+
+/// Default scope marker: cookie-only route. Rejects `Authorization: Bearer`.
+pub struct CookieOnly;
+
+impl OAuthScopeRequirement for CookieOnly {
+    const SCOPE: Option<OAuthScope> = None;
+}
+
+macro_rules! scope_markers {
+    ($($(#[$doc:meta])* $marker:ident => $scope:ident;)*) => {
+        $(
+            $(#[$doc])*
+            pub struct $marker;
+
+            impl OAuthScopeRequirement for $marker {
+                const SCOPE: Option<OAuthScope> = Some(OAuthScope::$scope);
+            }
+        )*
+    };
+}
+
+scope_markers! {
+    /// Requires the `workspace:read` OAuth2 scope for bearer requests.
+    ScopeWorkspaceRead => WorkspaceRead;
+    /// Requires the `switchers:read` OAuth2 scope for bearer requests.
+    ScopeSwitchersRead => SwitchersRead;
+    /// Requires the `switchers:control` OAuth2 scope for bearer requests.
+    ScopeSwitchersControl => SwitchersControl;
+    /// Requires the `stream-info:write` OAuth2 scope for bearer requests.
+    ScopeStreamInfoWrite => StreamInfoWrite;
+    /// Requires the `devices:control` OAuth2 scope for bearer requests.
+    ScopeDevicesControl => DevicesControl;
+    /// Requires the `switchers:manage` OAuth2 scope for bearer requests.
+    ScopeSwitchersManage => SwitchersManage;
+    /// Requires the `secrets:read` OAuth2 scope for bearer requests.
+    ScopeSecretsRead => SecretsRead;
+}
+
+/// The resolved OAuth2 grant behind a bearer-authenticated request.
+#[derive(Debug, Clone)]
+#[allow(dead_code)]
+pub struct OAuthPrincipal {
+    pub grant_id: Uuid,
+    pub app_id: Uuid,
+    pub app_name: String,
+    pub workspace_id: Uuid,
+    pub scopes: Vec<OAuthScope>,
+    pub all_switchers: bool,
+    pub switcher_ids: Vec<Uuid>,
+}
 
 /// The authenticated API user, resolved from a valid private session cookie.
 #[derive(Debug, Clone)]
@@ -30,6 +95,11 @@ impl FromRequestParts<ApiState> for CurrentUser {
         parts: &mut Parts,
         state: &ApiState,
     ) -> std::result::Result<Self, Self::Rejection> {
+        if !matches!(bearer_header(&parts.headers), BearerHeader::Absent) {
+            return Err(ApiError::unauthorized(
+                "This endpoint does not accept bearer authentication",
+            ));
+        }
         let cookies = PrivateCookieJar::from_request_parts(parts, state)
             .await
             .expect("PrivateCookieJar extraction is infallible");
@@ -79,6 +149,11 @@ impl FromRequestParts<ApiState> for CurrentSession {
         parts: &mut Parts,
         state: &ApiState,
     ) -> std::result::Result<Self, Self::Rejection> {
+        if !matches!(bearer_header(&parts.headers), BearerHeader::Absent) {
+            return Err(ApiError::unauthorized(
+                "This endpoint does not accept bearer authentication",
+            ));
+        }
         let cookies = PrivateCookieJar::from_request_parts(parts, state)
             .await
             .expect("PrivateCookieJar extraction is infallible");
@@ -217,19 +292,21 @@ where
 
 /// A workspace resource for which the route's permission requirement is met.
 ///
-/// `P` is only a compile-time marker. It makes the permission policy visible in
-/// the handler signature while the extractor performs the database check.
-pub struct WorkspaceAuthorized<P>(pub WorkspaceAccess, PhantomData<P>);
+/// `P` is a compile-time permission marker and `S` is the optional OAuth2 scope
+/// marker (defaulting to [`CookieOnly`], which rejects bearer tokens). A route
+/// opts into bearer auth under `/v1` by passing a `Scope*` marker next to `P`.
+pub struct WorkspaceAuthorized<P, S = CookieOnly>(pub WorkspaceAccess, PhantomData<(P, S)>);
 
-impl<P> WorkspaceAuthorized<P> {
+impl<P, S> WorkspaceAuthorized<P, S> {
     pub fn into_access(self) -> WorkspaceAccess {
         self.0
     }
 }
 
-impl<P> FromRequestParts<ApiState> for WorkspaceAuthorized<P>
+impl<P, S> FromRequestParts<ApiState> for WorkspaceAuthorized<P, S>
 where
     P: WorkspacePermissionRequirement + Send + Sync,
+    S: OAuthScopeRequirement + Send + Sync,
 {
     type Rejection = ApiError;
 
@@ -237,7 +314,7 @@ where
         parts: &mut Parts,
         state: &ApiState,
     ) -> std::result::Result<Self, Self::Rejection> {
-        WorkspaceAccess::extract(parts, state, P::PERMISSION)
+        WorkspaceAccess::extract(parts, state, P::PERMISSION, S::SCOPE)
             .await
             .map(|access| Self(access, PhantomData))
     }
@@ -253,6 +330,8 @@ pub struct WorkspaceAccess {
     /// Why members can't run or change switchers here, when NOALBS or the
     /// organization suspended the workspace. Never set for NOALBS support.
     pub suspension: Option<String>,
+    /// Present when the request authenticated with an OAuth2 bearer token.
+    pub oauth: Option<OAuthPrincipal>,
 }
 
 /// How the user got into the workspace.
@@ -278,9 +357,30 @@ impl WorkspaceAccess {
         parts: &mut Parts,
         state: &ApiState,
         permission: WorkspacePermission,
+        required_scope: Option<OAuthScope>,
     ) -> std::result::Result<Self, ApiError> {
         let workspace_id = uuid_path_param(parts, state, "workspace_id").await?;
         record_on_request("workspace.id", workspace_id);
+
+        match bearer_header(&parts.headers) {
+            BearerHeader::Absent => {}
+            BearerHeader::Malformed => {
+                return Err(ApiError::unauthorized("Invalid bearer token"));
+            }
+            BearerHeader::Token(token) => {
+                let token = token.to_owned();
+                return Self::extract_bearer(
+                    parts,
+                    state,
+                    workspace_id,
+                    permission,
+                    required_scope,
+                    &token,
+                )
+                .await;
+            }
+        }
+
         let user = CurrentUser::from_request_parts(parts, state).await?;
 
         let member = state
@@ -288,15 +388,7 @@ impl WorkspaceAccess {
             .member_access(&state.db, workspace_id, user.id(), permission)
             .await?;
         if member.allowed || member.organization_allowed {
-            let suspension = member.suspended_reason.map(|reason| {
-                // Its organization's suspension is not for its customers to read.
-                match (&member.organization_name, member.suspended_by_organization) {
-                    (Some(organization), true) if !member.organization_allowed => {
-                        format!("This workspace is paused. {organization} manages it: ask them.")
-                    }
-                    _ => format!("NOALBS suspended this workspace: {reason}"),
-                }
-            });
+            let suspension = suspension_message(&member);
             let access = Self {
                 workspace_id,
                 user,
@@ -307,6 +399,7 @@ impl WorkspaceAccess {
                 },
                 organization_name: member.organization_name,
                 suspension,
+                oauth: None,
             };
             if [
                 WorkspacePermission::SWITCHER_CONTROL,
@@ -366,7 +459,130 @@ impl WorkspaceAccess {
             },
             organization_name: member.organization_name,
             suspension: None,
+            oauth: None,
         })
+    }
+
+    async fn extract_bearer(
+        parts: &Parts,
+        state: &ApiState,
+        workspace_id: Uuid,
+        permission: WorkspacePermission,
+        required_scope: Option<OAuthScope>,
+        token: &str,
+    ) -> std::result::Result<Self, ApiError> {
+        if parts.extensions.get::<AllowBearerAuth>().is_none() {
+            return Err(ApiError::unauthorized(
+                "Bearer authentication is only accepted under /api/v1",
+            ));
+        }
+        let Some(required_scope) = required_scope else {
+            return Err(ApiError::unauthorized(
+                "This endpoint does not accept bearer authentication",
+            ));
+        };
+
+        let token_hash = common::tokens::hash_text(token);
+        let active = db::oauth::lookup_active_access_token(&state.db, &token_hash)
+            .await?
+            .ok_or_else(|| ApiError::unauthorized("Invalid or expired access token"))?;
+        let mut user = active.user;
+        record_on_request("user.id", user.id);
+
+        if active.workspace_id != workspace_id {
+            return Err(ApiError::forbidden(
+                "workspace_not_in_grant",
+                "This token does not have access to this workspace",
+            ));
+        }
+        let scopes: Vec<OAuthScope> = active
+            .scopes
+            .iter()
+            .filter_map(|scope| OAuthScope::parse(scope))
+            .collect();
+        if !scopes.contains(&required_scope) {
+            return Err(ApiError::forbidden(
+                "insufficient_scope",
+                format!("This token is missing the {required_scope} scope"),
+            ));
+        }
+
+        if user.disabled_at.is_some() {
+            return Err(ApiError::unauthorized("Invalid or expired access token"));
+        }
+        // Staff powers and NOALBS support access never apply to OAuth tokens.
+        user.staff = false;
+
+        // Read current role permissions directly (never from the 5s dashboard cache)
+        // so role downgrades, removals, and admins-only changes take effect at once.
+        let member =
+            db::workspaces::member_access(&state.db, workspace_id, user.id, permission).await?;
+        if !(member.allowed || member.organization_allowed) {
+            return Err(ApiError::forbidden(
+                "forbidden",
+                "You do not have permission to do this in this workspace",
+            ));
+        }
+        if member.apps_admins_only
+            && !member.organization_allowed
+            && !matches!(
+                member.member_role,
+                Some(WorkspaceRoleEnum::Owner | WorkspaceRoleEnum::Admin)
+            )
+        {
+            return Err(ApiError::forbidden(
+                "admins_only_apps",
+                "This workspace only allows admins to use connected apps",
+            ));
+        }
+
+        let suspension = suspension_message(&member);
+        let access = Self {
+            workspace_id,
+            user: CurrentUser(user),
+            via: if member.allowed {
+                Via::Member
+            } else {
+                Via::Organization
+            },
+            organization_name: member.organization_name,
+            suspension,
+            oauth: Some(OAuthPrincipal {
+                grant_id: active.grant_id,
+                app_id: active.app_id,
+                app_name: active.app_name,
+                workspace_id: active.workspace_id,
+                scopes,
+                all_switchers: active.all_switchers,
+                switcher_ids: active.switcher_ids,
+            }),
+        };
+        if [
+            WorkspacePermission::SWITCHER_CONTROL,
+            WorkspacePermission::SWITCHER_MANAGE,
+        ]
+        .contains(&permission)
+        {
+            access.require_active()?;
+        }
+        Ok(access)
+    }
+
+    /// Whether this request's grant covers `switcher_id` (always true for
+    /// cookie sessions and grants with `all_switchers`).
+    pub fn allows_switcher(&self, switcher_id: Uuid) -> bool {
+        match &self.oauth {
+            None => true,
+            Some(oauth) => oauth.all_switchers || oauth.switcher_ids.contains(&switcher_id),
+        }
+    }
+
+    /// Whether this request holds `scope` (always true for cookie sessions).
+    pub fn has_scope(&self, scope: OAuthScope) -> bool {
+        match &self.oauth {
+            None => true,
+            Some(oauth) => oauth.scopes.contains(&scope),
+        }
     }
 
     /// Refuses a suspended workspace: members can still look, fix billing or
@@ -397,7 +613,7 @@ impl WorkspaceAccess {
 
     /// Refuses support on routes that hand out a secret or a way to one (raw
     /// stats, the Moblin password, the connect token, a stored stream server
-    /// password sent to another address). Stats URLs aren't among them.
+    /// password sent to another address). For OAuth tokens, requires `secrets:read`.
     pub fn secrets_allowed(&self) -> std::result::Result<(), ApiError> {
         if self.is_support() {
             return Err(ApiError::forbidden(
@@ -405,12 +621,21 @@ impl WorkspaceAccess {
                 "NOALBS support can't see or use the workspace's secrets",
             ));
         }
+        if !self.has_scope(OAuthScope::SecretsRead) {
+            return Err(ApiError::forbidden(
+                "insufficient_scope",
+                "This token is missing the secrets:read scope",
+            ));
+        }
         Ok(())
     }
 
-    /// Who did it, for the activity feed; support is marked as such.
+    /// Who did it, for the activity feed; support and OAuth apps are marked as such.
     pub async fn display_name(&self, state: &ApiState) -> std::result::Result<String, ApiError> {
         let name = user_display_name(state, self.user.id()).await?;
+        if let Some(oauth) = &self.oauth {
+            return Ok(format!("{name} ({})", oauth.app_name));
+        }
         Ok(match self.via {
             Via::Member => format!("{name} (Web)"),
             Via::Organization => match &self.organization_name {
@@ -506,7 +731,7 @@ impl WorkspaceAccess {
 
     /// The actor's standing in this workspace.
     pub async fn actor(&self, state: &ApiState) -> std::result::Result<Actor, ApiError> {
-        if self.user.is_staff() {
+        if self.oauth.is_none() && self.user.is_staff() {
             return Ok(Actor::Staff);
         }
         if self.via == Via::Organization {
@@ -523,13 +748,14 @@ impl WorkspaceAccess {
 }
 
 /// A switcher in the workspace from the route path, for which the route's
-/// permission requirement is met.
+/// permission requirement (and optional OAuth2 scope) is met.
 ///
-/// Reads the `workspace_id` and `switcher_id` path parameters and answers 404
-/// when the switcher belongs to another workspace.
-pub struct SwitcherAuthorized<P>(pub SwitcherAccess, PhantomData<P>);
+/// Reads the `workspace_id` and `switcher_id` path parameters, enforces the
+/// OAuth2 grant's switcher boundary for bearer requests, and answers 404 when
+/// the switcher belongs to another workspace.
+pub struct SwitcherAuthorized<P, S = CookieOnly>(pub SwitcherAccess, PhantomData<(P, S)>);
 
-impl<P> SwitcherAuthorized<P> {
+impl<P, S> SwitcherAuthorized<P, S> {
     pub fn into_access(self) -> SwitcherAccess {
         self.0
     }
@@ -540,9 +766,10 @@ pub struct SwitcherAccess {
     pub switcher: db::switchers::Switcher,
 }
 
-impl<P> FromRequestParts<ApiState> for SwitcherAuthorized<P>
+impl<P, S> FromRequestParts<ApiState> for SwitcherAuthorized<P, S>
 where
     P: WorkspacePermissionRequirement + Send + Sync,
+    S: OAuthScopeRequirement + Send + Sync,
 {
     type Rejection = ApiError;
 
@@ -550,9 +777,15 @@ where
         parts: &mut Parts,
         state: &ApiState,
     ) -> std::result::Result<Self, Self::Rejection> {
-        let workspace = WorkspaceAccess::extract(parts, state, P::PERMISSION).await?;
+        let workspace = WorkspaceAccess::extract(parts, state, P::PERMISSION, S::SCOPE).await?;
         let switcher_id = uuid_path_param(parts, state, "switcher_id").await?;
         record_on_request("switcher.id", switcher_id);
+        if !workspace.allows_switcher(switcher_id) {
+            return Err(ApiError::forbidden(
+                "switcher_not_in_grant",
+                "This token does not have access to this switcher",
+            ));
+        }
         let switcher =
             db::switchers::get_in_workspace(&state.db, workspace.workspace_id, switcher_id)
                 .await?
@@ -565,6 +798,51 @@ where
             },
             PhantomData,
         ))
+    }
+}
+
+fn suspension_message(member: &db::workspaces::MemberAccess) -> Option<String> {
+    member.suspended_reason.as_deref().map(|reason| {
+        // Its organization's suspension is not for its customers to read.
+        match (&member.organization_name, member.suspended_by_organization) {
+            (Some(organization), true) if !member.organization_allowed => {
+                format!("This workspace is paused. {organization} manages it: ask them.")
+            }
+            _ => format!("NOALBS suspended this workspace: {reason}"),
+        }
+    })
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum BearerHeader<'a> {
+    Absent,
+    Malformed,
+    Token(&'a str),
+}
+
+fn bearer_header(headers: &HeaderMap) -> BearerHeader<'_> {
+    let Some(raw) = headers.get(header::AUTHORIZATION) else {
+        return BearerHeader::Absent;
+    };
+    let Ok(value) = raw.to_str() else {
+        return BearerHeader::Malformed;
+    };
+    let value = value.trim();
+    let Some((scheme, rest)) = value.split_once(char::is_whitespace) else {
+        return if value.eq_ignore_ascii_case("bearer") {
+            BearerHeader::Malformed
+        } else {
+            BearerHeader::Absent
+        };
+    };
+    if !scheme.eq_ignore_ascii_case("bearer") {
+        return BearerHeader::Absent;
+    }
+    let token = rest.trim();
+    if token.is_empty() || token.contains(char::is_whitespace) {
+        BearerHeader::Malformed
+    } else {
+        BearerHeader::Token(token)
     }
 }
 
@@ -710,6 +988,7 @@ mod tests {
             via: Via::Member,
             organization_name: None,
             suspension: suspension.map(str::to_owned),
+            oauth: None,
         };
 
         assert!(access(None).require_active().is_ok());
@@ -719,5 +998,136 @@ mod tests {
         assert_eq!(error.status(), axum::http::StatusCode::FORBIDDEN);
         assert_eq!(error.code(), "workspace_suspended");
         assert_eq!(error.message(), "NOALBS suspended this workspace: abuse");
+    }
+
+    #[test]
+    fn scope_markers_map_to_expected_oauth_scopes() {
+        use super::{
+            CookieOnly, OAuthScopeRequirement, ScopeDevicesControl, ScopeSecretsRead,
+            ScopeStreamInfoWrite, ScopeSwitchersControl, ScopeSwitchersManage, ScopeSwitchersRead,
+            ScopeWorkspaceRead,
+        };
+        use db::oauth::OAuthScope;
+
+        assert_eq!(CookieOnly::SCOPE, None);
+        assert_eq!(ScopeWorkspaceRead::SCOPE, Some(OAuthScope::WorkspaceRead));
+        assert_eq!(ScopeSwitchersRead::SCOPE, Some(OAuthScope::SwitchersRead));
+        assert_eq!(
+            ScopeSwitchersControl::SCOPE,
+            Some(OAuthScope::SwitchersControl)
+        );
+        assert_eq!(
+            ScopeStreamInfoWrite::SCOPE,
+            Some(OAuthScope::StreamInfoWrite)
+        );
+        assert_eq!(ScopeDevicesControl::SCOPE, Some(OAuthScope::DevicesControl));
+        assert_eq!(
+            ScopeSwitchersManage::SCOPE,
+            Some(OAuthScope::SwitchersManage)
+        );
+        assert_eq!(ScopeSecretsRead::SCOPE, Some(OAuthScope::SecretsRead));
+    }
+
+    #[test]
+    fn bearer_header_parses_rfc_6750_authorization_values() {
+        use axum::http::{HeaderMap, HeaderValue, header};
+
+        use super::{BearerHeader, bearer_header};
+
+        let mut headers = HeaderMap::new();
+        assert_eq!(bearer_header(&headers), BearerHeader::Absent);
+
+        headers.insert(header::AUTHORIZATION, HeaderValue::from_static("Basic abc"));
+        assert_eq!(bearer_header(&headers), BearerHeader::Absent);
+
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("Bearer noalbs_at_secret"),
+        );
+        assert_eq!(
+            bearer_header(&headers),
+            BearerHeader::Token("noalbs_at_secret")
+        );
+
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("bearer  noalbs_at_secret  "),
+        );
+        assert_eq!(
+            bearer_header(&headers),
+            BearerHeader::Token("noalbs_at_secret")
+        );
+
+        for bad in ["Bearer", "Bearer   ", "Bearer a b"] {
+            headers.insert(header::AUTHORIZATION, HeaderValue::from_static(bad));
+            assert_eq!(bearer_header(&headers), BearerHeader::Malformed, "{bad}");
+        }
+    }
+
+    #[test]
+    fn oauth_principal_enforces_switcher_boundary_and_secrets_scope() {
+        use db::oauth::OAuthScope;
+
+        use super::{CurrentUser, OAuthPrincipal, Via, WorkspaceAccess};
+
+        let s1 = Uuid::new_v4();
+        let s2 = Uuid::new_v4();
+        let base_user = || {
+            CurrentUser(db::users::User {
+                id: Uuid::new_v4(),
+                whitelisted: true,
+                staff: false,
+                last_workspace_id: None,
+                disabled_at: None,
+                disabled_reason: None,
+                created_at: None,
+                updated_at: None,
+            })
+        };
+
+        let scoped = WorkspaceAccess {
+            workspace_id: Uuid::new_v4(),
+            user: base_user(),
+            via: Via::Member,
+            organization_name: None,
+            suspension: None,
+            oauth: Some(OAuthPrincipal {
+                grant_id: Uuid::new_v4(),
+                app_id: Uuid::new_v4(),
+                app_name: "Deck".into(),
+                workspace_id: Uuid::new_v4(),
+                scopes: vec![OAuthScope::SwitchersRead],
+                all_switchers: false,
+                switcher_ids: vec![s1],
+            }),
+        };
+        assert!(scoped.allows_switcher(s1));
+        assert!(!scoped.allows_switcher(s2));
+        assert!(scoped.has_scope(OAuthScope::SwitchersRead));
+        assert!(!scoped.has_scope(OAuthScope::SecretsRead));
+        assert_eq!(
+            scoped.secrets_allowed().unwrap_err().code(),
+            "insufficient_scope"
+        );
+
+        let all = WorkspaceAccess {
+            workspace_id: Uuid::new_v4(),
+            user: base_user(),
+            via: Via::Member,
+            organization_name: None,
+            suspension: None,
+            oauth: Some(OAuthPrincipal {
+                grant_id: Uuid::new_v4(),
+                app_id: Uuid::new_v4(),
+                app_name: "Deck".into(),
+                workspace_id: Uuid::new_v4(),
+                scopes: vec![OAuthScope::SwitchersRead, OAuthScope::SecretsRead],
+                all_switchers: true,
+                switcher_ids: vec![],
+            }),
+        };
+        assert!(all.allows_switcher(s1));
+        assert!(all.allows_switcher(s2));
+        assert!(all.secrets_allowed().is_ok());
     }
 }
