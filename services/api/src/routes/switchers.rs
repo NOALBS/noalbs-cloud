@@ -457,8 +457,8 @@ pub(crate) async fn list_switchers(
             continue;
         }
         let status = state.status_of(switcher.id).await;
-        let can_view_programs =
-            crate::screenshots::connect_allowed(switcher.connect_programs, viewer);
+        let can_view_programs = access.oauth.is_none()
+            && crate::screenshots::connect_allowed(switcher.connect_programs, viewer);
         list.push(SwitcherSummaryDto::new(switcher, status, can_view_programs));
     }
 
