@@ -13,6 +13,10 @@
 		reverse_proxy {$API_UPSTREAM}
 	}
 
+	handle /.well-known/oauth-authorization-server {
+		reverse_proxy {$API_UPSTREAM}
+	}
+
 	# The OBS browser source's WebSocket to obs-link: the page connects to /link on its own host.
 	handle /link {
 		reverse_proxy {$OBS_LINK_UPSTREAM}

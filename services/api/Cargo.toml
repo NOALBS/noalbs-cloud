@@ -26,6 +26,7 @@ rustls.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 sha2.workspace = true
+subtle = "2.6.1"
 hmac.workspace = true
 thiserror.workspace = true
 time.workspace = true
@@ -35,6 +36,7 @@ tracing = { workspace = true }
 opentelemetry = { workspace = true }
 telemetry = { workspace = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
+url.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true

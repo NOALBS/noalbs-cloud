@@ -123,9 +123,9 @@ pub struct OAuthApp {
     pub client_secret_hash: Option<String>,
     pub name: String,
     pub description: String,
-    pub website_url: String,
-    pub privacy_policy_url: String,
-    pub contact_email: String,
+    pub website_url: Option<String>,
+    pub privacy_policy_url: Option<String>,
+    pub contact_email: Option<String>,
     pub redirect_uris: Vec<String>,
     pub developer_terms_accepted_at: DateTime<Utc>,
     pub disabled_at: Option<DateTime<Utc>>,
@@ -141,9 +141,9 @@ pub struct NewOAuthApp<'a> {
     pub client_secret_hash: Option<&'a str>,
     pub name: &'a str,
     pub description: &'a str,
-    pub website_url: &'a str,
-    pub privacy_policy_url: &'a str,
-    pub contact_email: &'a str,
+    pub website_url: Option<&'a str>,
+    pub privacy_policy_url: Option<&'a str>,
+    pub contact_email: Option<&'a str>,
     pub redirect_uris: &'a [String],
     pub developer_terms_accepted_at: DateTime<Utc>,
 }
@@ -151,9 +151,9 @@ pub struct NewOAuthApp<'a> {
 pub struct UpdateOAuthApp<'a> {
     pub name: &'a str,
     pub description: &'a str,
-    pub website_url: &'a str,
-    pub privacy_policy_url: &'a str,
-    pub contact_email: &'a str,
+    pub website_url: Option<&'a str>,
+    pub privacy_policy_url: Option<&'a str>,
+    pub contact_email: Option<&'a str>,
     pub redirect_uris: &'a [String],
 }
 
@@ -177,7 +177,7 @@ pub struct OAuthGrantSummary {
     pub id: Uuid,
     pub app_id: Uuid,
     pub app_name: String,
-    pub app_website_url: String,
+    pub app_website_url: Option<String>,
     pub app_disabled_at: Option<DateTime<Utc>>,
     pub user_id: Uuid,
     pub workspace_id: Uuid,
@@ -194,6 +194,7 @@ pub struct OAuthGrantSummary {
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct OAuthAuthorizationCode {
     pub id: Uuid,
+    pub grant_id: Option<Uuid>,
     pub code_hash: String,
     pub app_id: Uuid,
     pub user_id: Uuid,
@@ -266,6 +267,8 @@ pub enum RefreshOutcome {
     },
     /// Token not found, wrong app, expired, revoked, app disabled, or user disabled.
     Invalid,
+    /// A refresh requested a scope outside the original grant.
+    InvalidScope,
     /// A previously rotated refresh token was presented again; the entire grant
     /// and all of its tokens have been revoked.
     ReusedRevoked { grant_id: Uuid },
@@ -328,6 +331,15 @@ pub async fn list_apps_for_owner(pool: &PgPool, owner_user_id: Uuid) -> Result<V
     .fetch_all(pool)
     .await?;
     Ok(apps)
+}
+
+#[tracing::instrument(skip(pool))]
+pub async fn list_all_apps(pool: &PgPool) -> Result<Vec<OAuthApp>> {
+    Ok(
+        sqlx::query_as("SELECT * FROM oauth_apps ORDER BY created_at DESC, id")
+            .fetch_all(pool)
+            .await?,
+    )
 }
 
 #[tracing::instrument(skip(pool, update))]
@@ -430,7 +442,29 @@ pub async fn create_or_replace_grant(
     switcher_ids: &[Uuid],
 ) -> Result<OAuthGrant> {
     let mut tx = pool.begin().await?;
+    let grant = replace_grant(
+        &mut tx,
+        app_id,
+        user_id,
+        workspace_id,
+        scopes,
+        all_switchers,
+        switcher_ids,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(grant)
+}
 
+async fn replace_grant(
+    tx: &mut sqlx::PgConnection,
+    app_id: Uuid,
+    user_id: Uuid,
+    workspace_id: Uuid,
+    scopes: &[String],
+    all_switchers: bool,
+    switcher_ids: &[Uuid],
+) -> Result<OAuthGrant> {
     let replaced_ids: Vec<Uuid> = sqlx::query_scalar(
         "
         UPDATE oauth_grants
@@ -486,7 +520,6 @@ pub async fn create_or_replace_grant(
         .await?;
     }
 
-    tx.commit().await?;
     Ok(grant)
 }
 
@@ -677,13 +710,40 @@ pub async fn create_authorization_code(
     pool: &PgPool,
     code: &NewAuthorizationCode<'_>,
 ) -> Result<OAuthAuthorizationCode> {
+    insert_code(pool, code, None).await
+}
+
+/// Commits the user's consent and binds the code to that exact grant.
+#[tracing::instrument(skip(pool, code))]
+pub async fn approve_authorization(pool: &PgPool, code: &NewAuthorizationCode<'_>) -> Result<()> {
+    let mut tx = pool.begin().await?;
+    let grant = replace_grant(
+        &mut tx,
+        code.app_id,
+        code.user_id,
+        code.workspace_id,
+        code.scopes,
+        code.all_switchers,
+        code.switcher_ids,
+    )
+    .await?;
+    insert_code(&mut *tx, code, Some(grant.id)).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn insert_code(
+    db: impl sqlx::PgExecutor<'_>,
+    code: &NewAuthorizationCode<'_>,
+    grant_id: Option<Uuid>,
+) -> Result<OAuthAuthorizationCode> {
     let created = sqlx::query_as::<_, OAuthAuthorizationCode>(
         "
         INSERT INTO oauth_authorization_codes (
             code_hash, app_id, user_id, workspace_id, redirect_uri,
-            code_challenge, scopes, all_switchers, switcher_ids, expires_at
+            code_challenge, scopes, all_switchers, switcher_ids, expires_at, grant_id
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
         RETURNING *
         ",
     )
@@ -697,7 +757,8 @@ pub async fn create_authorization_code(
     .bind(code.all_switchers)
     .bind(code.switcher_ids)
     .bind(code.expires_at)
-    .fetch_one(pool)
+    .bind(grant_id)
+    .fetch_one(db)
     .await?;
     Ok(created)
 }
@@ -720,6 +781,31 @@ pub async fn consume_authorization_code(
     .fetch_optional(pool)
     .await?;
     Ok(consumed)
+}
+
+/// Consumes a code only after the client, exact redirect and PKCE proof match.
+#[tracing::instrument(skip(pool, code_hash, redirect_uri, challenge))]
+pub async fn consume_granted_code(
+    pool: &PgPool,
+    code_hash: &str,
+    app_id: Uuid,
+    redirect_uri: &str,
+    challenge: &str,
+) -> Result<Option<OAuthAuthorizationCode>> {
+    Ok(sqlx::query_as(
+        "UPDATE oauth_authorization_codes
+         SET used_at = now()
+         WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now()
+           AND app_id = $2 AND redirect_uri = $3 AND code_challenge = $4
+           AND code_challenge_method = 'S256' AND grant_id IS NOT NULL
+         RETURNING *",
+    )
+    .bind(code_hash)
+    .bind(app_id)
+    .bind(redirect_uri)
+    .bind(challenge)
+    .fetch_optional(pool)
+    .await?)
 }
 
 /// Issues an access token and a refresh token for `grant_id` in one transaction.
@@ -982,6 +1068,51 @@ pub async fn refresh_tokens(
     new_refresh_hash: Option<&str>,
     new_refresh_expires_at: DateTime<Utc>,
 ) -> Result<RefreshOutcome> {
+    refresh_tokens_checked(
+        pool,
+        app_id,
+        refresh_token_hash,
+        new_access_hash,
+        new_access_expires_at,
+        new_refresh_hash,
+        new_refresh_expires_at,
+        &[],
+        true,
+    )
+    .await
+}
+
+pub async fn refresh_subject(
+    pool: &PgPool,
+    app_id: Uuid,
+    token_hash: &str,
+) -> Result<Option<(Uuid, Uuid, Vec<String>)>> {
+    Ok(sqlx::query_as(
+        "SELECT g.user_id, g.workspace_id, g.scopes
+         FROM oauth_tokens t JOIN oauth_grants g ON g.id = t.grant_id
+         WHERE t.token_hash = $1 AND t.token_kind = 'refresh' AND g.app_id = $2
+           AND t.expires_at > now() AND t.revoked_at IS NULL AND t.rotated_at IS NULL
+           AND g.revoked_at IS NULL",
+    )
+    .bind(token_hash)
+    .bind(app_id)
+    .fetch_optional(pool)
+    .await?)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[tracing::instrument(skip(pool, refresh_token_hash, new_access_hash, new_refresh_hash))]
+pub async fn refresh_tokens_checked(
+    pool: &PgPool,
+    app_id: Uuid,
+    refresh_token_hash: &str,
+    new_access_hash: &str,
+    new_access_expires_at: DateTime<Utc>,
+    new_refresh_hash: Option<&str>,
+    new_refresh_expires_at: DateTime<Utc>,
+    requested_scopes: &[OAuthScope],
+    allowed: bool,
+) -> Result<RefreshOutcome> {
     let mut tx = pool.begin().await?;
 
     let Some(row) = sqlx::query_as::<_, RefreshTokenRow>(
@@ -1038,8 +1169,14 @@ pub async fn refresh_tokens(
         });
     }
 
-    if row.token_revoked || row.grant_revoked || row.app_disabled || row.user_disabled {
+    if !allowed || row.token_revoked || row.grant_revoked || row.app_disabled || row.user_disabled {
         return Ok(RefreshOutcome::Invalid);
+    }
+    if requested_scopes
+        .iter()
+        .any(|scope| !row.scopes.iter().any(|granted| granted == scope.as_str()))
+    {
+        return Ok(RefreshOutcome::InvalidScope);
     }
 
     let rotated_refresh = match row.client_type {
@@ -1114,25 +1251,42 @@ pub async fn refresh_tokens(
     })
 }
 
-/// Revokes a single access or refresh token belonging to `app_id`.
+/// Revokes a token belonging to `app_id`; revoking a live refresh token also
+/// revokes the access tokens issued under the same grant.
 #[tracing::instrument(skip(pool, token_hash))]
 pub async fn revoke_token_by_hash(pool: &PgPool, app_id: Uuid, token_hash: &str) -> Result<bool> {
-    let result = sqlx::query(
+    let mut tx = pool.begin().await?;
+    let matched = sqlx::query_as::<_, (Uuid, Uuid, TokenKind)>(
         "
-        UPDATE oauth_tokens AS t
-        SET revoked_at = now()
-        FROM oauth_grants AS g
-        WHERE t.grant_id = g.id
-          AND g.app_id = $1
-          AND t.token_hash = $2
-          AND t.revoked_at IS NULL
+        SELECT t.id, t.grant_id, t.token_kind
+        FROM oauth_tokens AS t
+        JOIN oauth_grants AS g ON g.id = t.grant_id
+        WHERE g.app_id = $1 AND t.token_hash = $2
+          AND t.revoked_at IS NULL AND t.rotated_at IS NULL AND t.expires_at > now()
+        FOR UPDATE OF t
         ",
     )
     .bind(app_id)
     .bind(token_hash)
-    .execute(pool)
+    .fetch_optional(&mut *tx)
     .await?;
-    Ok(result.rows_affected() > 0)
+    let Some((id, grant_id, kind)) = matched else {
+        return Ok(false);
+    };
+    sqlx::query(
+        "UPDATE oauth_tokens
+         SET revoked_at = now()
+         WHERE revoked_at IS NULL AND (
+             id = $1 OR ($2 AND grant_id = $3 AND token_kind = 'access')
+         )",
+    )
+    .bind(id)
+    .bind(kind == TokenKind::Refresh)
+    .bind(grant_id)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(true)
 }
 
 /// Deletes expired authorization codes.
