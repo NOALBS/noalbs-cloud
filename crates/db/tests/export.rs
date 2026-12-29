@@ -298,7 +298,7 @@ async fn fixture(pool: &PgPool) -> Fixture {
         .unwrap();
     sqlx::query(
         "INSERT INTO oauth_tokens (grant_id, token_kind, token_hash, expires_at)
-         VALUES ($1, 'access', $2, now() + interval '1 hour')",
+         VALUES ($1, 'access', $2, now() + interval '4 hours')",
     )
     .bind(oauth_grant)
     .bind(SECRET)
