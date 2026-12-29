@@ -17034,40 +17034,22 @@
         "type": "object",
         "properties": {
           "client_id": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "code_challenge": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "code_challenge_method": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "redirect_uri": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "response_type": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "scope": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
           "state": {
             "type": [
