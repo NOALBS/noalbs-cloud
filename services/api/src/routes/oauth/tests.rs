@@ -630,12 +630,7 @@ async fn exhausted_token_budget_blocks_before_client_lookup(pool: PgPool) {
     pool.close().await;
     let blocked = request.send().await.unwrap();
     assert!(blocked.headers().contains_key(header::RETRY_AFTER));
-    oauth_error(
-        blocked,
-        StatusCode::TOO_MANY_REQUESTS,
-        "slow_down",
-    )
-    .await;
+    oauth_error(blocked, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -681,12 +676,7 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
             > 0
     );
     assert_cors(&exhausted);
-    oauth_error(
-        exhausted,
-        StatusCode::TOO_MANY_REQUESTS,
-        "slow_down",
-    )
-    .await;
+    oauth_error(exhausted, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
 
     let other_ip = token_request(&f.app.client_id, "192.0.2.2")
         .send()
@@ -709,12 +699,7 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
         .send()
         .await
         .unwrap();
-    oauth_error(
-        next_unknown,
-        StatusCode::TOO_MANY_REQUESTS,
-        "slow_down",
-    )
-    .await;
+    oauth_error(next_unknown, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
     let no_client = f
         .client
         .post(&url)
@@ -722,12 +707,7 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
         .send()
         .await
         .unwrap();
-    oauth_error(
-        no_client,
-        StatusCode::TOO_MANY_REQUESTS,
-        "slow_down",
-    )
-    .await;
+    oauth_error(no_client, StatusCode::TOO_MANY_REQUESTS, "slow_down").await;
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
