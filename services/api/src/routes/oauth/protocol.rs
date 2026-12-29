@@ -40,8 +40,8 @@ where
         .route("/oauth/revoke", post(revoke))
         .route("/oauth/validate", get(validate))
         .route("/.well-known/oauth-authorization-server", get(metadata))
-        .layer(middleware::from_fn(no_store))
-        .layer(middleware::from_fn(super::cors::allow))
+        .route_layer(middleware::from_fn(no_store))
+        .route_layer(middleware::from_fn(super::cors::allow))
 }
 
 pub(super) async fn no_store(request: Request, next: Next) -> Response {
@@ -269,13 +269,12 @@ fn client_credentials(
     Ok(ClientCredentials { id, secret, basic })
 }
 
-async fn authenticate(
-    db: &db::DbPool,
+fn authenticate(
+    app: Option<OAuthApp>,
     credentials: ClientCredentials,
 ) -> Result<OAuthApp, OAuthError> {
-    let ClientCredentials { id, secret, basic } = credentials;
-    let app = oauth::get_app_by_client_id(db, &id)
-        .await?
+    let ClientCredentials { secret, basic, .. } = credentials;
+    let app = app
         .filter(|app| app.disabled_at.is_none())
         .ok_or_else(|| OAuthError::invalid_client(basic))?;
     let valid = match (
@@ -316,13 +315,17 @@ async fn token(
         )?;
         Ok((params, credentials))
     });
-    let client_id = parsed.as_ref().ok().map(|(_, client)| client.id.as_str());
+    let app = match &parsed {
+        Ok((_, client)) => oauth::get_app_by_client_id(&env.db, &client.id).await?,
+        Err(_) => None,
+    };
+    let client_id = app.as_ref().map(|app| app.client_id.as_str());
     limits
         .oauth_token(client_id, ip)
         .await
         .map_err(OAuthError::rate_limited)?;
     let (params, credentials) = parsed?;
-    let app = authenticate(&env.db, credentials).await?;
+    let app = authenticate(app, credentials)?;
     let now = Utc::now();
     let access_token = tokens::oauth_access_token();
     let refresh_token = tokens::oauth_refresh_token();
@@ -448,7 +451,8 @@ async fn revoke(State(env): State<AuthEnv>, request: Request) -> Result<StatusCo
     let params = body::<RevokeRequest>(request).await?;
     let token = required(Some(&params.token), "token is required")?;
     let credentials = client_credentials(&headers, params.client_id, params.client_secret)?;
-    let app = authenticate(&env.db, credentials).await?;
+    let app = oauth::get_app_by_client_id(&env.db, &credentials.id).await?;
+    let app = authenticate(app, credentials)?;
     oauth::revoke_token_by_hash(&env.db, app.id, &tokens::hash_text(token)).await?;
     Ok(StatusCode::OK)
 }

@@ -107,13 +107,13 @@ impl Fixture {
                 get(switchers::get_switcher),
             )
             .layer(Extension(AllowBearerAuth));
-        let v1 = rate_limit::v1_layers(v1, state.env.clone(), state.limits.limits.clone());
+        let v1 = rate_limit::v1_layers(v1, state.env.clone(), state.limits.clone());
         let (management, _) = management::router::<TestState>().split_for_parts();
-        let router = protocol::router()
-            .merge(management)
+        let router = management
             .route("/oauth/authorize", get(authorize::authorize))
             .route("/oauth/authorize/approve", post(authorize::approve))
             .route("/oauth/authorize/deny", post(authorize::deny))
+            .merge(protocol::router())
             .nest("/v1", v1)
             .layer(middleware::from_fn_with_state(
                 state.limits.clone(),
@@ -450,6 +450,7 @@ async fn cors_is_limited_to_the_public_oauth_surface(pool: PgPool) {
         ),
         (Method::OPTIONS, "/oauth/not-found", StatusCode::NOT_FOUND),
         (Method::OPTIONS, "/v10/not-found", StatusCode::NOT_FOUND),
+        (Method::OPTIONS, "/unrelated", StatusCode::NOT_FOUND),
     ] {
         let response = f
             .client
@@ -495,13 +496,6 @@ async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool
     let second = ok(f.exchange(&f.approve().await, REDIRECT, VERIFIER).await).await;
     let path = f.switcher_path();
     let url = format!("{}{path}", f.url);
-    let ip = std::net::Ipv4Addr::LOCALHOST.into();
-    let now = std::time::Instant::now();
-    while limits.requests.check(ip, now).is_ok() {}
-    let blocked = f.manage(GET, &path, &f.cookie, None).await;
-    assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
-    assert_cors(&blocked);
-
     let invalid = f
         .client
         .get(&url)
@@ -513,6 +507,27 @@ async fn bearer_rate_limits_are_per_grant_and_replace_the_ip_budget(pool: PgPool
     assert_eq!(invalid.headers()["x-ratelimit-limit"], "120");
     assert_eq!(invalid.headers()["x-ratelimit-remaining"], "0");
     assert!(invalid.headers().contains_key("x-ratelimit-reset"));
+
+    let ip = std::net::Ipv4Addr::LOCALHOST.into();
+    let now = std::time::Instant::now();
+    while limits.requests.check(ip, now).is_ok() {}
+    let blocked = f.manage(GET, &path, &f.cookie, None).await;
+    assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_cors(&blocked);
+
+    for authorization in ["Bearer invalid", "Bearer"] {
+        let response = f
+            .client
+            .get(&url)
+            .header(header::AUTHORIZATION, authorization)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert!(response.headers().contains_key(header::RETRY_AFTER));
+        assert_eq!(response.headers()["x-ratelimit-remaining"], "0");
+        assert_cors(&response);
+    }
 
     let first_request = f
         .client
@@ -624,12 +639,25 @@ async fn token_rate_limits_use_client_and_ip_including_basic_auth(pool: PgPool) 
         .await
         .unwrap();
     oauth_error(other_ip, StatusCode::BAD_REQUEST, "invalid_grant").await;
-    let other_app = token_request("unknown", ip).send().await.unwrap();
-    oauth_error(other_app, StatusCode::BAD_REQUEST, "invalid_client").await;
-    for _ in 0..60 {
-        let response = token_request("", ip).send().await.unwrap();
+    let other = create_app(&pool, f.owner, ClientType::Public, None, REDIRECT).await;
+    let other_app = token_request(&other.client_id, ip).send().await.unwrap();
+    oauth_error(other_app, StatusCode::BAD_REQUEST, "invalid_grant").await;
+    let empty_client = token_request("", ip).send().await.unwrap();
+    oauth_error(empty_client, StatusCode::BAD_REQUEST, "invalid_client").await;
+    for index in 0..59 {
+        let response = token_request(&format!("unknown-{index}"), ip)
+            .send()
+            .await
+            .unwrap();
         oauth_error(response, StatusCode::BAD_REQUEST, "invalid_client").await;
     }
+    let next_unknown = token_request("another-unknown", ip).send().await.unwrap();
+    oauth_error(
+        next_unknown,
+        StatusCode::TOO_MANY_REQUESTS,
+        "temporarily_unavailable",
+    )
+    .await;
     let no_client = f
         .client
         .post(&url)

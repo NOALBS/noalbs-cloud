@@ -358,7 +358,7 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
     let v1_router = crate::rate_limit::v1_layers(
         v1_router,
         crate::permissions::AuthEnv::from_ref(&state),
-        state.limits.clone(),
+        crate::rate_limit::RequestLimits::from_ref(&state),
     );
     let app = router
         .merge(crate::routes::oauth::protocol::router())

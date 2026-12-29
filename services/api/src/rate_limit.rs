@@ -397,10 +397,7 @@ impl RequestLimits {
         ip: Option<IpAddr>,
     ) -> Result<(), Duration> {
         let ip = ip.map_or_else(|| "unknown".to_owned(), |address| address.to_string());
-        let key = match client_id.filter(|id| !id.is_empty()) {
-            Some(id) => format!("{id}:{ip}"),
-            None => ip,
-        };
+        let key = format!("{}:{ip}", client_id.unwrap_or("unknown"));
         self.limits
             .check("oauth-token", &self.limits.oauth_token, key)
             .await
@@ -410,7 +407,7 @@ impl RequestLimits {
 pub(crate) fn v1_layers<S>(
     router: axum::Router<S>,
     env: AuthEnv,
-    limits: Arc<RateLimits>,
+    limits: RequestLimits,
 ) -> axum::Router<S>
 where
     S: Clone + Send + Sync + 'static,
@@ -425,21 +422,13 @@ where
 }
 
 async fn limit_oauth_grant(
-    State((env, limits)): State<(AuthEnv, Arc<RateLimits>)>,
+    State((env, state)): State<(AuthEnv, RequestLimits)>,
     mut request: Request,
     next: Next,
 ) -> Response {
-    let no_grant = |response| {
-        grant_headers(
-            response,
-            limits.oauth_grants.capacity as u32,
-            0,
-            reset_epoch(Duration::ZERO),
-        )
-    };
     let token = match bearer_header(request.headers()) {
         BearerHeader::Absent => return next.run(request).await,
-        BearerHeader::Malformed => return no_grant(next.run(request).await),
+        BearerHeader::Malformed => return limit_unresolved_bearer(&state, request, next).await,
         BearerHeader::Token(token) => token,
     };
     let active =
@@ -447,14 +436,14 @@ async fn limit_oauth_grant(
             .await
         {
             Ok(active) => active,
-            Err(error) => return no_grant(ApiError::from(error).into_response()),
+            Err(error) => return no_grant_headers(&state, ApiError::from(error).into_response()),
         };
     let grant_id = active.as_ref().map(|token| token.grant_id);
     request.extensions_mut().insert(ResolvedBearer(active));
     let Some(grant_id) = grant_id else {
-        return no_grant(next.run(request).await);
+        return limit_unresolved_bearer(&state, request, next).await;
     };
-    let (limit, remaining, reset, response) = match limits.oauth_grant(grant_id).await {
+    let (limit, remaining, reset, response) = match state.limits.oauth_grant(grant_id).await {
         Ok((limit, remaining, reset)) => (limit, remaining, reset, next.run(request).await),
         Err((limit, remaining, reset, wait)) => (
             limit,
@@ -464,6 +453,26 @@ async fn limit_oauth_grant(
         ),
     };
     grant_headers(response, limit, remaining, reset)
+}
+
+async fn limit_unresolved_bearer(state: &RequestLimits, request: Request, next: Next) -> Response {
+    let response = if let Some(ip) = state.ip(&request)
+        && let Err(wait) = state.limits.requests.check(ip, Instant::now())
+    {
+        ApiError::rate_limited(wait).into_response()
+    } else {
+        next.run(request).await
+    };
+    no_grant_headers(state, response)
+}
+
+fn no_grant_headers(state: &RequestLimits, response: Response) -> Response {
+    grant_headers(
+        response,
+        state.limits.oauth_grants.capacity as u32,
+        0,
+        reset_epoch(Duration::ZERO),
+    )
 }
 
 fn grant_headers(mut response: Response, limit: u32, remaining: u32, reset: u64) -> Response {
