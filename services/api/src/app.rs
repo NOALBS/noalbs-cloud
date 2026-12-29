@@ -394,16 +394,7 @@ pub async fn run(config: Config, mut shutdown_handle: shutdown::ShutdownHandler)
     let probe_nats = state.nats.clone();
     let probe_db = state.db.clone();
     let (router, openapi) = api_router().split_for_parts();
-    let (v1_router, v1_openapi) = v1::router().split_for_parts();
-    let v1_router = v1_router.route(
-        "/openapi.json",
-        axum::routing::get(move || async move { Json(v1_openapi) }),
-    );
-    let v1_router = crate::rate_limit::v1_layers(
-        v1_router,
-        crate::permissions::AuthEnv::from_ref(&state),
-        crate::rate_limit::RequestLimits::from_ref(&state),
-    );
+    let v1_router = v1::mount(v1::router(), &state);
     let app = router
         .merge(crate::routes::oauth::protocol::router())
         .nest("/v1", v1_router)
