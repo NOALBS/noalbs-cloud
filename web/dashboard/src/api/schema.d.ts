@@ -7262,6 +7262,11 @@ export interface components {
             used_at?: string | null;
             workspace: string;
         };
+        OAuthErrorBody: {
+            /** @example slow_down */
+            error: string;
+            error_description: string;
+        };
         OAuthGrant: {
             all_switchers: boolean;
             app_name: string;
@@ -8898,6 +8903,30 @@ export interface components {
              *     computer; writing text stops that.
              */
             text?: string | null;
+        };
+        TokenRequest: {
+            client_id?: string | null;
+            client_secret?: string | null;
+            /** @description Required for authorization_code. */
+            code?: string | null;
+            /** @description Required for authorization_code. */
+            code_verifier?: string | null;
+            /** @description Either authorization_code or refresh_token. */
+            grant_type: string;
+            /** @description Required for authorization_code; must match the authorization request. */
+            redirect_uri?: string | null;
+            /** @description Required for refresh_token. */
+            refresh_token?: string | null;
+            /** @description Optional on refresh; if provided, must match the grant's full scope. */
+            scope?: string | null;
+        };
+        TokenResponse: {
+            access_token: string;
+            /** Format: int64 */
+            expires_in: number;
+            refresh_token?: string | null;
+            scope: string;
+            token_type: string;
         };
         TransferOwnership: {
             /**
@@ -11827,14 +11856,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["TokenRequest"];
+            };
+        };
         responses: {
             /** @description Token exchange succeeded */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
             };
             /** @description Token request rate limit exceeded; the OAuth error is slow_down and Retry-After gives the wait in seconds */
             429: {
@@ -11843,7 +11878,9 @@ export interface operations {
                     "Retry-After"?: number;
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OAuthErrorBody"];
+                };
             };
         };
     };
