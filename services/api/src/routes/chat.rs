@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use crate::{
     app::ApiState,
-    permissions::{SwitcherAuthorized, SwitcherManage, SwitcherView},
+    permissions::{ScopeSwitchersManage, SwitcherAuthorized, SwitcherManage, SwitcherView},
     routes::{
         ApiError, ApiResult, ErrorBody,
         chat_bots::{ChatPlatform, GrantStatus},
@@ -257,9 +257,9 @@ pub fn normalize_alias(alias: &str) -> ApiResult<String> {
 #[utoipa::path(get, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/chat", tag = "chat",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     responses((status = OK, body = ChatDto), (status = FORBIDDEN, body = ErrorBody)))]
-async fn get_chat(
+pub(crate) async fn get_chat(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherView>,
+    authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersManage>,
 ) -> ApiResult<Json<ChatDto>> {
     let switcher = authorized.into_access().switcher;
     let commands = db::chat_commands::list_for_switcher(&state.db, switcher.id).await?;
@@ -290,9 +290,9 @@ async fn get_chat(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = ChatSettingsDto,
     responses((status = OK, body = ChatSettingsDto), (status = BAD_REQUEST, body = ErrorBody)))]
-async fn set_chat_settings(
+pub(crate) async fn set_chat_settings(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<ChatSettingsDto>,
 ) -> ApiResult<Json<ChatSettingsDto>> {
     validate_settings(&request)?;
@@ -317,9 +317,9 @@ async fn set_chat_settings(
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("command" = String, Path)),
     request_body = SetCommand,
     responses((status = NO_CONTENT, description = "Saved"), (status = NOT_FOUND, body = ErrorBody)))]
-async fn set_command(
+pub(crate) async fn set_command(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, String)>,
     Json(request): Json<SetCommand>,
 ) -> ApiResult<StatusCode> {
@@ -349,9 +349,9 @@ async fn set_command(
         (status = BAD_REQUEST, body = ErrorBody),
         (status = CONFLICT, description = "`alias_taken`", body = ErrorBody),
     ))]
-async fn add_alias(
+pub(crate) async fn add_alias(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<AddAlias>,
 ) -> ApiResult<StatusCode> {
     let alias = normalize_alias(&request.alias)?;
@@ -387,9 +387,9 @@ async fn add_alias(
 #[utoipa::path(delete, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/chat/aliases/{alias}", tag = "chat",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("alias" = String, Path)),
     responses((status = NO_CONTENT, description = "Removed"), (status = NOT_FOUND, body = ErrorBody)))]
-async fn remove_alias(
+pub(crate) async fn remove_alias(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, String)>,
 ) -> ApiResult<StatusCode> {
     let (_, _, alias) = path;
@@ -407,9 +407,9 @@ async fn remove_alias(
 #[utoipa::path(delete, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/chat/channels/{channel_id}", tag = "chat",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("channel_id" = Uuid, Path)),
     responses((status = NO_CONTENT, description = "Removed"), (status = NOT_FOUND, body = ErrorBody)))]
-async fn unlink_channel(
+pub(crate) async fn unlink_channel(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
 ) -> ApiResult<StatusCode> {
     let (_, _, channel_id) = path;
@@ -434,9 +434,9 @@ pub struct ChannelLinkSettings {
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("channel_id" = Uuid, Path)),
     request_body = ChannelLinkSettings,
     responses((status = NO_CONTENT, description = "Saved"), (status = NOT_FOUND, body = ErrorBody)))]
-async fn set_channel_link(
+pub(crate) async fn set_channel_link(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, Uuid)>,
     Json(request): Json<ChannelLinkSettings>,
 ) -> ApiResult<StatusCode> {
@@ -464,9 +464,9 @@ async fn set_channel_link(
         (status = CREATED, body = IgnoredChatterDto),
         (status = NOT_FOUND, description = "`user_not_found`", body = ErrorBody),
     ))]
-async fn ignore_chatter(
+pub(crate) async fn ignore_chatter(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<IgnoreChatter>,
 ) -> ApiResult<(StatusCode, Json<IgnoredChatterDto>)> {
     let access = authorized.into_access();
@@ -515,9 +515,9 @@ async fn ignore_chatter(
 #[utoipa::path(delete, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/chat/ignored/{platform}/{user_id}", tag = "chat",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path), ("platform" = ChatPlatform, Path), ("user_id" = String, Path)),
     responses((status = NO_CONTENT, description = "Removed"), (status = NOT_FOUND, body = ErrorBody)))]
-async fn unignore_chatter(
+pub(crate) async fn unignore_chatter(
     State(state): State<ApiState>,
-    authorized: SwitcherAuthorized<SwitcherManage>,
+    authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Path(path): Path<(Uuid, Uuid, ChatPlatform, String)>,
 ) -> ApiResult<StatusCode> {
     let (_, _, platform, user_id) = path;
