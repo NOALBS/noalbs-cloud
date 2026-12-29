@@ -3724,6 +3724,32 @@
         }
       }
     },
+    "/oauth/token": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "token",
+        "responses": {
+          "200": {
+            "description": "Token exchange succeeded"
+          },
+          "429": {
+            "description": "Token request rate limit exceeded; the OAuth error is slow_down and Retry-After gives the wait in seconds",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds until another request can be attempted"
+              }
+            }
+          }
+        }
+      }
+    },
     "/organization-invites/{token}": {
       "get": {
         "tags": [
