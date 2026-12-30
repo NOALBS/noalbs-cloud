@@ -1829,6 +1829,102 @@ mod tests {
     }
 
     #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn settings_updates_return_only_the_updated_part(pool: PgPool) {
+        let (nats, nats_task) = route_test_nats().await;
+        let (_stop, stopping) = tokio::sync::watch::channel(false);
+        let state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
+        let api = Router::new()
+            .nest("/v1", super::mount(super::router(), &state))
+            .with_state(state);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, api).await.unwrap() });
+        let client = reqwest::Client::new();
+
+        let owner = db::users::create(&pool).await.unwrap().id;
+        let workspace = db::workspaces::create(&pool, owner, "parts", "Parts")
+            .await
+            .unwrap()
+            .id;
+        let switcher = db::switchers::create(&pool, workspace, "Main", b"parts")
+            .await
+            .unwrap()
+            .id;
+        let app = create_app(&pool, owner, "Manage only").await;
+        let (_, token) = issue_grant_token(
+            &pool,
+            app.id,
+            owner,
+            workspace,
+            &[OAuthScope::SwitchersManage],
+            true,
+            &[],
+        )
+        .await;
+
+        let scene = Uuid::new_v4();
+        let updates = [
+            (
+                "triggers",
+                json!({ "low": 900, "offline": 200, "rtt": null, "rtt_offline": 4000 }),
+            ),
+            (
+                "scenes",
+                json!({
+                    "live": scene, "low": null, "offline": Uuid::new_v4(), "starting": null,
+                    "ending": null, "privacy": null, "refresh": null,
+                }),
+            ),
+            (
+                "behaviour",
+                json!({
+                    "bitrate_switcher_enabled": false,
+                    "only_switch_when_streaming": false,
+                    "instantly_switch_on_recover": false,
+                    "auto_switch_notification": true,
+                    "dashboard_switch_notification": true,
+                    "retry_attempts": 7,
+                    "auto_stop_on_raid": true,
+                    "announce_raid": true,
+                    "switch_to_offline_on_raid": true,
+                    "record_while_streaming": true,
+                    "recording_scene_ids": [scene],
+                    "switch_to_starting": true,
+                    "switch_to_live": true,
+                    "offline_timeout": 30,
+                    "ending_timeout": null,
+                }),
+            ),
+        ];
+        for (part, request) in updates {
+            let response = client
+                .put(format!(
+                    "{base}/v1/workspaces/{workspace}/switchers/{switcher}/{part}"
+                ))
+                .bearer_auth(&token)
+                .json(&request)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK, "{part}");
+            assert_eq!(response.json::<Value>().await.unwrap(), request, "{part}");
+
+            let stored: SwitcherDto = db::switchers::get(&pool, switcher)
+                .await
+                .unwrap()
+                .unwrap()
+                .into();
+            assert_eq!(
+                serde_json::to_value(stored).unwrap()[part],
+                request,
+                "{part}"
+            );
+        }
+        server.abort();
+        nats_task.abort();
+    }
+
+    #[sqlx::test(migrator = "db::MIGRATOR")]
     async fn tenant_isolation_scopes_and_switcher_boundaries(pool: PgPool) {
         let server = TestServer::start(pool.clone()).await;
 

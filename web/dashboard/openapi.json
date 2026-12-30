@@ -7611,7 +7611,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SwitcherDto"
+                  "$ref": "#/components/schemas/BehaviourDto"
                 }
               }
             }
@@ -14308,7 +14308,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SwitcherDto"
+                  "$ref": "#/components/schemas/ScenesDto"
                 }
               }
             }
@@ -15812,7 +15812,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SwitcherDto"
+                  "$ref": "#/components/schemas/TriggersDto"
                 }
               }
             }

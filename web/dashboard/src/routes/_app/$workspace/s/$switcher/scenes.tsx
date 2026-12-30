@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { useNow } from "@/hooks/use-now";
 import { useSwitcher } from "@/hooks/use-switcher";
 import { errorMessage } from "@/lib/errors";
+import { savedPart } from "@/lib/saved-part";
 import { SCENE_ROLES } from "@/lib/scene-roles";
 import { ruleLabel } from "@/lib/scene-rules";
 import { formatRelative } from "@/lib/time";
@@ -109,10 +110,14 @@ function ScenesPage() {
           body: form,
         }),
       ),
-    onSuccess: (updated: Switcher) => {
-      queryClient.setQueryData(queryKeys.switcher(workspace.id, switcher.id), updated);
-      setBase(updated.scenes);
-      setForm(updated.scenes);
+    onSuccess: (response) => {
+      const scenes = savedPart(response, "scenes");
+      queryClient.setQueryData<Switcher>(
+        queryKeys.switcher(workspace.id, switcher.id),
+        (cached) => cached && { ...cached, scenes },
+      );
+      setBase(scenes);
+      setForm(scenes);
       toast.success(t`Saved`);
     },
   });
