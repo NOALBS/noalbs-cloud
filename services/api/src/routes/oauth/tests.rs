@@ -2027,6 +2027,7 @@ async fn one_user_s_apps_share_a_bearer_budget(pool: PgPool) {
         let response = f.client.get(&url).bearer_auth(token).send().await.unwrap();
         assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
         assert!(response.headers().contains_key(header::RETRY_AFTER));
+        assert_ne!(response.headers()["x-ratelimit-remaining"], "0");
     }
 }
 

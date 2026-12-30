@@ -579,20 +579,18 @@ async fn limit_oauth_grant(
             )
             .await;
     }
-    if let Err(wait) = state
-        .limits
-        .check("oauth-users", &state.limits.oauth_users, user_id)
-        .await
-    {
-        return grant_headers(
-            ApiError::rate_limited(wait).into_response(),
-            state.limits.oauth_grants.capacity as u32,
-            0,
-            reset_epoch(wait),
-        );
-    }
     let (limit, remaining, reset, response) = match state.limits.oauth_grant(grant_id).await {
-        Ok((limit, remaining, reset)) => (limit, remaining, reset, next.run(request).await),
+        Ok((limit, remaining, reset)) => {
+            let response = match state
+                .limits
+                .check("oauth-users", &state.limits.oauth_users, user_id)
+                .await
+            {
+                Ok(_) => next.run(request).await,
+                Err(wait) => ApiError::rate_limited(wait).into_response(),
+            };
+            (limit, remaining, reset, response)
+        }
         Err((limit, remaining, reset, wait)) => (
             limit,
             remaining,
