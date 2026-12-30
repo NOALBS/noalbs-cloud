@@ -3305,6 +3305,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "`app_limit`: you own the most apps allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -10615,6 +10625,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too Many Requests: `rate_limited` when the request exceeded a request budget (wait for `Retry-After`), or `too_many_streams` when the OAuth app's grant or user already holds the most live streams allowed (close one first).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -11681,6 +11701,16 @@
             }
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests: `rate_limited` when the request exceeded a request budget (wait for `Retry-After`), or `too_many_streams` when the OAuth app's grant or user already holds the most live streams allowed (close one first).",
             "content": {
               "application/json": {
                 "schema": {

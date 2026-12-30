@@ -1298,6 +1298,80 @@ mod tests {
         path
     }
 
+    #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn v1_sse_caps_open_streams_per_grant_and_user(pool: PgPool) {
+        let (nats, nats_task) = route_test_nats().await;
+        let (_stop, stopping) = tokio::sync::watch::channel(false);
+        let mut state = ApiState::for_route_tests(pool.clone(), &nats, stopping).await;
+        Arc::get_mut(&mut state.limits).unwrap().oauth_streams =
+            crate::rate_limit::OpenStreams::new(1, 2);
+        let api = Router::new()
+            .nest("/v1", super::mount(super::router(), &state))
+            .with_state(state);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, api).await.unwrap() });
+        let client = reqwest::Client::new();
+
+        let owner = db::users::create(&pool).await.unwrap().id;
+        let workspace = db::workspaces::create(&pool, owner, "caps", "Caps")
+            .await
+            .unwrap()
+            .id;
+        let switcher = db::switchers::create(&pool, workspace, "Live", b"live")
+            .await
+            .unwrap()
+            .id;
+        let live = format!("{base}/v1/workspaces/{workspace}/switchers/{switcher}/live");
+        let audio = format!("{base}/v1/workspaces/{workspace}/switchers/{switcher}/obs/audio/live");
+        let mut tokens = Vec::new();
+        for name in ["First", "Second", "Third"] {
+            let app = create_app(&pool, owner, name).await;
+            let (_, token) = issue_grant_token(
+                &pool,
+                app.id,
+                owner,
+                workspace,
+                &[OAuthScope::SwitchersRead],
+                false,
+                &[switcher],
+            )
+            .await;
+            tokens.push(token);
+        }
+
+        let open = |url: &str, token: &str| client.get(url).bearer_auth(token).send();
+        let first = open(&live, &tokens[0]).await.unwrap();
+        assert_eq!(first.status(), StatusCode::OK);
+        for url in [&live, &audio] {
+            let over = open(url, &tokens[0]).await.unwrap();
+            assert_eq!(over.status(), StatusCode::TOO_MANY_REQUESTS);
+            let body: Value = over.json().await.unwrap();
+            assert_eq!(body["error"]["code"], "too_many_streams");
+        }
+        let second = open(&audio, &tokens[1]).await.unwrap();
+        assert_eq!(second.status(), StatusCode::OK);
+        let over_user = open(&live, &tokens[2]).await.unwrap();
+        assert_eq!(over_user.status(), StatusCode::TOO_MANY_REQUESTS);
+
+        drop(first);
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            loop {
+                let reopened = open(&live, &tokens[2]).await.unwrap();
+                if reopened.status() == StatusCode::OK {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("closing a stream should free its place");
+
+        drop(second);
+        server.abort();
+        nats_task.abort();
+    }
+
     #[derive(Clone, Copy, Debug)]
     enum SseStop {
         Expires,

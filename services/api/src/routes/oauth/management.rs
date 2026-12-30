@@ -23,6 +23,9 @@ use crate::{
     routes::{ApiError, ApiResult, ErrorBody},
 };
 
+/// Apps one user may register (staff aside).
+pub const MAX_OWNED_APPS: i64 = 25;
+
 pub(crate) fn router<S>() -> OpenApiRouter<S>
 where
     S: Clone + Send + Sync + 'static,
@@ -344,7 +347,11 @@ async fn list_apps(
 }
 
 #[utoipa::path(post, path = "/oauth/apps", tag = "oauth", request_body = CreateOAuthApp,
-    responses((status = CREATED, body = CreatedOAuthApp), (status = BAD_REQUEST, body = ErrorBody)))]
+    responses(
+        (status = CREATED, body = CreatedOAuthApp),
+        (status = BAD_REQUEST, body = ErrorBody),
+        (status = FORBIDDEN, description = "`app_limit`: you own the most apps allowed", body = ErrorBody),
+    ))]
 async fn create_app(
     State(env): State<AuthEnv>,
     user: CurrentUser,
@@ -360,23 +367,31 @@ async fn create_app(
     let secret =
         (request.client_type == ClientType::Confidential).then(tokens::oauth_client_secret);
     let secret_hash = secret.as_deref().map(tokens::hash_text);
-    let app = oauth::create_app(
-        &env.db,
-        &NewOAuthApp {
-            owner_user_id: user.id(),
-            client_id: &tokens::oauth_client_id(),
-            client_type: request.client_type,
-            client_secret_hash: secret_hash.as_deref(),
-            name: &fields.name,
-            description: &fields.description,
-            website_url: fields.website_url.as_deref(),
-            privacy_policy_url: fields.privacy_policy_url.as_deref(),
-            contact_email: fields.contact_email.as_deref(),
-            redirect_uris: &fields.redirect_uris,
-            developer_terms_accepted_at: Utc::now(),
-        },
-    )
-    .await?;
+    let app = NewOAuthApp {
+        owner_user_id: user.id(),
+        client_id: &tokens::oauth_client_id(),
+        client_type: request.client_type,
+        client_secret_hash: secret_hash.as_deref(),
+        name: &fields.name,
+        description: &fields.description,
+        website_url: fields.website_url.as_deref(),
+        privacy_policy_url: fields.privacy_policy_url.as_deref(),
+        contact_email: fields.contact_email.as_deref(),
+        redirect_uris: &fields.redirect_uris,
+        developer_terms_accepted_at: Utc::now(),
+    };
+    let app = if user.is_staff() {
+        oauth::create_app(&env.db, &app).await?
+    } else {
+        oauth::create_app_within_limit(&env.db, &app, MAX_OWNED_APPS)
+            .await?
+            .ok_or_else(|| {
+                ApiError::forbidden(
+                    "app_limit",
+                    format!("You can register at most {MAX_OWNED_APPS} apps"),
+                )
+            })?
+    };
     Ok((
         StatusCode::CREATED,
         Json(CreatedOAuthApp {

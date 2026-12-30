@@ -4,6 +4,7 @@
 //! |---|---|---|
 //! | [`RateLimits::requests`] | client IP | default budget ([`limit_requests`]) |
 //! | [`RateLimits::oauth_grants`] | OAuth grant | bearer requests under /v1 |
+//! | [`RateLimits::oauth_users`] | user behind the grant | bearer requests under /v1, across all of the user's grants |
 //! | [`RateLimits::oauth_invalid_bearer`] | IP | unresolved bearer requests under /v1 |
 //! | [`RateLimits::oauth_token`] | OAuth client ID + IP | token exchanges |
 //! | [`RateLimits::sign_in`] | client IP | OAuth sign-in/linking, dev login and device pairing |
@@ -76,6 +77,9 @@ pub struct RateLimits {
     /// never notices; it only stops floods.
     pub requests: Limiter<IpAddr>,
     pub oauth_grants: Limiter<Uuid>,
+    /// All of a user's grants together, so registering more apps doesn't
+    /// multiply the budget; as generous as [`Self::requests`].
+    pub oauth_users: Limiter<Uuid>,
     pub oauth_invalid_bearer: Limiter<IpAddr>,
     pub oauth_token: Limiter<String>,
     /// Starting or finishing an OAuth sign-in (each calls the platform).
@@ -90,6 +94,8 @@ pub struct RateLimits {
     pub pairing_attempts: Limiter<Uuid>,
     /// Wrong Connect pairing codes per user: 10 an hour.
     pub pairing_failures: Limiter<Uuid>,
+    /// Live streams OAuth apps hold open on this process.
+    pub oauth_streams: OpenStreams,
 }
 
 impl Default for RateLimits {
@@ -98,6 +104,7 @@ impl Default for RateLimits {
             shared: None,
             requests: Limiter::new(600, Duration::from_millis(50)),
             oauth_grants: Limiter::new(120, Duration::from_millis(500)),
+            oauth_users: Limiter::new(600, Duration::from_millis(50)),
             oauth_invalid_bearer: Limiter::new(60, Duration::from_secs(1)),
             oauth_token: Limiter::new(60, Duration::from_secs(1)),
             sign_in: Limiter::new(20, Duration::from_secs(6)),
@@ -106,6 +113,10 @@ impl Default for RateLimits {
             pairing_networks: Limiter::new(20, Duration::from_secs(6)),
             pairing_attempts: Limiter::new(10, Duration::from_secs(6)),
             pairing_failures: Limiter::new(10, Duration::from_secs(360)),
+            oauth_streams: OpenStreams::new(
+                MAX_OAUTH_STREAMS_PER_GRANT,
+                MAX_OAUTH_STREAMS_PER_USER,
+            ),
         }
     }
 }
@@ -165,6 +176,7 @@ impl RateLimits {
     fn prune(&self, now: Instant) {
         self.requests.prune(now);
         self.oauth_grants.prune(now);
+        self.oauth_users.prune(now);
         self.oauth_invalid_bearer.prune(now);
         self.oauth_token.prune(now);
         self.sign_in.prune(now);
@@ -371,6 +383,91 @@ fn reset_epoch(until_full: Duration) -> u64 {
     reset.as_secs() + u64::from(reset.subsec_nanos() > 0)
 }
 
+/// Live streams (`/live`, `/obs/audio/live`) one OAuth grant may hold open.
+pub const MAX_OAUTH_STREAMS_PER_GRANT: usize = 20;
+/// Live streams all of one user's OAuth grants may hold open together.
+pub const MAX_OAUTH_STREAMS_PER_USER: usize = 50;
+
+/// Counts the open streams per grant and per user, on this process.
+pub struct OpenStreams {
+    per_grant: usize,
+    per_user: usize,
+    open: Arc<Mutex<StreamCounts>>,
+}
+
+#[derive(Default)]
+struct StreamCounts {
+    grants: HashMap<Uuid, usize>,
+    users: HashMap<Uuid, usize>,
+}
+
+impl OpenStreams {
+    pub fn new(per_grant: usize, per_user: usize) -> Self {
+        Self {
+            per_grant,
+            per_user,
+            open: Arc::default(),
+        }
+    }
+
+    /// A place for one more stream, held until the [`StreamSlot`] is dropped;
+    /// `None` when the grant or the user already holds the most allowed.
+    pub fn open(&self, grant_id: Uuid, user_id: Uuid) -> Option<StreamSlot> {
+        let mut open = self
+            .open
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let grant = open.grants.get(&grant_id).copied().unwrap_or(0);
+        let user = open.users.get(&user_id).copied().unwrap_or(0);
+        if grant >= self.per_grant || user >= self.per_user {
+            return None;
+        }
+        open.grants.insert(grant_id, grant + 1);
+        open.users.insert(user_id, user + 1);
+        Some(StreamSlot {
+            open: self.open.clone(),
+            grant_id,
+            user_id,
+        })
+    }
+
+    /// Takes a place for an OAuth app's stream, or 429 `too_many_streams`.
+    pub fn open_or_reject(&self, grant_id: Uuid, user_id: Uuid) -> Result<StreamSlot, ApiError> {
+        self.open(grant_id, user_id).ok_or_else(|| {
+            ApiError::new(
+                axum::http::StatusCode::TOO_MANY_REQUESTS,
+                "too_many_streams",
+                "Too many live streams are open for this app or user; close one first",
+            )
+        })
+    }
+}
+
+/// One open stream, counted until dropped.
+pub struct StreamSlot {
+    open: Arc<Mutex<StreamCounts>>,
+    grant_id: Uuid,
+    user_id: Uuid,
+}
+
+impl Drop for StreamSlot {
+    fn drop(&mut self) {
+        let mut open = self
+            .open
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let StreamCounts { grants, users } = &mut *open;
+        for (counts, key) in [(grants, self.grant_id), (users, self.user_id)] {
+            if let Some(count) = counts.get_mut(&key) {
+                *count -= 1;
+                if *count == 0 {
+                    counts.remove(&key);
+                }
+            }
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct RequestLimits {
     pub(crate) limits: Arc<RateLimits>,
@@ -446,7 +543,14 @@ async fn limit_oauth_grant(
     };
     let ip = state.ip(&request);
     if let Some(ip) = ip
-        && let Err(wait) = state.limits.oauth_invalid_bearer.check(ip, Instant::now())
+        && let Err(wait) = state
+            .limits
+            .check(
+                "oauth-invalid-bearer",
+                &state.limits.oauth_invalid_bearer,
+                ip,
+            )
+            .await
     {
         return no_grant_headers(&state, ApiError::rate_limited(wait).into_response());
     }
@@ -460,16 +564,32 @@ async fn limit_oauth_grant(
             Ok(active) => active,
             Err(error) => return ApiError::from(error).into_response(),
         };
-    let grant_id = active.as_ref().map(|token| token.grant_id);
+    let ids = active.as_ref().map(|token| (token.grant_id, token.user.id));
     request.extensions_mut().insert(ResolvedBearer(active));
-    let Some(grant_id) = grant_id else {
+    let Some((grant_id, user_id)) = ids else {
         return next.run(request).await;
     };
     if let Some(ip) = ip {
         state
             .limits
-            .oauth_invalid_bearer
-            .refund(&ip, Instant::now());
+            .refund(
+                "oauth-invalid-bearer",
+                &state.limits.oauth_invalid_bearer,
+                ip,
+            )
+            .await;
+    }
+    if let Err(wait) = state
+        .limits
+        .check("oauth-users", &state.limits.oauth_users, user_id)
+        .await
+    {
+        return grant_headers(
+            ApiError::rate_limited(wait).into_response(),
+            state.limits.oauth_grants.capacity as u32,
+            0,
+            reset_epoch(wait),
+        );
     }
     let (limit, remaining, reset, response) = match state.limits.oauth_grant(grant_id).await {
         Ok((limit, remaining, reset)) => (limit, remaining, reset, next.run(request).await),
@@ -605,6 +725,26 @@ mod tests {
         net::IpAddr,
         time::{Duration, Instant},
     };
+
+    #[test]
+    fn open_streams_are_capped_per_grant_and_per_user_until_closed() {
+        let streams = super::OpenStreams::new(2, 3);
+        let (user, other_user) = (uuid::Uuid::new_v4(), uuid::Uuid::new_v4());
+        let (grant, second_grant) = (uuid::Uuid::new_v4(), uuid::Uuid::new_v4());
+        let first = streams.open(grant, user).unwrap();
+        let _second = streams.open(grant, user).unwrap();
+        assert!(streams.open(grant, user).is_none());
+        let _third = streams.open(second_grant, user).unwrap();
+        assert!(streams.open(second_grant, user).is_none());
+        assert!(streams.open(uuid::Uuid::new_v4(), other_user).is_some());
+        let error = streams.open_or_reject(grant, user).err().unwrap();
+        assert_eq!(
+            axum::response::IntoResponse::into_response(error).status(),
+            axum::http::StatusCode::TOO_MANY_REQUESTS
+        );
+        drop(first);
+        assert!(streams.open(grant, user).is_some());
+    }
 
     #[tokio::test]
     async fn outbound_requests_use_an_independent_budget_for_each_user() {

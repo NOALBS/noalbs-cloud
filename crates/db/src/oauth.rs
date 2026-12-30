@@ -281,8 +281,11 @@ pub enum RefreshOutcome {
     ReusedRevoked { grant_id: Uuid },
 }
 
-#[tracing::instrument(skip(pool, app))]
-pub async fn create_app(pool: &PgPool, app: &NewOAuthApp<'_>) -> Result<OAuthApp> {
+#[tracing::instrument(skip(executor, app))]
+pub async fn create_app<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    app: &NewOAuthApp<'_>,
+) -> Result<OAuthApp> {
     let created = sqlx::query_as::<_, OAuthApp>(
         "
         INSERT INTO oauth_apps (
@@ -305,10 +308,36 @@ pub async fn create_app(pool: &PgPool, app: &NewOAuthApp<'_>) -> Result<OAuthApp
     .bind(app.contact_email)
     .bind(app.redirect_uris)
     .bind(app.developer_terms_accepted_at)
-    .fetch_one(pool)
+    .fetch_one(executor)
     .await?;
 
     Ok(created)
+}
+
+/// Creates an app unless its owner already has `max_owned`; `None` then.
+/// Locks the owner's row, so two requests at once can't both squeeze in.
+#[tracing::instrument(skip(pool, app))]
+pub async fn create_app_within_limit(
+    pool: &PgPool,
+    app: &NewOAuthApp<'_>,
+    max_owned: i64,
+) -> Result<Option<OAuthApp>> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE")
+        .bind(app.owner_user_id)
+        .execute(&mut *tx)
+        .await?;
+    let owned =
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM oauth_apps WHERE owner_user_id = $1")
+            .bind(app.owner_user_id)
+            .fetch_one(&mut *tx)
+            .await?;
+    if owned >= max_owned {
+        return Ok(None);
+    }
+    let created = create_app(&mut *tx, app).await?;
+    tx.commit().await?;
+    Ok(Some(created))
 }
 
 #[tracing::instrument(skip(pool))]
