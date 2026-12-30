@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { useSwitcher } from "@/hooks/use-switcher";
 import { errorMessage } from "@/lib/errors";
 import { formatKbps } from "@/lib/live-format";
+import { savedPart } from "@/lib/saved-part";
 import { SCENE_ROLES } from "@/lib/scene-roles";
 import { bitrateRules, bitrateZones, rttZones, triggerError } from "@/lib/triggers";
 
@@ -168,20 +169,22 @@ function TriggersPage() {
     mutationFn: async () => {
       const result: Partial<Form> = {};
       if (!same(triggers, base.triggers)) {
-        result.triggers = await unwrap(
+        const response = await unwrap(
           api.PUT("/workspaces/{workspace_id}/switchers/{switcher_id}/triggers", {
             params: { path },
             body: triggers,
           }),
         );
+        result.triggers = savedPart(response, "triggers");
       }
       if (!same(behaviour, base.behaviour)) {
-        result.behaviour = await unwrap(
+        const response = await unwrap(
           api.PUT("/workspaces/{workspace_id}/switchers/{switcher_id}/behaviour", {
             params: { path },
             body: behaviour,
           }),
         );
+        result.behaviour = savedPart(response, "behaviour");
       }
       return result;
     },
