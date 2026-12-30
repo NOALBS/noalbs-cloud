@@ -192,6 +192,37 @@ mod tests {
     use serde_json::json;
     use uuid::Uuid;
 
+    #[tokio::test]
+    async fn oauth_stream_ends_after_repeated_failed_rechecks() {
+        use std::time::Duration;
+
+        let db = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(Duration::from_millis(50))
+            .connect_lazy("postgres://noalbs@127.0.0.1:1/noalbs")
+            .unwrap();
+        let oauth = crate::permissions::OAuthPrincipal {
+            token_id: Uuid::new_v4(),
+            expires_at: chrono::Utc::now(),
+            grant_id: Uuid::new_v4(),
+            app_id: Uuid::new_v4(),
+            app_name: "App".into(),
+            workspace_id: Uuid::new_v4(),
+            scopes: Vec::new(),
+            all_switchers: true,
+            switcher_ids: Vec::new(),
+        };
+        let started = tokio::time::Instant::now();
+        tokio::time::timeout(
+            Duration::from_secs(10),
+            super::oauth_sse_stop_signal(db, Some(oauth), Uuid::new_v4()),
+        )
+        .await
+        .expect("stream should end once rechecks keep failing");
+        assert!(
+            started.elapsed() >= super::OAUTH_SSE_RECHECK * super::OAUTH_SSE_MAX_FAILED_RECHECKS
+        );
+    }
+
     #[test]
     fn status_feed_hides_programs_from_members_but_keeps_them_for_owners() {
         let mut status = SwitcherStatus::connected(false);
@@ -339,12 +370,14 @@ fn device_updates(
     responses(
         (status = OK, description = "Server-sent events", content_type = "text/event-stream"),
         (status = FORBIDDEN, body = ErrorBody),
+        (status = TOO_MANY_REQUESTS, description = "Too Many Requests: `rate_limited` when the request exceeded a request budget (wait for `Retry-After`), or `too_many_streams` when the OAuth app's grant or user already holds the most live streams allowed (close one first).", body = ErrorBody),
     ))]
 pub(crate) async fn live_feed(
     State(state): State<ApiState>,
     authorized: SwitcherAuthorized<SwitcherView, ScopeSwitchersRead>,
 ) -> ApiResult<Sse<impl Stream<Item = Result<Event, Infallible>>>> {
     let access = authorized.into_access();
+    let slot = oauth_stream_slot(&state, &access.workspace)?;
     let visibility =
         ConnectVisibility::for_request(&state, &access.workspace, access.switcher.connect_programs)
             .await?;
@@ -471,6 +504,7 @@ pub(crate) async fn live_feed(
         state.db,
         access.workspace.oauth,
         switcher_id,
+        slot,
     ));
     Ok(Sse::new(feed).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
 }
@@ -1807,6 +1841,7 @@ pub struct AudioFeedQuery {
     responses(
         (status = OK, description = "Server-sent events", content_type = "text/event-stream"),
         (status = FORBIDDEN, body = ErrorBody),
+        (status = TOO_MANY_REQUESTS, description = "Too Many Requests: `rate_limited` when the request exceeded a request budget (wait for `Retry-After`), or `too_many_streams` when the OAuth app's grant or user already holds the most live streams allowed (close one first).", body = ErrorBody),
     ))]
 pub(crate) async fn audio_feed(
     State(state): State<ApiState>,
@@ -1815,6 +1850,7 @@ pub(crate) async fn audio_feed(
 ) -> ApiResult<Sse<impl Stream<Item = Result<Event, Infallible>>>> {
     let levels = query.levels.unwrap_or(true);
     let access = authorized.into_access();
+    let slot = oauth_stream_slot(&state, &access.workspace)?;
     let switcher_id = access.switcher.id;
     let updates = state
         .nats
@@ -1864,6 +1900,7 @@ pub(crate) async fn audio_feed(
         state.db,
         access.workspace.oauth,
         switcher_id,
+        slot,
     ));
     Ok(Sse::new(feed).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
 }
@@ -1872,22 +1909,47 @@ pub(crate) async fn audio_feed(
 const OAUTH_SSE_RECHECK: Duration = Duration::from_secs(10);
 #[cfg(test)]
 const OAUTH_SSE_RECHECK: Duration = Duration::from_millis(50);
+/// Rechecks in a row that may fail before an OAuth app's stream is closed; the
+/// app opens a new one, which checks its access again.
+const OAUTH_SSE_MAX_FAILED_RECHECKS: u32 = 3;
 
+/// A place among the live streams an OAuth app may hold open, or 429; the
+/// dashboard's own streams don't need one.
+fn oauth_stream_slot(
+    state: &ApiState,
+    workspace: &WorkspaceAccess,
+) -> ApiResult<Option<crate::rate_limit::StreamSlot>> {
+    workspace
+        .oauth
+        .as_ref()
+        .map(|oauth| {
+            state
+                .limits
+                .oauth_streams
+                .open_or_reject(oauth.grant_id, workspace.user.id())
+        })
+        .transpose()
+}
+
+/// Ends with the server or, for an OAuth app, when its access ends. Holds the
+/// stream's `slot` until then.
 async fn sse_stop_signal(
     mut stopping: tokio::sync::watch::Receiver<bool>,
     db: db::DbPool,
     oauth: Option<OAuthPrincipal>,
     switcher_id: Uuid,
+    slot: Option<crate::rate_limit::StreamSlot>,
 ) {
+    let _slot = slot;
     tokio::select! {
         _ = stopping.wait_for(|stop| *stop) => {}
         _ = oauth_sse_stop_signal(db, oauth, switcher_id) => {}
     }
 }
 
-/// Ends an OAuth app's stream when its grant stops covering the switcher. The
-/// access token only has to be valid when the stream opens, not for as long as
-/// it stays open.
+/// Ends an OAuth app's stream when its grant stops covering the switcher, or
+/// when that can't be checked several times in a row. The access token only
+/// has to be valid when the stream opens, not for as long as it stays open.
 async fn oauth_sse_stop_signal(db: db::DbPool, oauth: Option<OAuthPrincipal>, switcher_id: Uuid) {
     let Some(OAuthPrincipal {
         token_id, grant_id, ..
@@ -1899,12 +1961,19 @@ async fn oauth_sse_stop_signal(db: db::DbPool, oauth: Option<OAuthPrincipal>, sw
     let now = tokio::time::Instant::now();
     let mut recheck = tokio::time::interval_at(now + OAUTH_SSE_RECHECK, OAUTH_SSE_RECHECK);
     recheck.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut failed = 0;
     loop {
         recheck.tick().await;
         match db::oauth::is_grant_active_for_switcher(&db, grant_id, token_id, switcher_id).await {
             Ok(false) => break,
-            Ok(true) => {}
-            Err(error) => tracing::warn!(%error, "Could not revalidate the SSE grant"),
+            Ok(true) => failed = 0,
+            Err(error) => {
+                failed += 1;
+                tracing::warn!(%error, failed, "Could not revalidate the SSE grant");
+                if failed >= OAUTH_SSE_MAX_FAILED_RECHECKS {
+                    break;
+                }
+            }
         }
     }
 }

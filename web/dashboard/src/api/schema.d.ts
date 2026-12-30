@@ -11555,6 +11555,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description `app_limit`: you own the most apps allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     get_app: {
@@ -16325,6 +16334,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Too Many Requests: `rate_limited` when the request exceeded a request budget (wait for `Retry-After`), or `too_many_streams` when the OAuth app's grant or user already holds the most live streams allowed (close one first). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     create_marker: {
@@ -17005,6 +17023,15 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests: `rate_limited` when the request exceeded a request budget (wait for `Retry-After`), or `too_many_streams` when the OAuth app's grant or user already holds the most live streams allowed (close one first). */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

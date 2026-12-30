@@ -2046,3 +2046,76 @@ async fn only_staff_can_list_disable_and_enable_apps(pool: PgPool) {
     assert!(enabled["disabled_at"].is_null());
     assert!(enabled["disabled_reason"].is_null());
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn one_user_s_apps_share_a_bearer_budget(pool: PgPool) {
+    let mut limits = RateLimits::default();
+    limits.oauth_users = Limiter::new(5, Duration::from_secs(3600));
+    let mut f = Fixture::with_limits(
+        &pool,
+        RequestLimits {
+            limits: Arc::new(limits),
+            client_ip_header: None,
+        },
+    )
+    .await;
+    let first = ok(f.exchange(&f.approve().await, REDIRECT, VERIFIER).await).await;
+    f.app = create_app(
+        &pool,
+        f.owner,
+        ClientType::Public,
+        None,
+        "http://127.0.0.1/cb?registered=yes",
+    )
+    .await;
+    let second = ok(f.exchange(&f.approve().await, REDIRECT, VERIFIER).await).await;
+    let url = format!("{}{}", f.url, f.switcher_path());
+    let tokens = [&first, &second].map(|issued| issued["access_token"].as_str().unwrap());
+    for token in tokens.iter().cycle().take(5) {
+        let response = f.client.get(&url).bearer_auth(token).send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+    for token in tokens {
+        let response = f.client.get(&url).bearer_auth(token).send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert!(response.headers().contains_key(header::RETRY_AFTER));
+        assert_ne!(response.headers()["x-ratelimit-remaining"], "0");
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn users_can_register_only_so_many_apps(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    for _ in 1..management::MAX_OWNED_APPS {
+        create_app(&pool, f.owner, ClientType::Public, None, REDIRECT).await;
+    }
+    let request = json!({
+        "name": "One Too Many",
+        "client_type": "public",
+        "redirect_uris": [REDIRECT],
+        "developer_terms_accepted": true,
+    });
+    consent_error(
+        f.manage(POST, "/oauth/apps", &f.cookie, Some(&request))
+            .await,
+        StatusCode::FORBIDDEN,
+        "app_limit",
+    )
+    .await;
+    let owned = oauth::list_apps_for_owner(&pool, f.owner).await.unwrap();
+    assert_eq!(owned.len() as i64, management::MAX_OWNED_APPS);
+
+    let app = owned[0].id;
+    assert_eq!(
+        f.manage(DELETE, &format!("/oauth/apps/{app}"), &f.cookie, None)
+            .await
+            .status(),
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        f.manage(POST, "/oauth/apps", &f.cookie, Some(&request))
+            .await
+            .status(),
+        StatusCode::CREATED
+    );
+}
