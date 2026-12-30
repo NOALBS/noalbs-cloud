@@ -1051,6 +1051,58 @@ async fn refresh_scope_must_match_the_grant_when_provided(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn refresh_fails_once_the_role_no_longer_allows_every_granted_scope(pool: PgPool) {
+    let f = Fixture::new(&pool).await;
+    let admin = db::users::create(&pool).await.unwrap().id;
+    workspaces::add_member(&pool, f.workspace, admin, WorkspaceRoleEnum::Admin)
+        .await
+        .unwrap();
+    let cookie = session_cookie(&pool, &f.key, admin).await;
+    let request = f.approve_request(
+        "switchers:read switchers:manage",
+        &["switchers:read", "switchers:manage"],
+    );
+    let approved = ok(f.consent_post("approve", &request, &cookie).await).await;
+    let redirect = Url::parse(approved["redirect_url"].as_str().unwrap()).unwrap();
+    let code = redirect
+        .query_pairs()
+        .find(|(key, _)| key == "code")
+        .unwrap()
+        .1;
+    let initial = ok(f.exchange(&code, REDIRECT, VERIFIER).await).await;
+
+    let set_suspended = |suspended: bool| {
+        sqlx::query(
+            "UPDATE workspaces
+             SET suspended_at = CASE WHEN $2 THEN now() END,
+                 suspended_reason = CASE WHEN $2 THEN 'test' END
+             WHERE id = $1",
+        )
+        .bind(f.workspace)
+        .bind(suspended)
+        .execute(&pool)
+    };
+    set_suspended(true).await.unwrap();
+    let suspended = ok(f.refresh(&initial["refresh_token"]).await).await;
+    assert_eq!(
+        ok(f.validate(&suspended["access_token"]).await).await["scopes"],
+        json!(["switchers:read"])
+    );
+    set_suspended(false).await.unwrap();
+
+    workspaces::update_member_role(&pool, f.workspace, admin, WorkspaceRoleEnum::Operator)
+        .await
+        .unwrap()
+        .unwrap();
+    oauth_error(
+        f.refresh(&suspended["refresh_token"]).await,
+        StatusCode::BAD_REQUEST,
+        "invalid_grant",
+    )
+    .await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn reuse_of_rotated_refresh_revokes_grant(pool: PgPool) {
     let f = Fixture::new(&pool).await;
     let code = f.approve().await;
