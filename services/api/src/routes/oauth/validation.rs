@@ -109,7 +109,10 @@ fn admins_only_blocked(member: &MemberAccess) -> bool {
 }
 
 pub(super) struct GrantAccess {
+    /// Scopes the member can use right now.
     pub(super) scopes: Vec<OAuthScope>,
+    /// Scopes the member's role allows, even while staff suspend the workspace.
+    pub(super) role_scopes: Vec<OAuthScope>,
     pub(super) admins_only_blocked: bool,
 }
 
@@ -126,23 +129,36 @@ pub(super) async fn grant_access(
         member_access(db, workspace, user, Permission::SWITCHER_MANAGE),
     )?;
 
-    let scopes = OAuthScope::ALL
+    let role_allows = |scope: &OAuthScope| match scope {
+        OAuthScope::WorkspaceRead => allows(&account),
+        OAuthScope::SwitchersRead => allows(&view),
+        OAuthScope::SwitchersControl | OAuthScope::StreamInfoWrite | OAuthScope::DevicesControl => {
+            allows(&control)
+        }
+        // secrets_allowed() excludes support; these are direct or org permissions only.
+        OAuthScope::SwitchersManage | OAuthScope::SecretsRead => allows(&manage),
+    };
+    let role_scopes: Vec<_> = OAuthScope::ALL
+        .iter()
+        .copied()
+        .filter(role_allows)
+        .collect();
+    let scopes = role_scopes
         .iter()
         .copied()
         .filter(|scope| match scope {
-            OAuthScope::WorkspaceRead => allows(&account),
-            OAuthScope::SwitchersRead => allows(&view),
             OAuthScope::SwitchersControl
             | OAuthScope::StreamInfoWrite
-            | OAuthScope::DevicesControl => allows(&control) && control.suspended_reason.is_none(),
-            // secrets_allowed() excludes support; these are direct or org permissions only.
+            | OAuthScope::DevicesControl => control.suspended_reason.is_none(),
             OAuthScope::SwitchersManage | OAuthScope::SecretsRead => {
-                allows(&manage) && manage.suspended_reason.is_none()
+                manage.suspended_reason.is_none()
             }
+            OAuthScope::WorkspaceRead | OAuthScope::SwitchersRead => true,
         })
         .collect();
     Ok(GrantAccess {
         scopes,
+        role_scopes,
         admins_only_blocked: admins_only_blocked(&account),
     })
 }

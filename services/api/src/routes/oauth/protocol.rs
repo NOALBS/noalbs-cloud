@@ -434,9 +434,12 @@ async fn token(
             let allowed = if let Some((user_id, workspace_id, granted)) =
                 oauth::refresh_subject(&env.db, app.id, &token_hash).await?
             {
+                // Every scope must still fit the member's role; a staff suspension only
+                // hides control scopes in validate and does not end the grant.
                 let access = grant_access(&env.db, workspace_id, user_id).await?;
-                granted.iter().any(|scope| {
-                    OAuthScope::parse(scope).is_some_and(|scope| access.scopes.contains(&scope))
+                granted.iter().all(|scope| {
+                    OAuthScope::parse(scope)
+                        .is_some_and(|scope| access.role_scopes.contains(&scope))
                 })
             } else {
                 false
