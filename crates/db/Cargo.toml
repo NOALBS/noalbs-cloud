@@ -26,3 +26,4 @@ uuid = { workspace = true, features = ["serde", "v4"] }
 [dev-dependencies]
 common.workspace = true
 tokio = { workspace = true , features = ["full"] }
+tracing-subscriber.workspace = true

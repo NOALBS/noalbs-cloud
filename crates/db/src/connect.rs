@@ -107,7 +107,7 @@ pub async fn delete_expired_pairings(pool: &PgPool) -> Result<u64> {
     Ok(result.rows_affected())
 }
 
-#[tracing::instrument(skip(pool, device_code_hash))]
+#[tracing::instrument(skip(pool, device_code_hash, user_code))]
 pub async fn create_pairing(
     pool: &PgPool,
     device_code_hash: &str,
@@ -141,7 +141,7 @@ pub async fn create_pairing(
     Ok(pairing)
 }
 
-#[tracing::instrument(skip(pool))]
+#[tracing::instrument(skip(pool, user_code))]
 pub async fn pairing_by_user_code(pool: &PgPool, user_code: &str) -> Result<Option<Pairing>> {
     let Some(user_code) = normalize_user_code(user_code) else {
         return Ok(None);
@@ -155,7 +155,7 @@ pub async fn pairing_by_user_code(pool: &PgPool, user_code: &str) -> Result<Opti
     Ok(pairing)
 }
 
-#[tracing::instrument(skip(pool))]
+#[tracing::instrument(skip(pool, user_code))]
 pub async fn confirm_pairing(
     pool: &PgPool,
     user_code: &str,
