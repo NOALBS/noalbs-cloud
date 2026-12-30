@@ -120,7 +120,6 @@ pub async fn create(
     Ok(stream_server)
 }
 
-#[derive(Debug)]
 pub struct UpdateStreamServer<'a> {
     pub name: Option<&'a str>,
     pub priority: Option<i32>,
@@ -132,7 +131,24 @@ pub struct UpdateStreamServer<'a> {
     pub override_scene_offline: Option<Uuid>,
 }
 
-#[tracing::instrument(skip(pool))]
+/// Leaves out the stats URL and `details` (stream key, publisher, username).
+impl std::fmt::Debug for UpdateStreamServer<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let redacted = |set: bool| set.then_some("[redacted]");
+        f.debug_struct("UpdateStreamServer")
+            .field("name", &self.name)
+            .field("priority", &self.priority)
+            .field("enabled", &self.enabled)
+            .field("stats_url", &redacted(self.stats_url.is_some()))
+            .field("details", &redacted(self.details.is_some()))
+            .field("override_scene_live", &self.override_scene_live)
+            .field("override_scene_low", &self.override_scene_low)
+            .field("override_scene_offline", &self.override_scene_offline)
+            .finish()
+    }
+}
+
+#[tracing::instrument(skip(pool, update))]
 pub async fn update(
     pool: &PgPool,
     stream_server_id: Uuid,
