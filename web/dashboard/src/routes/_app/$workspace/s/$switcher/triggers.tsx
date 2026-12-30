@@ -166,9 +166,9 @@ function TriggersPage() {
 
   const save = useMutation({
     mutationFn: async () => {
-      let result: Switcher | undefined;
+      const result: Partial<Form> = {};
       if (!same(triggers, base.triggers)) {
-        result = await unwrap(
+        result.triggers = await unwrap(
           api.PUT("/workspaces/{workspace_id}/switchers/{switcher_id}/triggers", {
             params: { path },
             body: triggers,
@@ -176,7 +176,7 @@ function TriggersPage() {
         );
       }
       if (!same(behaviour, base.behaviour)) {
-        result = await unwrap(
+        result.behaviour = await unwrap(
           api.PUT("/workspaces/{workspace_id}/switchers/{switcher_id}/behaviour", {
             params: { path },
             body: behaviour,
@@ -186,10 +186,13 @@ function TriggersPage() {
       return result;
     },
     onSuccess: (result) => {
-      if (result) {
-        queryClient.setQueryData(queryKeys.switcher(workspace.id, switcher.id), result);
-        setBase(formOf(result));
-        setForm(formOf(result));
+      const updated = queryClient.setQueryData<Switcher>(
+        queryKeys.switcher(workspace.id, switcher.id),
+        (cached) => cached && { ...cached, ...result },
+      );
+      if (updated) {
+        setBase(formOf(updated));
+        setForm(formOf(updated));
       }
       toast.success(t`Saved`);
     },

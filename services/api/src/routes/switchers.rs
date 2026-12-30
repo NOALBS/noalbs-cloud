@@ -600,12 +600,12 @@ async fn rotate_connect_token(
 #[utoipa::path(put, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/triggers", tag = "switchers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = TriggersDto,
-    responses((status = OK, body = SwitcherDto), (status = BAD_REQUEST, body = ErrorBody)))]
+    responses((status = OK, body = TriggersDto), (status = BAD_REQUEST, body = ErrorBody)))]
 pub(crate) async fn set_triggers(
     State(state): State<ApiState>,
     authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<TriggersDto>,
-) -> ApiResult<Json<SwitcherDto>> {
+) -> ApiResult<Json<TriggersDto>> {
     validate_triggers(&request)?;
     let switcher = db::switchers::set_triggers(
         &state.db,
@@ -616,19 +616,19 @@ pub(crate) async fn set_triggers(
 
     state.notify_config(switcher.id).await;
 
-    Ok(Json(switcher.into()))
+    Ok(Json(SwitcherDto::from(switcher).triggers))
 }
 
 /// Replace the switcher's behaviour settings.
 #[utoipa::path(put, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/behaviour", tag = "switchers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = BehaviourDto,
-    responses((status = OK, body = SwitcherDto), (status = BAD_REQUEST, body = ErrorBody)))]
+    responses((status = OK, body = BehaviourDto), (status = BAD_REQUEST, body = ErrorBody)))]
 pub(crate) async fn set_behaviour(
     State(state): State<ApiState>,
     authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<BehaviourDto>,
-) -> ApiResult<Json<SwitcherDto>> {
+) -> ApiResult<Json<BehaviourDto>> {
     if has_duplicate_scene_ids(&request.recording_scene_ids) {
         return Err(ApiError::bad_request(
             "invalid_behaviour",
@@ -667,7 +667,7 @@ pub(crate) async fn set_behaviour(
     // The raid settings decide which raids the chat service subscribes to.
     state.notify_chat().await;
 
-    Ok(Json(switcher.into()))
+    Ok(Json(SwitcherDto::from(switcher).behaviour))
 }
 
 fn has_duplicate_scene_ids(ids: &[Uuid]) -> bool {
@@ -728,12 +728,12 @@ async fn set_preview(
 #[utoipa::path(put, path = "/workspaces/{workspace_id}/switchers/{switcher_id}/scenes", tag = "switchers",
     params(("workspace_id" = Uuid, Path), ("switcher_id" = Uuid, Path)),
     request_body = ScenesDto,
-    responses((status = OK, body = SwitcherDto), (status = FORBIDDEN, body = ErrorBody)))]
+    responses((status = OK, body = ScenesDto), (status = FORBIDDEN, body = ErrorBody)))]
 pub(crate) async fn set_scenes(
     State(state): State<ApiState>,
     authorized: SwitcherAuthorized<SwitcherManage, ScopeSwitchersManage>,
     Json(request): Json<ScenesDto>,
-) -> ApiResult<Json<SwitcherDto>> {
+) -> ApiResult<Json<ScenesDto>> {
     let switcher = db::switchers::set_scenes(
         &state.db,
         authorized.into_access().switcher.id,
@@ -743,7 +743,7 @@ pub(crate) async fn set_scenes(
 
     state.notify_config(switcher.id).await;
 
-    Ok(Json(switcher.into()))
+    Ok(Json(SwitcherDto::from(switcher).scenes))
 }
 
 /// Set how the browser source reaches obs-websocket on the streamer's machine.

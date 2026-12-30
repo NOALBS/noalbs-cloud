@@ -109,10 +109,13 @@ function ScenesPage() {
           body: form,
         }),
       ),
-    onSuccess: (updated: Switcher) => {
-      queryClient.setQueryData(queryKeys.switcher(workspace.id, switcher.id), updated);
-      setBase(updated.scenes);
-      setForm(updated.scenes);
+    onSuccess: (scenes) => {
+      queryClient.setQueryData<Switcher>(
+        queryKeys.switcher(workspace.id, switcher.id),
+        (cached) => cached && { ...cached, scenes },
+      );
+      setBase(scenes);
+      setForm(scenes);
       toast.success(t`Saved`);
     },
   });
